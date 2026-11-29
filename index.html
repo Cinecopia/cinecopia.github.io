@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinecopia</title>
+<meta name="theme-color" content="#1b1520">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cinecopia">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Cinzel+Decorative:wght@700;900&family=Chakra+Petch:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: single dark "screening room" look. Sticky tab bar; Rate view = film strip + 10 category rows + marquee result card; Diary list; Taste profile bars. */
+:root {
+  color-scheme: dark;
+  --bg: #0d0f16;
+  --bg-2: #141826;
+  --surface: #191d2c;
+  --surface-2: #222738;
+  --ink: #f1ede4;
+  --muted: #9097ab;
+  --line: #2b3145;
+  --lamp: #ffb547;          /* marquee bulb amber */
+  --lamp-soft: #ffb54726;
+  --good: #46c47e;
+  --mid: #e8b931;
+  --bad: #ec5d57;
+  --f-display: "Big Shoulders Display", "Oswald", "Arial Narrow", Impact, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  background:
+    radial-gradient(1200px 520px at 50% -180px, #ffb5471a, transparent 70%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  min-height: 100vh;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+.wrap {
+  max-width: 640px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 40px;
+}
+
+/* ---------- Top bar ---------- */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(10px);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { font-family: var(--f-display); font-weight: 900; font-size: 26px; letter-spacing: .02em; text-transform: uppercase; line-height: 1; }
+.brand span { color: var(--lamp); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.tabs button {
+  border: 0; background: transparent; cursor: pointer; color: var(--muted);
+  font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+}
+.tabs button[aria-selected="true"] { background: var(--lamp); color: #1d1204; }
+.tabs .count { font-family: var(--f-mono); font-size: 11px; opacity: .8; margin-left: 4px; }
+
+section.view { display: flex; flex-direction: column; gap: 18px; padding-top: 20px; }
+
+/* ---------- Film info ---------- */
+.film { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.field {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; min-width: 0; width: 100%;
+}
+#title { font-family: var(--f-display); font-weight: 800; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; padding-block: 8px; }
+#title::placeholder { color: #5c637a; }
+#watched { font-family: var(--f-mono); font-size: 13px; color: var(--muted); }
+.editing { font-size: 13px; color: var(--lamp); display: flex; gap: 10px; align-items: center; }
+.editing button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
+@media (max-width: 440px) { .film { grid-template-columns: 1fr; } }
+
+/* ---------- Film strip progress ---------- */
+.strip {
+  --hole: var(--bg);
+  background: #05060a; border-radius: 6px; padding: 14px 8px;
+  position: relative;
+  display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px;
+}
+.strip::before, .strip::after {
+  content: ""; position: absolute; left: 8px; right: 8px; height: 6px;
+  background: radial-gradient(circle, transparent 0, transparent 0) , repeating-linear-gradient(90deg, #2d3144 0 8px, transparent 8px 16px);
+  border-radius: 2px;
+}
+.strip::before { top: 4px; }
+.strip::after { bottom: 4px; }
+.frame {
+  aspect-ratio: 4 / 3; max-width: 100%; border-radius: 3px;
+  background: #1a1e2b; display: grid; place-items: center;
+  font-family: var(--f-mono); font-size: 10px; color: #4d5468;
+  transition: background .2s;
+}
+.frame[data-v="1"] { background: var(--good); color: #062612; }
+.frame[data-v="0.5"] { background: var(--mid); color: #2a1f02; }
+.frame[data-v="0"] { background: var(--bad); color: #2d0605; }
+
+/* ---------- Category rows ---------- */
+.example { font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; }
+.example button { color: var(--lamp); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row {
+  display: grid; grid-template-columns: 1.8rem 1fr auto; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 8px 8px 14px;
+}
+.num { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cat { font-weight: 600; min-width: 0; }
+.seg { display: inline-flex; gap: 4px; }
+.seg button {
+  border: 1px solid var(--line); background: var(--bg-2); color: var(--muted); cursor: pointer;
+  border-radius: 9px; padding: 6px 0; width: 64px;
+  font-weight: 600; font-size: 13px; line-height: 1.2;
+  transition: background .12s, color .12s, border-color .12s, transform .08s;
+}
+.seg button:active { transform: scale(.96); }
+.seg button .pt { display: block; font-family: var(--f-mono); font-size: 10px; font-weight: 500; opacity: .7; }
+.seg button:hover { color: var(--ink); border-color: #3d4560; }
+.seg button[aria-pressed="true"][data-v="0"]   { background: var(--bad);  border-color: var(--bad);  color: #fff; }
+.seg button[aria-pressed="true"][data-v="0.5"] { background: var(--mid);  border-color: var(--mid);  color: #241a02; }
+.seg button[aria-pressed="true"][data-v="1"]   { background: var(--good); border-color: var(--good); color: #04210f; }
+@media (max-width: 460px) {
+  .row { grid-template-columns: 1.6rem 1fr; row-gap: 8px; padding: 10px; }
+  .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg button { width: auto; }
+}
+
+#note { resize: vertical; min-height: 64px; font-size: 14px; }
+#note::placeholder { color: #5c637a; }
+
+/* ---------- Marquee result ---------- */
+.marquee {
+  position: relative; border-radius: 18px; padding: 12px;
+  background: linear-gradient(180deg, #2a2112, #1a150c);
+  box-shadow: 0 0 60px -10px var(--lamp-soft), inset 0 0 0 1px #4a3a1c;
+  isolation: isolate;
+}
+.marquee::before, .marquee::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 15px; z-index: -1;
+  background: radial-gradient(circle, var(--lamp) 0 2.4px, transparent 3px) 0 0 / 14px 14px round;
+  filter: drop-shadow(0 0 3px var(--lamp));
+}
+.marquee::after { background-position: 7px 7px; opacity: .25; }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee::before { animation: chase 1.4s steps(1) infinite; }
+  .marquee::after  { animation: chase 1.4s steps(1) infinite reverse; }
+  @keyframes chase { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+}
+.screen {
+  background: radial-gradient(120% 140% at 50% 0%, #20263a, #10131d 70%);
+  border-radius: 10px; padding: 18px 18px 16px;
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 20px; align-items: center;
+}
+.score { font-family: var(--f-display); font-weight: 900; font-size: 76px; line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.score small { font-size: 26px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+.lb { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lb .label { font-family: var(--f-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.stars { font-size: 30px; letter-spacing: 3px; line-height: 1; color: var(--lamp); white-space: nowrap; text-shadow: 0 0 14px #ffb54766; }
+.stars .empty { color: #343a50; text-shadow: none; }
+.lbnote { font-size: 13px; color: var(--muted); }
+.lbnote b { color: var(--ink); }
+.actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.btn {
+  cursor: pointer; border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: #46506e; }
+.btn.primary { background: var(--lamp); border-color: var(--lamp); color: #1d1204; }
+.btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn.danger { color: var(--bad); }
+.status { grid-column: 1 / -1; font-size: 13px; color: var(--muted); min-height: 1.2em; margin-top: 6px; }
+.copybox { grid-column: 1 / -1; width: 100%; font: 12px var(--f-mono); padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: none; margin-top: 8px; }
+
+/* ---------- Diary ---------- */
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.tools .field { flex: 1 1 200px; padding: 10px 12px; }
+.tools select { flex: 0 0 auto; width: auto; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.entry {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+}
+.entry h3 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; }
+.entry .meta { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.entry .right { text-align: right; }
+.entry .estars { color: var(--lamp); font-size: 17px; letter-spacing: 1px; white-space: nowrap; }
+.entry .escore { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.entry .mini { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.entry .mini i { height: 5px; border-radius: 2px; background: #2a2f40; }
+.entry .mini i[data-v="1"] { background: var(--good); }
+.entry .mini i[data-v="0.5"] { background: var(--mid); }
+.entry .mini i[data-v="0"] { background: var(--bad); }
+.entry .enote { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.entry .eact { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.entry .eact .btn { padding: 6px 10px; font-size: 13px; }
+.empty-state { text-align: center; color: var(--muted); padding: 40px 16px; border: 1px dashed var(--line); border-radius: 14px; }
+.empty-state strong { display: block; font-family: var(--f-display); font-size: 24px; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+
+/* ---------- Taste ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat .k { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.stat .v { font-family: var(--f-display); font-weight: 900; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+@media (max-width: 440px) { .stats { grid-template-columns: 1fr 1fr; } .stat:last-child { grid-column: 1 / -1; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.panel h2 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
+.panel p { margin: 0; color: var(--muted); font-size: 13px; }
+.bar { display: grid; grid-template-columns: 9.5rem 1fr 2.6rem; gap: 10px; align-items: center; font-size: 13px; }
+.bar .track { height: 10px; background: var(--bg-2); border-radius: 99px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b9741c, var(--lamp)); }
+.bar .val { font-family: var(--f-mono); font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 440px) { .bar { grid-template-columns: 7.5rem 1fr 2.4rem; } }
+.dist { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; align-items: end; height: 110px; }
+.dist .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+.dist .colbar { width: 100%; background: var(--lamp); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
+.dist .colbar.zero { background: var(--line); }
+.dist .n { font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+.distx { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); text-align: center; }
+.notice { font-size: 13px; color: var(--muted); }
+
+/* ---------- Cinema Scale elements ---------- */
+.sysnote { font-size: 13px; color: var(--muted); margin: 0; }
+.sysnote a { color: var(--lamp); }
+.elem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ehead { display: grid; grid-template-columns: 1.8rem 1fr auto; gap: 12px; align-items: baseline; padding: 10px 14px 6px; }
+.ehead .name { font-family: var(--f-display); font-weight: 800; font-size: 19px; text-transform: uppercase; letter-spacing: .02em; }
+.ehead .etot { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sub { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 8px 8px calc(14px + 1.8rem + 12px); border-top: 1px dashed var(--line); }
+.sub b { display: block; font-weight: 600; font-size: 14px; }
+.sub small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.sub > div:first-child { min-width: 0; }
+@media (max-width: 460px) {
+  .sub { grid-template-columns: 1fr; padding: 8px 10px 10px 14px; }
+  .sub .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .sub .seg button { width: auto; }
+}
+.sys-pill { font-family: var(--f-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+.switch { display: inline-flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; align-self: flex-start; }
+.switch button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
+.switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+
+.namewrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.peek {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg-2); color: var(--muted);
+  font: italic 700 12px/1 Georgia, "Times New Roman", serif; display: inline-grid; place-items: center; padding: 0;
+  transform: translateY(-1px);
+}
+.peek:hover { color: var(--ink); border-color: #46506e; }
+.peek[aria-expanded="true"] { background: var(--lamp); border-color: var(--lamp); color: #1d1204; }
+.edesc {
+  margin: 0 14px 10px calc(14px + 1.8rem + 12px); padding: 8px 12px;
+  font-size: 13px; line-height: 1.45; color: var(--ink);
+  background: var(--lamp-soft); border-left: 2px solid var(--lamp); border-radius: 0 8px 8px 0;
+}
+@media (max-width: 460px) { .edesc { margin-left: 14px; } }
+
+.edesc { display: flex; flex-direction: column; gap: 10px; }
+.edesc[hidden] { display: none; }
+.etag { margin: 0; font-style: italic; color: var(--muted); }
+.eblk b { display: block; font-size: 12px; font-family: var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--lamp); margin-bottom: 2px; }
+.eblk ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.eex { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+/* =========================================================
+   THEME OVERRIDE: pastel reliquary. Rigid gothic game UI.
+   Layout unchanged; tokens, frames, type and edges replaced.
+   ========================================================= */
+:root {
+  --bg: #1b1520;            /* plum stone */
+  --bg-2: #241c2b;
+  --surface: #2a2132;
+  --surface-2: #352a3f;
+  --ink: #f6eef4;
+  --muted: #b9a9c2;
+  --line: #4a3b55;
+  --frame: #e9d6a3;         /* pale gilt */
+  --rose: #f4b6c8;
+  --lav: #c8b5ec;
+  --mint: #aee3c6;
+  --butter: #f5e3a1;
+  --sky: #b4d6f2;
+  --lamp: var(--rose);
+  --lamp-soft: #f4b6c822;
+  --good: var(--mint);
+  --mid: var(--butter);
+  --bad: var(--rose);
+  --f-display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --f-deco: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --f-body: "Alegreya Sans", "Inter", system-ui, sans-serif;
+  --f-mono: "Chakra Petch", "Rajdhani", ui-sans-serif, system-ui, sans-serif;
+  --stud: 6px;
+}
+*, *::before, *::after { border-radius: 0 !important; }
+body {
+  font-size: 16px;
+  background:
+    radial-gradient(900px 420px at 50% -120px, #c8b5ec22, transparent 70%),
+    repeating-conic-gradient(#ffffff05 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+    var(--bg);
+}
+::selection { background: var(--lav); color: #1b1520; }
+:focus-visible { outline: 2px dashed var(--butter); outline-offset: 3px; }
+
+/* framed panels: dark gap + gilt line + corner studs */
+.row, .elem, .entry, .panel, .stat, .field, .example, .empty-state {
+  border: 2px solid var(--line);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44, 4px 6px 0 2px #0006;
+}
+.row, .elem, .entry, .panel, .stat {
+  background:
+    linear-gradient(var(--frame), var(--frame)) top left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) top right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+}
+.rows, .list { gap: 12px; }
+
+/* top bar */
+.top { background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 2px solid var(--frame); box-shadow: 0 2px 0 var(--bg), 0 4px 0 #3a2e44; }
+.brand { font-family: var(--f-deco); font-weight: 900; font-size: 22px; letter-spacing: .04em; color: var(--lav); text-shadow: 2px 2px 0 #000; }
+.brand span { color: var(--rose); }
+.tabs { background: var(--bg-2); border: 2px solid var(--frame); padding: 2px; gap: 2px; }
+.tabs button { font-family: var(--f-mono); font-weight: 500; font-size: 14px; letter-spacing: .02em; padding: 5px 10px; }
+.tabs button[aria-selected="true"] { background: var(--rose); color: #2a1520; box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff6; }
+
+/* type */
+#title { font-family: var(--f-display); font-weight: 800; font-size: 22px; letter-spacing: .04em; }
+#title::placeholder, #note::placeholder { color: #7d6d88; }
+#watched { font-family: var(--f-mono); color: var(--butter); }
+.num { font-family: var(--f-mono); color: var(--frame); font-size: 13px; }
+.cat { font-family: var(--f-display); font-weight: 600; letter-spacing: .03em; }
+.ehead .name, .entry h3, .panel h2, .empty-state strong { font-family: var(--f-display); font-weight: 800; letter-spacing: .05em; color: var(--lav); }
+.ehead .name { font-size: 17px; }
+.entry h3 { font-size: 18px; color: var(--ink); }
+.sysnote, .example { color: var(--muted); }
+.sysnote a, .example button { color: var(--sky); }
+.sysnote b { color: var(--rose); }
+
+/* film strip -> stained-glass row */
+.strip { background: #120d16; border: 2px solid var(--frame); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44; gap: 4px; padding: 12px 8px; }
+.strip::before, .strip::after { background: repeating-linear-gradient(90deg, #3a2e44 0 6px, transparent 6px 12px); height: 4px; }
+.frame { background: #2a2132; color: #6d5e78; font-family: var(--f-mono); font-size: 11px; box-shadow: inset 0 0 0 2px #120d16; }
+.frame[data-v="1"] { background: var(--mint); color: #183626; }
+.frame[data-v="0.5"] { background: var(--butter); color: #3e3410; }
+.frame[data-v="0"] { background: var(--rose); color: #43172a; }
+
+/* buttons: pixel bevel */
+.seg { gap: 4px; }
+.seg button, .btn, .switch button, .peek {
+  font-family: var(--f-mono); font-weight: 500;
+  border: 2px solid #120d16; background: var(--surface-2); color: var(--muted);
+  box-shadow: inset -2px -2px 0 #0005, inset 2px 2px 0 #ffffff14;
+}
+.seg button { font-size: 14px; }
+.seg button .pt { font-family: var(--f-mono); }
+.seg button:hover, .btn:hover { color: var(--ink); border-color: var(--frame); }
+.seg button:active, .btn:active { box-shadow: inset 2px 2px 0 #0005; transform: translateY(1px); }
+.seg button[aria-pressed="true"][data-v="0"]   { background: var(--rose);   color: #43172a; border-color: #120d16; box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff8; }
+.seg button[aria-pressed="true"][data-v="0.5"] { background: var(--butter); color: #3e3410; border-color: #120d16; box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff8; }
+.seg button[aria-pressed="true"][data-v="1"]   { background: var(--mint);   color: #183626; border-color: #120d16; box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff8; }
+.btn { color: var(--ink); font-size: 15px; }
+.btn.primary { background: var(--lav); color: #241a35; border-color: #120d16; box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff8; }
+.btn.danger { color: var(--rose); }
+.peek { font: 700 13px var(--f-mono); width: 24px; height: 24px; color: var(--frame); }
+.peek[aria-expanded="true"] { background: var(--frame); color: #2a2132; }
+.switch { background: var(--bg-2); border: 2px solid var(--frame); }
+.switch button[aria-pressed="true"] { background: var(--lav); color: #241a35; }
+
+.sub { border-top: 2px dotted var(--line); }
+.edesc { background: #c8b5ec14; border-left: 3px solid var(--lav); }
+.etag { color: var(--lav); font-family: var(--f-display); font-style: normal; font-size: 13px; letter-spacing: .03em; }
+.eblk b { font-family: var(--f-mono); color: var(--rose); letter-spacing: .04em; font-size: 13px; }
+.eblk ul { list-style: square; }
+.eblk li::marker { color: var(--frame); }
+
+/* result: reliquary altar instead of marquee */
+.marquee {
+  background: #120d16; padding: 10px;
+  border: 2px solid var(--frame);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--frame), 0 0 40px -6px #f4b6c844, 6px 8px 0 4px #0007;
+}
+.marquee::before, .marquee::after {
+  content: ""; position: absolute; z-index: 1; inset: auto; width: 14px; height: 14px; filter: none; animation: none;
+  background: var(--rose); box-shadow: inset 0 0 0 3px var(--frame); opacity: 1;
+}
+.marquee::before { top: -9px; left: -9px; }
+.marquee::after { bottom: -9px; right: -9px; }
+.screen { background: radial-gradient(120% 140% at 50% 0%, #3a2e48, #1f1826 70%); border: 2px solid #3a2e44; }
+.score { font-family: var(--f-mono); font-weight: 700; font-size: 68px; color: var(--ink); text-shadow: 3px 3px 0 #000, 0 0 18px #c8b5ec55; }
+.score small { font-family: var(--f-mono); color: var(--lav); }
+.lb .label { font-family: var(--f-mono); letter-spacing: .1em; color: var(--frame); font-size: 12px; }
+.stars { color: var(--butter); text-shadow: 2px 2px 0 #000, 0 0 12px #f5e3a166; }
+.stars .empty { color: #3e3149; text-shadow: 2px 2px 0 #000; }
+.lbnote b { color: var(--rose); }
+.status { color: var(--sky); font-family: var(--f-mono); font-size: 13px; }
+
+/* diary + taste */
+.sys-pill { font-family: var(--f-mono); border: 1px solid var(--frame); color: var(--frame); }
+.entry .estars { color: var(--butter); text-shadow: 1px 1px 0 #000; }
+.entry .meta, .entry .escore { font-family: var(--f-mono); }
+.entry .mini { gap: 2px; }
+.entry .mini i { height: 6px; background: #3a2e44; }
+.stat .k { font-family: var(--f-mono); color: var(--frame); letter-spacing: .06em; font-size: 12px; }
+.stat .v { font-family: var(--f-mono); font-weight: 700; color: var(--ink); text-shadow: 2px 2px 0 #000; }
+.bar .track { height: 12px; background: #120d16; box-shadow: inset 0 0 0 2px #3a2e44; }
+.bar .fill { background: repeating-linear-gradient(90deg, var(--lav) 0 6px, var(--rose) 6px 12px); }
+.bar .val { font-family: var(--f-mono); }
+.dist .colbar { background: repeating-linear-gradient(180deg, var(--rose) 0 4px, var(--lav) 4px 8px); opacity: 1; }
+.dist .colbar.zero { background: var(--line); }
+.empty-state { background: var(--bg-2); border-style: dashed; }
+
+/* =========================================================
+   v2: readable hit→miss scale (pastel green → red), no pinks,
+   pixel-art film sprites (generated in script as data URIs).
+   ========================================================= */
+:root {
+  --rose: var(--lav);              /* retire pink accents */
+  --hit: #a3e4a0;                  /* 1    */
+  --lime: #d2e89a;                 /* 0.75 */
+  --part: #f3db86;                 /* 0.5  */
+  --orange: #f5b784;               /* 0.25 */
+  --miss: #ef8b80;                 /* 0    */
+  --good: var(--hit); --mid: var(--part); --bad: var(--miss);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--butter); }
+.brand span { color: var(--sky); }
+.tabs button[aria-selected="true"] { background: var(--butter); color: #2b2410; }
+.btn.primary { background: var(--sky); color: #142333; }
+.btn.danger { color: var(--miss); }
+.sysnote b, .lbnote b, .editing { color: var(--butter); }
+.eblk b { color: var(--sky); }
+.marquee { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--frame), 0 0 40px -6px #b4d6f244, 6px 8px 0 4px #0007; }
+.score { text-shadow: 3px 3px 0 #000, 0 0 18px #b4d6f244; }
+
+/* semantic colours */
+.seg button[aria-pressed="true"][data-v="0"]   { background: var(--miss); color: #3d1410; }
+.seg button[aria-pressed="true"][data-v="0.5"] { background: var(--part); color: #3b3010; }
+.seg button[aria-pressed="true"][data-v="1"]   { background: var(--hit);  color: #133417; }
+.frame[data-v="0"]    { background: var(--miss);   color: #3d1410; }
+.frame[data-v="0.25"] { background: var(--orange); color: #3f230c; }
+.frame[data-v="0.5"]  { background: var(--part);   color: #3b3010; }
+.frame[data-v="0.75"] { background: var(--lime);   color: #2c3810; }
+.frame[data-v="1"]    { background: var(--hit);    color: #133417; }
+.entry .mini i[data-v="0"]    { background: var(--miss); }
+.entry .mini i[data-v="0.25"] { background: var(--orange); }
+.entry .mini i[data-v="0.5"]  { background: var(--part); }
+.entry .mini i[data-v="0.75"] { background: var(--lime); }
+.entry .mini i[data-v="1"]    { background: var(--hit); }
+.score[data-v="0"]    { color: var(--miss); }
+.score[data-v="0.25"] { color: var(--orange); }
+.score[data-v="0.5"]  { color: var(--part); }
+.score[data-v="0.75"] { color: var(--lime); }
+.score[data-v="1"]    { color: var(--hit); }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; display: inline-block; box-shadow: 0 0 0 1px #000; }
+.bar .fill { background: repeating-linear-gradient(90deg, var(--sky) 0 6px, var(--lav) 6px 12px); }
+.dist .colbar { background: repeating-linear-gradient(180deg, var(--butter) 0 4px, #e3c96f 4px 8px); }
+
+/* pixel sprites */
+.px { display: inline-block; line-height: 0; flex: 0 0 auto; }
+.px img { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.pxrow { display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding: 6px 0 2px; }
+.pxrow::before, .pxrow::after { content: ""; flex: 1; height: 2px; margin-bottom: 10px; background: repeating-linear-gradient(90deg, var(--frame) 0 4px, transparent 4px 8px); opacity: .6; }
+.marquee::before, .marquee::after {
+  width: 32px; height: 32px; background: var(--spr-reel) center / 32px 32px no-repeat; box-shadow: none; image-rendering: pixelated;
+}
+.marquee::before { top: -14px; left: -14px; }
+.marquee::after { bottom: -14px; right: -14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee::before, .marquee::after { animation: reel 2.4s steps(8) infinite; }
+  @keyframes reel { to { transform: rotate(360deg); } }
+}
+.empty-state::before { content: ""; display: block; width: 48px; height: 44px; margin: 0 auto 10px; background: var(--spr-popcorn) center / contain no-repeat; image-rendering: pixelated; }
+.panel h2 { display: flex; align-items: center; gap: 10px; }
+.panel h2::before { content: ""; width: 32px; height: 26px; background: var(--spr-camera) center / contain no-repeat; image-rendering: pixelated; flex: 0 0 auto; }
+.entry .meta::before { content: ""; display: inline-block; width: 16px; height: 7px; margin-right: 6px; background: var(--spr-ticket) center / contain no-repeat; image-rendering: pixelated; vertical-align: 1px; }
+.theend { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 0 8px; color: var(--muted); font-family: var(--f-display); letter-spacing: .3em; text-transform: uppercase; font-size: 13px; }
+.theend .stars-row { display: flex; gap: 6px; }
+.screen { grid-template-columns: auto minmax(0, 1fr); }
+.stars { font-size: clamp(20px, 6vw, 28px); letter-spacing: 1px; }
+@media (max-width: 440px) { .score { font-size: 54px; } .score small { font-size: 20px; } }
+
+/* labelled element cells in diary */
+.entry .mini { gap: 4px; margin-top: 4px; }
+.entry .mini .mc { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.entry .mini i {
+  width: 100%; height: 20px; display: grid; place-items: center;
+  font: 700 12px var(--f-mono); font-style: normal; color: #1b1520;
+  box-shadow: inset -2px -2px 0 #0003, inset 2px 2px 0 #fff5, 0 0 0 2px #120d16;
+}
+.entry .mini span { font: 500 10px var(--f-mono); color: var(--muted); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; }
+@media (max-width: 380px) { .entry .mini span { font-size: 9px; } }
+
+/* gut rating */
+.gut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
+  background:
+    linear-gradient(var(--frame), var(--frame)) top left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) top right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+  border: 2px solid var(--line); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44, 4px 6px 0 2px #0006; }
+.gutlabel { min-width: 0; }
+.gutlabel b { display: block; font-family: var(--f-display); font-weight: 800; letter-spacing: .05em; color: var(--lav); font-size: 17px; }
+.gutlabel small { color: var(--muted); font-size: 13px; }
+.gutpick { display: flex; align-items: center; gap: 10px; }
+.gutstars { display: flex; gap: 2px; }
+.gstar { position: relative; width: 34px; height: 34px; font-size: 32px; line-height: 34px; text-align: center; color: #3e3149; text-shadow: 2px 2px 0 #000; user-select: none; }
+.gstar .gfill { position: absolute; inset: 0; overflow: hidden; color: var(--butter); width: 0; white-space: nowrap; text-align: left; }
+.gstar .gfill span { display: inline-block; width: 34px; text-align: center; }
+.gstar[data-f="half"] .gfill { width: 50%; }
+.gstar[data-f="full"] .gfill { width: 100%; }
+.gstar button { position: absolute; top: 0; bottom: 0; width: 50%; background: transparent; border: 0; padding: 0; cursor: pointer; box-shadow: none; }
+.gstar button.l { left: 0; } .gstar button.r { right: 0; }
+.gutval { font-family: var(--f-mono); color: var(--butter); min-width: 2.6em; font-size: 15px; }
+/* verdict + rank in score card */
+.verdict { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 2px dotted #3a2e44; }
+.verdict:empty { display: none; }
+.vline { font-size: 14px; color: var(--muted); }
+.vline b { color: var(--ink); font-family: var(--f-mono); font-weight: 500; }
+.vline .tag { font-family: var(--f-mono); font-size: 12px; padding: 1px 6px; margin-left: 4px; background: var(--surface-2); color: var(--butter); border: 1px solid #120d16; }
+.near { display: flex; gap: 6px; flex-wrap: wrap; }
+.near span { font-size: 13px; background: var(--bg-2); border: 1px solid var(--line); padding: 3px 8px; color: var(--ink); }
+.near span em { font-style: normal; font-family: var(--f-mono); color: var(--muted); margin-left: 4px; }
+.stats { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } .stat:last-child { grid-column: auto; } }
+
+.rowtools { display: flex; justify-content: flex-end; margin-bottom: -6px; }
+.btn.small { padding: 6px 10px; font-size: 13px; }
+.btn.small[data-undo="1"] { background: var(--butter); color: #2b2410; }
+
+.rubric { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 8px 10px; background: #120d1699; border: 1px solid #3a2e44; }
+.rrow { display: grid; grid-template-columns: 10px 1fr; gap: 8px; align-items: baseline; font-size: 13px; color: var(--ink); }
+.rrow i { width: 10px; height: 10px; box-shadow: 0 0 0 1px #000; transform: translateY(1px); }
+.rrow strong { font-family: var(--f-mono); font-weight: 500; color: var(--muted); }
+.edesc { gap: 14px; }
+.eblk ul { gap: 5px; }
+.eblk li { font-size: 14px; line-height: 1.45; }
+
+/* ===== standalone: posters + TMDB search + settings ===== */
+.film { grid-template-columns: 104px 1fr; gap: 12px; align-items: start; }
+@media (max-width: 440px) { .film { grid-template-columns: 84px 1fr; gap: 10px; } #title { font-size: 19px; } }
+.filmfields { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: relative; }
+.posterwrap { position: relative; }
+.poster { width: 100%; aspect-ratio: 2 / 3; display: grid; place-items: center; overflow: hidden;
+  border: 2px dashed #4a3b55; background: repeating-linear-gradient(135deg, var(--surface) 0 8px, var(--bg-2) 8px 16px); color: var(--muted);
+  font: 500 12px var(--f-mono); text-align: center; padding: 0; cursor: pointer; }
+.poster.has { border: 2px solid var(--frame); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44, 4px 6px 0 2px #0006; }
+.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.poster .ph { padding: 6px; line-height: 1.3; }
+.poster .ph .px { display: block; margin: 0 auto 6px; width: 32px; }
+.pclear { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; padding: 0; cursor: pointer; z-index: 2;
+  font: 700 14px/1 var(--f-mono); background: var(--surface-2); color: var(--ink); border: 2px solid #120d16; }
+.suggest { position: absolute; z-index: 6; left: 0; right: 0; top: 64px; background: var(--surface); border: 2px solid var(--frame);
+  box-shadow: 0 0 0 2px var(--bg), 6px 8px 0 2px #0008; max-height: 360px; overflow-y: auto; }
+.suggest button { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left;
+  padding: 6px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; color: var(--ink); box-shadow: none; }
+.suggest button:hover, .suggest button:focus-visible { background: var(--surface-2); }
+.suggest img, .suggest .noimg { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; background: var(--bg-2); display: block; }
+.suggest b { display: block; font-family: var(--f-display); font-size: 14px; letter-spacing: .03em; overflow-wrap: anywhere; }
+.suggest small { font-family: var(--f-mono); color: var(--muted); font-size: 12px; }
+.suggest .msg { padding: 10px; font-size: 13px; color: var(--muted); }
+.ethumb { width: 46px; aspect-ratio: 2 / 3; object-fit: cover; flex: 0 0 auto; border: 2px solid #120d16; box-shadow: 0 0 0 1px var(--frame); background: var(--bg-2); }
+.etop { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.settings { display: flex; flex-direction: column; gap: 12px; }
+.settings h2::before { display: none; }
+.settings label { font-family: var(--f-mono); font-size: 13px; color: var(--frame); }
+.settings .rowline { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings .rowline .field { flex: 1 1 220px; }
+.settings ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.settings a { color: var(--sky); }
+.okmsg { font-family: var(--f-mono); font-size: 13px; color: var(--hit); min-height: 1.2em; }
+.attrib { text-align: center; font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; font-family: var(--f-body); max-width: 40ch; }
+
+/* poster picker */
+.ptip { display: block; margin-top: 6px; text-align: center; font: 500 11px var(--f-mono); color: var(--muted); }
+.picker { position: fixed; inset: 0; z-index: 50; background: #0d0a10e8; backdrop-filter: blur(4px);
+  display: flex; flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto 12px; }
+.pk-head h2 { margin: 0; font-family: var(--f-display); font-weight: 800; letter-spacing: .05em; color: var(--lav); font-size: 18px; }
+.pk-head small { display: block; font-family: var(--f-mono); color: var(--muted); font-size: 12px; }
+.pk-grid { flex: 1; overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; align-content: start; padding: 4px; }
+.pk-grid button { padding: 0; border: 2px solid #120d16; background: var(--bg-2); aspect-ratio: 2 / 3; cursor: pointer; overflow: hidden; box-shadow: 0 0 0 1px var(--line); position: relative; }
+.pk-grid button:hover { box-shadow: 0 0 0 2px var(--frame); }
+.pk-grid button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--hit); }
+.pk-grid button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--hit); color: #133417; font: 700 12px var(--f-mono); }
+.pk-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-grid .lang { position: absolute; left: 4px; bottom: 4px; background: #000a; color: #fff; font: 500 10px var(--f-mono); padding: 1px 4px; text-transform: uppercase; }
+.pk-msg { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; grid-column: 1 / -1; }
+
+/* Safari fix: don't rely on aspect-ratio on <button>; size the image itself */
+.pk-grid button { aspect-ratio: auto; height: auto; display: block; width: 100%; line-height: 0; }
+.pk-grid img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; display: block; }
+.poster { aspect-ratio: auto; display: block; line-height: normal; }
+.poster.has { line-height: 0; }
+.poster img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; display: block; }
+.poster .ph { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 2 / 3; width: 100%; box-sizing: border-box; }
+
+/* Bulletproof 2:3 tiles: padding box + absolutely placed image (no aspect-ratio, no flex-sized grid) */
+.picker { overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; }
+.pk-grid { flex: none; overflow: visible; display: grid; }
+.pk-grid button { position: relative; display: block; width: 100%; height: 0 !important; padding: 0 0 150% 0 !important; aspect-ratio: auto !important; overflow: hidden; line-height: 0; }
+.pk-grid button img { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; object-fit: cover; }
+.pk-grid .lang { z-index: 1; line-height: 1.4; }
+.pk-grid button[aria-pressed="true"]::after { z-index: 1; line-height: 1; }
+.poster.has { position: relative; height: 0 !important; padding: 0 0 150% 0 !important; aspect-ratio: auto !important; overflow: hidden; }
+.poster.has img { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; object-fit: cover; }
+
+.syncstate { margin: 0; font-family: var(--f-mono); font-size: 14px; color: var(--muted); }
+.syncstate[data-on="1"] { color: var(--hit); }
+#fbConfig { font: 12px ui-monospace, Menlo, monospace; resize: vertical; }
+#fbSetup[hidden] { display: none !important; }
+
+.signin-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px;
+  background:
+    linear-gradient(var(--frame), var(--frame)) top left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) top right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom left / var(--stud) var(--stud) no-repeat,
+    linear-gradient(var(--frame), var(--frame)) bottom right / var(--stud) var(--stud) no-repeat,
+    linear-gradient(135deg, #2b3550, #2a2132);
+  border: 2px solid var(--sky); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44, 4px 6px 0 2px #0006; }
+.signin-banner[hidden] { display: none !important; }
+.sb-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sb-text b { font-family: var(--f-display); font-weight: 800; letter-spacing: .05em; color: var(--sky); font-size: 17px; }
+.sb-text small { color: var(--ink); font-size: 14px; opacity: .85; }
+.sb-msg { font-family: var(--f-mono); font-size: 13px; color: var(--butter); }
+.sb-msg:empty { display: none; }
+.sb-actions { display: flex; align-items: center; gap: 12px; }
+.sb-later { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; box-shadow: none; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><i class="px" data-spr="clapper" data-s="2" aria-hidden="true"></i><div>Cine<span>copia</span></div></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-scale" aria-selected="true" data-view="scale">Cinema Scale</button>
+      <button role="tab" id="tab-diary" aria-selected="false" data-view="diary">Diary<span class="count" id="diaryCount"></span></button>
+      <button role="tab" id="tab-taste" aria-selected="false" data-view="taste">Taste</button>
+      <button role="tab" id="tab-settings" aria-selected="false" data-view="settings" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+
+  <!-- RATE -->
+  <section class="view" id="view-rate">
+    <div class="signin-banner" id="signinBanner" hidden>
+      <div class="sb-text">
+        <b>Save your diary</b>
+        <small>Sign in with Google to keep your films safe and synced on all your devices.</small>
+        <span class="sb-msg" id="bannerMsg" role="status"></span>
+      </div>
+      <div class="sb-actions">
+        <button class="btn primary" id="bannerSignIn" type="button">Sign in with Google</button>
+        <button class="sb-later" id="bannerLater" type="button">Not now</button>
+      </div>
+    </div>
+    <p class="sysnote" id="sysnote"></p>
+    <div class="editing" id="editingBar" hidden>Editing a diary entry <button type="button" id="cancelEdit">Cancel</button></div>
+    <div class="film">
+      <div class="posterwrap">
+        <button type="button" class="poster" id="poster" aria-label="Poster"></button>
+        <button type="button" class="pclear" id="posterClear" aria-label="Remove poster" hidden>×</button>
+        <span class="ptip" id="posterTip" hidden>Tap for other posters</span>
+      </div>
+      <div class="filmfields">
+        <input class="field" id="title" type="text" placeholder="Film title" autocomplete="off" aria-label="Film title" aria-autocomplete="list" aria-controls="suggest">
+        <div class="suggest" id="suggest" role="listbox" hidden></div>
+        <input class="field" id="watched" type="date" aria-label="Date watched">
+      </div>
+    </div>
+
+    <div class="gut">
+      <div class="gutlabel"><b>Gut feeling</b><small>Before you score: how many stars does it feel like?</small></div>
+      <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal">–</span></div>
+    </div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--hit)"></i>Full</span><span><i style="background:var(--lime)"></i>¾</span><span><i style="background:var(--part)"></i>Half</span><span><i style="background:var(--orange)"></i>¼</span><span><i style="background:var(--miss)"></i>None</span></div>
+
+    <p class="example" id="exampleNote">These marks are an example. <button type="button" id="clearEx">Clear and start fresh</button></p>
+
+    <div class="rowtools"><button type="button" class="btn small" id="clearScores">Clear all scores</button></div>
+    <div class="rows" id="rows"></div>
+
+    <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
+
+    <div class="pxrow" aria-hidden="true">
+      <i class="px" data-spr="reel" data-s="2"></i>
+      <i class="px" data-spr="ticket" data-s="2"></i>
+      <i class="px" data-spr="popcorn" data-s="2"></i>
+      <i class="px" data-spr="camera" data-s="2"></i>
+    </div>
+    <div class="marquee">
+      <div class="screen">
+        <div class="score" id="score">0<small>/10</small></div>
+        <div class="lb">
+          <span class="label">Letterboxd</span>
+          <div class="stars" id="stars" aria-hidden="true"></div>
+          <div class="lbnote" id="lbnote" aria-live="polite"></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="save" type="button">Save to diary</button>
+          <button class="btn" id="copy" type="button">Copy breakdown</button>
+          <a class="btn" id="lbLink" href="https://letterboxd.com/" target="_blank" rel="noopener" hidden>Find on Letterboxd ↗</a>
+          <button class="btn" id="reset" type="button">Clear</button>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <div class="status" id="status" role="status"></div>
+        <textarea class="copybox" id="copybox" rows="3" readonly hidden aria-label="Breakdown text"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIARY -->
+  <section class="view" id="view-diary" hidden>
+    <div class="tools">
+      <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
+      <select class="field" id="sort" aria-label="Sort">
+        <option value="date">Newest watched</option>
+        <option value="high">Highest score</option>
+        <option value="low">Lowest score</option>
+        <option value="az">A–Z</option>
+      </select>
+    </div>
+    <div class="notice" id="diaryNotice" hidden></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- TASTE -->
+  <section class="view" id="view-taste" hidden>
+    <div id="tasteEmpty" class="empty-state"><strong>No taste profile yet</strong>Save a few films to your diary and this fills in.</div>
+    <div id="tasteBody" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="stats">
+        <div class="stat"><div class="k">Films rated</div><div class="v" id="stCount">0</div></div>
+        <div class="stat"><div class="k">Average score</div><div class="v" id="stAvg">–</div></div>
+        <div class="stat"><div class="k">Average stars</div><div class="v" id="stStars">–</div></div>
+        <div class="stat"><div class="k">Gut vs scale</div><div class="v" id="stGut">–</div></div>
+      </div>
+      <div class="panel">
+        <h2>Category averages</h2>
+        <p id="tasteLine"></p>
+        <div id="bars" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="panel">
+        <h2>Star spread</h2>
+        <p>How your Letterboxd ratings are distributed.</p>
+        <div class="dist" id="dist"></div>
+        <div class="distx"><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" hidden>
+    <div class="pk-head">
+      <div><h2 id="pkTitle">Choose a poster</h2><small id="pkSub"></small></div>
+      <button type="button" class="btn" id="pkClose">Close</button>
+    </div>
+    <div class="pk-grid" id="pkGrid"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" hidden>
+    <div class="panel settings" id="posterPanel">
+      <h2>Posters</h2>
+      <p>Posters come from TMDB, a free movie database. Paste your free TMDB key once and posters appear as you type a title.</p>
+      <label for="tmdbKey">TMDB API key or Read Access Token</label>
+      <div class="rowline">
+        <input class="field" id="tmdbKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here">
+        <button class="btn primary" id="saveKey" type="button">Save key</button>
+        <button class="btn" id="testKey" type="button">Test</button>
+      </div>
+      <div class="okmsg" id="keyMsg" role="status"></div>
+      <ol>
+        <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+        <li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key (choose “Personal” use).</li>
+        <li>Copy the <b>API Read Access Token</b> (or the shorter API Key) and paste it above.</li>
+      </ol>
+    </div>
+    <div class="panel settings">
+      <h2>Sync</h2>
+      <p class="syncstate" id="syncState">Not syncing. Your diary is only on this device.</p>
+      <div id="fbSetup" class="settings">
+        <label for="fbConfig">Firebase config (paste the whole firebaseConfig block)</label>
+        <textarea class="field" id="fbConfig" rows="5" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;, …&#10;};"></textarea>
+        <div class="rowline"><button class="btn primary" id="saveFb" type="button">Save config</button><button class="btn" id="resetFb" type="button">Remove config</button></div>
+      </div>
+      <div class="rowline">
+        <button class="btn primary" id="signInBtn" type="button" hidden>Sign in with Google</button>
+        <button class="btn" id="signOutBtn" type="button" hidden>Sign out</button>
+      </div>
+      <div class="okmsg" id="syncMsg" role="status"></div>
+    </div>
+    <div class="panel settings">
+      <h2>Backup</h2>
+      <p>Download a copy of your diary as a file. With sync on this is just extra safety; without sync it's the only way to move films between devices.</p>
+      <div class="rowline">
+        <button class="btn primary" id="exportBtn" type="button">Download backup</button>
+        <button class="btn" id="importBtn" type="button">Import backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="okmsg" id="backupMsg" role="status"></div>
+    </div>
+  </section>
+
+  <footer class="theend">
+    <i class="px" data-spr="projector" data-s="3"></i>
+    <span>The End</span>
+    <span class="attrib">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+
+<script>
+
+/* ---------- Pixel sprites ---------- */
+const PAL = { K: "#120d16", W: "#f6eef4", G: "#8b7d96", D: "#4a3b55", L: "#c8b5ec", S: "#b4d6f2", Y: "#f3db86", M: "#a3e4a0", R: "#ef8b80", O: "#f5b784", B: "#e9d6a3" };
+const SPR = {
+  clapper: [
+    ".KKKKKKKKKKKKKK.",
+    "KWWKKKWWKKKWWKKK",
+    "KKWWKKKWWKKKWWKK",
+    ".KKKKKKKKKKKKKK.",
+    "KKKKKKKKKKKKKKKK",
+    "KWWKKKWWKKKWWKKK",
+    "KKKKKKKKKKKKKKKK",
+    "KDDDDDDDDDDDDDDK",
+    "KDLLLLLDDDDDDDDK",
+    "KDDDDDDDDDDDDDDK",
+    "KDSSSDDDSSSSSDDK",
+    "KDDDDDDDDDDDDDDK",
+    "KKKKKKKKKKKKKKKK"],
+  reel: [
+    ".....KKKKKK.....",
+    "...KKLLLLLLKK...",
+    "..KLLLLLLLLLLK..",
+    ".KLLKKLLLLKKLLK.",
+    ".KLLKKLLLLKKLLK.",
+    "KLLLLLLLLLLLLLLK",
+    "KLLLLLLKKLLLLLLK",
+    "KLLLLLKBBKLLLLLK",
+    "KLLLLLKBBKLLLLLK",
+    "KLLLLLLKKLLLLLLK",
+    "KLLLLLLLLLLLLLLK",
+    ".KLLKKLLLLKKLLK.",
+    ".KLLKKLLLLKKLLK.",
+    "..KLLLLLLLLLLK..",
+    "...KKLLLLLLKK...",
+    ".....KKKKKK....."],
+  popcorn: [
+    "...WW.WW....",
+    "..WWWWWWWW..",
+    ".WWYWWWWYWW.",
+    ".WWWWYWWWWW.",
+    "KKKKKKKKKKKK",
+    "KSSWWSSWWSSK",
+    ".KSWWSSWWSK.",
+    ".KSWWSSWWSK.",
+    ".KSWWSSWWSK.",
+    "..KWWSSWWK..",
+    "..KKKKKKKK.."],
+  ticket: [
+    "KKKKKKKKKKKKKKKK",
+    "KYYYYYYYKYYYYYYK",
+    ".KYKKKYYDYYKKYK.",
+    ".KYYYYYYKYYYYYK.",
+    "KYYYYYYYKYYYYYYK",
+    "KKKKKKKKKKKKKKKK"],
+  camera: [
+    ".KKKK...KKKK....",
+    "KLLLLK.KLLLLK...",
+    "KLKKLK.KLKKLK...",
+    "KLLLLK.KLLLLK...",
+    ".KKKKKKKKKKK....",
+    "KGGGGGGGGGGGK.KK",
+    "KGMGGGGGGGGGKKGK",
+    "KGGGGGGGGGGGGGGK",
+    "KGGGGGGGGGGGKKGK",
+    "KGGGGGGGGGGGK.KK",
+    "KKKKKKKKKKKKK...",
+    "...KK....KK.....",
+    "..KKKK..KKKK...."],
+  projector: [
+    "..KKKK..KKKK..........",
+    ".KLLLLK.KLLLLK........",
+    ".KLKKLK.KLKKLK........",
+    ".KLLLLK.KLLLLK.......Y",
+    "..KKKKKKKKKKK......YYY",
+    ".KGGGGGGGGGGGK...YYYYY",
+    ".KGGGGGGGGGGGKKKYYYYYY",
+    ".KGGRGGGGGGGGKBBYYYYYY",
+    ".KGGGGGGGGGGGKKKYYYYYY",
+    ".KGGGGGGGGGGGK...YYYYY",
+    ".KKKKKKKKKKKKK.....YYY",
+    "....K.....K..........Y",
+    "...KKK...KKK.........."]
+};
+function spriteURI(name) {
+  const g = SPR[name], h = g.length, w = Math.max(...g.map(r => r.length));
+  let rects = "";
+  g.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const c = row[x]; let n = 1;
+      while (row[x + n] === c) n++;
+      if (PAL[c]) rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PAL[c]}"/>`;
+      x += n;
+    }
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges">${rects}</svg>`;
+  return { uri: "data:image/svg+xml," + encodeURIComponent(svg), w, h };
+}
+(function paintSprites() {
+  const root = document.documentElement;
+  for (const k in SPR) root.style.setProperty("--spr-" + k, `url("${spriteURI(k).uri}")`);
+  document.querySelectorAll(".px[data-spr]").forEach(el => {
+    const sp = spriteURI(el.dataset.spr), sc = +el.dataset.s || 2;
+    const img = new Image(); img.src = sp.uri; img.alt = ""; img.width = sp.w * sc; img.height = sp.h * sc;
+    el.appendChild(img);
+  });
+})();
+
+/* ---------- Rating systems ---------- */
+// Element descriptions paraphrased from The Cinema Scale article.
+const DESC = {"Plot": {"tag": "The structure and logic of the story: is it well built, and does it hold together?", "subs": [{"q": ["Does the story have a clear shape (a setup, rising conflict, turning points and a climax) that keeps you oriented and curious about what happens next?", "Unconventional or non-linear structures are fine, as long as any confusion is deliberate and pays off, not accidental.", "Do subplots connect back to the main story, or do they wander off and never matter?"], "hit": "You always knew where you were and wanted to know what came next.", "part": "Mostly clear, but with a sagging middle, a muddled stretch or a subplot that went nowhere.", "miss": "Shapeless, confusing, or so predictable you checked out."}, {"q": ["Does the story follow its own rules? Realism isn't required (magic, time travel and talking animals are all fine), but once the film sets its rules, it has to stick to them.", "Do characters make choices that fit who they are, or do they suddenly act foolish just to push the plot along?", "Watch for plot holes, convenient coincidences and problems that get solved out of nowhere."], "hit": "Everything followed its own logic. You never stopped to ask “wait, why?”", "part": "One or two moments that strained belief, but they didn't sink the film.", "miss": "It broke its own logic or relied on contrivances often enough to pull you out."}]}, "Attraction": {"tag": "Why you'd want to watch it, and whether watching it was actually a good time.", "subs": [{"q": ["Does the opening and setup grab you? By the end of the first act, do you understand what's at stake and want to find out what happens?", "This half is about how gripping the setup is, not how original it is. Originality is judged in the “It” factor.", "Could you pitch the setup to a friend in one sentence and have them want to watch it?"], "hit": "Hooked early. You were invested before the story really got going.", "part": "It took a while to get going, or the stakes felt vague at first.", "miss": "It never gave you a reason to care about what happens."}, {"q": ["Simply: did you have a good time? Did it deliver what its genre promises: scares in horror, laughs in comedy, thrills in action, emotion in drama?", "This is your overall experience, not the scene-to-scene rhythm (that's Pace, under Editing). A slow film you loved can still be a Hit here.", "Would you happily watch it again, or recommend it?"], "hit": "You enjoyed it from start to finish.", "part": "Enjoyable in parts, with stretches where your attention drifted.", "miss": "A chore to sit through. You checked the time or your phone."}]}, "Theme": {"tag": "What the film is really about beneath the plot, and how much it stays with you.", "subs": [{"q": ["Can you name what the film is about beneath its plot: grief, ambition, family, power, identity, love, survival?", "Is the idea expressed through the story and characters, rather than spelled out in speeches?", "Themes can be subtle and take time to notice, but they should be there and consistent."], "hit": "A clear idea runs through the whole film and is woven into the story.", "part": "There's an idea, but it's muddled, contradictory or stated too bluntly.", "miss": "Nothing beneath the plot, or the message contradicts itself."}, {"q": ["Does the theme go beyond the surface? A deep theme does at least one of these:", "Teaches you something or shows you a new perspective.", "Makes you reflect on your own life, choices or beliefs.", "Connects emotionally, so you feel the idea and don't just understand it.", "Light films can score here too. A comedy or action film can say something true."], "hit": "It did two or more of these, and you're still thinking about it.", "part": "It touched one of them, lightly.", "miss": "It stayed on the surface. Nothing to take away."}]}, "Acting": {"tag": "How well the characters are written, and how convincingly they're played.", "subs": [{"q": ["Are the main characters multidimensional, with wants, flaws and contradictions, rather than stock types?", "Do they change or reveal something new over the film? Do you understand why they do what they do, villains included?", "Do supporting characters feel like people, or just plot devices?", "This half judges the writing of the roles, not the actors."], "hit": "Layered, believable characters you understood and cared about.", "part": "The leads work, but others are thin, or someone's arc doesn't add up.", "miss": "Flat stereotypes. You didn't care what happened to anyone."}, {"q": ["Do you see the character, not the actor? Do voice, body language and small reactions feel true?", "Does the cast feel like they're in the same film, with consistent tone and chemistry between them?", "Is any performance distractingly over the top, wooden or miscast?", "Judge performances by the film's style. Broad comedy acting can be perfect for a broad comedy."], "hit": "Everyone disappeared into their roles.", "part": "Strong leads, with a weak or uneven performance somewhere.", "miss": "Unconvincing acting that kept reminding you it's a movie."}]}, "Dialogue": {"tag": "Whether the words do real work, and whether they sound right coming from these people in this world.", "subs": [{"q": ["Do the lines move the story forward or reveal character: what people want, who they are, how they feel about each other?", "Is there subtext, with people saying one thing and meaning another?", "Red flags: characters telling each other things they both already know, narrating what we can see, or speeches that exist only to inform the audience."], "hit": "Sharp dialogue where every scene's talk mattered.", "part": "Mostly good, with some clunky exposition or flat exchanges.", "miss": "Lines that over-explain, state the obvious or go nowhere."}, {"q": ["Does the way people talk fit their world: era, place, age, background and job?", "Does it sound like real people, or convincingly stylised if that's the film's approach?", "Red flags: modern slang in a period piece, characters winking at the audience, or jokes that undercut tension when the film isn't meant to be playful."], "hit": "Every voice sounded right for who they are and where they are.", "part": "A few lines rang false or broke the mood.", "miss": "The dialogue repeatedly reminded you you're watching a movie."}]}, "Cinematography": {"tag": "How the film looks: the camera and light, and the world in front of the camera.", "subs": [{"q": ["Is there a deliberate visual language, with framing, camera movement and shot choices that stay consistent?", "Does the lighting set the mood of each scene?", "Can you always follow the action, even in a chaotic handheld style?", "Are there shots that tell you something without words?"], "hit": "Striking, purposeful images. The look itself told the story.", "part": "Competent but plain, or inconsistent in places.", "miss": "Flat, confusing or careless visuals."}, {"q": ["The world in front of the camera: sets, locations, costumes and props.", "Does the world feel real and lived-in, or convincingly imagined?", "Do costumes and spaces tell you something about the characters?", "Is there attention to detail, or does anything look cheap, fake or out of place? (Visual effects are judged under Editing.)"], "hit": "A rich, detailed world you believed in completely.", "part": "Mostly convincing, with some generic or cheap-looking spots.", "miss": "It looked like a set, or nothing about the world stood out."}]}, "Editing": {"tag": "The rhythm of the film, and how seamlessly its constructed parts blend in.", "subs": [{"q": ["The rhythm from scene to scene, not whether you enjoyed the film (that's Enjoyment, under Attraction).", "Does each scene last as long as it needs to, no longer and no shorter?", "Does the cutting match the tone: tight for tension, lingering for emotion, crisp for comedy timing?", "Red flags: scenes that drag, moments that needed room but were rushed, a bloated runtime, confusing cuts."], "hit": "Perfectly paced. Not a wasted minute.", "part": "Some drag or rushing, or it ran a bit long.", "miss": "The pacing actively hurt the film."}, {"q": ["Do visual effects, makeup, stunts and practical effects look convincing and blend with the real footage?", "Do they serve the story, or show off at its expense?", "Did anything look fake enough to break your immersion?", "Rule: if the film has no effects or special craft to judge, mark Hit."], "hit": "Seamless, or nothing to judge.", "part": "Mostly convincing, with a few shots that looked off.", "miss": "Fake-looking work that repeatedly broke the illusion."}]}, "Soundtrack": {"tag": "Everything you hear: the sound of the world and the music laid over it.", "subs": [{"q": ["Is the dialogue clear and the mix balanced, so you never strain to hear or get blasted?", "Do ambient sounds and effects make the world feel real and physical?", "Is silence used well?", "Red flags: muddy dialogue, fake-sounding effects, or noise that drowns out the scene."], "hit": "Immersive sound that made the world feel real.", "part": "Fine, but forgettable, or with a few mixing problems.", "miss": "Poor sound that pulled you out or made it hard to follow."}, {"q": ["Does the music support the story and emotion, rather than telling you how to feel?", "Are there memorable themes or motifs tied to characters or moments?", "Do the song choices fit?", "No score at all can still be a Hit if that choice is deliberate and works."], "hit": "Music that elevated scenes and stuck with you.", "part": "Appropriate but generic, or overbearing in spots.", "miss": "Mismatched, manipulative or distracting music."}]}, "Directing": {"tag": "The guiding hand: one clear vision, carried all the way to a landing.", "subs": [{"q": ["Does it feel like one clear point of view, with a consistent tone and style and every element pulling the same way?", "Do you sense deliberate choices behind what you're seeing?", "Red flags: tonal whiplash, a made-by-committee feel, or scenes that seem to belong to different films."], "hit": "A confident, unmistakable vision from start to finish.", "part": "A vision is there, but it wavers, or the tone is uneven.", "miss": "Aimless or confused. No clear idea of what it wanted to be."}, {"q": ["Does the film land? Does the ending pay off what was set up: character arcs, themes, mysteries, promises?", "Is it earned, rather than rushed, abrupt or too neat?", "Open or ambiguous endings count, as long as they feel intentional and satisfying, not unfinished."], "hit": "A satisfying ending that made the whole film better.", "part": "Fine, but rushed, too long, or with some threads left dangling.", "miss": "It fell apart, cheated, or undid what came before."}]}, "It": {"tag": "What makes it special: originality, and an impact you can't fully explain. The most personal part of the scale.", "subs": [{"q": ["Is the film original: a new idea, a fresh take on a familiar genre, or a technique you haven't seen before?", "Could you recognise it from a single scene?", "This is the only place originality is scored. Hook only judges how gripping the setup is."], "hit": "Unlike anything you've seen.", "part": "A fresh spin on familiar material.", "miss": "Derivative. You've seen this film before."}, {"q": ["The hardest to put into words, and that's the point. Do you love it beyond what you can explain?", "Did it make you feel something stronger than an ordinary movie night?", "Does it feel meaningful beyond itself, connecting to your own life or to people in general?", "Will you still be thinking about it in a month? Compare with your gut rating."], "hit": "It got under your skin. It'll stay with you.", "part": "It moved you in moments.", "miss": "Watched it, done, moving on."}]}};
+const SYSTEMS = {
+  scale: {
+    name: "Cinema Scale",
+    note: 'Your version of <a href="https://medium.com/@thecinemascale/10-essential-elements-for-movie-reviews-921230d7fb1e" target="_blank" rel="noopener">The Cinema Scale</a>: 10 elements worth 1 point each, split into two halves worth ½. Hit ½ · Partly ¼ · Miss 0. Tap <b>i</b> next to an element to see what to look for.',
+    groups: [
+      ["Plot", ["Story arc", "A clear shape that keeps you curious"], ["Plausibility", "Follows its own rules; characters act like themselves"]],
+      ["Attraction", ["Hook", "The setup grabs you early"], ["Enjoyment", "You had a good time"]],
+      ["Theme", ["Identity", "A clear idea beneath the plot"], ["Depth", "It teaches, provokes or moves you"]],
+      ["Acting", ["Characters", "Well-written, layered roles"], ["Performance", "You see the character, not the actor"]],
+      ["Dialogue", ["Storytelling", "Lines move the story and reveal character"], ["Context", "Sounds right for its world"]],
+      ["Cinematography", ["Camera & lighting", "A deliberate, consistent visual language"], ["Production design", "Sets, locations and costumes"]],
+      ["Editing", ["Pace", "Scenes last as long as they need"], ["Effects & craft", "VFX, makeup and stunts blend in (none = Hit)"]],
+      ["Soundtrack", ["Sound design", "Clear, authentic, immersive sound"], ["Film score", "Music that serves the story"]],
+      ["Directing", ["Vision", "One clear point of view"], ["Ending", "It lands and pays off"]],
+      ["The \u201cIt\u201d factor", ["One-of-a-kind", "Original and fresh"], ["Transcendent", "A lasting, hard-to-explain impact"]]
+    ].map(([n, a, b]) => ({ name: n, desc: DESC[n.includes("It") ? "It" : n], subs: [{ label: a[0], hint: a[1] }, { label: b[0], hint: b[1] }] })),
+    opts: [{ v: 0, label: "Miss", pt: "0" }, { v: 0.25, label: "Partly", pt: "¼" }, { v: 0.5, label: "Hit", pt: "½" }],
+    example: [0.5,0.5, 0.5,0.25, 0.5,0.25, 0.5,0.5, 0.25,0.5, 0.5,0.5, 0.5,0.25, 0.5,0.5, 0.5,0.5, 0.25,0]
+  }
+};
+for (const s of Object.values(SYSTEMS)) {
+  s.items = []; s.groups.forEach((g, gi) => g.subs.forEach(sub => s.items.push({ gi, ...sub })));
+  s.max = s.opts[s.opts.length - 1].v; // per item
+}
+
+const forms = {};
+for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", editingId: null, example: false, gut: null, poster: null };
+let sys = "scale";
+let films = [], filmsCol = null, dbState = "loading", tasteSys = "scale";
+
+const $ = id => document.getElementById(id);
+const FR = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+const frac = n => { const w = Math.floor(n + 1e-9), f = Math.round((n - w) * 100) / 100; return f ? (w ? w : "") + (FR[f] || f.toString().slice(1)) : String(w); };
+const num = n => String(Math.round(n * 100) / 100);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+for (const k in forms) forms[k].watched = today();
+
+// Score /10 -> Letterboxd stars: score / 2, nearest half star (ties round up), minimum ½.
+function toStars(score) { const exact = score / 2; return { exact, rounded: Math.max(0.5, Math.floor(exact * 2 + 0.5) / 2) }; }
+function starString(r) { const full = Math.floor(r), half = r % 1 !== 0; return { on: "★".repeat(full) + (half ? "½" : ""), off: "★".repeat(5 - full - (half ? 1 : 0)) }; }
+function groupTotals(S, marks) { const t = S.groups.map(() => 0); S.items.forEach((it, i) => t[it.gi] += (marks[i] || 0)); return t; }
+function groupDone(S, marks) { const d = S.groups.map(() => true); S.items.forEach((it, i) => { if (marks[i] == null) d[it.gi] = false; }); return d; }
+const ratioClass = r => r >= 0.999 ? "1" : r >= 0.75 ? "0.75" : r >= 0.5 ? "0.5" : r >= 0.25 ? "0.25" : "0";
+const sysOf = f => (f.system && SYSTEMS[f.system]) ? f.system : "scale";
+
+/* ---------- Rate form ---------- */
+const strip = $("strip"), rowsEl = $("rows");
+for (let i = 0; i < 10; i++) { const f = document.createElement("div"); f.className = "frame"; f.textContent = String(i + 1).padStart(2, "0"); strip.appendChild(f); }
+
+function segFor(S, i) {
+  const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", S.items[i].label);
+  S.opts.forEach((o, oi) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.i = i; b.dataset.v = String(o.v); b.dataset.level = String(oi); b.id = `${sys}-c${i}-${oi}`;
+    b.innerHTML = `${o.label}<span class="pt">${o.pt}</span>`;
+    b.addEventListener("click", () => {
+      const F = forms[sys]; F.marks[i] = F.marks[i] === o.v ? null : o.v; F.example = false; render(); saveDraft();
+    });
+    seg.appendChild(b);
+  });
+  return seg;
+}
+function buildRows() {
+  const S = SYSTEMS[sys]; rowsEl.replaceChildren();
+  if (sys === "mine") {
+    S.items.forEach((it, i) => {
+      const row = document.createElement("div"); row.className = "row";
+      const n = document.createElement("span"); n.className = "num"; n.textContent = String(i + 1).padStart(2, "0");
+      const c = document.createElement("span"); c.className = "cat"; c.textContent = it.label;
+      row.append(n, c, segFor(S, i)); rowsEl.appendChild(row);
+    });
+  } else {
+    let i = 0;
+    S.groups.forEach((g, gi) => {
+      const el = document.createElement("div"); el.className = "elem";
+      const h = document.createElement("div"); h.className = "ehead";
+      const n = document.createElement("span"); n.className = "num"; n.textContent = String(gi + 1).padStart(2, "0");
+      const nm = document.createElement("span"); nm.className = "name"; nm.textContent = g.name;
+      const t = document.createElement("span"); t.className = "etot"; t.id = "etot" + gi;
+      const pk = document.createElement("button"); pk.type = "button"; pk.className = "peek";
+      pk.setAttribute("aria-expanded", "false"); pk.setAttribute("aria-controls", "edesc" + gi);
+      pk.setAttribute("aria-label", "What to look for in " + g.name); pk.textContent = "i";
+      const nameWrap = document.createElement("span"); nameWrap.className = "namewrap"; nameWrap.append(nm, pk);
+      h.append(n, nameWrap, t); el.appendChild(h);
+      const d = document.createElement("div"); d.className = "edesc"; d.id = "edesc" + gi; d.hidden = true;
+      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc.tag; d.appendChild(tg);
+      g.subs.forEach((sub, si) => {
+        const info = g.desc.subs[si]; if (!info) return;
+        const blk = document.createElement("div"); blk.className = "eblk";
+        const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
+        const ul = document.createElement("ul");
+        info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
+        blk.appendChild(ul);
+        const rub = document.createElement("div"); rub.className = "rubric";
+        [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
+          if (!info[k]) return;
+          const r = document.createElement("div"); r.className = "rrow";
+          const sw = document.createElement("i"); sw.style.background = col;
+          const t = document.createElement("span"); const strong = document.createElement("strong"); strong.textContent = lbl + " ";
+          t.append(strong, info[k]); r.append(sw, t); rub.appendChild(r);
+        });
+        blk.appendChild(rub);
+        d.appendChild(blk);
+      });
+      pk.addEventListener("click", () => { const open = d.hidden; d.hidden = !open; pk.setAttribute("aria-expanded", String(open)); });
+      el.appendChild(d);
+      g.subs.forEach(sub => {
+        const r = document.createElement("div"); r.className = "sub";
+        const txt = document.createElement("div");
+        const b = document.createElement("b"); b.textContent = sub.label;
+        const sm = document.createElement("small"); sm.textContent = sub.hint;
+        txt.append(b, sm); r.append(txt, segFor(S, i)); el.appendChild(r); i++;
+      });
+      rowsEl.appendChild(el);
+    });
+  }
+}
+
+function render() {
+  const S = SYSTEMS[sys], F = forms[sys];
+  document.querySelectorAll("#rows .seg button").forEach(b => {
+    const on = F.marks[+b.dataset.i] === +b.dataset.v;
+    b.setAttribute("aria-pressed", String(on));
+  });
+  // colour pressed buttons by level (bad / mid / good) for any system
+  document.querySelectorAll("#rows .seg button").forEach(b => { b.dataset.v = ["0", "0.5", "1"][+b.dataset.level]; b.dataset.raw = String(S.opts[+b.dataset.level].v); });
+  document.querySelectorAll("#rows .seg button").forEach(b => b.setAttribute("aria-pressed", String(F.marks[+b.dataset.i] === +b.dataset.raw)));
+  const gt = groupTotals(S, F.marks), gd = groupDone(S, F.marks);
+  const gmax = S.groups.map(g => g.subs.length * S.max);
+  strip.querySelectorAll(".frame").forEach((f, gi) => { if (!gd[gi]) f.removeAttribute("data-v"); else f.dataset.v = ratioClass(gt[gi] / gmax[gi]); });
+  if (sys === "scale") S.groups.forEach((g, gi) => { const e = $("etot" + gi); if (e) e.textContent = gd[gi] ? `${frac(gt[gi])} / 1` : "– / 1"; });
+  const left = F.marks.filter(m => m == null).length;
+  const total = F.marks.reduce((a, m) => a + (m || 0), 0);
+  $("score").innerHTML = `${num(total)}<small>/10</small>`;
+  if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
+  const { exact, rounded } = toStars(total), st = starString(rounded);
+  $("stars").innerHTML = `${st.on}<span class="empty">${st.off}</span>`;
+  $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
+    : `Enter <b>${frac(rounded)} ★</b>${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
+  $("copybox").hidden = true;
+  const t = $("title").value.trim(), link = $("lbLink");
+  link.hidden = !t; if (t) link.href = "https://letterboxd.com/search/films/" + encodeURIComponent(t) + "/";
+  $("save").hidden = dbState === "off";
+  $("save").textContent = F.editingId ? "Update entry" : "Save to diary";
+  $("editingBar").hidden = !F.editingId;
+  $("exampleNote").hidden = !F.example;
+  renderPoster();
+  renderGut(); renderVerdict(total, left);
+  if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
+}
+
+function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; }
+function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; hideSuggest(); }
+function setSystem(k) {
+  if (k !== sys) { stashFields(); sys = k; }
+  $("sysnote").innerHTML = SYSTEMS[sys].note;
+  buildRows(); loadFields(); setStatus(""); render();
+}
+$("title").addEventListener("input", () => { render(); saveDraft(); });
+$("note").addEventListener("input", saveDraft);
+$("watched").addEventListener("change", saveDraft);
+
+/* ---------- Clear all scores (with undo) ---------- */
+let undoMarks = null, undoTimer = null;
+const clearBtn = $("clearScores");
+function resetClearBtn() { undoMarks = null; clearTimeout(undoTimer); clearBtn.dataset.undo = ""; clearBtn.textContent = "Clear all scores"; }
+clearBtn.addEventListener("click", () => {
+  const F = forms[sys];
+  if (undoMarks) { F.marks = undoMarks; resetClearBtn(); render(); saveDraft(); return; }
+  if (F.marks.every(m => m == null)) return;
+  undoMarks = F.marks.slice();
+  F.marks = F.marks.map(() => null); render(); saveDraft();
+  clearBtn.dataset.undo = "1"; clearBtn.textContent = "Undo clear";
+  undoTimer = setTimeout(resetClearBtn, 6000);
+});
+
+/* ---------- Gut rating ---------- */
+const gutEl = $("gutStars");
+for (let i = 1; i <= 5; i++) {
+  const st = document.createElement("div"); st.className = "gstar"; st.textContent = "★";
+  const fill = document.createElement("span"); fill.className = "gfill"; fill.innerHTML = "<span>★</span>"; st.appendChild(fill);
+  [["l", i - 0.5], ["r", i]].forEach(([side, v]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = side; b.id = "gut-" + v;
+    b.setAttribute("aria-label", `${frac(v)} star${v === 1 ? "" : "s"}`);
+    b.addEventListener("click", () => { const F = forms[sys]; F.gut = F.gut === v ? null : v; render(); saveDraft(); });
+    st.appendChild(b);
+  });
+  gutEl.appendChild(st);
+}
+function renderGut() {
+  const g = forms[sys].gut;
+  gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = g == null ? "" : g >= i ? "full" : g === i - 0.5 ? "half" : ""; });
+  gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
+  $("gutVal").textContent = g == null ? "–" : frac(g) + "★";
+}
+
+/* ---------- Verdict: gut vs scale + rank ---------- */
+function renderVerdict(total, left) {
+  const F = forms[sys], box = $("verdict"); box.replaceChildren();
+  const line = (parts) => { const d = document.createElement("div"); d.className = "vline"; parts.forEach(p => d.append(p)); box.appendChild(d); return d; };
+  const b = t => { const e = document.createElement("b"); e.textContent = t; return e; };
+  const tag = t => { const e = document.createElement("span"); e.className = "tag"; e.textContent = t; return e; };
+  if (F.gut != null) {
+    if (left) line(["Gut ", b(frac(F.gut) + "★"), " · finish scoring to compare"]);
+    else {
+      const sc = toStars(total).rounded, d = sc - F.gut;
+      const msg = d === 0 ? "Gut and scale agree" : d > 0 ? `Scale is ${frac(d)}★ higher` : `Gut is ${frac(-d)}★ higher`;
+      line(["Gut ", b(frac(F.gut) + "★"), " · Scale ", b(frac(sc) + "★"), tag(msg)]);
+    }
+  }
+  if (left) return;
+  const others = films.filter(f => sysOf(f) === sys && f.id !== F.editingId && typeof f.total === "number");
+  if (!others.length) { if (dbState === "ready") line(["Your first film in the diary. Rankings start with the next one."]); return; }
+  const rank = 1 + others.filter(f => f.total > total).length;
+  const yr = ($("watched").value || today()).slice(0, 4);
+  const yo = others.filter(f => (f.watched || "").slice(0, 4) === yr);
+  const yrank = 1 + yo.filter(f => f.total > total).length;
+  line(["Ranks ", b(`#${rank} of ${others.length + 1}`), " in your diary", ...(yo.length ? [" · ", b(`#${yrank} of ${yo.length + 1}`), ` in ${yr}`] : [])]);
+  const near = others.slice().sort((a, c) => Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || "")).slice(0, 2);
+  const wrap = document.createElement("div"); wrap.className = "near";
+  near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(f.total); sp.appendChild(em); wrap.appendChild(sp); });
+  const l = line(["Closest scores: "]); l.appendChild(wrap);
+}
+
+/* ---------- Draft auto-save (this browser only) ---------- */
+let draftTimer = null;
+function saveDraft() {
+  clearTimeout(draftTimer);
+  const k = sys;
+  draftTimer = setTimeout(() => {
+    const F = forms[k];
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId,
+      title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
+    const empty = !d.title.trim() && !d.note.trim() && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
+  }, 300);
+}
+function clearDraft(k) { clearTimeout(draftTimer); try { localStorage.removeItem("fs-draft-" + k); } catch (e) {} }
+function loadDrafts() {
+  let restored = false;
+  for (const k in SYSTEMS) {
+    try {
+      const d = JSON.parse(localStorage.getItem("fs-draft-" + k) || "null");
+      if (!d || !Array.isArray(d.marks) || d.marks.length !== SYSTEMS[k].items.length) continue;
+      const F = forms[k];
+      F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
+      F.gut = typeof d.gut === "number" ? d.gut : null;
+      F.poster = cleanPoster(d.poster);
+      F.editingId = typeof d.editingId === "string" ? d.editingId : null;
+      F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
+      restored = true;
+    } catch (e) {}
+  }
+  return restored;
+}
+
+function breakdownText() {
+  const S = SYSTEMS[sys], F = forms[sys];
+  const t = $("title").value.trim(), total = F.marks.reduce((a, m) => a + (m || 0), 0);
+  const gt = groupTotals(S, F.marks), gd = groupDone(S, F.marks);
+  const parts = S.groups.map((g, gi) => `${g.name} ${gd[gi] ? frac(gt[gi]) : "–"}`);
+  const note = $("note").value.trim();
+  return `${t ? t + " — " : ""}${num(total)}/10 (${frac(toStars(total).rounded)}★) · ${S.name}\n${parts.join(" · ")}${note ? "\n" + note : ""}`;
+}
+function setStatus(m) { $("status").textContent = m; }
+$("copy").addEventListener("click", () => {
+  const text = breakdownText(), box = $("copybox");
+  const fallback = () => { box.value = text; box.hidden = false; box.select(); setStatus("Select and copy the text below."); };
+  try { navigator.clipboard.writeText(text).then(() => setStatus("Copied. Paste it into your Letterboxd review."), fallback); } catch (e) { fallback(); }
+});
+function clearForm() {
+  const F = forms[sys];
+  F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; clearDraft(sys); loadFields(); render();
+}
+$("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
+$("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
+$("clearEx").addEventListener("click", () => { clearForm(); $("title").focus(); });
+
+let saving = false;
+$("save").addEventListener("click", async () => {
+  if (saving) return;
+  const S = SYSTEMS[sys], F = forms[sys];
+  const title = $("title").value.trim(), left = F.marks.filter(m => m == null).length;
+  if (!title) { setStatus("Add the film title first."); $("title").focus(); return; }
+  if (left) { setStatus(`Rate everything first (${left} left).`); return; }
+  if (!filmsCol) { setStatus("Saving isn't available in this view. Use Copy breakdown instead."); return; }
+  const total = F.marks.reduce((a, m) => a + m, 0);
+  const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
+  const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
+    stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+  saving = true; $("save").disabled = true;
+  try {
+    await (F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc()).set(body);
+    const wasEdit = !!F.editingId; clearForm();
+    setStatus(wasEdit ? `Updated “${title}”.` : `Saved “${title}” to your diary.`);
+  } catch (e) {
+    setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
+  } finally { saving = false; $("save").disabled = false; }
+});
+
+/* ---------- Tabs ---------- */
+function showView(v) {
+  const rate = v === "mine" || v === "scale";
+  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings";
+  if (v === "settings") { let own = ""; try { own = localStorage.getItem(LS_KEY) || ""; } catch (e) {} $("tmdbKey").value = own; }
+  ["scale", "diary", "taste", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
+  if (rate) setSystem(v);
+  try { localStorage.setItem("fs-tab", v); } catch (e) {}
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* ---------- Diary ---------- */
+function fmtDate(s) { if (!s) return ""; const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
+function renderDiary() {
+  $("diaryCount").textContent = films.length ? String(films.length) : "";
+  const list = $("list"); list.replaceChildren();
+  const notice = $("diaryNotice");
+  if (dbState === "off") { notice.hidden = false; notice.textContent = "The diary isn't available in this view. Open the page signed in to save films."; return; }
+  if (dbState === "loading") { notice.hidden = false; notice.textContent = "Loading your diary…"; return; }
+  if (dbState === "slow") { notice.hidden = false; notice.textContent = "Can't reach your diary yet. It will appear when the connection comes back."; }
+  else if (dbState === "error") { notice.hidden = false; notice.textContent = "Your diary stopped syncing. Reload the page to reconnect."; }
+  else notice.hidden = true;
+  if (!films.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
+  const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
+  let rows = films.filter(f => !q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q));
+  rows.sort((a, b) => sort === "high" ? b.total - a.total || (b.watched || "").localeCompare(a.watched || "") :
+    sort === "low" ? a.total - b.total : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
+    (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
+  if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No films match that search."; list.appendChild(e); return; }
+  rows.forEach(f => {
+    const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
+    const el = document.createElement("article"); el.className = "entry";
+    const left = document.createElement("div"); left.style.minWidth = "0";
+    const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (typeof f.gut === "number" ? ` · gut ${frac(f.gut)}★` : "");
+    const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
+    left.append(h, meta);
+    const pp = cleanPoster(f.poster);
+    let leftCell = left;
+    if (pp) {
+      leftCell = document.createElement("div"); leftCell.className = "etop";
+      const im = document.createElement("img"); im.className = "ethumb"; im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path;
+      im.addEventListener("error", () => im.remove());
+      leftCell.append(im, left);
+    }
+    const right = document.createElement("div"); right.className = "right";
+    const st = document.createElement("div"); st.className = "estars"; st.textContent = starString(Number(f.stars) || 0.5).on;
+    const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.total) || 0)}/10`;
+    right.append(st, sc);
+    const mini = document.createElement("div"); mini.className = "mini";
+    const gt = groupTotals(S, marks);
+    const SHORT = ["Plot", "Attr", "Thm", "Act", "Dial", "Cine", "Edit", "Snd", "Dir", "It"];
+    S.groups.forEach((g, gi) => {
+      const cell = document.createElement("div"); cell.className = "mc"; cell.title = `${g.name}: ${frac(gt[gi])} / 1`;
+      const t = document.createElement("i"); const r = gt[gi] / (g.subs.length * S.max); t.dataset.v = ratioClass(r); t.textContent = frac(gt[gi]);
+      const lb = document.createElement("span"); lb.textContent = SHORT[gi] || g.name;
+      cell.append(t, lb); mini.appendChild(cell);
+    });
+    el.append(leftCell, right, mini);
+    if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; el.appendChild(n); }
+    const act = document.createElement("div"); act.className = "eact";
+    const edit = document.createElement("button"); edit.className = "btn"; edit.type = "button"; edit.textContent = "Edit";
+    edit.addEventListener("click", () => loadForEdit(f));
+    const del = document.createElement("button"); del.className = "btn danger"; del.type = "button"; del.textContent = "Delete";
+    del.addEventListener("click", async () => {
+      if (del.dataset.confirm !== "1") { del.dataset.confirm = "1"; del.textContent = "Tap again to delete"; setTimeout(() => { del.dataset.confirm = ""; del.textContent = "Delete"; }, 3000); return; }
+      del.disabled = true;
+      try { await filmsCol.doc(f.id).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
+    });
+    act.append(edit, del);
+    if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
+    el.appendChild(act); list.appendChild(el);
+  });
+}
+$("search").addEventListener("input", renderDiary);
+$("sort").addEventListener("change", renderDiary);
+function loadForEdit(f) {
+  const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
+  F.editingId = f.id; F.example = false;
+  F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
+  F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
+  if (sys !== k) { stashFields(); sys = k; }
+  showView(k);
+}
+
+/* ---------- Taste ---------- */
+document.querySelectorAll("#tasteSwitch button").forEach(b => b.addEventListener("click", () => {
+  tasteSys = b.dataset.sys;
+  document.querySelectorAll("#tasteSwitch button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderTaste();
+}));
+function renderTaste() {
+  const S = SYSTEMS[tasteSys], set = films.filter(f => sysOf(f) === tasteSys), n = set.length;
+  $("tasteEmpty").hidden = n > 0;
+  $("tasteEmpty").innerHTML = `<strong>No taste profile yet</strong>Save a few films rated with ${S.name} and this fills in.`;
+  $("tasteBody").style.display = n ? "flex" : "none"; $("tasteBody").hidden = !n;
+  if (!n) return;
+  const avg = set.reduce((a, f) => a + (Number(f.total) || 0), 0) / n;
+  const avgStars = set.reduce((a, f) => a + (Number(f.stars) || 0), 0) / n;
+  $("stCount").textContent = String(n); $("stAvg").textContent = avg.toFixed(1); $("stStars").textContent = avgStars.toFixed(1) + "★";
+  const gs = set.filter(f => typeof f.gut === "number");
+  if (gs.length) { const dg = gs.reduce((a, f) => a + (f.gut - f.stars), 0) / gs.length; $("stGut").textContent = (dg > 0 ? "+" : dg < 0 ? "−" : "±") + Math.abs(dg).toFixed(1) + "★"; $("stGut").title = "Average of gut stars minus scale stars"; }
+  else $("stGut").textContent = "–";
+  const sums = S.groups.map(() => 0);
+  set.forEach(f => groupTotals(S, Array.isArray(f.marks) ? f.marks : []).forEach((v, gi) => sums[gi] += v));
+  const cats = S.groups.map((g, gi) => ({ c: g.name, v: sums[gi] / n / (g.subs.length * S.max) }));
+  const sorted = cats.slice().sort((a, b) => b.v - a.v);
+  $("tasteLine").textContent = `Films usually win you over on ${sorted[0].c.toLowerCase()}. You're toughest on ${sorted[sorted.length - 1].c.toLowerCase()}.`;
+  const bars = $("bars"); bars.replaceChildren();
+  sorted.forEach(({ c, v }) => {
+    const r = document.createElement("div"); r.className = "bar";
+    const l = document.createElement("span"); l.textContent = c;
+    const t = document.createElement("div"); t.className = "track";
+    const fl = document.createElement("div"); fl.className = "fill"; fl.style.width = (v * 100).toFixed(1) + "%"; t.appendChild(fl);
+    const val = document.createElement("span"); val.className = "val"; val.textContent = v.toFixed(2);
+    r.append(l, t, val); bars.appendChild(r);
+  });
+  const counts = Array.from({ length: 10 }, (_, k) => set.filter(f => Number(f.stars) === (k + 1) / 2).length);
+  const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
+  counts.forEach(c => {
+    const col = document.createElement("div"); col.className = "col";
+    const nn = document.createElement("span"); nn.className = "n"; nn.textContent = c ? String(c) : "";
+    const b = document.createElement("div"); b.className = "colbar" + (c ? "" : " zero"); b.style.height = (c / max * 85) + "%";
+    col.append(nn, b); dist.appendChild(col);
+  });
+}
+
+/* ---------- Store (this browser) ---------- */
+const LS_FILMS = "fs-films";
+function readFilms() { try { const a = JSON.parse(localStorage.getItem(LS_FILMS) || "[]"); return Array.isArray(a) ? a.filter(f => f && typeof f.id === "string") : []; } catch (e) { return []; } }
+function persistFilms() { localStorage.setItem(LS_FILMS, JSON.stringify(films)); }
+function refreshAll() { renderDiary(); renderTaste(); render(); }
+const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
+filmsCol = {
+  doc(id) {
+    id = id || newId();
+    return {
+      id,
+      async set(body) {
+        if (cloud) { const { id: _drop, ...data } = clean(body); await cloud.col.doc(id).set(data); return; }
+        const rec = { ...body, id }; const i = films.findIndex(f => f.id === id);
+        const next = films.slice(); if (i >= 0) next[i] = rec; else next.push(rec);
+        const prev = films; films = next;
+        try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
+        refreshAll();
+      },
+      async delete() {
+        if (cloud) { await cloud.col.doc(id).delete(); return; }
+        films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} refreshAll();
+      }
+    };
+  }
+};
+function connect() {
+  films = readFilms(); dbState = "ready"; refreshAll();
+  // Ask the browser to treat this site's data as important so it isn't cleared automatically.
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  startSync();
+}
+
+/* ---------- Cloud sync (Firebase) ---------- */
+const LS_FB = "fs-firebase-config";
+const FB_VER = "10.12.2";
+let cloud = null, fbAuth = null, fbDb = null, unsubFilms = null;
+// ▼▼▼ PASTE YOUR FIREBASE CONFIG HERE (replace null with the { ... } block) so every device only needs "Sign in with Google" ▼▼▼
+const BUILTIN_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAY_X0m0CXW3Vf1dh89Uf7q0UQuAuKcBwM",
+  authDomain: "film-scorecard.firebaseapp.com",
+  projectId: "film-scorecard",
+  storageBucket: "film-scorecard.firebasestorage.app",
+  messagingSenderId: "493594215178",
+  appId: "1:493594215178:web:6177763cefc6d00f6d30f3"
+};
+// ▲▲▲
+function getFbConfig() {
+  try { const saved = JSON.parse(localStorage.getItem(LS_FB) || "null"); if (saved) return saved; } catch (e) {}
+  const b = BUILTIN_FIREBASE_CONFIG;
+  return b && b.apiKey && b.projectId ? b : null;
+}
+// Accepts the snippet Firebase shows (const firebaseConfig = { apiKey: "...", ... }) or plain JSON.
+function parseFbConfig(text) {
+  const out = {}; const re = /["']?(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g;
+  let m; while ((m = re.exec(text))) out[m[1]] = m[2];
+  return out.apiKey && out.projectId && out.authDomain && out.appId ? out : null;
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error("load " + src)); document.head.appendChild(sc); });
+}
+function syncMsg(t) { const e = $("syncMsg"); if (e) e.textContent = t; const b = $("bannerMsg"); if (b) b.textContent = t; }
+let authKnown = false, bannerDismissed = false;
+try { bannerDismissed = sessionStorage.getItem("fs-banner-later") === "1"; } catch (e) {}
+function renderSyncUI(user) {
+  const has = !!getFbConfig();
+  $("fbSetup").hidden = (has && !!user) || !!(BUILTIN_FIREBASE_CONFIG && BUILTIN_FIREBASE_CONFIG.apiKey);
+  $("signInBtn").hidden = !has || !!user;
+  $("signOutBtn").hidden = !user;
+  $("syncState").textContent = user ? `Syncing as ${user.email || "your Google account"} · ${films.length} film${films.length === 1 ? "" : "s"}` : has ? "Sync is set up. Sign in to turn it on." : "Not syncing. Your diary is only on this device.";
+  $("syncState").dataset.on = user ? "1" : "";
+  $("signinBanner").hidden = !has || !!user || !authKnown || bannerDismissed;
+}
+async function startSync() {
+  const cfg = getFbConfig(); renderSyncUI(null);
+  if (!cfg) return;
+  try {
+    if (!window.firebase) {
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js`);
+    }
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    fbAuth = firebase.auth(); fbDb = firebase.firestore();
+    fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
+    fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); });
+  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
+}
+function attachCloud(user) {
+  const userDoc = fbDb.collection("users").doc(user.uid);
+  cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
+  const localBefore = films.slice(); let first = true;
+  if (unsubFilms) unsubFilms();
+  unsubFilms = cloud.col.onSnapshot(async snap => {
+    films = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    try { persistFilms(); } catch (e) {}
+    dbState = "ready"; refreshAll(); renderSyncUI(user);
+    if (first) {
+      first = false;
+      // Upload films that only existed on this device before signing in.
+      const cloudIds = new Set(films.map(f => f.id));
+      const missing = localBefore.filter(f => !cloudIds.has(f.id));
+      if (missing.length) {
+        try {
+          for (let i = 0; i < missing.length; i += 400) {
+            const batch = fbDb.batch();
+            missing.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), data); });
+            await batch.commit();
+          }
+          syncMsg(`Uploaded ${missing.length} film${missing.length === 1 ? "" : "s"} from this device.`);
+        } catch (e) { syncMsg("Couldn't upload this device's films. They're still saved here."); }
+      }
+    }
+  }, err => { syncMsg(err && err.code === "permission-denied" ? "The database refused access. Check the security rules (step 3 of setup)." : "Sync stopped. Reload to reconnect."); });
+  // TMDB key travels with your account
+  cloud.settings.get().then(d => {
+    const k = d.exists && d.data().tmdbKey;
+    if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
+    else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
+  }).catch(() => {});
+  renderSyncUI(user);
+}
+function detachCloud() { if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function signInError(err) {
+  const c = err && err.code;
+  if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
+  if (c === "auth/operation-not-allowed") return "Google sign-in isn't switched on. In Firebase → Authentication → Sign-in method, enable Google.";
+  if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "";
+  return c ? "Sign-in failed (" + c + ")." : "";
+}
+$("saveFb").addEventListener("click", () => {
+  const cfg = parseFbConfig($("fbConfig").value);
+  if (!cfg) { syncMsg("That doesn't look like a Firebase config. Paste the whole firebaseConfig block."); return; }
+  try { localStorage.setItem(LS_FB, JSON.stringify(cfg)); } catch (e) {}
+  syncMsg("Config saved. Now sign in with Google."); $("fbConfig").value = "";
+  if (!fbAuth) startSync(); else renderSyncUI(fbAuth.currentUser);
+});
+$("signInBtn").addEventListener("click", async () => {
+  if (!fbAuth) { syncMsg("Still loading sync… try again in a moment."); return; }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try { await fbAuth.signInWithPopup(provider); syncMsg(""); }
+  catch (err) {
+    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) { fbAuth.signInWithRedirect(provider); return; }
+    syncMsg(signInError(err));
+  }
+});
+$("bannerSignIn").addEventListener("click", () => $("signInBtn").click());
+$("bannerLater").addEventListener("click", () => { bannerDismissed = true; try { sessionStorage.setItem("fs-banner-later", "1"); } catch (e) {} $("signinBanner").hidden = true; });
+$("signOutBtn").addEventListener("click", () => { if (fbAuth) fbAuth.signOut(); syncMsg("Signed out. Your films stay saved in your account and on this device."); });
+$("resetFb").addEventListener("click", () => { try { localStorage.removeItem(LS_FB); } catch (e) {} location.reload(); });
+
+/* ---------- Backup ---------- */
+$("exportBtn").addEventListener("click", () => {
+  const data = JSON.stringify({ app: "film-scorecard", version: 1, exportedAt: new Date().toISOString(), films }, null, 2);
+  const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  $("backupMsg").textContent = `Backup of ${films.length} film${films.length === 1 ? "" : "s"} downloaded.`;
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const list = Array.isArray(parsed) ? parsed : parsed.films;
+    if (!Array.isArray(list)) throw 0;
+    const valid = list.filter(f => f && typeof f.title === "string" && Array.isArray(f.marks) && typeof f.total === "number")
+      .map(f => ({ ...f, id: typeof f.id === "string" && f.id ? f.id : newId(), poster: cleanPoster(f.poster) }));
+    if (cloud) {
+      for (let i = 0; i < valid.length; i += 400) {
+        const batch = fbDb.batch();
+        valid.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), data); });
+        await batch.commit();
+      }
+    } else {
+      const byId = new Map(films.map(f => [f.id, f]));
+      valid.forEach(f => byId.set(f.id, f));
+      films = [...byId.values()]; persistFilms(); refreshAll();
+    }
+    $("backupMsg").textContent = `Imported ${valid.length} film${valid.length === 1 ? "" : "s"}.`;
+  } catch (err) { $("backupMsg").textContent = "That file isn't a Cinecopia backup."; }
+});
+
+/* ---------- TMDB posters ---------- */
+const IMG = "https://image.tmdb.org/t/p/";
+const LS_KEY = "fs-tmdb-key";
+// ▼▼▼ PASTE YOUR TMDB KEY HERE (between the quotes) so nobody else needs their own ▼▼▼
+const BUILTIN_TMDB_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwMmExMjAzNTUxNWNmNDM4MjJkN2IwMTI0ZDljOTQxMSIsIm5iZiI6MTc5NTk1MjMwNS4zNDA5OTk4LCJzdWIiOiI2YjBjMGViMWQwZDY2NTU2MWI5YjlkZTYiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.imHRhJimVvOa5wo1AlVy6i9L9N8g4CIy6ina94ZNsj4";
+// ▲▲▲
+function getKey() { let k = ""; try { k = localStorage.getItem(LS_KEY) || ""; } catch (e) {} return k || BUILTIN_TMDB_KEY.trim(); }
+function cleanPoster(p) {
+  if (!p || typeof p !== "object" || typeof p.path !== "string" || !/^\/[\w.-]+$/.test(p.path)) return null;
+  return { path: p.path, tmdbId: Number(p.tmdbId) || null };
+}
+async function tmdb(path, params) {
+  const key = getKey().trim(); if (!key) throw { code: "nokey" };
+  const url = new URL("https://api.themoviedb.org/3" + path);
+  Object.entries(params || {}).forEach(([k, v]) => v != null && url.searchParams.set(k, v));
+  const headers = { accept: "application/json" };
+  if (key.length > 40) headers.Authorization = "Bearer " + key; else url.searchParams.set("api_key", key);
+  const r = await fetch(url, { headers });
+  if (r.status === 401) throw { code: "badkey" };
+  if (!r.ok) throw { code: "http" };
+  return r.json();
+}
+function renderPoster() {
+  const F = forms[sys], btn = $("poster"), pp = cleanPoster(F.poster);
+  btn.replaceChildren(); btn.classList.toggle("has", !!pp);
+  if (pp) {
+    const im = new Image(); im.alt = "Poster"; im.src = IMG + "w342" + pp.path; btn.appendChild(im);
+  } else {
+    const ph = document.createElement("span"); ph.className = "ph";
+    const sp = document.createElement("i"); sp.className = "px"; const s2 = spriteURI("reel"); const im = new Image(); im.src = s2.uri; im.width = 32; im.height = 32; im.alt = ""; sp.appendChild(im);
+    ph.append(sp, getKey() ? "Type a title" : "Tap to set up posters");
+    btn.appendChild(ph);
+  }
+  $("posterClear").hidden = !pp;
+  $("posterTip").hidden = !(pp && pp.tmdbId);
+}
+$("poster").addEventListener("click", () => {
+  const pp = cleanPoster(forms[sys].poster);
+  if (!getKey()) showView("settings");
+  else if (pp && pp.tmdbId) openPicker(pp.tmdbId);
+  else $("title").focus();
+});
+
+/* ---------- Alternative poster picker ---------- */
+let pkReturnFocus = null;
+async function openPicker(id) {
+  const grid = $("pkGrid"); grid.replaceChildren();
+  const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Loading posters…"; grid.appendChild(m);
+  $("pkSub").textContent = $("title").value.trim();
+  pkReturnFocus = document.activeElement; $("picker").hidden = false; document.body.style.overflow = "hidden"; $("pkClose").focus();
+  try {
+    const data = await tmdb(`/movie/${encodeURIComponent(id)}/images`, {});
+    const list = (data.posters || []).filter(p => cleanPoster({ path: p.file_path }))
+      .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0) || (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 80);
+    grid.replaceChildren();
+    if (!list.length) { m.textContent = "No other posters on TMDB for this film."; grid.appendChild(m); return; }
+    const cur = cleanPoster(forms[sys].poster);
+    $("pkSub").textContent = `${$("title").value.trim()} · ${list.length} poster${list.length === 1 ? "" : "s"}`;
+    list.forEach(p => {
+      const b = document.createElement("button"); b.type = "button";
+      b.setAttribute("aria-pressed", String(!!cur && cur.path === p.file_path));
+      b.setAttribute("aria-label", "Poster" + (p.iso_639_1 ? " (" + p.iso_639_1 + ")" : ""));
+      const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + p.file_path; b.appendChild(im);
+      if (p.iso_639_1) { const l = document.createElement("span"); l.className = "lang"; l.textContent = String(p.iso_639_1).slice(0, 3); b.appendChild(l); }
+      b.addEventListener("click", () => { forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); });
+      grid.appendChild(b);
+    });
+  } catch (err) {
+    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept your key. Check it in ⚙ Settings." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
+  }
+}
+function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
+$("pkClose").addEventListener("click", closePicker);
+$("picker").addEventListener("click", e => { if (e.target === $("picker")) closePicker(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
+$("posterClear").addEventListener("click", () => { forms[sys].poster = null; render(); saveDraft(); });
+
+let sTimer = null, sSeq = 0;
+function hideSuggest() { const b = $("suggest"); b.hidden = true; b.replaceChildren(); }
+function parseTitle(t) { const m = t.match(/^(.*?)\s*\((\d{4})\)\s*$/); return m ? { q: m[1], year: m[2] } : { q: t, year: null }; }
+$("title").addEventListener("input", () => {
+  clearTimeout(sTimer);
+  const t = $("title").value.trim();
+  if (!getKey() || t.length < 2) { hideSuggest(); return; }
+  sTimer = setTimeout(() => searchTitle(t), 450);
+});
+$("title").addEventListener("keydown", e => { if (e.key === "Escape") hideSuggest(); });
+document.addEventListener("click", e => { if (!e.target.closest(".filmfields")) hideSuggest(); });
+async function searchTitle(t) {
+  const seq = ++sSeq, box = $("suggest"), { q, year } = parseTitle(t);
+  try {
+    const data = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
+    if (seq !== sSeq) return;
+    const res = (data.results || []).slice(0, 6);
+    box.replaceChildren();
+    if (!res.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No matches on TMDB."; box.appendChild(m); box.hidden = false; return; }
+    res.forEach(r => {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option");
+      const pp = cleanPoster({ path: r.poster_path, tmdbId: r.id });
+      if (pp) { const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; b.appendChild(im); }
+      else { const n = document.createElement("span"); n.className = "noimg"; b.appendChild(n); }
+      const txt = document.createElement("span");
+      const tb = document.createElement("b"); tb.textContent = String(r.title || r.original_title || "Untitled");
+      const ys = (r.release_date || "").slice(0, 4);
+      const sm = document.createElement("small"); sm.textContent = ys || "Year unknown";
+      txt.append(tb, sm); b.appendChild(txt);
+      b.addEventListener("click", () => {
+        const F = forms[sys];
+        F.title = tb.textContent + (ys ? ` (${ys})` : ""); $("title").value = F.title;
+        F.poster = pp; hideSuggest(); render(); saveDraft();
+      });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  } catch (err) {
+    if (seq !== sSeq) return;
+    box.replaceChildren(); const m = document.createElement("div"); m.className = "msg";
+    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept your key. Check it in ⚙ Settings." : "Couldn't reach TMDB. Check your connection.";
+    box.appendChild(m); box.hidden = false;
+  }
+}
+$("saveKey").addEventListener("click", () => {
+  if (cloud) cloud.settings.set({ tmdbKey: $("tmdbKey").value.trim() }, { merge: true }).catch(() => {});
+  try { localStorage.setItem(LS_KEY, $("tmdbKey").value.trim()); $("keyMsg").textContent = $("tmdbKey").value.trim() ? "Key saved." : "Key removed."; } catch (e) { $("keyMsg").textContent = "Couldn't save the key in this browser."; }
+  render();
+});
+$("testKey").addEventListener("click", async () => {
+  try { localStorage.setItem(LS_KEY, $("tmdbKey").value.trim()); } catch (e) {}
+  $("keyMsg").textContent = "Testing…";
+  try { const d = await tmdb("/search/movie", { query: "Jaws" }); $("keyMsg").textContent = d.results && d.results.length ? "It works. Posters are ready." : "Connected, but got no results."; }
+  catch (err) { $("keyMsg").textContent = err && err.code === "badkey" ? "TMDB rejected that key." : err && err.code === "nokey" ? "Paste a key first." : "Couldn't reach TMDB."; }
+  render();
+});
+
+let startTab = "scale";
+try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "taste", "settings"].includes(t)) startTab = t; } catch (e) {}
+if (BUILTIN_TMDB_KEY.trim()) $("posterPanel").hidden = true;
+const hadDraft = loadDrafts();
+setSystem("scale");
+if (hadDraft) setStatus("Picked up where you left off.");
+showView(startTab);
+renderDiary(); renderTaste();
+connect();
+</script>
+
+</body>
+</html>
