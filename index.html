@@ -908,6 +908,27 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .pk-grid button { border: 2px solid var(--cream); border-radius: 8px; box-shadow: none; }
 .pk-grid button:hover { box-shadow: 0 0 0 2px var(--gold); }
 
+
+/* ===== round 3: big fractions, one rating, placeholder fix ===== */
+.fq { white-space: nowrap; display: inline-block; letter-spacing: 0; font-variant-numeric: lining-nums; }
+.fq sup, .fq sub { font-size: .86em; line-height: 0; position: relative; vertical-align: baseline; }
+.fq sup { top: -.26em; }
+.fq sub { top: .06em; }
+.fq .sl { margin: 0 .02em; opacity: .85; }
+/* in the small score tiles: full-size digits side by side, e.g. 3/4 */
+.entry .mini .fq sup, .entry .mini .fq sub, .frame .fq sup, .frame .fq sub { font-size: 1em; top: 0; }
+.entry .mini .fq .sl, .frame .fq .sl { margin: 0 -.06em; }
+.entry .mini i { letter-spacing: -.02em; }
+.entry .mini .fq { font-weight: 700; }
+.entry .mini .fq sup, .entry .mini .fq sub { font-weight: 700; }
+.seg button .pt { font-size: 13px; opacity: .8; margin-top: 1px; }
+.entry .mini i { font-size: 17px; }
+@media (max-width: 380px) { .entry .mini i { font-size: 15px; } }
+.ehead .etot { font-size: 14px; }
+.poster .ph .px img { width: 40px !important; height: 40px !important; aspect-ratio: auto !important; object-fit: contain !important; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.stats .stat:last-child { grid-column: auto; }
+.score small { font-size: .38em; }
 </style>
 
 </head>
@@ -975,9 +996,8 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     </div>
     <div class="marquee">
       <div class="screen">
-        <div class="score" id="score">0<small>/10</small></div>
+        <div class="score" id="score">0<small>/5</small></div>
         <div class="lb">
-          <span class="label">Letterboxd</span>
           <div class="stars" id="stars" aria-hidden="true"></div>
           <div class="lbnote" id="lbnote" aria-live="polite"></div>
         </div>
@@ -1015,8 +1035,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     <div id="tasteBody" hidden style="display:flex;flex-direction:column;gap:14px">
       <div class="stats">
         <div class="stat"><div class="k">Films rated</div><div class="v" id="stCount">0</div></div>
-        <div class="stat"><div class="k">Average score</div><div class="v" id="stAvg">–</div></div>
-        <div class="stat"><div class="k">Average stars</div><div class="v" id="stStars">–</div></div>
+                <div class="stat"><div class="k">Average rating</div><div class="v" id="stStars">–</div></div>
         <div class="stat"><div class="k">Gut vs scale</div><div class="v" id="stGut">–</div></div>
       </div>
       <div class="panel">
@@ -1175,6 +1194,38 @@ function spriteURI(name) {
   if (mq && mq.addEventListener) mq.addEventListener("change", paint);
   paint();
 })();
+(function bigFractions() {
+  const MAP = { "¼": [1, 4], "½": [1, 2], "¾": [3, 4] }, RE = /[¼½¾]/;
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE"]);
+  function convert(node) {
+    const t = node.nodeValue; if (!RE.test(t)) return;
+    const p = node.parentNode; if (!p || SKIP.has(p.nodeName) || (p.closest && p.closest(".fq, .stars, .estars, .gstar"))) return;
+    const frag = document.createDocumentFragment();
+    for (const part of t.split(/([¼½¾])/)) {
+      if (!part) continue;
+      if (MAP[part]) {
+        const w = document.createElement("span"); w.className = "fq"; w.setAttribute("aria-label", part === "½" ? "one half" : part === "¼" ? "one quarter" : "three quarters");
+        const a = document.createElement("sup"), sl = document.createElement("span"), b = document.createElement("sub");
+        a.textContent = MAP[part][0]; sl.textContent = "/"; sl.className = "sl"; b.textContent = MAP[part][1];
+        w.append(a, sl, b); frag.appendChild(w);
+      } else frag.appendChild(document.createTextNode(part));
+    }
+    p.replaceChild(frag, node);
+  }
+  function scan(root) {
+    if (root.nodeType === 3) return convert(root);
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+    while (w.nextNode()) if (RE.test(w.currentNode.nodeValue)) list.push(w.currentNode);
+    list.forEach(convert);
+  }
+  let queued = new Set(), pending = false;
+  new MutationObserver(ms => {
+    ms.forEach(m => { if (m.type === "characterData") queued.add(m.target); else m.addedNodes.forEach(n => queued.add(n)); });
+    if (!pending) { pending = true; queueMicrotask(() => { pending = false; const q = queued; queued = new Set(); q.forEach(n => n.isConnected && scan(n)); }); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  scan(document.body);
+})();
 (function paintSprites() {
   const root = document.documentElement;
   for (const k in ART) root.style.setProperty("--spr-" + k, `url("${spriteURI(k).uri}")`);
@@ -1322,12 +1373,13 @@ function render() {
   if (sys === "scale") S.groups.forEach((g, gi) => { const e = $("etot" + gi); if (e) e.textContent = gd[gi] ? `${frac(gt[gi])} / 1` : "– / 1"; });
   const left = F.marks.filter(m => m == null).length;
   const total = F.marks.reduce((a, m) => a + (m || 0), 0);
-  $("score").innerHTML = `${num(total)}<small>/10</small>`;
+  const shown = left === F.marks.length ? 0 : toStars(total).rounded;
+  $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
   const { exact, rounded } = toStars(total), st = starString(rounded);
   $("stars").innerHTML = `${st.on}<span class="empty">${st.off}</span>`;
   $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
-    : `Enter <b>${frac(rounded)} ★</b>${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
+    : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
   const t = $("title").value.trim(), link = $("lbLink");
   link.hidden = !t; if (t) link.href = "https://letterboxd.com/search/films/" + encodeURIComponent(t) + "/";
@@ -1382,7 +1434,7 @@ function renderGut() {
   const g = forms[sys].gut;
   gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = g == null ? "" : g >= i ? "full" : g === i - 0.5 ? "half" : ""; });
   gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
-  $("gutVal").textContent = g == null ? "–" : frac(g) + "★";
+  $("gutVal").textContent = g == null ? "–" : num(g) + "★";
 }
 
 /* ---------- Verdict: gut vs scale + rank ---------- */
@@ -1392,11 +1444,11 @@ function renderVerdict(total, left) {
   const b = t => { const e = document.createElement("b"); e.textContent = t; return e; };
   const tag = t => { const e = document.createElement("span"); e.className = "tag"; e.textContent = t; return e; };
   if (F.gut != null) {
-    if (left) line(["Gut ", b(frac(F.gut) + "★"), " · finish scoring to compare"]);
+    if (left) line(["Gut ", b(num(F.gut) + "★"), " · finish scoring to compare"]);
     else {
       const sc = toStars(total).rounded, d = sc - F.gut;
-      const msg = d === 0 ? "Gut and scale agree" : d > 0 ? `Scale is ${frac(d)}★ higher` : `Gut is ${frac(-d)}★ higher`;
-      line(["Gut ", b(frac(F.gut) + "★"), " · Scale ", b(frac(sc) + "★"), tag(msg)]);
+      const msg = d === 0 ? "Gut and scale agree" : d > 0 ? `Scale is ${num(d)}★ higher` : `Gut is ${num(-d)}★ higher`;
+      line(["Gut ", b(num(F.gut) + "★"), " · Scale ", b(num(sc) + "★"), tag(msg)]);
     }
   }
   if (left) return;
@@ -1409,7 +1461,7 @@ function renderVerdict(total, left) {
   line(["Ranks ", b(`#${rank} of ${others.length + 1}`), " in your diary", ...(yo.length ? [" · ", b(`#${yrank} of ${yo.length + 1}`), ` in ${yr}`] : [])]);
   const near = others.slice().sort((a, c) => Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || "")).slice(0, 2);
   const wrap = document.createElement("div"); wrap.className = "near";
-  near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(f.total); sp.appendChild(em); wrap.appendChild(sp); });
+  near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(Number(f.stars) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
   const l = line(["Closest scores: "]); l.appendChild(wrap);
 }
 
@@ -1451,7 +1503,7 @@ function breakdownText() {
   const gt = groupTotals(S, F.marks), gd = groupDone(S, F.marks);
   const parts = S.groups.map((g, gi) => `${g.name} ${gd[gi] ? frac(gt[gi]) : "–"}`);
   const note = $("note").value.trim();
-  return `${t ? t + " — " : ""}${num(total)}/10 (${frac(toStars(total).rounded)}★) · ${S.name}\n${parts.join(" · ")}${note ? "\n" + note : ""}`;
+  return `${t ? t + " — " : ""}${num(toStars(total).rounded)}★ out of 5 · ${S.name}\n${parts.join(" · ")}${note ? "\n" + note : ""}`;
 }
 function setStatus(m) { $("status").textContent = m; }
 $("copy").addEventListener("click", () => {
@@ -1525,7 +1577,7 @@ function renderDiary() {
     const el = document.createElement("article"); el.className = "entry";
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
-    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (typeof f.gut === "number" ? ` · gut ${frac(f.gut)}★` : "");
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (typeof f.gut === "number" ? ` · gut ${num(f.gut)}★` : "");
     const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
     left.append(h, meta);
     const pp = cleanPoster(f.poster);
@@ -1538,7 +1590,7 @@ function renderDiary() {
     }
     const right = document.createElement("div"); right.className = "right";
     const st = document.createElement("div"); st.className = "estars"; st.textContent = starString(Number(f.stars) || 0.5).on;
-    const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.total) || 0)}/10`;
+    const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.stars) || toStars(Number(f.total) || 0).rounded)}/5`;
     right.append(st, sc);
     const mini = document.createElement("div"); mini.className = "mini";
     const gt = groupTotals(S, marks);
@@ -1604,7 +1656,7 @@ function renderTaste() {
   if (!n) return;
   const avg = set.reduce((a, f) => a + (Number(f.total) || 0), 0) / n;
   const avgStars = set.reduce((a, f) => a + (Number(f.stars) || 0), 0) / n;
-  $("stCount").textContent = String(n); $("stAvg").textContent = avg.toFixed(1); $("stStars").textContent = avgStars.toFixed(1) + "★";
+  $("stCount").textContent = String(n); $("stStars").textContent = avgStars.toFixed(1) + "★";
   const gs = set.filter(f => typeof f.gut === "number");
   if (gs.length) { const dg = gs.reduce((a, f) => a + (f.gut - f.stars), 0) / gs.length; $("stGut").textContent = (dg > 0 ? "+" : dg < 0 ? "−" : "±") + Math.abs(dg).toFixed(1) + "★"; $("stGut").title = "Average of gut stars minus scale stars"; }
   else $("stGut").textContent = "–";
