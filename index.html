@@ -659,6 +659,26 @@ body {
 .sb-msg:empty { display: none; }
 .sb-actions { display: flex; align-items: center; gap: 12px; }
 .sb-later { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; box-shadow: none; }
+
+/* ===== Diary: big posters ===== */
+.list { gap: 16px; }
+.entry.big { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 14px; }
+.ehero { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 560px) { .ehero { grid-template-columns: 150px minmax(0, 1fr); } }
+.eposter { position: relative; width: 100%; height: 0; padding-bottom: 150%; overflow: hidden;
+  border: 2px solid var(--frame); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #3a2e44, 5px 7px 0 2px #0007;
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--bg-2) 8px 16px); }
+.eposter img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 1; }
+.eposter .eph { position: absolute; inset: 0; display: grid; place-items: center; }
+.eposter .eph img { position: static; width: 40px; height: 40px; image-rendering: pixelated; opacity: .7; z-index: 0; }
+.einfo { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 2px; }
+.entry.big .einfo h3 { font-size: 20px; line-height: 1.15; color: var(--ink); }
+.erate { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.entry.big .estars { font-size: 24px; letter-spacing: 1px; }
+.entry.big .escore { font-size: 14px; }
+.entry.big .enote { font-size: 14px; color: var(--muted); margin: 2px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.entry.big .mini { margin-top: 0; }
+.entry.big .eact { margin-top: -2px; }
 </style>
 
 </head>
@@ -1314,8 +1334,22 @@ function renderDiary() {
       const lb = document.createElement("span"); lb.textContent = SHORT[gi] || g.name;
       cell.append(t, lb); mini.appendChild(cell);
     });
-    el.append(leftCell, right, mini);
-    if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; el.appendChild(n); }
+    // Big-poster layout: poster on the left, details beside it, element tiles + actions underneath
+    el.classList.add("big");
+    const hero = document.createElement("div"); hero.className = "ehero";
+    const pw = document.createElement("div"); pw.className = "eposter";
+    if (pp) {
+      const im = document.createElement("img"); im.alt = "Poster: " + (f.title || ""); im.loading = "lazy"; im.src = IMG + "w342" + pp.path;
+      im.addEventListener("error", () => { im.remove(); pw.classList.add("none"); });
+      pw.appendChild(im);
+    } else pw.classList.add("none");
+    const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
+    const info = document.createElement("div"); info.className = "einfo";
+    const rate = document.createElement("div"); rate.className = "erate"; rate.append(st, sc);
+    info.append(h, meta, rate);
+    if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; info.appendChild(n); }
+    hero.append(pw, info);
+    el.append(hero, mini);
     const act = document.createElement("div"); act.className = "eact";
     const edit = document.createElement("button"); edit.className = "btn"; edit.type = "button"; edit.textContent = "Edit";
     edit.addEventListener("click", () => loadForEdit(f));
