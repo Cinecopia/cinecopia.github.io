@@ -1,6 +1,6 @@
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v6";
+const VERSION = "cinecopia-v7";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png"];
 const MAX_POSTERS = 600;
@@ -51,6 +51,6 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" ||
       (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) { e.respondWith(cacheFirst(req, ASSETS)); return; }
   // Posters: keep the most recent ones for offline browsing
-  if (url.hostname === "image.tmdb.org") { e.respondWith(cacheFirst(req, POSTERS, MAX_POSTERS)); return; }
+  if (url.hostname === "image.tmdb.org") { if (req.mode === "cors") return; e.respondWith(cacheFirst(req, POSTERS, MAX_POSTERS)); return; }
   // Everything else (Firebase sync, TMDB and OMDb lookups) goes straight to the network
 });

@@ -2737,6 +2737,7 @@ function stubJokes(f, m, used) {
 /* Stub colours from the film itself: the poster's main colour, an accent colour from the poster,
    and a pattern picked from the film's tags (sand + spice dots, stars, waves, rain, snow, embers…). */
 const LS_PAL = "fs-pal"; let PAL = {}; try { PAL = JSON.parse(localStorage.getItem(LS_PAL) || "{}") || {}; } catch (e) { PAL = {}; }
+for (const k in PAL) if (!PAL[k]) delete PAL[k]; // forget earlier failures and try again
 const palWaiting = new Map(); let palSaveT = null;
 const hex = (r, g, b) => "#" + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
 const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
@@ -2760,8 +2761,8 @@ function palettePoster(path) {
       res({ bg, ac, fg: lum(bg) > .55 ? "#2a1512" : "#fbf3e6" });
     } catch (e) { res(null); } };
     im.onerror = () => res(null);
-    im.src = IMG + "w92" + path;
-  }).then(pal => { PAL[path] = pal || 0; clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 800); return pal; });
+    im.src = IMG + "w92" + path + "?palette=1";
+  }).then(pal => { if (pal) PAL[path] = pal; else palWaiting.set(path, Promise.resolve(null)); clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 800); return pal; });
   palWaiting.set(path, p); return p;
 }
 const PATTERNS = [
@@ -2798,7 +2799,7 @@ function ticketEl(f, no, used) {
   } else if (!gold && !zero && ppal) {
     const known = PAL[ppal.path];
     if (known) applyPal(t, known, m);
-    else if (known !== 0) palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m); });
+    else palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m); });
   }
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
@@ -2824,14 +2825,15 @@ function ticketEl(f, no, used) {
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><span class="tk-backbtns">${A ? `<button type="button" class="tk-regen" title="Ask the AI for a fresh stub">✨ New</button>` : ""}<button type="button" class="tk-edit">✎ Emojis</button></span></div>`;
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><span class="tk-backbtns"><button type="button" class="tk-regen" title="${A ? "Ask the AI for a fresh stub" : "Let the AI write this stub"}">${A ? "✨ New" : "✨ AI"}</button><button type="button" class="tk-edit">✎ Emojis</button></span></div>`;
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   back.querySelector(".tk-snack").textContent = jk.snack;
   const rg = back.querySelector(".tk-regen");
   if (rg) rg.addEventListener("click", e => { e.stopPropagation(); rg.textContent = "Writing…"; rg.disabled = true; aiDead = "";
-    const cur = films.find(x => x.id === f.id); if (cur && cur.ai) cur.ai.redo = true; aiEnqueue([f.id], true); });
+    const cur = films.find(x => x.id === f.id); if (cur && cur.ai) cur.ai.redo = true; aiEnqueue([f.id], true);
+    setTimeout(() => { if (aiDead) { rg.textContent = "✨ AI"; rg.disabled = false; rg.title = aiDead; const sn = back.querySelector(".tk-snack"); if (sn) sn.textContent = aiDead; } }, 4000); });
   if (A) { const tag = document.createElement("span"); tag.className = "tk-ai"; tag.textContent = "✨"; tag.title = "Written by AI"; front.appendChild(tag); }
   back.querySelector(".tk-edit").addEventListener("click", e => {
     e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
