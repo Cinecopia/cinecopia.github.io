@@ -1173,23 +1173,34 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 @media (max-width: 440px) { .emo { font-size: 17px; letter-spacing: 0; } }
 #diarySwitch { align-self: flex-start; }
 .stubwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.ticket { position: relative; height: 150px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
+.ticket { position: relative; height: 212px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
 .tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
 .ticket.flipped .tk-in { transform: rotateX(180deg); }
 .tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
   border: 2.5px solid var(--edge); overflow: hidden;
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
-.tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 78px;
+.tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 74px;
   background-image: repeating-linear-gradient(135deg, #ffffff0d 0 6px, transparent 6px 12px); background-color: var(--tbg); }
-.tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px 18px; }
-.tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 10px 18px; }
+.tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
+.tk-joke { font: italic 600 13px/1.3 var(--f-body); opacity: .95; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-left: 2px solid color-mix(in srgb, var(--tfg) 45%, transparent); padding-left: 7px; }
+.tk-gen { font: 500 9.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 7px; opacity: .8; white-space: nowrap; }
+.tk-bars { position: absolute; bottom: 24px; display: flex; align-items: stretch; gap: 1.5px; height: 22px; opacity: .7; }
+.tk-bars i { display: block; background: currentColor; }
+.tk-tag { font: italic 600 13.5px/1.3 var(--f-display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tk-cast { font: 500 10.5px var(--f-mono); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-backbot { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 26px; }
+.tk-snack { font: 500 10.5px var(--f-mono); opacity: .85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-edit { flex: none; font: 500 11px var(--f-mono); background: none; color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 2px 8px; cursor: pointer; }
+.tk-backbot .emoin { margin: 0; padding: 3px 8px; font-size: 16px; width: 100%; }
 .tk-top { display: flex; justify-content: space-between; gap: 8px; font: 500 9.5px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
 .tk-title { font-family: var(--f-display); font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 22px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tk-meta { font: 500 11px var(--f-mono); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tk-stars { --star-on: var(--tfg); --star-off: color-mix(in srgb, var(--tfg) 30%, transparent); font-size: 15px; }
-.tk-emo { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+.tk-emo { font-size: 17px; letter-spacing: 1.5px; white-space: nowrap; overflow: hidden; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+@media (max-width: 380px) { .tk-emo { font-size: 15px; letter-spacing: 0; } }
 .tk-stub { border-left: 2.5px dashed color-mix(in srgb, var(--tfg) 55%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 4px; position: relative; }
 .tk-stub b { font: 900 36px/1 var(--f-display); font-variation-settings: "SOFT" 100; }
 .tk-stub small { font: 500 12px var(--f-mono); opacity: .8; }
@@ -1210,14 +1221,20 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .tk-el .eg-pie { width: 16px; height: 16px; box-shadow: 0 0 0 2px currentColor; }
 .tk-note { font-size: 12.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; opacity: .95; }
 .wlspin { align-self: flex-start; }
-.wheelov { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow-y: auto;
+.wheelov { position: fixed; inset: 0; z-index: 60; background: #1a0c09 !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; overflow-y: auto;
   padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: #1a0c09f2; color: #eee1d0; }
 .wheelov[hidden] { display: none; }
-.wheelov h2 { margin: 0; font-family: var(--f-deco); font-weight: 400; font-size: 26px; color: #df9e0e; text-align: center; }
-.wheelov .chips { justify-content: center; max-width: 520px; }
+.wheelov h2 { margin: auto 0 0; font-family: var(--f-deco); font-weight: 400; font-size: 26px; color: #df9e0e; text-align: center; }
+.whfilters { display: flex; flex-direction: column; gap: 6px; width: min(520px, 100%); }
+.whrow { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: center; }
+.whlab { font: 500 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: #d9bfa8; text-align: right; }
+.whrow .chips { justify-content: flex-start; gap: 5px; }
+.wheelov .chip { font-size: 12px; padding: 4px 10px; }
+.whnote { margin: 0; min-height: 1.1em; font: 500 12px var(--f-mono); color: #d9bfa8; }
+@media (max-width: 420px) { .whrow { grid-template-columns: 1fr; gap: 3px; } .whlab { text-align: left; } }
 .wheelov .chip { background-color: #2a1813; color: #eee1d0; border-color: #0c0504; box-shadow: 2px 2px 0 #0c0504; }
 .wheelov .chip.on { background-color: #df9e0e; color: #2a1512; }
-.whwrap { position: relative; width: min(340px, 86vw); aspect-ratio: 1; }
+.whwrap { position: relative; flex: none; width: min(330px, 84vw, 46vh); aspect-ratio: 1; }
 .whwheel { width: 100%; height: 100%; will-change: transform; pointer-events: none; filter: drop-shadow(5px 6px 0 #0c0504); }
 .whwheel svg { width: 100%; height: 100%; display: block; }
 .whpin { position: absolute; z-index: 2; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #eee1d0; filter: drop-shadow(0 3px 0 #0c0504); }
@@ -1226,7 +1243,7 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .whhub:disabled { opacity: .5; cursor: default; }
 .whhub:active { transform: translate(-50%, -50%) scale(.95); }
 .whempty { text-align: center; padding-top: 40%; color: #d9bfa8; }
-.whres { min-height: 108px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.whres { margin-bottom: auto; min-height: 108px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .whres small { font: 500 12px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #d9bfa8; }
 .whres b { font: 900 26px/1.1 var(--f-display); font-variation-settings: "SOFT" 100; color: #eee1d0; max-width: 90vw; animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes popIn { from { transform: scale(.4); opacity: 0; } }
@@ -1371,7 +1388,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <button type="button" class="poster" id="poster" aria-label="Poster"></button>
         <button type="button" class="pclear" id="posterClear" aria-label="Remove poster" hidden>×</button>
         <span class="ptip" id="posterTip" hidden>Tap for other posters</span>
-        <div id="formEmoji"></div>
       </div>
       <div class="filmfields">
         <input class="field" id="title" type="text" placeholder="Film title" autocomplete="off" aria-label="Film title" aria-autocomplete="list" aria-controls="suggest">
@@ -1597,7 +1613,8 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   <div class="wheelov" id="wheelOv" role="dialog" aria-modal="true" aria-labelledby="whTitle" hidden>
     <button type="button" class="wr-x" id="whClose" aria-label="Close">✕</button>
     <h2 id="whTitle">What are we watching?</h2>
-    <div class="chips" id="whChips"></div>
+    <div class="whfilters" id="whChips"></div>
+    <p class="whnote" id="whNote" aria-live="polite"></p>
     <div class="whwrap"><div class="whpin" aria-hidden="true"></div><div id="whWheel" class="whwheel"></div><button type="button" class="whhub" id="whSpin">SPIN</button></div>
     <div class="whres" id="whRes" aria-live="polite"></div>
   </div>
@@ -2057,7 +2074,7 @@ function render() {
   $("rewatchBar").hidden = !(F.rewatchOf && !F.editingId);
   if (prevV) $("rewatchText").textContent = `Rewatch · last time ${num(filmStars(prevV))}★ on ${fmtDate(prevV.watched)}`;
   $("exampleNote").hidden = !F.example;
-  renderPoster(); renderFormEmoji();
+  renderPoster();
   renderGut(); renderVerdict(total, left);
   if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
 }
@@ -2398,20 +2415,54 @@ function renderDiaryChips() {
   }
 }
 /* ---------- Watchlist wheel ---------- */
-let whFilter = "all", whSlices = [], whAngle = 0, whBusy = false;
+let whSlices = [], whAngle = 0, whBusy = false, whMetaBusy = false;
+const whF = { mood: "any", len: "any", era: "any" };
 const WH_COLS = ["#c63226", "#c65211", "#df9e0e", "#d9a37f", "#3e97ad", "#0474a4"];
-const wlGenre = it => { const pp = cleanPoster(it.poster), m = pp && pp.tmdbId ? META.byId[pp.tmdbId] : null; return m && m.g && m.g[0] || null; };
+const wlKeyT = it => "wl|" + normT(it.name) + "|" + (it.year || "");
+const wlMeta = it => { const pp = cleanPoster(it.poster), id = (pp && pp.tmdbId) || META.byTitle[wlKeyT(it)]; return id ? META.byId[id] || null : null; };
+const wlGenre = it => { const m = wlMeta(it); return m && m.g && m.g[0] || null; };
+const MOODS = {
+  light: { label: "Something light", ok: g => g.some(x => ["Comedy", "Animation", "Family", "Romance", "Music", "Adventure"].includes(x)) && !g.some(x => ["Horror", "War"].includes(x)) },
+  tense: { label: "Edge of my seat", ok: g => g.some(x => ["Thriller", "Horror", "Action", "Crime", "Mystery"].includes(x)) },
+  feels: { label: "Big feelings", ok: g => g.some(x => ["Drama", "Romance", "War", "History"].includes(x)) && !g.includes("Animation") },
+  bend: { label: "Mind-bender", ok: g => g.some(x => ["Science Fiction", "Fantasy", "Mystery"].includes(x)) }
+};
 function whPool() {
-  const vis = wlVisible();
-  if (whFilter === "old") return vis.slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0)).slice(0, 12);
-  if (whFilter !== "all") return vis.filter(it => wlGenre(it) === whFilter);
-  return vis;
+  const yNow = new Date().getFullYear();
+  let list = wlVisible().filter(it => {
+    const m = wlMeta(it), g = (m && m.g) || [], r = m && m.r, y = +(it.year || (m && m.y) || 0);
+    if (whF.mood !== "any" && !MOODS[whF.mood].ok(g)) return false;
+    if (whF.len === "short" && !(r && r < 120)) return false;
+    if (whF.len === "epic" && !(r && r >= 150)) return false;
+    if (whF.era === "classic" && !(y && y < 1980)) return false;
+    if (whF.era === "recent" && !(y && y >= yNow - 3)) return false;
+    return true;
+  });
+  if (whF.era === "old") list = list.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0)).slice(0, 12);
+  return list;
+}
+// Look up genre, runtime and year for watchlist films the app doesn't know yet
+async function ensureWlMeta() {
+  if (whMetaBusy || !getKey()) return; const todo = wlVisible().filter(it => { const m = wlMeta(it); return !m || !m.r && m.r !== 0 || !m.g; }).slice(0, 80);
+  if (!todo.length) return; whMetaBusy = true; let n = 0;
+  try {
+    for (const it of todo) {
+      if ($("wheelOv").hidden) break;
+      $("whNote").textContent = `Looking up your watchlist… ${++n} of ${todo.length}`;
+      let id = (cleanPoster(it.poster) || {}).tmdbId || META.byTitle[wlKeyT(it)];
+      if (!id) { const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[wlKeyT(it)] = id; if (!id) continue; }
+      if (META.byId[id] && META.byId[id].ver === META_VER) continue;
+      META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" }));
+    }
+  } catch (e) {}
+  whMetaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
+  $("whNote").textContent = ""; if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); }
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawWheel() {
   const pool = whPool(); whSlices = shuffle(pool).slice(0, 12);
   const n = whSlices.length, R = 150, C = 160, box = $("whWheel");
-  if (!n) { box.innerHTML = `<p class="whempty">No films match. Try another filter.</p>`; $("whSpin").disabled = true; return; }
+  if (!n) { box.innerHTML = `<p class="whempty">${whMetaBusy ? "Still looking up your films…" : "No films match. Try another filter."}</p>`; $("whSpin").disabled = true; return; }
   $("whSpin").disabled = false;
   let svg = `<svg viewBox="0 0 320 320" role="img" aria-label="Wheel with ${n} films">`;
   if (n === 1) svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="${WH_COLS[0]}" stroke="#2a1512" stroke-width="3"/>`;
@@ -2427,14 +2478,20 @@ function drawWheel() {
 }
 function paintWhChips() {
   const box = $("whChips"); box.replaceChildren();
-  const vis = wlVisible(), gc = new Map(); vis.forEach(it => { const g = wlGenre(it); if (g) gc.set(g, (gc.get(g) || 0) + 1); });
-  const opts = [["all", `Everything (${vis.length})`], ["old", "Waiting longest"], ...[...gc].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, c]) => [g, `${g} (${c})`])];
-  opts.forEach(([k, lbl]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (whFilter === k ? " on" : ""); b.textContent = lbl; b.setAttribute("aria-pressed", String(whFilter === k));
-    b.addEventListener("click", () => { if (whBusy) return; whFilter = k; paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); box.appendChild(b); });
+  const rows = [["mood", "Mood", [["any", "Any"], ...Object.entries(MOODS).map(([k, v]) => [k, v.label])]],
+    ["len", "Length", [["any", "Any"], ["short", "Under 2 hours"], ["epic", "Epic (2.5 h+)"]]],
+    ["era", "Pick from", [["any", "Anything"], ["classic", "A classic (pre-1980)"], ["recent", "Recent"], ["old", "Waiting longest"]]]];
+  rows.forEach(([key, label, opts]) => {
+    const r = document.createElement("div"); r.className = "whrow"; const l = document.createElement("span"); l.className = "whlab"; l.textContent = label; r.appendChild(l);
+    const c = document.createElement("div"); c.className = "chips";
+    opts.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (whF[key] === k ? " on" : ""); b.textContent = t; b.setAttribute("aria-pressed", String(whF[key] === k));
+      b.addEventListener("click", () => { if (whBusy) return; whF[key] = k; paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); c.appendChild(b); });
+    r.appendChild(c); box.appendChild(r);
+  });
 }
 function openWheel() {
   if (!wlVisible().length) { $("wlMsg").textContent = "Add a few films to your watchlist first."; return; }
-  whFilter = "all"; $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus();
+  Object.assign(whF, { mood: "any", len: "any", era: "any" }); $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta();
 }
 function closeWheel() { if (whBusy) return; $("wheelOv").hidden = true; document.body.style.overflow = ""; }
 $("wlSpin").addEventListener("click", openWheel);
@@ -2467,33 +2524,77 @@ document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener
 paintDiarySwitch();
 const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const STUB_COLS = [["#c63226", "#fbe9dc"], ["#c65211", "#fbe9dc"], ["#0474a4", "#eaf4f8"], ["#3e97ad", "#f2fafb"], ["#d9a37f", "#2a1512"], ["#780c07", "#f6dcc8"], ["#2a1512", "#eee1d0"]];
+const SNACK = { "Horror": "popcorn, thrown at the screen", "Comedy": "popcorn, through the nose", "Science Fiction": "freeze-dried space popcorn", "Drama": "popcorn and a box of tissues",
+  "Romance": "one large popcorn, two straws", "Action": "popcorn, but it explodes", "Animation": "whatever the kids didn't finish", "Crime": "popcorn with no fingerprints",
+  "Thriller": "popcorn you forgot to eat", "Documentary": "popcorn, fact-checked", "Fantasy": "enchanted popcorn", "War": "rations", "Western": "beans, obviously",
+  "Music": "popcorn, chewed in rhythm", "Mystery": "the popcorn did it", "Family": "the family bucket", "History": "period-accurate popcorn", "Adventure": "trail mix" };
+const pickBy = (arr, h) => arr.length ? arr[h % arr.length] : "";
+function stubJokes(f, m) {
+  const st = filmStars(f), h = hashOf(f.id + "j"), J = [], ch = m && m.c && m.c[0], g = m && m.g && m.g[0];
+  const S = SYSTEMS[sysOf(f)], r = elRatios(f), els = S.groups.map((x, gi) => ({ nm: elLabel(x.name), v: r[gi] })).sort((a, b) => b.v - a.v);
+  if (ch) J.push(st >= 4 ? `${ch} thanks you for the ${num(st)}★.` : st <= 2 ? `${ch} would like a word about your ${num(st)}★.` : `${ch} has seen your ${num(st)}★ and is choosing to rise above it.`);
+  if (m && m.c && m.c[1]) J.push(`Seated beside you: ${m.c[1]}. Please don't talk during the film.`);
+  if (m && m.r >= 150) J.push(`${m.r} minutes. Your bladder deserves its own star.`);
+  if (m && m.r && m.r <= 90) J.push(`Only ${m.r} minutes. In and out, like a heist.`);
+  if (m && m.t) J.push(`They promised “${m.t.length > 60 ? m.t.slice(0, 58) + "…" : m.t}” You gave it ${num(st)}★.`);
+  if (typeof f.gut === "number") { const d = st - f.gut; J.push(d >= 1 ? `Your gut said ${num(f.gut)}★. Your head overruled it.` : d <= -1 ? `Gut said ${num(f.gut)}★. Reality said ${num(st)}★. Ouch.` : "Gut and head agreed. Frame this ticket."); }
+  if (els[0].v > els[9].v) J.push(`Best in show: ${els[0].nm}. Worst seat in the house: ${els[9].nm}.`);
+  if (m && m.k && m.k.length >= 2) J.push(`Contains: ${m.k[0]}, ${m.k[1]} and ${st >= 3.5 ? "zero regrets" : "some regrets"}.`);
+  if (m && m.d && m.d[0]) J.push(`Directed by ${m.d[0]}. Judged by you.`);
+  if (m && +m.y && +m.y < 1985) J.push(`Printed in ${m.y}. Still holding up at ${num(st)}★.`);
+  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) J.push(`Back for seconds: ${num(filmStars(v[i - 1]))}★ → ${num(st)}★.`); }
+  if (st === 5) J.push("This ticket is now a family heirloom.");
+  if (st === 0) J.push("Refund requested. Refund denied.");
+  if (st > 0 && st <= 1.5) J.push("You stayed until the end. That's on you.");
+  const front = pickBy(J, h), snack = `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.`;
+  return { front: front || snack, back: J.filter(x => x !== front)[h % Math.max(1, J.length - 1)] || "" , snack };
+}
 function ticketEl(f, no) {
-  const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf;
+  const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
   const [bg, fg] = zero ? ["#161616", "#a8a8a8"] : STUB_COLS[h % STUB_COLS.length];
-  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9);
-  const t = document.createElement("button"); t.type = "button"; t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "");
+  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m);
+  const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button");
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
-  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. Tap to flip`);
+  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
+  const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
   main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span>Admit one</span></div>
-    <div class="tk-title"></div>
-    <div class="tk-meta">${esc(fmtDate(f.watched))} · Aud ${aud} · Row ${row} · Seat ${seat}</div>
-    <div class="tk-bot"><span class="tk-stars">${starsHTML(st)}</span><span class="tk-emo"></span></div>`;
-  main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-emo").textContent = emojiOf(f);
+    <div class="tk-title"></div><div class="tk-meta"></div>
+    <div class="tk-joke"></div>
+    <div class="tk-bot"><span class="tk-stars">${starsHTML(st)}</span>${m.g && m.g[0] ? `<span class="tk-gen"></span>` : ""}</div>
+    <div class="tk-emo"></div>`;
+  main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
+  main.querySelector(".tk-joke").textContent = jk.front; main.querySelector(".tk-emo").textContent = emojiOf(f);
+  if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const stub = document.createElement("div"); stub.className = "tk-stub";
-  stub.innerHTML = `<b>${num(st)}</b><small>/5</small><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
+  const bars = Array.from({ length: 22 }, (_, i) => `<i style="width:${1 + ((h >>> (i % 28)) & 3)}px"></i>`).join("");
+  stub.innerHTML = `<b>${num(st)}</b><small>/5</small><span class="tk-bars" aria-hidden="true">${bars}</span><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
   front.append(main, stub);
   if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name).replace("Cinematography", "Cinema.").replace("“It” factor", "“It”"))}</span>`).join("");
-  back.innerHTML = `<div class="tk-pies">${pies}</div><div class="tk-note"></div>`;
-  back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ") || "Tap to flip back";
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><button type="button" class="tk-edit">✎ Emojis</button></div>`;
+  back.querySelector(".tk-tag").textContent = m.t ? `“${m.t}”` : jk.back || "";
+  back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
+  back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
+  back.querySelector(".tk-snack").textContent = jk.snack;
+  back.querySelector(".tk-edit").addEventListener("click", e => {
+    e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
+    const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.placeholder = "Up to 10 emojis"; inp.setAttribute("aria-label", "Up to 10 emojis");
+    box.appendChild(inp); inp.focus(); inp.select(); let done = false;
+    const fin = save => { if (done) return; done = true; const v = splitEmoji(inp.value).slice(0, 10).join("");
+      if (save && v !== emojiOf(f)) { const { id, ...rest } = f; filmsCol.doc(f.id).set({ ...rest, emoji: v || null, updatedAt: Date.now() }).catch(() => {}); } else renderDiary(); };
+    inp.addEventListener("click", ev => ev.stopPropagation());
+    inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") fin(true); else if (ev.key === "Escape") fin(false); });
+    inp.addEventListener("blur", () => fin(true));
+  });
   inner.append(front, back); t.appendChild(inner);
-  t.addEventListener("click", () => t.classList.toggle("flipped"));
+  const flip = () => t.classList.toggle("flipped");
+  t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
   return t;
 }
 
@@ -2611,7 +2712,6 @@ function renderDiary() {
     }
     if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; info.appendChild(n); }
     const pcol = document.createElement("div"); pcol.className = "pcol"; pcol.appendChild(pw);
-    const er = emojiRow(f, true); if (er) pcol.appendChild(er);
     hero.append(pcol, info);
     el.append(hero, egroups);
     if (Array.isArray(f.elNotes) && f.elNotes.some(x => x)) {
@@ -2730,7 +2830,15 @@ META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
 let metaBusy = false;
 function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
 const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
-const META_VER = 3;
+const META_VER = 4;
+function metaFromTmdb(m) {
+  const g = (m.genres || []).map(x => x.name).slice(0, 4), kw = ((m.keywords && m.keywords.keywords) || []).map(k => k.name);
+  return { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g, y: (m.release_date || "").slice(0, 4),
+    d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2),
+    i: m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "", o: {}, oc: false, e: emojiFrom(kw, g),
+    t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, k: kw.slice(0, 8),
+    c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)) };
+}
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
 async function ensureMeta() {
@@ -2748,9 +2856,7 @@ async function ensureMeta() {
       if (!metaStale(META.byId[id])) continue;
       const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
       const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
-      const e = { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g: (m.genres || []).map(x => x.name).slice(0, 4), y: (m.release_date || "").slice(0, 4),
-        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2), i: imdbId, o: {}, oc: false,
-        e: emojiFrom(((m.keywords && m.keywords.keywords) || []).map(k => k.name), (m.genres || []).map(x => x.name)) };
+      const e = metaFromTmdb(m);
       try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
       META.byId[id] = e;
     }
@@ -3033,10 +3139,10 @@ const EMO_KEYS = Object.keys(EMO).sort((a, b) => b.length - a.length);
 const GENRE_EMO = { "Action": "💥", "Adventure": "🗺️", "Animation": "🎨", "Comedy": "😂", "Crime": "🕵️", "Documentary": "🎥", "Drama": "🎭", "Family": "👨‍👩‍👧", "Fantasy": "🧙", "History": "📜",
   "Horror": "👻", "Music": "🎵", "Mystery": "🔍", "Romance": "💕", "Science Fiction": "👽", "TV Movie": "📺", "Thriller": "😰", "War": "⚔️", "Western": "🤠" };
 function emojiFrom(keywords, genres) {
-  const out = [], add = e => { if (e && !out.includes(e) && out.length < 5) out.push(e); };
+  const out = [], add = e => { if (e && !out.includes(e) && out.length < 10) out.push(e); };
   (keywords || []).forEach(k => { k = String(k).toLowerCase(); const hit = EMO_KEYS.find(key => k === key || (` ${k} `).includes(` ${key} `)); if (hit) add(EMO[hit]); });
   (genres || []).forEach(g => add(GENRE_EMO[g]));
-  ["🎬", "🍿", "🎞️", "🎟️", "📽️"].forEach(add);
+  ["🎬", "🍿", "🎞️", "🎟️", "📽️", "⭐", "🎥", "🛋️", "🌙", "🥤"].forEach(add);
   return out.join("");
 }
 const splitEmoji = str => { str = String(str || "").replace(/\s+/g, ""); try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(x => x.segment); } catch (e) { return [...str]; } };
@@ -3049,11 +3155,11 @@ function emojiRow(f, editable) {
   return box;
 }
 function editEmoji(box, f) {
-  const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.setAttribute("aria-label", "Up to 5 emojis"); inp.placeholder = "Up to 5 emojis";
+  const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.setAttribute("aria-label", "Up to 10 emojis"); inp.placeholder = "Up to 10 emojis";
   box.replaceWith(inp); inp.focus(); inp.select();
   let done = false;
   const finish = save => { if (done) return; done = true;
-    const v = splitEmoji(inp.value).slice(0, 5).join("");
+    const v = splitEmoji(inp.value).slice(0, 10).join("");
     if (save && v !== emojiOf(f)) { const { id, ...rest } = f; filmsCol.doc(f.id).set({ ...rest, emoji: v || null, updatedAt: Date.now() }).catch(() => {}); }
     else inp.replaceWith(emojiRow(f, true)); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); });
