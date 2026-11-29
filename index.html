@@ -1166,8 +1166,33 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 @media (prefers-reduced-motion: reduce) { .fivebanner { animation: none; } .marquee.flick { animation: none; } }
 .pcol { min-width: 0; }
 #diarySwitch { align-self: flex-start; }
+.withbox { display: flex; flex-direction: column; gap: 5px; }
+.withlab { font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.withrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; min-height: 44px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; cursor: text; }
+.within { flex: 1 1 120px; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; padding: 4px 2px; outline: none; }
+.withrow:focus-within { outline: 3px solid var(--gold); outline-offset: 1px; }
+.wchip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border-radius: 99px; background: var(--surface-2, #0002); border: 1.5px solid var(--edge); font: 600 13px var(--f-body); color: var(--ink); }
+.wchip button { border: 0; background: none; color: inherit; font-size: 16px; line-height: 1; width: 22px; height: 22px; border-radius: 99px; cursor: pointer; opacity: .7; }
+.wchip button:hover { opacity: 1; background: #0001; }
+.tk-adm { font: 700 9.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tk-bot .tk-gen { flex: none; }
+.alb { border: 2.5px solid var(--edge); border-radius: 14px; box-shadow: 4px 4px 0 var(--edge); padding: 12px 12px 18px;
+  background: radial-gradient(circle at 20% 10%, #ffffff14, transparent 60%), color-mix(in srgb, var(--surface) 78%, #b98b4e); }
+.alb + .alb, .alb + .pager { margin-top: 16px; }
+.alb-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 4px 6px; margin-bottom: 18px; border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
+.alb-h b { font: italic 900 21px var(--f-display); color: var(--head, var(--ink)); }
+.alb-h span { font: 500 11px var(--f-mono); color: var(--muted); white-space: nowrap; }
+.alb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px 18px; }
+.alb-slot { position: relative; transform: rotate(var(--tilt, 0deg)); transition: transform .25s ease; }
+.alb-slot:hover, .alb-slot:focus-within { transform: none; z-index: 2; }
+.alb-tape { position: absolute; top: -11px; left: 50%; width: 74px; height: 17px; transform: translateX(-50%) rotate(-2deg); z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #fff6 0 2px, transparent 2px 6px), #e9dcc0d9; box-shadow: 0 1px 2px #0003; clip-path: polygon(2% 0, 98% 6%, 100% 100%, 0 94%); }
+.alb-slot.pick .alb-tape { width: auto; padding: 0 14px; height: 19px; top: -12px; white-space: nowrap; display: flex; align-items: center;
+  font: 700 9.5px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #3a2300;
+  background: repeating-linear-gradient(90deg, #fff5 0 2px, transparent 2px 7px), linear-gradient(90deg, #f6d36b, #ffe9a3 50%, #e9b949); }
+@media (prefers-reduced-motion: reduce) { .alb-slot { transition: none; } }
 .stubwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.ticket { position: relative; height: 288px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
+.ticket { position: relative; height: 232px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
 .tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
 .ticket.flipped .tk-in { transform: rotateX(180deg); }
 .tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
@@ -1180,12 +1205,6 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
 .tk-fine { font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; }
 .tk-note:empty { display: none; }
-.tk-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 5px 4px; background: #160c09; border-radius: 4px; position: relative; }
-.tk-strip[hidden] { display: none; }
-.tk-strip::before, .tk-strip::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; background: repeating-linear-gradient(90deg, #f3e8d6aa 0 4px, transparent 4px 9px); }
-.tk-strip::before { top: 1px; } .tk-strip::after { bottom: 1px; }
-.tk-fr { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; background: #2a1a14; }
-.tk-fr img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tk-coll { color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 8px; letter-spacing: .08em; opacity: 1; }
 .tk-back > * { flex-shrink: 0; }
 .tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
@@ -1465,6 +1484,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div class="rowtools"><div class="switch" id="modeSwitch" role="group" aria-label="Scoring mode"><button type="button" data-mode="full" aria-pressed="true">Full · 20 taps</button><button type="button" data-mode="quick" aria-pressed="false">Quick · 10</button></div><button type="button" class="btn small" id="clearScores">Clear all scores</button></div>
     <div class="rows" id="rows"></div>
 
+    <div class="withbox">
+      <label class="withlab" for="withIn">Watched with</label>
+      <div class="withrow" id="withRow"><input class="within" id="withIn" type="text" placeholder="Add a name, then Enter" autocomplete="off" list="withList" maxlength="40"></div>
+      <datalist id="withList"></datalist>
+    </div>
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
 
     <div class="pxrow" aria-hidden="true">
@@ -1635,12 +1659,18 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <h3 class="sub">Genres</h3><div id="genreBars" class="barlist"></div>
         <h3 class="sub">Decades</h3><div id="decadeBars" class="barlist"></div>
       </div>
+      <div class="panel" id="withPanel" hidden>
+        <h2>Who you watch with</h2>
+        <p id="withLine"></p>
+        <div id="withList2" class="tlist"></div>
+      </div>
       <div class="panel">
         <h2>Your year in film</h2>
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
         <p class="tmuted" id="yNote"></p>
-        <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button></div>
+        <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button><button type="button" class="btn" id="yStubsBtn" hidden>Your year in stubs</button></div>
+        <p class="tmuted" id="yStubsMsg" role="status"></p>
       </div>
       <div class="panel">
         <h2>Element trends</h2>
@@ -1954,7 +1984,7 @@ for (const s of Object.values(SYSTEMS)) {
 }
 
 const forms = {};
-for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", editingId: null, example: false, gut: null, poster: null };
+for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null };
 let sys = "scale";
 let films = [], filmsCol = null, dbState = "loading", tasteSys = "scale";
 
@@ -2145,7 +2175,44 @@ function render() {
 }
 
 function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; }
-function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; hideSuggest(); }
+function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; hideSuggest(); renderWith(); }
+/* ---------- Watched with ---------- */
+const cleanName = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 40);
+function companions() { // everyone you've watched with, most frequent first, plus friends
+  const c = new Map(); films.forEach(f => (Array.isArray(f.with) ? f.with : []).forEach(n => { const k = n.toLowerCase(); const e = c.get(k) || { n, c: 0 }; e.c++; c.set(k, e); }));
+  (typeof friends !== "undefined" ? friends : []).forEach(x => { const n = cleanName(x && x.name); if (n && !c.has(n.toLowerCase())) c.set(n.toLowerCase(), { n, c: 0 }); });
+  return [...c.values()].sort((a, b) => b.c - a.c || a.n.localeCompare(b.n)).map(e => e.n);
+}
+function renderWith() {
+  const F = forms[sys]; if (!Array.isArray(F.with)) F.with = [];
+  const row = $("withRow"), inp = $("withIn"); row.querySelectorAll(".wchip").forEach(x => x.remove());
+  F.with.forEach((n, i) => { const c = document.createElement("span"); c.className = "wchip"; c.textContent = n;
+    const x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Remove " + n); x.textContent = "×";
+    x.addEventListener("click", () => { F.with.splice(i, 1); renderWith(); saveDraft(); inp.focus(); }); c.appendChild(x); row.insertBefore(c, inp); });
+  inp.placeholder = F.with.length ? "Add another…" : "Add a name, then Enter";
+  const have = new Set(F.with.map(n => n.toLowerCase())), dl = $("withList"); dl.replaceChildren();
+  companions().filter(n => !have.has(n.toLowerCase())).slice(0, 30).forEach(n => { const o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+}
+function addWith(v) {
+  const F = forms[sys], n = cleanName(v); if (!n) return false;
+  if (!Array.isArray(F.with)) F.with = [];
+  if (F.with.length < 8 && !F.with.some(x => x.toLowerCase() === n.toLowerCase())) { const known = companions().find(x => x.toLowerCase() === n.toLowerCase()); F.with.push(known || n); }
+  $("withIn").value = ""; renderWith(); saveDraft(); return true;
+}
+$("withIn").addEventListener("keydown", e => {
+  const inp = $("withIn");
+  if ((e.key === "Enter" || e.key === ",") && inp.value.trim()) { e.preventDefault(); addWith(inp.value); }
+  else if (e.key === "Backspace" && !inp.value && forms[sys].with.length) { forms[sys].with.pop(); renderWith(); saveDraft(); }
+});
+$("withIn").addEventListener("input", e => { const v = $("withIn").value; if (v.includes(",")) v.split(",").forEach(addWith); else if (e.inputType === "insertReplacementText" || !e.inputType) addWith(v); });
+$("withRow").addEventListener("click", e => { if (e.target === $("withRow")) $("withIn").focus(); });
+$("withIn").addEventListener("blur", () => { if ($("withIn").value.trim()) addWith($("withIn").value); });
+function admitLine(f) { // "Admits two · with Dana & Sam"
+  const w = Array.isArray(f.with) ? f.with.filter(Boolean) : []; if (!w.length) return "";
+  const words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], n = w.length + 1;
+  const names = w.length === 1 ? w[0] : w.length === 2 ? w.join(" & ") : `${w[0]} & ${w.length - 1} more`;
+  return { front: `Admits ${words[n - 1] || n}`, back: `With ${names}` };
+}
 function setSystem(k) {
   if (k !== sys) { stashFields(); sys = k; }
   $("sysnote").innerHTML = SYSTEMS[sys].note;
@@ -2280,9 +2347,9 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [],
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
-    const empty = !d.title.trim() && !d.note.trim() && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
   }, 300);
 }
@@ -2303,6 +2370,7 @@ function loadDrafts() {
       F.rewatchOf = typeof d.rewatchOf === "string" ? d.rewatchOf : null;
       F.h2h = d.h2h && typeof d.h2h.vs === "string" ? d.h2h : null;
       F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.map(x => String(x || "")) : null;
+      F.with = Array.isArray(d.with) ? d.with.map(cleanName).filter(Boolean).slice(0, 8) : [];
       F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
       restored = true;
     } catch (e) {}
@@ -2328,7 +2396,7 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2348,6 +2416,7 @@ $("save").addEventListener("click", async () => {
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
+    with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
@@ -2771,25 +2840,6 @@ function collectorMap() {
   });
   return out;
 }
-// Three stills from the film (TMDB backdrops), fetched the first time a ticket is flipped
-async function filmStills(f) {
-  const id = filmTmdbId(f); if (!id || !getKey()) return [];
-  const m = META.byId[id] = META.byId[id] || {}; if (Array.isArray(m.st)) return m.st;
-  try {
-    const d = await tmdb(`/movie/${id}/images`, { include_image_language: "null,en" });
-    const bd = (d.backdrops || []).filter(b => b.file_path && (b.iso_639_1 == null || b.iso_639_1 === "xx")).concat((d.backdrops || []).filter(b => b.file_path && b.iso_639_1));
-    const pick = []; if (bd.length) { [0, Math.floor(bd.length / 2), bd.length - 1].forEach(k => { const p = bd[k] && bd[k].file_path; if (p && !pick.includes(p)) pick.push(p); });
-      for (let k = 1; pick.length < 3 && k < bd.length; k++) if (!pick.includes(bd[k].file_path)) pick.push(bd[k].file_path); }
-    m.st = pick.slice(0, 3); try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
-    return m.st;
-  } catch (e) { return []; }
-}
-function paintStills(strip, paths) {
-  strip.replaceChildren(); if (!paths.length) { strip.hidden = true; return; }
-  strip.hidden = false;
-  paths.forEach(pth => { const fr = document.createElement("span"); fr.className = "tk-fr"; const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w300" + pth;
-    im.addEventListener("error", () => fr.remove()); fr.appendChild(im); strip.appendChild(fr); });
-}
 
 function ticketEl(f, no, used, collector) {
   const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
@@ -2811,11 +2861,12 @@ function ticketEl(f, no, used, collector) {
   main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>
     <div class="tk-joke"></div>
-    <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : ""}</div>`;
+    <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span></div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
   let frontJoke = jk.front, backJoke = jk.back;
   main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
+  const adm = admitLine(f); main.querySelector(".tk-adm").textContent = adm ? adm.front : "";
   const stub = document.createElement("div"); stub.className = "tk-stub";
   const bars = Array.from({ length: 22 }, (_, i) => `<i style="width:${1 + ((h >>> (i % 28)) & 3)}px"></i>`).join("");
   // the rating: five star-shaped punches down the stub, one per star, a half-cut star for a half
@@ -2838,16 +2889,14 @@ function ticketEl(f, no, used, collector) {
     m.r ? `Proof you sat through all ${m.r} minutes.` : `Proof you sat through all of it.`,
     `Row ${row}, seat ${seat}: yours forever.`, `Admits one viewer and one strong opinion.`];
   back.innerHTML = `<div class="tk-bhead"><span class="tk-coll"></span><span>No. ${String(no).padStart(5, "0")}</span></div>
-    <div class="tk-strip" hidden></div><div class="tk-tag"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-fine"></div>`;
+    <div class="tk-tag"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-fine"></div>`;
   back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
-  const strip = back.querySelector(".tk-strip"), sid = filmTmdbId(f), known = sid && META.byId[sid] && META.byId[sid].st;
-  if (Array.isArray(known)) paintStills(strip, known);
   back.querySelector(".tk-fine").textContent = FINE[hashOf(f.id + "fine") % FINE.length];
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
-  back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
+  back.querySelector(".tk-note").textContent = [admitLine(f) ? admitLine(f).back : "", typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
-  const flip = () => { t.classList.toggle("flipped"); if (t.classList.contains("flipped") && strip.hidden && !strip.dataset.tried) { strip.dataset.tried = "1"; filmStills(f).then(p => paintStills(strip, p)); } };
+  const flip = () => t.classList.toggle("flipped");
   t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
   return t;
 }
@@ -2874,7 +2923,7 @@ function renderDiary() {
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
   renderDiaryChips();
   const DF = diaryFilter;
-  let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q))
+  let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
     && (!DF.year || (f.watched || "").startsWith(DF.year))
     && (!DF.stars || filmStars(f) >= +DF.stars)
     && (!DF.genre || ((metaOf(f) || {}).g || []).includes(DF.genre))
@@ -2888,13 +2937,37 @@ function renderDiary() {
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
   const gRanks = genreRanks();
-  diaryRowsAll = rows.map(f => f.id);
+  diaryRowsAll = rows.map(f => f.id); const fullRows = rows;
   const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
   if (diaryView === "stubs") {
-    const wall = document.createElement("div"); wall.className = "stubwall"; list.appendChild(wall);
     const order = new Map(films.slice().sort(viewOrder).map((f, i) => [f.id, i + 1]));
-    const coll = collectorMap();
-    const used = new Set(); rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0, used, coll.get(f.id))));
+    const coll = collectorMap(), used = new Set();
+    if (sort !== "date") { const wall = document.createElement("div"); wall.className = "stubwall"; list.appendChild(wall);
+      rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0, used, coll.get(f.id)))); }
+    else {
+      // album pages: one page per month, stubs taped in at a slight angle, the month's best gets the gold tape
+      const mk = f => (f.watched || "").slice(0, 7) || "none", months = new Map();
+      fullRows.forEach(f => { const k = mk(f), e = months.get(k) || { list: [] }; e.list.push(f); months.set(k, e); });
+      months.forEach(e => { if (e.list.length >= 2) e.pick = e.list.slice().sort((a, b) => filmStars(b) - filmStars(a) || (b.total || 0) - (a.total || 0) || (a.watched || "").localeCompare(b.watched || ""))[0].id; });
+      const mName = k => k === "none" ? "Undated" : new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      let grid = null, cur = null;
+      rows.forEach(f => {
+        const k = mk(f);
+        if (k !== cur) {
+          cur = k; const e = months.get(k), a = e.list.reduce((x, y) => x + filmStars(y), 0) / e.list.length, cont = e.list[0].id !== f.id;
+          const pg = document.createElement("section"); pg.className = "alb";
+          const hd = document.createElement("header"); hd.className = "alb-h";
+          const b = document.createElement("b"); b.textContent = mName(k) + (cont ? " (cont.)" : "");
+          const sp = document.createElement("span"); sp.textContent = `${e.list.length} film${e.list.length === 1 ? "" : "s"} · avg ${a.toFixed(1)}★`;
+          hd.append(b, sp); grid = document.createElement("div"); grid.className = "alb-grid"; pg.append(hd, grid); list.appendChild(pg);
+        }
+        const slot = document.createElement("div"), pick = months.get(k).pick === f.id;
+        slot.className = "alb-slot" + (pick ? " pick" : ""); slot.style.setProperty("--tilt", (((hashOf(f.id + "tilt") % 5) - 2) * 0.6).toFixed(1) + "deg");
+        const tape = document.createElement("span"); tape.className = "alb-tape"; tape.setAttribute("aria-hidden", "true"); if (pick) tape.textContent = "Pick of the month";
+        const tk = ticketEl(f, order.get(f.id) || 0, used, coll.get(f.id)); if (pick) tk.setAttribute("aria-label", "Pick of the month. " + tk.getAttribute("aria-label"));
+        slot.append(tk, tape); grid.appendChild(slot);
+      });
+    }
     pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
     return;
   }
@@ -2903,7 +2976,7 @@ function renderDiary() {
     const el = document.createElement("article"); el.className = "entry";
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
-    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched);
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (Array.isArray(f.with) && f.with.length ? " · with " + f.with.join(", ") : "");
     const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
     left.append(h, meta);
     const pp = cleanPoster(f.poster);
@@ -3022,6 +3095,7 @@ function loadForEdit(f) {
   F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
+  F.with = Array.isArray(f.with) ? f.with.slice() : [];
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -3321,6 +3395,79 @@ function renderDrift() {
     (d > 0 ? "Maybe you've had a great run of films, or maybe 4★ is getting easier to earn. Worth a look at your recent Hits." : "Maybe it's been a weak stretch, or you've gotten stricter. Worth a look at your recent Misses.");
 }
 
+/* ---------- Year in stubs: every ticket of the year as one mosaic image ---------- */
+function stubsYear() {
+  const y = new Date().getFullYear(), has = yy => films.some(f => (f.watched || "").startsWith(String(yy)));
+  return has(y) ? String(y) : has(y - 1) ? String(y - 1) : null;
+}
+async function yearStubsImage(y) {
+  const list = films.filter(f => (f.watched || "").startsWith(y)).sort((a, b) => (a.watched || "").localeCompare(b.watched || "") || (a.createdAt || 0) - (b.createdAt || 0));
+  const N = list.length; if (!N) return null;
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  try { await document.fonts.ready; } catch (e) {}
+  const BG = "#1c100d", CREAM = "#eee1d0", MUTED = "#c4a088";
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  ["#c63226", "#c65211", "#d9a37f", "#3e97ad", "#0474a4"].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, 150 + i * 10, W, 10); g.fillRect(0, H - 70 + i * 10, W, 10); });
+  const txt = (t, x, y2, font, col, align) => { g.font = font; g.fillStyle = col; g.textAlign = align || "left"; g.fillText(t, x, y2); };
+  const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+  txt("Cinecopia", 70, 112, "italic 900 70px Fraunces, Georgia, serif", "#f5591e");
+  txt(`${y} in stubs`, W - 70, 106, "500 34px 'DM Mono', monospace", CREAM, "right");
+  const avg = list.reduce((a, f) => a + filmStars(f), 0) / N, fire = list.filter(f => filmStars(f) >= 3.5).length / N, ice = list.filter(f => filmStars(f) <= 2).length / N;
+  const verdict = fire >= .5 ? "A year on fire" : ice >= .4 ? "A cold year" : fire > ice + .15 ? "Running hot" : ice > fire + .15 ? "Running cool" : "Lukewarm, honestly";
+  txt(verdict, 70, 262, "italic 900 54px Fraunces, Georgia, serif", CREAM);
+  txt(`${N} film${N === 1 ? "" : "s"} · avg ${avg.toFixed(1)}★ · ${Math.round(fire * 100)}% at 3.5★ or hotter`, 70, 306, "500 26px 'DM Mono', monospace", MUTED);
+  // grid: biggest stubs that fit the area, ticket-shaped (about 1.55 : 1)
+  const AX = 70, AY = 350, AW = W - 140, AH = 790, R = 1.55;
+  let best = { w: 0 };
+  for (let cols = 1; cols <= N; cols++) { const w = AW / cols, rows = Math.ceil(N / cols); if (rows * (w / R) <= AH && w > best.w) best = { w, cols, rows }; }
+  if (!best.w) { const cols = Math.ceil(Math.sqrt(N * R * AW / AH)); best = { w: AW / cols, cols, rows: Math.ceil(N / cols) }; }
+  const cw = best.w, ch = cw / R, gap = Math.max(2, cw * .08), sw = cw - gap, sh = ch - gap, ox = AX + (AW - best.cols * cw) / 2 + gap / 2;
+  list.forEach((f, i) => {
+    const x = ox + (i % best.cols) * cw, y2 = AY + Math.floor(i / best.cols) * ch + gap / 2, st = filmStars(f), half = Math.round(st * 2), zero = st === 0, gold = st === 5;
+    const col = zero ? "#161616" : gold ? "#d8a520" : RATING_COLS[Math.max(1, Math.min(9, half))];
+    if (gold) { const gr = g.createLinearGradient(x, y2, x + sw, y2 + sh); gr.addColorStop(0, "#f6d36b"); gr.addColorStop(.5, "#fff0b8"); gr.addColorStop(1, "#d8a520"); g.fillStyle = gr; } else g.fillStyle = col;
+    g.beginPath(); g.roundRect(x, y2, sw, sh, Math.min(10, sw * .08)); g.fill();
+    if (zero) { g.strokeStyle = "#5a5a5a"; g.lineWidth = Math.max(1, sw * .015); g.stroke(); }
+    const nr = Math.max(1.5, sh * .1); g.fillStyle = BG; g.beginPath(); g.arc(x, y2 + sh / 2, nr, 0, 7); g.arc(x + sw, y2 + sh / 2, nr, 0, 7); g.fill();
+    const ink = zero ? "#a8a8a8" : half >= 5 || lum(col) > .55 ? "#2a1512" : "#fbf3e6";
+    if (sw >= 40) { g.strokeStyle = ink + "66"; g.lineWidth = Math.max(1, sw * .012); g.setLineDash([Math.max(2, sh * .06), Math.max(2, sh * .06)]); g.beginPath(); g.moveTo(x + sw * .76, y2 + sh * .14); g.lineTo(x + sw * .76, y2 + sh * .86); g.stroke(); g.setLineDash([]); }
+    if (sw >= 120) { const fs = Math.min(26, sw * .1); txt(fit(f.title || "Untitled", `900 ${fs}px Fraunces, Georgia, serif`, sw * .64), x + sw * .07, y2 + sh * .42, `900 ${fs}px Fraunces, Georgia, serif`, ink);
+      txt(num(st) + "★", x + sw * .88, y2 + sh * .36, `700 ${Math.min(22, sw * .085)}px 'DM Mono', monospace`, ink, "center");
+      txt(fmtDate(f.watched), x + sw * .07, y2 + sh * .72, `500 ${Math.min(16, sw * .06)}px 'DM Mono', monospace`, ink + "bb"); }
+  });
+  // legend: 0 to 5 stars
+  const LY = 1180, keys = [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], kw = (W - 140) / keys.length;
+  keys.forEach((k, i) => { const h2 = Math.round(k * 2), x = 70 + i * kw; g.fillStyle = k === 0 ? "#161616" : k === 5 ? "#e3b23c" : RATING_COLS[h2]; g.beginPath(); g.roundRect(x + 3, LY, kw - 6, 34, 6); g.fill();
+    if (k === 0) { g.strokeStyle = "#5a5a5a"; g.lineWidth = 2; g.stroke(); }
+    txt(num(k), x + kw / 2, LY + 66, "500 22px 'DM Mono', monospace", MUTED, "center"); });
+  try { return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/png")); } catch (e) { return null; }
+}
+$("yStubsBtn").addEventListener("click", async () => {
+  const y = stubsYear(); if (!y) return;
+  $("yStubsMsg").textContent = "Making your image…";
+  const blob = await yearStubsImage(y);
+  if (!blob) { $("yStubsMsg").textContent = "Couldn't make the image in this browser."; return; }
+  shareImage(blob, `cinecopia-${y}-stubs.png`, `My ${y} in ticket stubs`, $("yStubsMsg"));
+});
+/* ---------- Who you watch with ---------- */
+function renderWithStats() {
+  const tagged = films.filter(f => Array.isArray(f.with) && f.with.length), panel = $("withPanel");
+  panel.hidden = !tagged.length; if (!tagged.length) return;
+  const by = new Map(), solo = films.filter(f => !(Array.isArray(f.with) && f.with.length));
+  tagged.forEach(f => f.with.forEach(n => { const k = n.toLowerCase(), e = by.get(k) || { n, list: [] }; e.list.push(f); by.set(k, e); }));
+  const avg = l => l.reduce((a, f) => a + filmStars(f), 0) / l.length;
+  const soloAvg = solo.length ? avg(solo) : null;
+  const rows = [...by.values()].map(e => ({ ...e, a: avg(e.list), best: e.list.slice().sort((x, y) => filmStars(y) - filmStars(x) || (y.total || 0) - (x.total || 0))[0] }))
+    .sort((x, y) => y.list.length - x.list.length || y.a - x.a);
+  const top = rows.filter(r => r.list.length >= 2).sort((x, y) => y.a - x.a)[0];
+  $("withLine").textContent = `${tagged.length} of your ${films.length} viewings had company.` + (soloAvg != null ? ` Alone you average ${soloAvg.toFixed(1)}★.` : "") +
+    (top ? ` Your best films happen with ${top.n} (${top.a.toFixed(1)}★).` : "");
+  const box = $("withList2"); box.replaceChildren();
+  rows.slice(0, 12).forEach(r => {
+    const d = r.a - (soloAvg ?? r.a), sub = `${r.list.length} film${r.list.length === 1 ? "" : "s"} together · best: ${r.best.title || "Untitled"}` + (soloAvg != null && Math.abs(d) >= .05 ? ` · ${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}★ vs alone` : "");
+    trow(box, r.n, sub, r.a.toFixed(1) + "★", "var(--gold)");
+  });
+}
 /* ---------- Wrapped ---------- */
 let wrSlides = [], wrIdx = 0, wrYear = null;
 function wrappedYear() {
@@ -3639,8 +3786,9 @@ function renderTasteExtras(fromMeta) {
     `<div class="ystat"><b>${best}</b><span>week${best === 1 ? "" : "s"} in a row</span></div>`;
   $("yNote").textContent = "The last 12 months, by when you watched." + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
 
-  renderRecap(); renderTrends(set); renderDrift(); renderCompare();
+  renderRecap(); renderTrends(set); renderDrift(); renderCompare(); renderWithStats();
   const wy = wrappedYear(); $("wrapBtn").hidden = !wy; if (wy) $("wrapBtn").textContent = `Play your ${wy} Wrapped`;
+  const sy = stubsYear(); $("yStubsBtn").hidden = !sy; if (sy) $("yStubsBtn").textContent = `Share ${sy} in stubs`;
   if (!fromMeta) ensureMeta();
 }
 /* Fingerprint: search your films instead of one huge dropdown */
