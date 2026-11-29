@@ -1016,6 +1016,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .champ .th { width: 38px; height: 57px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
 .champ small { display: block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .champ b { display: block; font-family: var(--f-display); font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.champ .cwhy { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1268,7 +1269,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
       </div>
       <div class="panel">
         <h2>Element champions</h2>
-        <p>The film that nailed each element best.</p>
+        <p>For each element, the film where it stood out most from the rest of that film. Ties go to the higher final rating.</p>
         <div id="champs" class="champs"></div>
       </div>
       <div class="panel">
@@ -1302,22 +1303,6 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 
   <!-- SETTINGS -->
   <section class="view" id="view-settings" hidden>
-    <div class="panel settings" id="posterPanel">
-      <h2>Posters</h2>
-      <p id="posterIntro">Posters come from TMDB, a free movie database. Paste your free TMDB key once and posters appear as you type a title.</p>
-      <label for="tmdbKey">TMDB API key or Read Access Token</label>
-      <div class="rowline">
-        <input class="field" id="tmdbKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key here">
-        <button class="btn primary" id="saveKey" type="button">Save key</button>
-        <button class="btn" id="testKey" type="button">Test</button>
-      </div>
-      <div class="okmsg" id="keyMsg" role="status"></div>
-      <ol>
-        <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
-        <li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key (choose “Personal” use).</li>
-        <li>Copy the <b>API Read Access Token</b> (or the shorter API Key) and paste it above.</li>
-      </ol>
-    </div>
     <div class="panel settings">
       <h2>Sync</h2>
       <p class="syncstate" id="syncState">Not syncing. Your diary is only on this device.</p>
@@ -1801,7 +1786,6 @@ $("save").addEventListener("click", async () => {
 function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf";
-  if (v === "settings") { let own = ""; try { own = localStorage.getItem(LS_KEY) || ""; } catch (e) {} $("tmdbKey").value = own; }
   if (v === "shelf") renderShelf();
   ["scale", "diary", "shelf", "taste", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
   if (rate) setSystem(v);
@@ -1995,7 +1979,9 @@ META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
 let metaBusy = false;
 function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
 const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
-function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? !META.byId[id] : !(normT(f.title) in META.byTitle); }); }
+const META_VER = 2;
+const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
+function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
 async function ensureMeta() {
   if (metaBusy || !getKey() || !metaPending()) return;
   metaBusy = true;
@@ -2008,10 +1994,13 @@ async function ensureMeta() {
         const d = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
         id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
       }
-      if (META.byId[id]) continue;
-      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits" });
-      META.byId[id] = { v: m.vote_average || 0, vc: m.vote_count || 0, g: (m.genres || []).map(x => x.name).slice(0, 4), y: (m.release_date || "").slice(0, 4),
-        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2) };
+      if (!metaStale(META.byId[id])) continue;
+      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids" });
+      const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
+      const e = { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g: (m.genres || []).map(x => x.name).slice(0, 4), y: (m.release_date || "").slice(0, 4),
+        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2), i: imdbId, o: {}, oc: false };
+      try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
+      META.byId[id] = e;
     }
   } catch (e) { /* offline or TMDB hiccup: try again next time */ }
   finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); }
@@ -2115,27 +2104,43 @@ function renderTasteExtras(fromMeta) {
   // 4 · Champions
   const ch = $("champs"); ch.replaceChildren();
   names.forEach((nm, gi) => {
-    let best = null; set.forEach((f, i) => { const r = ratios[i][gi]; if (!best || r > best.r || (r === best.r && stars[i] > best.s)) best = { f, r, s: stars[i] }; });
-    if (!best) return;
+    // Standout = how far this element sits above the film's average on its other 9 elements
+    const cands = set.map((f, i) => { const r = ratios[i][gi], rest = ratios[i].filter((_, k) => k !== gi);
+      return { f, r, s: stars[i], so: r - rest.reduce((a, v) => a + v, 0) / Math.max(1, rest.length) }; });
+    const same = (a, b) => Math.abs(a - b) < 1e-9;
+    cands.sort((a, b) => (same(a.so, b.so) ? 0 : b.so - a.so) || b.s - a.s || (b.f.watched || "").localeCompare(a.f.watched || ""));
+    const best = cands[0]; if (!best) return;
+    const ties = cands.filter(c => c !== best && same(c.so, best.so) && same(c.r, best.r)).length;
     const row = document.createElement("div"); row.className = "champ";
     const pp = cleanPoster(best.f.poster);
     const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
     const tx = document.createElement("div"); tx.style.minWidth = "0";
     const sm = document.createElement("small"); sm.textContent = nm; const b = document.createElement("b"); b.textContent = best.f.title || "Untitled";
     tx.append(sm, b);
+    const why = document.createElement("span"); why.className = "cwhy";
+    why.textContent = (best.so > 1e-9 ? `${num(best.so)} above its other elements` : "nothing stands out here yet") + (ties ? ` · +${ties} other${ties === 1 ? "" : "s"} tied` : "");
+    if (ties) why.title = cands.filter(c => c !== best && same(c.so, best.so) && same(c.r, best.r)).map(c => c.f.title || "Untitled").join(", ");
+    tx.appendChild(why);
     const pie = document.createElement("span"); pie.className = "eg-pie"; pie.style.setProperty("--p", (best.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", PIECOL[ratioClass(best.r)]);
     row.append(th, tx, pie); ch.appendChild(row);
   });
 
   // 5 · Crowd
   const cl = $("crowdList"); cl.replaceChildren();
-  const withMeta = set.map(f => ({ f, m: metaOf(f) })).filter(x => x.m && x.m.vc >= 10 && x.m.v > 0);
-  if (!withMeta.length) $("crowdLine").textContent = !getKey() ? "Needs a TMDB key in ⚙ Settings." : (metaBusy || metaPending()) ? "Looking up your films on TMDB…" : "No crowd ratings found for your films yet.";
+  // Crowd = average of every site we have a score for, each converted to stars out of 5
+  const SITES = [["imdb", "IMDb"], ["mc", "Metacritic"], ["rt", "RT"], ["tmdb", "TMDB"]];
+  const crowdOf = m => { const o = { ...(m.o || {}) }; if (m.vc >= 10 && m.v > 0) o.tmdb = m.v / 2;
+    const got = SITES.filter(([k]) => typeof o[k] === "number"); if (!got.length) return null;
+    return { avg: got.reduce((a, [k]) => a + o[k], 0) / got.length, names: got.map(([, n]) => n), parts: got.map(([k, n]) => `${n} ${o[k].toFixed(1)}`) }; };
+  const withMeta = set.map(f => { const m = metaOf(f); return { f, c: m && crowdOf(m) }; }).filter(x => x.c);
+  if (!withMeta.length) $("crowdLine").textContent = (metaBusy || metaPending()) ? "Looking up your films…" : "No crowd ratings found for your films yet.";
   else {
-    const diffs = withMeta.map(x => ({ ...x, you: filmStars(x.f), crowd: Math.round(x.m.v / 2 * 10) / 10 })).map(x => ({ ...x, d: x.you - x.crowd }));
+    const used = [...new Set(withMeta.flatMap(x => x.c.names))].map(n => n === "RT" ? "Rotten Tomatoes" : n);
+    const src = used.length > 1 ? used.slice(0, -1).join(", ") + " and " + used[used.length - 1] : used[0];
+    const diffs = withMeta.map(x => ({ ...x, you: filmStars(x.f), crowd: Math.round(x.c.avg * 10) / 10 })).map(x => ({ ...x, d: x.you - x.crowd }));
     const ad = diffs.reduce((a, x) => a + x.d, 0) / diffs.length;
-    $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than TMDB users.`) + " Your hottest takes:";
-    diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★`,
+    $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than the crowd.`) + ` The crowd is the average of ${src}, converted to stars. Your hottest takes:`;
+    diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★ (${x.c.parts.join(" · ")})`,
       (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
   }
 
@@ -2563,6 +2568,25 @@ const LS_KEY = "fs-tmdb-key";
 // ▼▼▼ PASTE YOUR TMDB KEY HERE (between the quotes) so nobody else needs their own ▼▼▼
 const BUILTIN_TMDB_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwMmExMjAzNTUxNWNmNDM4MjJkN2IwMTI0ZDljOTQxMSIsIm5iZiI6MTc5NTk1MjMwNS4zNDA5OTk4LCJzdWIiOiI2YjBjMGViMWQwZDY2NTU2MWI5YjlkZTYiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.imHRhJimVvOa5wo1AlVy6i9L9N8g4CIy6ina94ZNsj4";
 // ▲▲▲
+// ▼▼▼ PASTE YOUR FREE OMDb KEY HERE (omdbapi.com/apikey.aspx) to add IMDb, Rotten Tomatoes and Metacritic to "You vs the crowd" ▼▼▼
+const BUILTIN_OMDB_KEY = "";
+// ▲▲▲
+async function omdb(imdbId) {
+  const key = BUILTIN_OMDB_KEY.trim(); if (!key || !imdbId) return null;
+  const r = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`);
+  if (!r.ok) throw { code: "http" };
+  const d = await r.json(); if (d.Response === "False") return d.Error === "Movie not found!" ? {} : null;
+  const out = {}, num = v => parseFloat(String(v).replace(/,/g, ""));
+  (d.Ratings || []).forEach(x => {
+    const v = String(x.Value || "");
+    if (x.Source === "Internet Movie Database") { const n = num(v); if (n > 0) out.imdb = n / 2; }
+    else if (x.Source === "Rotten Tomatoes") { const n = num(v); if (n >= 0) out.rt = n / 20; }
+    else if (x.Source === "Metacritic") { const n = num(v); if (n > 0) out.mc = n / 20; }
+  });
+  if (!out.imdb && num(d.imdbRating) > 0) out.imdb = num(d.imdbRating) / 2;
+  if (!out.mc && num(d.Metascore) > 0) out.mc = num(d.Metascore) / 20;
+  return out;
+}
 function getKey() { let k = ""; try { k = localStorage.getItem(LS_KEY) || ""; } catch (e) {} return k || BUILTIN_TMDB_KEY.trim(); }
 function cleanPoster(p) {
   if (!p || typeof p !== "object" || typeof p.path !== "string" || !/^\/[\w.-]+$/.test(p.path)) return null;
@@ -2587,7 +2611,7 @@ function renderPoster() {
   } else {
     const ph = document.createElement("span"); ph.className = "ph";
     const sp = document.createElement("i"); sp.className = "px"; const s2 = spriteURI("reel"); const im = new Image(); im.src = s2.uri; im.width = 32; im.height = 32; im.alt = ""; sp.appendChild(im);
-    ph.append(sp, getKey() ? "Type a title" : "Tap to set up posters");
+    ph.append(sp, "Type a title");
     btn.appendChild(ph);
   }
   $("posterClear").hidden = !pp;
@@ -2595,8 +2619,7 @@ function renderPoster() {
 }
 $("poster").addEventListener("click", () => {
   const pp = cleanPoster(forms[sys].poster);
-  if (!getKey()) showView("settings");
-  else if (pp && pp.tmdbId) openPicker(pp.tmdbId);
+  if (pp && pp.tmdbId) openPicker(pp.tmdbId);
   else $("title").focus();
 });
 
@@ -2625,7 +2648,7 @@ async function openPicker(id) {
       grid.appendChild(b);
     });
   } catch (err) {
-    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept your key. Check it in ⚙ Settings." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
+    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
   }
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
@@ -2674,26 +2697,12 @@ async function searchTitle(t) {
   } catch (err) {
     if (seq !== sSeq) return;
     box.replaceChildren(); const m = document.createElement("div"); m.className = "msg";
-    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept your key. Check it in ⚙ Settings." : "Couldn't reach TMDB. Check your connection.";
+    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't reach TMDB. Check your connection.";
     box.appendChild(m); box.hidden = false;
   }
 }
-$("saveKey").addEventListener("click", () => {
-  if (cloud) cloud.settings.set({ tmdbKey: $("tmdbKey").value.trim() }, { merge: true }).catch(() => {});
-  try { localStorage.setItem(LS_KEY, $("tmdbKey").value.trim()); $("keyMsg").textContent = $("tmdbKey").value.trim() ? "Key saved." : "Key removed."; } catch (e) { $("keyMsg").textContent = "Couldn't save the key in this browser."; }
-  render();
-});
-$("testKey").addEventListener("click", async () => {
-  try { localStorage.setItem(LS_KEY, $("tmdbKey").value.trim()); } catch (e) {}
-  $("keyMsg").textContent = "Testing…";
-  try { const d = await tmdb("/search/movie", { query: "Jaws" }); $("keyMsg").textContent = d.results && d.results.length ? "It works. Posters are ready." : "Connected, but got no results."; }
-  catch (err) { $("keyMsg").textContent = err && err.code === "badkey" ? "TMDB rejected that key." : err && err.code === "nokey" ? "Paste a key first." : "Couldn't reach TMDB."; }
-  render();
-});
-
 let startTab = "scale";
 try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "settings"].includes(t)) startTab = t; } catch (e) {}
-if (BUILTIN_TMDB_KEY.trim()) $("posterIntro").textContent = "Posters already work out of the box with Cinecopia's shared TMDB key. Only add your own if posters stop loading. Yours will be used instead, and clearing it switches back to the shared one.";
 const hadDraft = loadDrafts();
 setSystem("scale");
 if (hadDraft) setStatus("Picked up where you left off.");
