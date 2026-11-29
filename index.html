@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinecopia</title>
-<meta name="theme-color" content="#1c1610">
+<meta name="theme-color" content="#f2e3c6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +20,7 @@ img { max-width: 100%; }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;0,9..144,900;1,9..144,800;1,9..144,900&family=Chakra+Petch:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,600..900,100;1,9..144,600..900,100&family=Shrikhand&family=DM+Mono:wght@400;500&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
 /* Layout: single dark "screening room" look. Sticky tab bar; Rate view = film strip + 10 category rows + marquee result card; Diary list; Taste profile bars. */
 :root {
@@ -318,7 +318,6 @@ section.view { display: flex; flex-direction: column; gap: 18px; padding-top: 20
   --f-mono: "Chakra Petch", "Rajdhani", ui-sans-serif, system-ui, sans-serif;
   --stud: 6px;
 }
-*, *::before, *::after { border-radius: 0 !important; }
 body {
   font-size: 16px;
   background:
@@ -698,13 +697,189 @@ body {
 .entry.big .mini { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 4px; margin-top: 6px; }
 .entry.big .enote { -webkit-line-clamp: 3; }
 .ehero { align-items: center; }
+
+/* =========================================================
+   RETRO FILM POSTER THEME (70s screen-print) — overrides everything above
+   ========================================================= */
+:root {
+  color-scheme: light;
+  --bg: #f2e3c6; --bg-2: #ead3a8; --surface: #fbf1dc; --surface-2: #f4e2bd;
+  --ink: #2b1a10; --muted: #77573f; --line: #2b1a10; --frame: #2b1a10;
+  --brick: #b8432b; --orng: #e0702a; --must: #e3a72f; --olive: #6b7a2e; --teal: #2f7f7a;
+  --lav: var(--brick); --rose: var(--orng); --butter: var(--must); --sky: var(--teal); --mint: #8fc46a; --lamp: var(--orng);
+  --hit: #8fc46a; --lime: #c9d65e; --part: #f0c040; --orange: #f0974a; --miss: #e0644e;
+  --good: var(--hit); --mid: var(--part); --bad: var(--miss);
+  --f-display: "Fraunces", "Cooper Black", Georgia, serif;
+  --f-deco: "Shrikhand", "Cooper Black", Georgia, serif;
+  --f-body: "Alegreya Sans", system-ui, sans-serif;
+  --f-mono: "DM Mono", ui-monospace, Menlo, monospace;
+  --pop: 4px 4px 0 var(--ink);
+}
+html, body { overflow-x: clip; }
+html { background: var(--bg); }
+body {
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .1 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#f2e3c600 0 260px, var(--bg) 560px) top center / 100% 560px no-repeat,
+    repeating-conic-gradient(from -90deg at 50% -60px, #e3a72f1f 0 6deg, transparent 6deg 12deg) top center / 100% 560px no-repeat,
+    var(--bg);
+}
+body::before { background: var(--bg); }
+::selection { background: var(--must); color: var(--ink); }
+:focus-visible { outline: 2px dashed var(--brick); outline-offset: 3px; }
+h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b, .sb-text b, .pk-head h2, #title { font-variation-settings: "SOFT" 100; }
+
+/* header: chunky logo + 70s stripes */
+.top { background: var(--bg); border-bottom: 0; box-shadow: 0 3px 0 var(--brick), 0 6px 0 var(--bg), 0 9px 0 var(--orng), 0 12px 0 var(--bg), 0 15px 0 var(--must); margin-bottom: 15px; }
+.brand { font-family: var(--f-deco); font-style: normal; font-weight: 400; font-size: 30px; text-transform: none; letter-spacing: 0; color: var(--brick); text-shadow: 2px 2px 0 var(--must); gap: 8px; }
+.brand span { color: var(--orng); }
+.tabs { background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; padding: 3px; box-shadow: 3px 3px 0 var(--ink); }
+.tabs button { font-family: var(--f-mono); font-weight: 500; border-radius: 999px; color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+
+/* cards */
+.row, .elem, .entry, .panel, .stat, .gut, .signin-banner {
+  background: var(--surface); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--pop);
+}
+.field, .example, .tools select, .copybox { background: #fffaf0; border: 2px solid var(--ink); border-radius: 10px; box-shadow: none; color: var(--ink); }
+.empty-state { background: transparent; border: 2.5px dashed var(--ink); border-radius: 16px; box-shadow: none; }
+#title::placeholder, #note::placeholder, .field::placeholder { color: #a8896a; }
+
+/* type */
+#title { font-family: var(--f-display); font-weight: 900; color: var(--ink); letter-spacing: 0; }
+#watched { color: var(--muted); }
+.ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b, .pk-head h2 { font-family: var(--f-display); font-weight: 900; letter-spacing: .01em; color: var(--brick); text-shadow: none; }
+.entry h3, .entry.big .einfo h3 { color: var(--ink); }
+.num { color: var(--brick); }
+.cat { font-family: var(--f-display); font-weight: 700; }
+.sysnote, .example { color: var(--muted); }
+.sysnote a, .example button, .settings a { color: var(--teal); }
+.sysnote b, .lbnote b, .editing { color: var(--brick); }
+.ehead .etot, .entry .meta, .entry .escore, .sys-pill { color: var(--muted); }
+.sys-pill { border-color: var(--ink); }
+
+/* buttons: rounded, hard offset shadow */
+.seg button, .btn, .switch button, .peek {
+  font-family: var(--f-mono); font-weight: 500; color: var(--ink);
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ink);
+}
+.seg button:hover, .btn:hover { color: var(--ink); border-color: var(--ink); background: #fff6e4; }
+.seg button:active, .btn:active { box-shadow: none; transform: translate(2px, 2px); }
+.seg button[aria-pressed="true"][data-v="0"]   { background: var(--miss); color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.seg button[aria-pressed="true"][data-v="0.5"] { background: var(--part); color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.seg button[aria-pressed="true"][data-v="1"]   { background: var(--hit);  color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.seg button .pt { opacity: .7; }
+.btn.primary { background: var(--must); color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.btn.danger { color: var(--brick); }
+.btn.small[data-undo="1"] { background: var(--must); color: var(--ink); }
+.peek { border-radius: 50%; width: 26px; height: 26px; color: var(--ink); }
+.peek[aria-expanded="true"] { background: var(--ink); color: var(--surface); }
+.switch { background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.sb-later { color: var(--ink); box-shadow: none; border: 0; background: none; }
+
+/* element descriptions */
+.sub { border-top: 2px dotted #2b1a1055; }
+.edesc { background: #fffaf0; border-left: 4px solid var(--orng); border-radius: 0 10px 10px 0; }
+.etag { color: var(--brick); font-family: var(--f-display); font-style: italic; }
+.eblk b { color: var(--teal); }
+.eblk li::marker { color: var(--orng); }
+.rubric { background: #fffaf0; border: 2px solid var(--ink); border-radius: 10px; }
+.rrow, .rrow strong { color: var(--ink); }
+.legend { color: var(--muted); }
+.legend i, .rrow i { box-shadow: 0 0 0 1.5px var(--ink); border-radius: 3px; }
+
+/* progress = a strip of film */
+.strip { background: var(--ink); border: 0; border-radius: 10px; box-shadow: var(--pop); }
+.strip::before, .strip::after { background: repeating-linear-gradient(90deg, var(--surface) 0 6px, transparent 6px 12px); }
+.frame { background: #4a3324; color: #c9a57c; box-shadow: none; border-radius: 3px; }
+.frame[data-v] { color: var(--ink); }
+.frame:not([data-v]), .frame[data-v=""] { color: #c9a57c; }
+
+/* gut feeling */
+.gutlabel small { color: var(--muted); }
+.gstar { color: #dcc6a0; text-shadow: none; }
+.gstar .gfill { color: var(--orng); }
+.gutval { color: var(--brick); }
+
+/* the score: a poster title block */
+.marquee { background: var(--ink); border: 0; border-radius: 18px; padding: 10px; box-shadow: 6px 6px 0 var(--orng); }
+.marquee::before, .marquee::after { width: 36px; height: 36px; background: var(--spr-reel) center / contain no-repeat; image-rendering: auto; box-shadow: none; }
+.marquee::before { top: -16px; left: -16px; } .marquee::after { bottom: -16px; right: -16px; }
+@media (prefers-reduced-motion: no-preference) { .marquee::before, .marquee::after { animation: reel 6s linear infinite; } }
+.screen { background: radial-gradient(130% 120% at 50% 0%, #3d2618, #2b1a10 70%); border: 2px solid var(--must); border-radius: 12px; color: var(--surface); }
+.score { font-family: var(--f-display); font-variation-settings: "SOFT" 100; font-weight: 900; color: var(--surface); text-shadow: 3px 3px 0 #0008; }
+.score small { font-family: var(--f-display); color: var(--must); }
+.lb .label { color: var(--must); }
+.stars { color: var(--must); text-shadow: none; }
+.stars .empty { color: #5a3f2a; text-shadow: none; }
+.marquee .status { color: #9fd3c7; }
+.marquee .lbnote, .marquee .vline { color: #d9c3a0; }
+.vline b { color: var(--surface); }
+.vline .tag { background: var(--must); color: var(--ink); border: 0; border-radius: 99px; }
+.verdict { border-top: 2px dotted #e3a72f66; }
+.near span { background: #3d2618; border: 1px solid #5a3f2a; color: var(--surface); border-radius: 99px; }
+.near span em { color: #c9a57c; }
+
+/* illustrations */
+.px img { image-rendering: auto; }
+.pxrow { gap: 14px; align-items: center; padding: 10px 0 6px; }
+.pxrow::before, .pxrow::after { height: 8px; margin: 0; opacity: 1; background: linear-gradient(var(--brick) 0 2px, transparent 2px 3px, var(--orng) 3px 5px, transparent 5px 6px, var(--must) 6px 8px); }
+.empty-state::before { width: 56px; height: 60px; background-image: var(--spr-popcorn); image-rendering: auto; }
+.panel h2::before { width: 36px; height: 28px; image-rendering: auto; }
+.entry .meta::before { width: 22px; height: 12px; background-image: var(--spr-ticket); image-rendering: auto; vertical-align: -2px; }
+.theend { font-family: var(--f-deco); font-style: normal; text-transform: none; letter-spacing: 0; font-size: 24px; color: var(--brick); }
+.attrib { color: var(--muted); }
+
+/* diary */
+.entry .mini i { color: var(--ink); border-radius: 6px; box-shadow: 0 0 0 1.5px var(--ink); background: #e8d3ae; }
+.entry .mini span { color: var(--muted); }
+.entry .estars { color: var(--orng); text-shadow: none; }
+.eposter { border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: var(--pop); background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--bg-2) 10px 20px); }
+.eposter .eph img { width: 48px; height: 48px; image-rendering: auto; opacity: 1; }
+.entry.big .enote { color: var(--muted); font-style: italic; }
+
+/* poster slot on the score page */
+.poster { border: 2.5px dashed var(--ink); border-radius: 10px; background: repeating-linear-gradient(135deg, var(--surface) 0 10px, var(--bg-2) 10px 20px); color: var(--muted); }
+.poster.has { border: 2.5px solid var(--ink); box-shadow: var(--pop); }
+.poster .ph .px { width: 40px; }
+.pclear { background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: 50%; }
+.suggest { background: var(--surface); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: var(--pop); }
+.suggest button { color: var(--ink); border-bottom: 1px solid #2b1a1033; }
+.suggest button:hover, .suggest button:focus-visible { background: var(--surface-2); }
+.suggest b { font-family: var(--f-display); font-weight: 800; }
+.ptip { color: var(--muted); }
+
+/* taste */
+.stat .k { color: var(--muted); }
+.stat .v { font-family: var(--f-display); font-variation-settings: "SOFT" 100; font-weight: 900; color: var(--brick); text-shadow: none; }
+.bar .track { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--ink); border-radius: 99px; }
+.bar .fill { background: repeating-linear-gradient(90deg, var(--orng) 0 8px, var(--must) 8px 16px); border-radius: 99px; }
+.dist .colbar { background: repeating-linear-gradient(180deg, var(--brick) 0 5px, var(--orng) 5px 10px); border-radius: 4px 4px 0 0; }
+.dist .colbar.zero { background: #d8c29c; }
+
+/* settings + sync */
+.settings label { color: var(--muted); }
+.okmsg, .syncstate[data-on="1"] { color: #4f7a2a; }
+.signin-banner { background: var(--must); border-color: var(--ink); }
+.sb-text b { color: var(--ink); font-family: var(--f-deco); font-weight: 400; font-size: 19px; }
+.sb-text small { color: var(--ink); opacity: 1; }
+.sb-msg { color: var(--ink); }
+
+/* poster picker */
+.picker { background: #2b1a10f0; }
+.pk-head h2 { color: var(--must); }
+.pk-head small, .pk-msg { color: #d9c3a0; }
+.pk-grid button { border: 2px solid var(--surface); border-radius: 8px; box-shadow: none; }
+.pk-grid button:hover { box-shadow: 0 0 0 2px var(--must); }
 </style>
 
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><i class="px" data-spr="clapper" data-s="2.5" aria-hidden="true"></i><div>Cine<span>copia</span></div></div>
+    <div class="brand"><i class="px" data-spr="horn" data-s="0.75" aria-hidden="true"></i><div>Cine<span>copia</span></div></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-scale" aria-selected="true" data-view="scale">Cinema Scale</button>
       <button role="tab" id="tab-diary" aria-selected="false" data-view="diary">Diary<span class="count" id="diaryCount"></span></button>
@@ -756,12 +931,11 @@ body {
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
 
     <div class="pxrow" aria-hidden="true">
-      <i class="px" data-spr="reel" data-s="2"></i>
-      <i class="px" data-spr="ticket" data-s="2"></i>
-      <i class="px" data-spr="popcorn" data-s="2"></i>
-      <i class="px" data-spr="camera" data-s="2"></i>
-      <i class="px" data-spr="carrot" data-s="2"></i>
-      <i class="px" data-spr="pear" data-s="2"></i>
+      <i class="px" data-spr="popcorn" data-s="1"></i>
+      <i class="px" data-spr="grapes" data-s="1"></i>
+      <i class="px" data-spr="clapper" data-s="1"></i>
+      <i class="px" data-spr="strawberry" data-s="1"></i>
+      <i class="px" data-spr="ticket" data-s="1"></i>
     </div>
     <div class="marquee">
       <div class="screen">
@@ -876,7 +1050,7 @@ body {
   </section>
 
   <footer class="theend">
-    <i class="px" data-spr="projector" data-s="3"></i>
+    <i class="px" data-spr="projector" data-s="1.3"></i>
     <span>The End</span>
     <span class="attrib">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
   </footer>
@@ -885,130 +1059,73 @@ body {
 <script>
 
 /* ---------- Pixel sprites ---------- */
-const PAL = { K: "#100c08", W: "#f8efe0", G: "#9b8670", D: "#7a4f26", T: "#c98d4e", H: "#e8b872", L: "#f2c98a", S: "#9fcf86", N: "#4f8f4a", Y: "#f3d77a", M: "#c5ec9a", R: "#ef8b80", A: "#e2574c", O: "#f5b060", Q: "#e0802f", P: "#8e5fb8", V: "#c9a2e8", B: "#e8c47a" };
-// Harvest sprites (names kept from the old film set so the CSS hooks still work)
-const SPR = {
-  clapper: [ // cornucopia
-    "..........N.......",
-    ".........KNK.KK...",
-    "......KKKKKKKPPK..",
-    "....KKHTTDKAAKVPK.",
-    "...KHTTDTTKAWAKPPK",
-    "..KHTDTTDTKAAAKOOK",
-    ".KTTDTTDTTKAAKOOOK",
-    "KHKKTDTTDTKKKYOOK.",
-    "KK..KKTDTTTKYYYKK.",
-    "K......KKKKKKYYK..",
-    ".K..........KKK...",
-    "..KK.............."],
-  reel: [ // orange slice (spins on the score panel)
-    ".....KKKKKK.....",
-    "...KKQQQQQQKK...",
-    "..KQQWWWWWWQQK..",
-    ".KQWWOOWWOOWWQK.",
-    ".KQWOOOWWOOOWQK.",
-    "KQWOOYOWWOYOOWQK",
-    "KQWWOOOWWOOOWWQK",
-    "KQWWWWWWWWWWWWQK",
-    "KQWWWWWWWWWWWWQK",
-    "KQWWOOOWWOOOWWQK",
-    "KQWOOYOWWOYOOWQK",
-    ".KQWOOOWWOOOWQK.",
-    ".KQWWOOWWOOWWQK.",
-    "..KQQWWWWWWQQK..",
-    "...KKQQQQQQKK...",
-    ".....KKKKKK....."],
-  popcorn: [ // grapes
-    "......KN....",
-    ".....KNNNN..",
-    "..KKKKKKKK..",
-    ".KPVPKPVPK..",
-    ".KPPPKPPPKK.",
-    "KPVPKPVPKPK.",
-    "KPPPKPPPKPK.",
-    ".KKKPVPKKK..",
-    "..KPPPPPK...",
-    "..KPVPKK....",
-    "...KPPK.....",
-    "....KK......"],
-  ticket: [ // pea pod
-    "..KKKKKKKKKKKK..",
-    ".KNSSSSSSSSSSSNK",
-    "KNSMMSMMSMMSMMSK",
-    "KNSMMSMMSMMSMMSK",
-    ".KNNSSSSSSSSSNK.",
-    "..KKKKKKKKKKKK.."],
-  camera: [ // strawberry
-    "....N..N..N..",
-    "...KNNNNNNNK.",
-    "..KNNKNNNKNNK",
-    ".KAANNAAANNAK",
-    "KAAYAAAAYAAAK",
-    "KAAAAAYAAAAYK",
-    "KAYAAAAAAYAAK",
-    ".KAAAYAAAAAK.",
-    ".KAAAAAAYAAK.",
-    "..KAYAAAAAK..",
-    "...KAAAYAK...",
-    "....KAAAK....",
-    ".....KKK....."],
-  projector: [ // pumpkin
-    ".........KNNK.....",
-    "........KNK.......",
-    "...KKKKKKKKKKKK...",
-    "..KOOQKOOOOKQOOK..",
-    ".KOOOQKOOOOKQOOOK.",
-    "KOOOQOKOOHOKOQOOOK",
-    "KOOOQOKOOHOKOQOOOK",
-    "KOOOQOKOOOOKOQOOOK",
-    "KOOOQOKOOOOKOQOOOK",
-    ".KOOOQKOOOOKQOOOK.",
-    "..KOOQKOOOOKQOOK..",
-    "...KKKKKKKKKKKK..."],
-  carrot: [
-    "......N.N.",
-    ".....NNN..",
-    "....KKNK..",
-    "...KQOOK..",
-    "...KOQOK..",
-    "..KOOOK...",
-    "..KQOOK...",
-    ".KOOQK....",
-    ".KOOK.....",
-    "KQOK......",
-    "KOK.......",
-    "KK........"],
-  pear: [
-    "....D.....",
-    "....DN....",
-    "...KKKN...",
-    "..KSMSK...",
-    "..KSSSK...",
-    ".KSMSSSK..",
-    "KSSSSSSSK.",
-    "KSMSSSSSK.",
-    "KSSSSSSSK.",
-    ".KSSSSSK..",
-    "..KKKKK..."]
+/* ---------- Retro poster illustrations (flat screen-print vectors) ---------- */
+const INK = "#2b1a10", CREAM = "#fbf1dc", MUST = "#e3a72f", ORNG = "#e0702a", BRICK = "#b8432b", OLIVE = "#6b7a2e", TEAL = "#2f7f7a", PLUM = "#6d3b5e", RED = "#c8372d";
+const st = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+const reelSVG = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${st}/>` +
+  [0, 72, 144, 216, 288].map(a => { const t = (a - 90) * Math.PI / 180, d = r * 0.52; return `<circle cx="${(cx + d * Math.cos(t)).toFixed(2)}" cy="${(cy + d * Math.sin(t)).toFixed(2)}" r="${(r * 0.2).toFixed(2)}" fill="${CREAM}" stroke="${INK}" stroke-width="1.5"/>`; }).join("") +
+  `<circle cx="${cx}" cy="${cy}" r="${(r * 0.14).toFixed(2)}" fill="${INK}"/>`;
+const ART = {
+  horn: { w: 72, h: 44, svg: `
+    <defs><clipPath id="hc"><path d="M40 9 C26 8 12 15 6 28 C4 33 8 36 11 32 C16 25 27 24 40 31 Z"/></clipPath></defs>
+    <path d="M42 11 C28 10 14 17 8 30 C6 35 10 38 13 34 C18 27 29 26 42 33 Z" fill="${INK}"/>
+    <path d="M40 9 C26 8 12 15 6 28 C4 33 8 36 11 32 C16 25 27 24 40 31 Z" fill="${MUST}"/>
+    <g clip-path="url(#hc)" fill="${ORNG}"><rect x="12" y="0" width="5" height="44" transform="rotate(22 14 22)"/><rect x="24" y="0" width="5" height="44" transform="rotate(22 26 22)"/><rect x="35" y="0" width="5" height="44" transform="rotate(22 37 22)"/></g>
+    <path d="M40 9 C26 8 12 15 6 28 C4 33 8 36 11 32 C16 25 27 24 40 31 Z" fill="none" ${st}/>
+    <ellipse cx="40" cy="20" rx="3.2" ry="11" fill="${BRICK}" ${st}/>
+    <path d="M48 32 C56 30 62 34 70 30 L70 37 C62 41 56 37 48 39 Z" fill="${INK}"/>
+    <g fill="${CREAM}"><rect x="51" y="33.2" width="2.2" height="1.6"/><rect x="56" y="33" width="2.2" height="1.6"/><rect x="61" y="33.4" width="2.2" height="1.6"/><rect x="66" y="32" width="2.2" height="1.6"/><rect x="51" y="36.4" width="2.2" height="1.6"/><rect x="56" y="36.2" width="2.2" height="1.6"/><rect x="61" y="36.6" width="2.2" height="1.6"/><rect x="66" y="35.2" width="2.2" height="1.6"/></g>
+    <g ${st}><circle cx="58" cy="22" r="3.4" fill="${PLUM}"/><circle cx="63.5" cy="22" r="3.4" fill="${PLUM}"/><circle cx="60.8" cy="27" r="3.4" fill="${PLUM}"/><circle cx="55" cy="27.2" r="3.4" fill="${PLUM}"/></g>
+    <path d="M61 18.5 C61 16 62.5 14.5 64.5 14" fill="none" ${st}/>
+    ${reelSVG(47, 15, 9, ORNG)}
+    <circle cx="44" cy="31.5" r="5.2" fill="${RED}" ${st}/><path d="M44 26.5 C45 24 47 23.4 48.6 23.8 C47.6 26 46 26.8 44 26.5 Z" fill="${OLIVE}" ${st}/>
+    <g fill="${CREAM}" ${st}><circle cx="54" cy="6.5" r="2.6"/><circle cx="58.2" cy="5" r="2.6"/><circle cx="57" cy="9.2" r="2.4"/></g>` },
+  reel: { w: 32, h: 32, svg: reelSVG(16, 16, 14, MUST) },
+  popcorn: { w: 32, h: 34, svg: `
+    <g fill="${CREAM}" ${st}><circle cx="10" cy="10" r="4.4"/><circle cx="16" cy="7" r="4.6"/><circle cx="22" cy="10" r="4.4"/><circle cx="13" cy="12" r="4"/><circle cx="19.5" cy="12.4" r="4"/></g>
+    <circle cx="16" cy="6.4" r="1.3" fill="${MUST}"/><circle cx="10.5" cy="9.5" r="1.1" fill="${MUST}"/>
+    <path d="M5 14 L27 14 L24 32 L8 32 Z" fill="${CREAM}" ${st}/>
+    <path d="M9.4 14 L12.6 14 L13 32 L10.6 32 Z M19.4 14 L22.6 14 L21.4 32 L19 32 Z" fill="${BRICK}"/>
+    <path d="M5 14 L27 14 L24 32 L8 32 Z" fill="none" ${st}/>` },
+  clapper: { w: 34, h: 34, svg: `<g transform="translate(0 4)">
+    <rect x="4" y="12" width="26" height="16" rx="2" fill="${INK}"/>
+    <rect x="7" y="16" width="20" height="2.4" fill="${MUST}"/><rect x="7" y="21" width="9" height="2.4" fill="${CREAM}"/><rect x="19" y="21" width="8" height="2.4" fill="${ORNG}"/>
+    <g transform="rotate(-16 4 10)"><rect x="4" y="5" width="26" height="6" fill="${CREAM}" ${st}/>
+    <path d="M8 5 L12 5 L9.5 11 L5.5 11 Z M16 5 L20 5 L17.5 11 L13.5 11 Z M24 5 L28 5 L25.5 11 L21.5 11 Z" fill="${BRICK}"/></g>
+    <circle cx="4.6" cy="10.8" r="1.6" fill="${MUST}" ${st}/></g>` },
+  grapes: { w: 30, h: 34, svg: `
+    <path d="M15 8 C15 5 17 3 20 2.6" fill="none" ${st}/><path d="M15 7 C11 3 6 4 5 7 C9 9 12 9 15 7 Z" fill="${OLIVE}" ${st}/>
+    <g fill="${PLUM}" ${st}><circle cx="9" cy="13" r="4.2"/><circle cx="17" cy="12" r="4.2"/><circle cx="23" cy="15" r="4"/><circle cx="12.5" cy="19.5" r="4.2"/><circle cx="20" cy="20.5" r="4.2"/><circle cx="15.5" cy="26.5" r="4"/></g>
+    <g fill="${CREAM}" opacity=".55"><circle cx="8" cy="11.6" r="1"/><circle cx="16" cy="10.6" r="1"/><circle cx="11.5" cy="18" r="1"/><circle cx="19" cy="19" r="1"/></g>` },
+  strawberry: { w: 30, h: 34, svg: `
+    <path d="M15 31 C6 25 3 18 5 13 C7 9 12 10 15 11 C18 10 23 9 25 13 C27 18 24 25 15 31 Z" fill="${RED}" ${st}/>
+    <g fill="${MUST}"><circle cx="10" cy="16" r="1"/><circle cx="15" cy="15.5" r="1"/><circle cx="20" cy="16" r="1"/><circle cx="12.5" cy="21" r="1"/><circle cx="17.5" cy="21" r="1"/><circle cx="15" cy="26" r="1"/></g>
+    <path d="M15 11 L10 6 L14 8 L15 3 L16 8 L20 6 Z" fill="${OLIVE}" ${st}/>` },
+  ticket: { w: 30, h: 16, svg: `
+    <path d="M3 3 L27 3 L27 6 A2 2 0 0 0 27 10 L27 13 L3 13 L3 10 A2 2 0 0 0 3 6 Z" fill="${MUST}" ${st}/>
+    <path d="M20 4 L20 12" stroke="${INK}" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><rect x="7" y="6.6" width="9" height="2.8" fill="${BRICK}"/>` },
+  camera: { w: 36, h: 28, svg: `
+    ${reelSVG(10, 8, 6.4, ORNG)}${reelSVG(23, 8, 6.4, MUST)}
+    <rect x="4" y="14" width="22" height="12" rx="2" fill="${TEAL}" ${st}/>
+    <path d="M26 17 L33 14 L33 26 L26 23 Z" fill="${INK}" ${st}/>
+    <circle cx="9" cy="18" r="1.6" fill="${RED}"/>` },
+  projector: { w: 78, h: 40, svg: `
+    <path d="M34 22 L76 6 L76 38 Z" fill="${MUST}" opacity=".55"/>
+    <circle cx="60" cy="16" r="3.2" fill="${RED}" ${st}/><circle cx="68" cy="26" r="3" fill="${PLUM}" ${st}/><circle cx="56" cy="28" r="2.6" fill="${ORNG}" ${st}/>
+    ${reelSVG(11, 10, 8, ORNG)}${reelSVG(27, 10, 8, MUST)}
+    <rect x="4" y="17" width="30" height="16" rx="3" fill="${BRICK}" ${st}/>
+    <rect x="33" y="20" width="5" height="6" fill="${INK}"/>
+    <path d="M10 33 L8 38 M28 33 L30 38" ${st}/><rect x="9" y="21" width="12" height="2.6" fill="${CREAM}"/>` }
 };
 function spriteURI(name) {
-  const g = SPR[name], h = g.length, w = Math.max(...g.map(r => r.length));
-  let rects = "";
-  g.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const c = row[x]; let n = 1;
-      while (row[x + n] === c) n++;
-      if (PAL[c]) rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PAL[c]}"/>`;
-      x += n;
-    }
-  });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges">${rects}</svg>`;
-  return { uri: "data:image/svg+xml," + encodeURIComponent(svg), w, h };
+  const a = ART[name];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${a.w} ${a.h}" width="${a.w}" height="${a.h}">${a.svg}</svg>`;
+  return { uri: "data:image/svg+xml," + encodeURIComponent(svg), w: a.w, h: a.h };
 }
+
 (function paintSprites() {
   const root = document.documentElement;
-  for (const k in SPR) root.style.setProperty("--spr-" + k, `url("${spriteURI(k).uri}")`);
+  for (const k in ART) root.style.setProperty("--spr-" + k, `url("${spriteURI(k).uri}")`);
   document.querySelectorAll(".px[data-spr]").forEach(el => {
     const sp = spriteURI(el.dataset.spr), sc = +el.dataset.s || 2;
     const img = new Image(); img.src = sp.uri; img.alt = ""; img.width = sp.w * sc; img.height = sp.h * sc;
