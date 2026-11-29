@@ -2536,7 +2536,6 @@ function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").f
 document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => { diaryView = b.dataset.dv; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch(); renderDiary(); }));
 paintDiarySwitch();
 const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-const STUB_COLS = [["#c63226", "#fbe9dc"], ["#c65211", "#fbe9dc"], ["#0474a4", "#eaf4f8"], ["#3e97ad", "#f2fafb"], ["#d9a37f", "#2a1512"], ["#780c07", "#f6dcc8"], ["#2a1512", "#eee1d0"]];
 const SNACK = { "Horror": "popcorn, thrown at the screen", "Comedy": "popcorn, through the nose", "Science Fiction": "freeze-dried space popcorn", "Drama": "popcorn and a box of tissues",
   "Romance": "one large popcorn, two straws", "Action": "popcorn, but it explodes", "Animation": "whatever the kids didn't finish", "Crime": "popcorn with no fingerprints",
   "Thriller": "popcorn you forgot to eat", "Documentary": "popcorn, fact-checked", "Fantasy": "enchanted popcorn", "War": "rations", "Western": "beans, obviously",
@@ -2628,39 +2627,12 @@ function stubJokes(f, m, used) {
   const rest = C.filter(c => c !== front && c[0].replace(/\d+$/, "") !== (front && front[0].replace(/\d+$/, "")));
   return { front: front ? front[1] : "Admit one. Enjoy the show.", back: rest.length ? rest[(h >>> 3) % rest.length][1] : "", snack: `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.` };
 }
-/* Stub colours from the film itself: the poster's main colour, an accent colour from the poster,
-   and a pattern picked from the film's tags (sand + spice dots, stars, waves, rain, snow, embers…). */
-const LS_PAL = "fs-pal"; let PAL = {}; try { PAL = JSON.parse(localStorage.getItem(LS_PAL) || "{}") || {}; } catch (e) { PAL = {}; }
-for (const k in PAL) if (!PAL[k]) delete PAL[k]; // forget earlier failures and try again
-const palWaiting = new Map(); let palSaveT = null;
-const hex = (r, g, b) => "#" + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+// Stub colour = your rating, on a retro rainbow from cool (low) to warm (high).
+// Scores are counted in half stars (0–10): 0 is the black VOID ticket, 10 is gold foil.
+const RATING_COLS = { 1: "#3b4e8c", 2: "#3b4e8c", 3: "#0474a4", 4: "#3e97ad", 5: "#6f9a6a", 6: "#d9a37f", 7: "#d2836a", 8: "#c63226", 9: "#c65211" };
 const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s2 = 0;
-  if (mx !== mn) { const d = mx - mn; s2 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s2, l]; }
-function palettePoster(path) {
-  if (palWaiting.has(path)) return palWaiting.get(path);
-  const p = new Promise(res => {
-    const im = new Image(); im.crossOrigin = "anonymous";
-    im.onload = () => { try {
-      const W = 40, H = 60, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(im, 0, 0, W, H);
-      const px = g.getImageData(0, 0, W, H).data, buckets = new Map();
-      for (let i = 0; i < px.length; i += 4) { const k = (px[i] >> 5) << 6 | (px[i + 1] >> 5) << 3 | (px[i + 2] >> 5); const e = buckets.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += px[i]; e.g += px[i + 1]; e.b += px[i + 2]; buckets.set(k, e); }
-      const cols = [...buckets.values()].map(e => { const r = e.r / e.n, g2 = e.g / e.n, b = e.b / e.n, [h, s2, l] = rgb2hsl(r, g2, b); return { r, g: g2, b, h, s: s2, l, n: e.n / (W * H) }; });
-      const bgC = cols.filter(x => x.l > .12 && x.l < .9).sort((a, b) => b.n * (0.6 + a.s * 0) - a.n * (0.6 + b.s * 0) || b.n - a.n)[0] || cols.sort((a, b) => b.n - a.n)[0];
-      const hd = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
-      const acC = cols.filter(x => x !== bgC && x.s > .35 && x.l > .2 && x.l < .85 && (hd(x.h, bgC.h) > 25 || Math.abs(x.l - bgC.l) > .25 || x.s - bgC.s > .25)).sort((a, b) => b.s * b.s * Math.pow(b.n, .25) - a.s * a.s * Math.pow(a.n, .25))[0];
-      let bg = hex(bgC.r, bgC.g, bgC.b); const L = lum(bg);
-      if (L > .85) bg = hex(bgC.r * .9, bgC.g * .9, bgC.b * .9); if (L < .08) bg = hex(bgC.r + 25, bgC.g + 20, bgC.b + 18);
-      const ac = acC ? hex(acC.r, acC.g, acC.b) : (lum(bg) > .5 ? "#2a151255" : "#ffffff44");
-      res({ bg, ac, fg: lum(bg) > .55 ? "#2a1512" : "#fbf3e6" });
-    } catch (e) { res(null); } };
-    im.onerror = () => res(null);
-    im.src = IMG + "w92" + path + "?palette=1";
-  }).then(pal => { if (pal) PAL[path] = pal; else palWaiting.set(path, Promise.resolve(null)); clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 800); return pal; });
-  palWaiting.set(path, p); return p;
-}
-// Ticket patterns: a small motif drawn from what the film is about (its TMDB tags, then title, then genre).
-// No match means no pattern, never a random one.
+// Ticket patterns: a faint motif only when the film's own tags or title clearly call for one
+// (desert → sand ripples, heist → diamonds…). Otherwise the ticket stays plain.
 const MOTIF_SVG = {
   ripples: 'M0 9q4.5-4 9 0t9 0t9 0t9 0M0 27q4.5-4 9 0t9 0t9 0t9 0|s',
   waves: 'M0 12q4.5-6 9 0t9 0t9 0t9 0M0 30q4.5-6 9 0t9 0t9 0t9 0|s',
@@ -2730,7 +2702,6 @@ const GENRE_MOTIF = { "Horror": "skull", "Comedy": "smile", "Romance": "heart", 
 function motifFor(m, title) {
   for (const k of (m.k || [])) { const w = String(k).toLowerCase(); const hit = MOTIF_RULES.find(([re]) => re.test(w)); if (hit) return hit[1]; }
   const t = String(title || "").toLowerCase(); const th = MOTIF_RULES.find(([re]) => re.test(t)); if (th) return th[1];
-  for (const g of (m.g || [])) if (GENRE_MOTIF[g]) return GENRE_MOTIF[g];
   return null;
 }
 function motifTile(name, col) {
@@ -2742,24 +2713,14 @@ function motifTile(name, col) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 36px 36px`;
 }
 function stubPattern(m, title, col) { const name = motifFor(m || {}, title); return (name && motifTile(name, col)) || "none"; }
-function applyPal(t, pal, m, title) {
-  t.style.setProperty("--tbg", pal.bg); t.style.setProperty("--tfg", pal.fg);
-  const ac = pal.ac.length === 7 ? pal.ac : (pal.fg + "55"); t.style.setProperty("--tpat", stubPattern(m, title, ac.length === 7 ? ac + "b0" : ac));
-}
-
 function ticketEl(f, no, used) {
   const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
-  const [bg, fg] = zero ? ["#161616", "#a8a8a8"] : STUB_COLS[h % STUB_COLS.length];
+  const half = Math.round(st * 2), bg = zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
+  const fg = zero ? "#a8a8a8" : lum(bg) > .55 ? "#2a1512" : "#fbf3e6";
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
-  const ppal = cleanPoster(f.poster);
-  if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "40"));
-  if (!gold && !zero && ppal) {
-    const known = PAL[ppal.path];
-    if (known) applyPal(t, known, m, f.title);
-    else palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m, f.title); });
-  }
+  if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
