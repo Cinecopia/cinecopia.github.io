@@ -938,6 +938,126 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .s5 .s[data-f="half"] { color: transparent; background: linear-gradient(90deg, var(--star-on) 50%, var(--star-off) 50%); -webkit-background-clip: text; background-clip: text; }
 #stars { --star-on: var(--gold); --star-off: #5a3428; }
 .estars { --star-on: var(--orng); --star-off: var(--starempty); }
+
+/* diary tiles: element score as a pie (full circle = 1, empty = 0) */
+.entry .mini i .pie { width: 19px; height: 19px; border-radius: 50%; display: block; flex: none;
+  background: conic-gradient(var(--onchip) 0 var(--p), transparent var(--p) 360deg);
+  box-shadow: 0 0 0 2px var(--onchip); }
+
+/* diary: elements grouped Strong / Mixed / Weak, two-column list with pies */
+.ehero { align-items: start; }
+.entry.big .enote { -webkit-line-clamp: 5; margin-top: 4px; }
+.egroups { display: flex; flex-direction: column; gap: 12px; }
+.eg-h { display: inline-block; font: 700 12px var(--f-mono); letter-spacing: .04em; text-transform: uppercase; padding: 2px 10px; margin-bottom: 4px;
+  border-radius: 99px; background: var(--c); color: var(--onchip); box-shadow: 0 0 0 1.5px var(--edge); }
+.eg-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+.eg-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 5px 0;
+  font-size: 15px; line-height: 1.2; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 28%, transparent); }
+.eg-li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.eg-pie { width: 17px; height: 17px; flex: none; border-radius: 50%;
+  background: conic-gradient(var(--c) 0 var(--p), transparent var(--p) 360deg); box-shadow: 0 0 0 2px var(--ink); }
+@media (max-width: 360px) { .eg-li { font-size: 14px; } .eg-list { column-gap: 12px; } }
+
+/* diary: gut feeling badge */
+.egut { display: inline-flex; align-self: flex-start; align-items: stretch; margin-top: 2px; border-radius: 99px; overflow: hidden;
+  border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); background: var(--field); }
+.egut-l { display: grid; place-items: center; padding: 0 9px; background: var(--teal); color: var(--cream);
+  font: 700 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; border-right: 2px solid var(--edge); }
+.egut-s { --star-on: var(--teal); --star-off: var(--starempty); display: flex; align-items: center; padding: 3px 4px 3px 8px; font-size: 15px; line-height: 1; }
+.egut-s .s5 { gap: 1px; }
+.egut-v { display: grid; place-items: center; padding: 0 9px 0 4px; font: 700 13px var(--f-mono); color: var(--ink); }
+:root[data-theme="dark"] .egut-s { --star-on: #6fc0d4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .egut-s { --star-on: #6fc0d4; } }
+
+.eg-li.on > span:first-child { font-weight: 700; color: var(--head); }
+.eg-li.on > span:first-child::before { content: "▸ "; }
+
+/* diary: score on a ticket stub + tiny gut chip */
+.eticket { display: inline-flex; align-items: baseline; gap: 3px; align-self: flex-start; margin: 6px 0 2px; padding: 4px 20px 5px;
+  background: var(--gold); color: var(--onchip); border: 2.5px solid var(--edge); border-radius: 8px; box-shadow: 3px 3px 0 var(--edge);
+  -webkit-mask: radial-gradient(circle 7px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 7px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat; }
+.eticket b { font: 900 40px/1 var(--f-display); font-variation-settings: "SOFT" 100; letter-spacing: -.01em; }
+.eticket span { font: 500 15px var(--f-mono); }
+.erate { align-items: center; gap: 6px 10px; margin-top: 4px; }
+.entry.big .estars { font-size: 21px; }
+.egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
+  font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+/* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
+.panel h3.sub { margin: 6px 0 0; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.barlist { display: flex; flex-direction: column; gap: 8px; }
+.barlist .bar { grid-template-columns: minmax(0, 11rem) 1fr 3.2rem; }
+.barlist .bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmuted { color: var(--muted); font-size: 13px; margin: 0; }
+.chartwrap { display: flex; justify-content: center; }
+.chartwrap svg { width: 100%; max-width: 380px; height: auto; overflow: visible; }
+.radar .rg { fill: none; stroke: var(--muted); stroke-opacity: .35; stroke-width: 1; }
+.radar .ra { fill: var(--gold); fill-opacity: .35; stroke: var(--gold); stroke-width: 2.5; stroke-linejoin: round; }
+.radar .rf { fill: var(--teal); fill-opacity: .25; stroke: var(--teal); stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+.radar .rl { font-family: var(--f-mono); font-size: 10.5px; fill: var(--ink); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-family: var(--f-mono); font-size: 12px; color: var(--ink); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.legend .la { background: var(--gold); }
+.legend .lf { background: var(--teal); }
+#fingerFilm { width: 100%; padding: 10px 12px; }
+.scatter .sg { stroke: var(--muted); stroke-opacity: .25; }
+.scatter .sd { stroke: var(--ink); stroke-opacity: .55; stroke-dasharray: 5 5; stroke-width: 1.5; }
+.scatter .ax { font-family: var(--f-mono); font-size: 11px; fill: var(--muted); }
+.scatter .at { font-family: var(--f-mono); font-size: 11px; fill: var(--ink); letter-spacing: .06em; }
+.scatter .sp { fill: var(--orng); fill-opacity: .85; stroke: var(--edge); stroke-width: 1.5; }
+.tlist { display: flex; flex-direction: column; gap: 8px; }
+.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; }
+.trow b { display: block; font-family: var(--f-display); font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.trow small { display: block; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.tdiff { flex: none; font-family: var(--f-mono); font-weight: 500; font-size: 13px; color: var(--onchip); padding: 3px 9px; border-radius: 999px; border: 2px solid var(--edge); }
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.champ { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; }
+.champ .th { width: 38px; height: 57px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
+.champ small { display: block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.champ b { display: block; font-family: var(--f-display); font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
+.ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
+.ystat span { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.ymonths { grid-template-columns: repeat(12, 1fr); height: 130px; }
+.ymonths .m { font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+/* Shelf */
+#view-shelf { display: flex; flex-direction: column; gap: 12px; }
+#view-shelf[hidden] { display: none; }
+.lbimport p b { color: var(--ink); }
+.lbpick { align-self: flex-start; cursor: pointer; }
+.lbprev { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px dashed var(--edge); border-radius: 10px; background: var(--field); }
+.lbprev p { color: var(--ink) !important; font-size: 14px !important; }
+.lbopts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 14px; color: var(--ink); }
+.lbopts .chk { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.lbopts .chk input { width: 18px; height: 18px; accent-color: var(--orng); }
+.lbsince { display: inline-flex; gap: 8px; align-items: center; }
+.lbsince select { padding: 6px 10px; width: auto; }
+.lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.lbmsg { color: var(--ink) !important; font-family: var(--f-mono); font-size: 12.5px !important; min-height: 0; }
+.lbmsg:empty { display: none; }
+.shelfcount { margin: 0; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.shelfcount:empty { display: none; }
+.slist { display: flex; flex-direction: column; gap: 8px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--surface); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 3px 3px 0 var(--edge); }
+.sinfo { min-width: 0; }
+.stt { font-family: var(--f-display); font-weight: 700; font-size: 17px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ssub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 3px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.sstars { --star-on: var(--orng); --star-off: var(--starempty); font-size: 17px; line-height: 1; letter-spacing: 1px; display: inline-flex; }
+.sact { display: flex; align-items: center; gap: 6px; flex: none; }
+.sx { width: 32px; height: 32px; border-radius: 8px; border: 2px solid transparent; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.sx:hover, .sx:focus-visible { border-color: var(--edge); color: var(--ink); background: var(--field); }
+.slist > .btn { align-self: center; }
+.shelffoot { display: flex; justify-content: center; }
+#shelfClear { color: var(--muted); }
+@media (max-width: 560px) {
+  .barlist .bar { grid-template-columns: minmax(0, 7.5rem) 1fr 3rem; }
+  .champs { grid-template-columns: 1fr; }
+  .ystat b { font-size: 22px; }
+  .stt { font-size: 16px; }
+  .tabs button { padding-left: 8px; padding-right: 8px; }
+}
 </style>
 
 </head>
@@ -949,6 +1069,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-scale" aria-selected="true" data-view="scale">Rate</button>
       <button role="tab" id="tab-diary" aria-selected="false" data-view="diary">Diary<span class="count" id="diaryCount"></span></button>
+      <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf">Shelf<span class="count" id="shelfTabCount"></span></button>
       <button role="tab" id="tab-taste" aria-selected="false" data-view="taste">Taste</button>
       <button role="tab" id="tab-settings" aria-selected="false" data-view="settings" aria-label="Settings">⚙</button>
     </div>
@@ -1038,6 +1159,39 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     <div class="list" id="list"></div>
   </section>
 
+  <!-- SHELF -->
+  <section class="view" id="view-shelf" hidden>
+    <div class="panel lbimport">
+      <h2>Letterboxd shelf</h2>
+      <p>Bring in what you've already watched without filling your diary. Films wait here until you score them. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
+      <label class="btn primary lbpick"><input type="file" id="lbFile" accept=".zip,.csv,application/zip,text/csv" multiple hidden>Choose Letterboxd ZIP</label>
+      <div id="lbPreview" class="lbprev" hidden>
+        <p id="lbFound"></p>
+        <div class="lbopts">
+          <label class="chk"><input type="checkbox" id="lbOnlyRated"> Only films I rated</label>
+          <label class="lbsince">Watched
+            <select class="field" id="lbSince"><option value="">any time</option><option value="year">this year</option><option value="12m">in the last 12 months</option><option value="3y">in the last 3 years</option></select>
+          </label>
+        </div>
+        <div class="lbbtns"><button type="button" class="btn primary" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
+      </div>
+      <p class="lbmsg" id="lbMsg" role="status"></p>
+    </div>
+    <div class="tools" id="shelfTools" hidden>
+      <input class="field" id="shelfSearch" type="search" placeholder="Search your shelf" aria-label="Search your shelf">
+      <select class="field" id="shelfSort" aria-label="Sort shelf">
+        <option value="date">Recently watched</option>
+        <option value="high">Your Letterboxd rating ↓</option>
+        <option value="low">Your Letterboxd rating ↑</option>
+        <option value="year">Release year</option>
+        <option value="az">A–Z</option>
+      </select>
+    </div>
+    <p class="shelfcount" id="shelfCount"></p>
+    <div class="slist" id="shelfList"></div>
+    <div class="shelffoot" id="shelfFoot" hidden><button type="button" class="btn small" id="shelfClear">Clear shelf</button></div>
+  </section>
+
   <!-- TASTE -->
   <section class="view" id="view-taste" hidden>
     <div id="tasteEmpty" class="empty-state"><strong>No taste profile yet</strong>Save a few films to your diary and this fills in.</div>
@@ -1057,6 +1211,47 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
         <p>How your Letterboxd ratings are distributed.</p>
         <div class="dist" id="dist"></div>
         <div class="distx"><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
+      </div>
+      <div class="panel">
+        <h2>Your taste fingerprint</h2>
+        <p>The shape of what you value. Each point is your average on one element. Pick a film to lay it over your average.</p>
+        <select class="field" id="fingerFilm" aria-label="Compare a film"></select>
+        <div id="fingerChart" class="chartwrap"></div>
+        <div class="legend" id="fingerLegend"></div>
+      </div>
+      <div class="panel">
+        <h2>What drives your rating</h2>
+        <p id="driversLine"></p>
+        <div id="driversBars" class="barlist"></div>
+      </div>
+      <div class="panel">
+        <h2>Gut vs head</h2>
+        <p id="gutLine"></p>
+        <div id="gutChart" class="chartwrap"></div>
+        <div id="gutSurprises" class="tlist"></div>
+      </div>
+      <div class="panel">
+        <h2>Element champions</h2>
+        <p>The film that nailed each element best.</p>
+        <div id="champs" class="champs"></div>
+      </div>
+      <div class="panel">
+        <h2>You vs the crowd</h2>
+        <p id="crowdLine"></p>
+        <div id="crowdList" class="tlist"></div>
+      </div>
+      <div class="panel">
+        <h2>Directors, genres &amp; decades</h2>
+        <p id="peopleLine"></p>
+        <h3 class="sub">Directors</h3><div id="dirBars" class="barlist"></div>
+        <h3 class="sub">Genres</h3><div id="genreBars" class="barlist"></div>
+        <h3 class="sub">Decades</h3><div id="decadeBars" class="barlist"></div>
+      </div>
+      <div class="panel">
+        <h2>Your year in film</h2>
+        <div class="ystats" id="yStats"></div>
+        <div class="dist ymonths" id="yMonths"></div>
+        <p class="tmuted" id="yNote"></p>
       </div>
     </div>
   </section>
@@ -1487,7 +1682,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -1505,6 +1700,7 @@ function loadDrafts() {
       F.gut = typeof d.gut === "number" ? d.gut : null;
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
+      F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
       F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
       restored = true;
     } catch (e) {}
@@ -1529,7 +1725,7 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -1550,7 +1746,7 @@ $("save").addEventListener("click", async () => {
   saving = true; $("save").disabled = true;
   try {
     await (F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc()).set(body);
-    const wasEdit = !!F.editingId; clearForm();
+    const wasEdit = !!F.editingId, sk = F.shelfKey; clearForm(); dropFromShelf(title, sk);
     setStatus(wasEdit ? `Updated “${title}”.` : `Saved “${title}” to your diary.`);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
@@ -1560,9 +1756,10 @@ $("save").addEventListener("click", async () => {
 /* ---------- Tabs ---------- */
 function showView(v) {
   const rate = v === "mine" || v === "scale";
-  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings";
+  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf";
   if (v === "settings") { let own = ""; try { own = localStorage.getItem(LS_KEY) || ""; } catch (e) {} $("tmdbKey").value = own; }
-  ["scale", "diary", "taste", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
+  if (v === "shelf") renderShelf();
+  ["scale", "diary", "shelf", "taste", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
@@ -1583,7 +1780,10 @@ function renderDiary() {
   if (!films.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
   let rows = films.filter(f => !q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q));
-  rows.sort((a, b) => sort === "high" ? b.total - a.total || (b.watched || "").localeCompare(a.watched || "") :
+  const elSort = sort.startsWith("el:") ? +sort.slice(3) : -1;
+  const elVal = f => { const S2 = SYSTEMS[sysOf(f)], g = S2.groups[elSort]; if (!g) return -1; return groupTotals(S2, Array.isArray(f.marks) ? f.marks : [])[elSort] / (g.subs.length * S2.max); };
+  if (elSort >= 0) rows.sort((a, b) => elVal(b) - elVal(a) || b.total - a.total || (b.watched || "").localeCompare(a.watched || ""));
+  else rows.sort((a, b) => sort === "high" ? b.total - a.total || (b.watched || "").localeCompare(a.watched || "") :
     sort === "low" ? a.total - b.total : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No films match that search."; list.appendChild(e); return; }
@@ -1592,7 +1792,7 @@ function renderDiary() {
     const el = document.createElement("article"); el.className = "entry";
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
-    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (typeof f.gut === "number" ? ` · gut ${num(f.gut)}★` : "");
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched);
     const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
     left.append(h, meta);
     const pp = cleanPoster(f.poster);
@@ -1607,14 +1807,25 @@ function renderDiary() {
     const st = document.createElement("div"); st.className = "estars"; st.innerHTML = starsHTML(Number(f.stars) || toStars(Number(f.total) || 0).rounded);
     const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.stars) || toStars(Number(f.total) || 0).rounded)}/5`;
     right.append(st, sc);
-    const mini = document.createElement("div"); mini.className = "mini";
+    // Elements, full names, grouped into Strong / Mixed / Weak, each in a two-column list with a pie
     const gt = groupTotals(S, marks);
-    const SHORT = ["Plot", "Attr", "Thm", "Act", "Dial", "Cine", "Edit", "Snd", "Dir", "It"];
-    S.groups.forEach((g, gi) => {
-      const cell = document.createElement("div"); cell.className = "mc"; cell.title = `${g.name}: ${frac(gt[gi])} / 1`;
-      const t = document.createElement("i"); const r = gt[gi] / (g.subs.length * S.max); t.dataset.v = ratioClass(r); t.textContent = frac(gt[gi]);
-      const lb = document.createElement("span"); lb.textContent = SHORT[gi] || g.name;
-      cell.append(t, lb); mini.appendChild(cell);
+    const LABEL = { It: "“It” factor" };
+    const COLOR = { "1": "var(--hit)", "0.75": "var(--lime)", "0.5": "var(--part)", "0.25": "var(--orange)", "0": "var(--miss)" };
+    const items = S.groups.map((g, gi) => { const r = Math.max(0, Math.min(1, gt[gi] / (g.subs.length * S.max))); return { name: LABEL[g.name] || g.name, raw: g.name, v: gt[gi], r, gi }; });
+    const egroups = document.createElement("div"); egroups.className = "egroups";
+    [["Strong", x => x.r >= 0.75, "var(--hit)"], ["Mixed", x => x.r >= 0.5 && x.r < 0.75, "var(--part)"], ["Weak", x => x.r < 0.5, "var(--orange)"]].forEach(([label, test, col]) => {
+      const list = items.filter(test); if (!list.length) return;
+      const sec = document.createElement("section"); sec.className = "eg";
+      const hd = document.createElement("span"); hd.className = "eg-h"; hd.style.setProperty("--c", col); hd.textContent = label;
+      const ul = document.createElement("div"); ul.className = "eg-list";
+      list.forEach(x => {
+        const li = document.createElement("div"); li.className = "eg-li" + (x.gi === elSort ? " on" : ""); li.title = `${x.raw}: ${num(x.v)} of 1`;
+        const nm = document.createElement("span"); nm.textContent = x.name;
+        const pie = document.createElement("span"); pie.className = "eg-pie"; pie.setAttribute("role", "img"); pie.setAttribute("aria-label", `${num(x.v)} of 1`);
+        pie.style.setProperty("--p", (x.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", COLOR[ratioClass(x.r)] || "var(--part)");
+        li.append(nm, pie); ul.appendChild(li);
+      });
+      sec.append(hd, ul); egroups.appendChild(sec);
     });
     // Big-poster layout: poster on the left, details beside it, element tiles + actions underneath
     el.classList.add("big");
@@ -1627,11 +1838,22 @@ function renderDiary() {
     } else pw.classList.add("none");
     const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
     const info = document.createElement("div"); info.className = "einfo";
-    const rate = document.createElement("div"); rate.className = "erate"; rate.append(st, sc);
-    info.append(h, meta, rate, mini);
+    // Score printed on a ticket stub, stars underneath, gut as a tiny chip
+    const starsVal = Number(f.stars) || toStars(Number(f.total) || 0).rounded;
+    const tk = document.createElement("div"); tk.className = "eticket";
+    const tb = document.createElement("b"); tb.textContent = num(starsVal);
+    const ts = document.createElement("span"); ts.textContent = "/5";
+    tk.append(tb, ts); tk.setAttribute("aria-label", `Rated ${num(starsVal)} out of 5`);
+    const rate = document.createElement("div"); rate.className = "erate"; rate.append(st);
+    info.append(h, meta, tk, rate);
+    if (typeof f.gut === "number") {
+      const gut = document.createElement("span"); gut.className = "egutchip"; gut.textContent = `Gut ${num(f.gut)}`;
+      gut.title = `Gut feeling before scoring: ${num(f.gut)} of 5`;
+      rate.appendChild(gut);
+    }
+    if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; info.appendChild(n); }
     hero.append(pw, info);
-    el.append(hero);
-    if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; el.appendChild(n); }
+    el.append(hero, egroups);
     const act = document.createElement("div"); act.className = "eact";
     const edit = document.createElement("button"); edit.className = "btn"; edit.type = "button"; edit.textContent = "Edit";
     edit.addEventListener("click", () => loadForEdit(f));
@@ -1647,6 +1869,11 @@ function renderDiary() {
   });
 }
 $("search").addEventListener("input", renderDiary);
+(function addElementSorts() {
+  const sel = $("sort"), og = document.createElement("optgroup"); og.label = "Best at…";
+  SYSTEMS.scale.groups.forEach((g, gi) => { const o = document.createElement("option"); o.value = "el:" + gi; o.textContent = g.name === "It" ? "“It” factor" : g.name; og.appendChild(o); });
+  sel.appendChild(og);
+})();
 $("sort").addEventListener("change", renderDiary);
 function loadForEdit(f) {
   const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
@@ -1697,13 +1924,397 @@ function renderTaste() {
     const b = document.createElement("div"); b.className = "colbar" + (c ? "" : " zero"); b.style.height = (c / max * 85) + "%";
     col.append(nn, b); dist.appendChild(col);
   });
+  renderTasteExtras();
 }
+
+/* ---------- Shared helpers for Taste + Shelf ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const normT = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+const shelfKey = (name, year) => normT(name) + "|" + (year || "");
+const elLabel = n => n === "It" ? "“It” factor" : n;
+function mkBar(container, label, ratio, valText, title) {
+  const r = document.createElement("div"); r.className = "bar"; if (title) r.title = title;
+  const l = document.createElement("span"); l.textContent = label;
+  const t = document.createElement("div"); t.className = "track";
+  const fl = document.createElement("div"); fl.className = "fill"; fl.style.width = (Math.max(0, Math.min(1, ratio)) * 100).toFixed(1) + "%"; t.appendChild(fl);
+  const v = document.createElement("span"); v.className = "val"; v.textContent = valText;
+  r.append(l, t, v); container.appendChild(r);
+}
+function filmStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
+function elRatios(f) { const S = SYSTEMS[sysOf(f)], gt = groupTotals(S, Array.isArray(f.marks) ? f.marks : []); return S.groups.map((g, gi) => gt[gi] / (g.subs.length * S.max)); }
+
+/* ---------- TMDB film info for Taste (cached on this device) ---------- */
+const LS_META = "fs-tmdb-meta";
+let META = {}; try { META = JSON.parse(localStorage.getItem(LS_META) || "{}") || {}; } catch (e) { META = {}; }
+META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
+let metaBusy = false;
+function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
+const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
+function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? !META.byId[id] : !(normT(f.title) in META.byTitle); }); }
+async function ensureMeta() {
+  if (metaBusy || !getKey() || !metaPending()) return;
+  metaBusy = true;
+  try {
+    for (const f of films) {
+      let id = filmTmdbId(f);
+      if (!id) {
+        const t = normT(f.title); if (t in META.byTitle) continue;
+        const { q, year } = parseTitle(f.title || "");
+        const d = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
+        id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
+      }
+      if (META.byId[id]) continue;
+      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits" });
+      META.byId[id] = { v: m.vote_average || 0, vc: m.vote_count || 0, g: (m.genres || []).map(x => x.name).slice(0, 4), y: (m.release_date || "").slice(0, 4),
+        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2) };
+    }
+  } catch (e) { /* offline or TMDB hiccup: try again next time */ }
+  finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); }
+}
+
+/* ---------- Taste: the 7 extra panels ---------- */
+function radarSVG(labels, series) {
+  const W = 360, H = 300, cx = 180, cy = 150, R = 92, n = labels.length;
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + R * r * Math.cos(a), cy + R * r * Math.sin(a)]; };
+  const P = arr => arr.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="radar" role="img" aria-label="Radar chart of your element averages">`;
+  [0.25, 0.5, 0.75, 1].forEach(k => s += `<polygon class="rg" points="${P(labels.map((_, i) => pt(i, k)))}"/>`);
+  labels.forEach((_, i) => { const [x, y] = pt(i, 1); s += `<line class="rg" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+  series.forEach(se => s += `<polygon class="${se.cls}" points="${P(se.vals.map((v, i) => pt(i, Math.max(0.03, v))))}"/>`);
+  labels.forEach((l, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, c = Math.cos(a), [x, y] = pt(i, 1.16);
+    s += `<text class="rl" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end"}">${esc(l)}</text>`; });
+  return s + "</svg>";
+}
+function scatterSVG(pts) {
+  const W = 300, H = 290, L = 40, B = 40, size = 236, X = v => L + v / 5 * size, Y = v => H - B - v / 5 * size;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="scatter" role="img" aria-label="Gut rating against final rating for each film">`;
+  for (let k = 0; k <= 5; k++) {
+    s += `<line class="sg" x1="${X(0)}" y1="${Y(k)}" x2="${X(5)}" y2="${Y(k)}"/><line class="sg" x1="${X(k)}" y1="${Y(0)}" x2="${X(k)}" y2="${Y(5)}"/>`;
+    s += `<text class="ax" x="${X(k)}" y="${Y(0) + 16}" text-anchor="middle">${k}</text><text class="ax" x="${X(0) - 10}" y="${Y(k) + 4}" text-anchor="end">${k}</text>`;
+  }
+  s += `<line class="sd" x1="${X(0)}" y1="${Y(0)}" x2="${X(5)}" y2="${Y(5)}"/>`;
+  s += `<text class="at" x="${X(2.5)}" y="${H - 4}" text-anchor="middle">Gut ★</text><text class="at" transform="translate(12 ${Y(2.5)}) rotate(-90)" text-anchor="middle">Final ★</text>`;
+  const seen = {};
+  pts.forEach(p => { const k = p.x + "|" + p.y, c = seen[k] = (seen[k] || 0) + 1, a = c * 2.4, d = c > 1 ? 7 : 0;
+    s += `<circle class="sp" cx="${(X(p.x) + d * Math.cos(a)).toFixed(1)}" cy="${(Y(p.y) + d * Math.sin(a)).toFixed(1)}" r="6"><title>${esc(p.t)}</title></circle>`; });
+  return s + "</svg>";
+}
+const pearson = (a, b) => { const n = a.length; if (n < 3) return null; const ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;
+  let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+  return saa > 1e-9 && sbb > 1e-9 ? sab / Math.sqrt(saa * sbb) : null; };
+const PIECOL = { "1": "var(--hit)", "0.75": "var(--lime)", "0.5": "var(--part)", "0.25": "var(--orange)", "0": "var(--miss)" };
+function trow(container, main, sub, badge, badgeColor) {
+  const r = document.createElement("div"); r.className = "trow";
+  const l = document.createElement("div"); l.style.minWidth = "0";
+  const b = document.createElement("b"); b.textContent = main; l.appendChild(b);
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; l.appendChild(s); }
+  r.appendChild(l);
+  if (badge) { const t = document.createElement("span"); t.className = "tdiff"; t.textContent = badge; t.style.background = badgeColor || "var(--gold)"; r.appendChild(t); }
+  container.appendChild(r);
+}
+function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !inDiary(it, keys)); }
+
+function renderTasteExtras(fromMeta) {
+  const S = SYSTEMS.scale, set = films.filter(f => sysOf(f) === "scale"), n = set.length;
+  if (!n) return;
+  const names = S.groups.map(g => elLabel(g.name));
+  const ratios = set.map(elRatios), stars = set.map(filmStars);
+
+  // 1 · Fingerprint
+  const avg = names.map((_, gi) => ratios.reduce((a, r) => a + r[gi], 0) / n);
+  const sel = $("fingerFilm"), keep = sel.value;
+  sel.replaceChildren(new Option("Just my average", ""));
+  set.slice().sort((a, b) => (a.title || "").localeCompare(b.title || "")).forEach(f => sel.appendChild(new Option(f.title || "Untitled", f.id)));
+  sel.value = set.some(f => f.id === keep) ? keep : "";
+  const pick = set.find(f => f.id === sel.value);
+  const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) });
+  $("fingerChart").innerHTML = radarSVG(names, series);
+  $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")}</span>` : "");
+
+  // 2 · Drivers
+  const db = $("driversBars"); db.replaceChildren();
+  if (n < 3) $("driversLine").textContent = "Rate at least 3 films and this works out which elements move your final rating the most.";
+  else {
+    const rs = names.map((nm, gi) => ({ nm, r: pearson(ratios.map(r => r[gi]), stars) }));
+    const ok = rs.filter(x => x.r != null).sort((a, b) => b.r - a.r);
+    if (!ok.length) $("driversLine").textContent = "Your films are too similar so far. Keep rating and this sharpens up.";
+    else {
+      const top = ok[0], low = ok[ok.length - 1];
+      $("driversLine").textContent = `Your final rating follows ${top.nm} most closely` + (ok.length > 1 ? `. ${low.nm} barely moves it.` : ".");
+      rs.slice().sort((a, b) => (b.r ?? -2) - (a.r ?? -2)).forEach(x => mkBar(db, x.nm, x.r == null ? 0 : x.r,
+        x.r == null ? "–" : x.r >= 0.6 ? "Big" : x.r >= 0.3 ? "Some" : x.r > 0.05 ? "Little" : "None",
+        x.r == null ? "Not enough variety yet" : `Correlation ${x.r.toFixed(2)}`));
+    }
+  }
+
+  // 3 · Gut vs head
+  const gs = set.filter(f => typeof f.gut === "number");
+  const gl = $("gutLine"), gsur = $("gutSurprises"); gsur.replaceChildren();
+  if (!gs.length) { gl.textContent = "Give a gut rating before scoring and you'll see how your first feeling compares with your final verdict."; $("gutChart").innerHTML = ""; }
+  else {
+    const dg = gs.reduce((a, f) => a + (filmStars(f) - f.gut), 0) / gs.length;
+    gl.textContent = Math.abs(dg) < 0.1 ? "Your gut and your final score usually agree. Dots on the dashed line are perfect matches."
+      : `Thinking it through makes you ${Math.abs(dg).toFixed(1)}★ ${dg > 0 ? "kinder" : "harsher"} than your gut, on average. Dots above the dashed line scored higher than you felt.`;
+    $("gutChart").innerHTML = scatterSVG(gs.map(f => ({ x: f.gut, y: filmStars(f), t: f.title || "Untitled" })));
+    gs.map(f => ({ f, d: filmStars(f) - f.gut })).filter(x => x.d !== 0).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3)
+      .forEach(({ f, d }) => trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → final ${num(filmStars(f))}★`, (d > 0 ? "+" : "−") + num(Math.abs(d)) + "★", d > 0 ? "var(--hit)" : "var(--orange)"));
+  }
+
+  // 4 · Champions
+  const ch = $("champs"); ch.replaceChildren();
+  names.forEach((nm, gi) => {
+    let best = null; set.forEach((f, i) => { const r = ratios[i][gi]; if (!best || r > best.r || (r === best.r && stars[i] > best.s)) best = { f, r, s: stars[i] }; });
+    if (!best) return;
+    const row = document.createElement("div"); row.className = "champ";
+    const pp = cleanPoster(best.f.poster);
+    const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
+    const tx = document.createElement("div"); tx.style.minWidth = "0";
+    const sm = document.createElement("small"); sm.textContent = nm; const b = document.createElement("b"); b.textContent = best.f.title || "Untitled";
+    tx.append(sm, b);
+    const pie = document.createElement("span"); pie.className = "eg-pie"; pie.style.setProperty("--p", (best.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", PIECOL[ratioClass(best.r)]);
+    row.append(th, tx, pie); ch.appendChild(row);
+  });
+
+  // 5 · Crowd
+  const cl = $("crowdList"); cl.replaceChildren();
+  const withMeta = set.map(f => ({ f, m: metaOf(f) })).filter(x => x.m && x.m.vc >= 10 && x.m.v > 0);
+  if (!withMeta.length) $("crowdLine").textContent = !getKey() ? "Needs a TMDB key in ⚙ Settings." : (metaBusy || metaPending()) ? "Looking up your films on TMDB…" : "No crowd ratings found for your films yet.";
+  else {
+    const diffs = withMeta.map(x => ({ ...x, you: filmStars(x.f), crowd: Math.round(x.m.v / 2 * 10) / 10 })).map(x => ({ ...x, d: x.you - x.crowd }));
+    const ad = diffs.reduce((a, x) => a + x.d, 0) / diffs.length;
+    $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than TMDB users.`) + " Your hottest takes:";
+    diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★`,
+      (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
+  }
+
+  // 6 · Directors, genres, decades
+  const agg = (keysOf) => { const m = new Map(); set.forEach((f, i) => keysOf(f).forEach(k => { const e = m.get(k) || { s: 0, c: 0 }; e.s += stars[i]; e.c++; m.set(k, e); })); return [...m].map(([k, e]) => ({ k, avg: e.s / e.c, c: e.c })); };
+  const dirs = agg(f => (metaOf(f) || {}).d || []).sort((a, b) => b.avg - a.avg || b.c - a.c).slice(0, 6);
+  const gens = agg(f => (metaOf(f) || {}).g || []).sort((a, b) => b.c - a.c || b.avg - a.avg).slice(0, 8).sort((a, b) => b.avg - a.avg);
+  const dB = $("dirBars"), gB = $("genreBars"), decB = $("decadeBars"); dB.replaceChildren(); gB.replaceChildren(); decB.replaceChildren();
+  dirs.forEach(x => mkBar(dB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
+  gens.forEach(x => mkBar(gB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
+  if (!dirs.length) dB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up directors…" : "No director info yet."}</p>`;
+  if (!gens.length) gB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : "No genre info yet."}</p>`;
+  const dec = new Map();
+  const addDec = (y, r) => { y = parseInt(y, 10); if (!(y > 1880 && y < 2100)) return; const k = Math.floor(y / 10) * 10, e = dec.get(k) || { c: 0, s: 0, rc: 0 }; e.c++; if (r) { e.s += r; e.rc++; } dec.set(k, e); };
+  set.forEach((f, i) => addDec((metaOf(f) || {}).y || parseTitle(f.title || "").year, stars[i]));
+  const shelfOnly = shelfVisible(); shelfOnly.forEach(it => addDec(it.year, it.rating));
+  const decs = [...dec].sort((a, b) => a[0] - b[0]), dmax = Math.max(1, ...decs.map(d => d[1].c));
+  decs.forEach(([k, e]) => mkBar(decB, `${k}s` + (e.rc ? ` · ${(e.s / e.rc).toFixed(1)}★` : ""), e.c / dmax, String(e.c), `${e.c} film${e.c === 1 ? "" : "s"}`));
+  $("peopleLine").textContent = "Average rating by director and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
+
+  // 7 · Year in film
+  const logs = set.map((f, i) => ({ d: f.watched, r: stars[i] })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
+    .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
+  const now = new Date(), months = [];
+  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
+  logs.forEach(x => { const m = months.find(mm => mm.key === x.d.slice(0, 7)); if (m) { m.c++; if (x.r) { m.s += x.r; m.rc++; } } });
+  const ym = $("yMonths"); ym.replaceChildren(); const mmax = Math.max(1, ...months.map(m => m.c));
+  months.forEach(m => {
+    const col = document.createElement("div"); col.className = "col"; col.title = `${m.full}: ${m.c} film${m.c === 1 ? "" : "s"}` + (m.rc ? ` · avg ${(m.s / m.rc).toFixed(1)}★` : "");
+    const nn = document.createElement("span"); nn.className = "n"; nn.textContent = m.c ? String(m.c) : "";
+    const b = document.createElement("div"); b.className = "colbar" + (m.c ? "" : " zero"); b.style.height = (m.c / mmax * 78) + "%";
+    const lb = document.createElement("span"); lb.className = "m"; lb.textContent = m.lab;
+    col.append(nn, b, lb); ym.appendChild(col);
+  });
+  const yr = String(now.getFullYear()), thisYear = logs.filter(x => x.d.startsWith(yr)).length;
+  const busiest = months.reduce((a, m) => m.c > a.c ? m : a, months[0]);
+  const wk = d => Math.floor((Date.parse(d + "T00:00:00Z") / 86400000 + 3) / 7);
+  const weeks = [...new Set(logs.map(x => wk(x.d)))].sort((a, b) => a - b); let best = 0, run = 0;
+  weeks.forEach((w, i) => { run = i && w === weeks[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
+  $("yStats").innerHTML = `<div class="ystat"><b>${thisYear}</b><span>films in ${yr}</span></div>` +
+    `<div class="ystat"><b>${busiest.c ? esc(busiest.lab === "" ? busiest.full : busiest.full.split(" ")[0].slice(0, 3)) : "–"}</b><span>busiest month${busiest.c ? ` (${busiest.c})` : ""}</span></div>` +
+    `<div class="ystat"><b>${best}</b><span>week${best === 1 ? "" : "s"} in a row</span></div>`;
+  $("yNote").textContent = "The last 12 months, by when you watched." + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
+
+  if (!fromMeta) ensureMeta();
+}
+$("fingerFilm").addEventListener("change", () => renderTasteExtras(true));
+
+/* ---------- Letterboxd shelf ---------- */
+const LS_SHELF = "fs-shelf";
+let shelf = [], shelfDoc = null, unsubShelf = null, shelfLimit = 150, lbPending = null, shelfArm = null, clearArm = false;
+function readShelf() { try { const a = JSON.parse(localStorage.getItem(LS_SHELF) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.k === "string") : []; } catch (e) { return []; } }
+function diaryKeys() { const s = new Set(); films.forEach(f => { const { q, year } = parseTitle(f.title || ""); s.add(shelfKey(q, year || "")); }); return s; }
+function inDiary(it, keys) { return keys.has(shelfKey(it.name, it.year)) || keys.has(shelfKey(it.name, "")); }
+function saveShelf(next) {
+  shelf = next;
+  try { localStorage.setItem(LS_SHELF, JSON.stringify(shelf)); } catch (e) {}
+  if (shelfDoc) shelfDoc.set({ items: clean(shelf), updatedAt: Date.now() }).catch(() => { $("lbMsg").textContent = "Couldn't sync the shelf. It's still saved on this device."; });
+  renderShelf(); renderTaste();
+}
+function attachShelf(userDoc) {
+  shelfDoc = userDoc.collection("meta").doc("shelf");
+  const localBefore = shelf.slice(); let first = true;
+  if (unsubShelf) unsubShelf();
+  unsubShelf = shelfDoc.onSnapshot(d => {
+    const items = d.exists && Array.isArray(d.data().items) ? d.data().items : [];
+    if (first) {
+      first = false;
+      const have = new Set(items.map(x => x.k)), extra = localBefore.filter(x => !have.has(x.k));
+      if (extra.length) { saveShelf(items.concat(extra)); return; }
+    }
+    shelf = items; try { localStorage.setItem(LS_SHELF, JSON.stringify(shelf)); } catch (e) {}
+    renderShelf(); renderTaste();
+  }, () => {});
+}
+function detachShelf() { if (unsubShelf) { unsubShelf(); unsubShelf = null; } shelfDoc = null; }
+function dropFromShelf(title, k) {
+  const { q, year } = parseTitle(title || ""), keys = new Set([shelfKey(q, year || "")]); if (k) keys.add(k);
+  const next = shelf.filter(it => !keys.has(it.k) && !(year == null && normT(it.name) === normT(q)));
+  if (next.length !== shelf.length) saveShelf(next);
+}
+
+// Minimal ZIP reader (Letterboxd exports are ordinary ZIPs; uses the browser's built-in decompression)
+async function readZip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("notzip");
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const out = {};
+  for (let k = 0; k < count; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + elen + clen;
+    if (!/\.csv$/i.test(name) || name.includes("/")) continue;   // only the top-level CSVs (skip deleted/ and orphaned/)
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), data = u8.slice(start, start + csize);
+    if (method === 0) out[name.toLowerCase()] = dec.decode(data);
+    else if (method === 8) out[name.toLowerCase()] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  }
+  return out;
+}
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); f = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+    else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  if (!rows.length) return [];
+  const head = rows[0].map(h => h.trim());
+  return rows.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
+}
+function lbItemsFrom(csvs) {
+  const map = new Map();
+  const get = r => { const name = r.Name; if (!name) return null; const year = /^\d{4}$/.test(r.Year || "") ? r.Year : ""; const k = shelfKey(name, year);
+    let it = map.get(k); if (!it) { it = { k, name, year, date: "", rating: null }; map.set(k, it); } return it; };
+  const rating = v => { const n = parseFloat(v); return n >= 0.5 && n <= 5 ? Math.round(n * 2) / 2 : null; };
+  (csvs.diary || []).forEach(r => { const it = get(r); if (!it) return; const d = r["Watched Date"] || r.Date || "";
+    if (d && d >= it.date) { it.date = d; const rt = rating(r.Rating); if (rt) it.rating = rt; } });
+  (csvs.ratings || []).forEach(r => { const it = get(r); if (!it) return; const rt = rating(r.Rating); if (rt) it.rating = rt; });
+  (csvs.watched || []).forEach(r => { const it = get(r); if (!it) return; if (!it.date && r.Date) it.date = r.Date; });
+  return [...map.values()];
+}
+function lbFiltered() {
+  if (!lbPending) return [];
+  const only = $("lbOnlyRated").checked, since = $("lbSince").value, now = new Date();
+  const cut = since === "year" ? `${now.getFullYear()}-01-01` : since === "12m" ? new Date(now.getFullYear() - 1, now.getMonth(), now.getDate() + 1).toISOString().slice(0, 10)
+    : since === "3y" ? new Date(now.getFullYear() - 3, now.getMonth(), now.getDate() + 1).toISOString().slice(0, 10) : "";
+  const keys = diaryKeys();
+  return lbPending.filter(it => (!only || it.rating) && (!cut || (it.date && it.date >= cut)) && !inDiary(it, keys));
+}
+function renderLbPreview() {
+  if (!lbPending) { $("lbPreview").hidden = true; return; }
+  const keys = diaryKeys(), inD = lbPending.filter(it => inDiary(it, keys)).length, pick = lbFiltered(), onShelf = new Set(shelf.map(x => x.k)), upd = pick.filter(x => onShelf.has(x.k)).length;
+  $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (inD ? ` ${inD} already in your diary will be skipped.` : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
+  $("lbAdd").textContent = pick.length ? `Add ${pick.length - upd} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
+  $("lbAdd").disabled = !pick.length; $("lbPreview").hidden = false;
+}
+$("lbFile").addEventListener("change", async e => {
+  const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
+  $("lbMsg").textContent = "Reading…"; lbPending = null; renderLbPreview();
+  try {
+    const csvs = {};
+    for (const file of files) {
+      const buf = await file.arrayBuffer();
+      if (/\.zip$/i.test(file.name) || new DataView(buf).getUint32(0, true) === 0x04034b50) {
+        const z = await readZip(buf);
+        ["diary", "ratings", "watched"].forEach(n => { if (z[n + ".csv"]) csvs[n] = parseCSV(z[n + ".csv"]); });
+      } else {
+        const rows = parseCSV(new TextDecoder().decode(buf)), h = rows[0] || {};
+        const kind = "Watched Date" in h ? "diary" : "Rating" in h ? "ratings" : "watched";
+        csvs[kind] = (csvs[kind] || []).concat(rows);
+      }
+    }
+    const items = lbItemsFrom(csvs);
+    if (!items.length) { $("lbMsg").textContent = "Couldn't find any films in that file. Pick the ZIP from Letterboxd's “Export your data”."; return; }
+    lbPending = items; $("lbMsg").textContent = ""; renderLbPreview();
+  } catch (err) { $("lbMsg").textContent = "Couldn't read that file. Pick the ZIP (or diary.csv / watched.csv) from Letterboxd's export."; }
+});
+["lbOnlyRated", "lbSince"].forEach(id => $(id).addEventListener("change", renderLbPreview));
+$("lbCancel").addEventListener("click", () => { lbPending = null; renderLbPreview(); $("lbMsg").textContent = ""; });
+$("lbAdd").addEventListener("click", () => {
+  const pick = lbFiltered(); if (!pick.length) return;
+  const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
+  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
+  lbPending = null; renderLbPreview(); saveShelf([...byK.values()]);
+  $("lbMsg").textContent = `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}.` : ".");
+});
+async function scoreFromShelf(it, btn) {
+  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
+  if (busy && shelfArm !== it.k) { shelfArm = it.k; btn.textContent = "Replace current?"; setTimeout(() => { if (shelfArm === it.k) { shelfArm = null; btn.textContent = "Score it"; } }, 4000); return; }
+  shelfArm = null;
+  showView("scale"); clearForm();
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k;
+  loadFields(); render(); saveDraft();
+  setStatus(`Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : ""));
+  try {
+    const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined });
+    const r = (d.results || [])[0];
+    if (r && forms.scale.shelfKey === it.k && !forms.scale.poster) { forms.scale.poster = cleanPoster({ path: r.poster_path, tmdbId: r.id }); render(); saveDraft(); }
+  } catch (e) {}
+}
+function renderShelf() {
+  const vis = shelfVisible(), list = $("shelfList"); list.replaceChildren();
+  $("shelfTabCount").textContent = vis.length ? String(vis.length) : "";
+  $("shelfTools").hidden = !vis.length; $("shelfFoot").hidden = !vis.length;
+  if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history above. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
+  const q = normT($("shelfSearch").value), sort = $("shelfSort").value;
+  let rows = vis.filter(it => !q || normT(it.name).includes(q));
+  rows.sort((a, b) => sort === "high" ? (b.rating || 0) - (a.rating || 0) || (b.date || "").localeCompare(a.date || "") :
+    sort === "low" ? (a.rating || 9) - (b.rating || 9) : sort === "az" ? a.name.localeCompare(b.name) :
+    sort === "year" ? (b.year || "").localeCompare(a.year || "") : (b.date || "").localeCompare(a.date || ""));
+  $("shelfCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} waiting to be scored` + (q ? ` · ${rows.length} match` : "");
+  rows.slice(0, shelfLimit).forEach(it => {
+    const r = document.createElement("article"); r.className = "srow";
+    const info = document.createElement("div"); info.className = "sinfo";
+    const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
+    const sub = document.createElement("div"); sub.className = "ssub";
+    const meta = document.createElement("span"); meta.textContent = [it.year, it.date ? "watched " + fmtDate(it.date) : ""].filter(Boolean).join(" · ");
+    sub.appendChild(meta);
+    if (it.rating) { const st = document.createElement("span"); st.className = "sstars"; st.innerHTML = starsHTML(it.rating); sub.appendChild(st); }
+    info.append(t, sub);
+    const act = document.createElement("div"); act.className = "sact";
+    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = "Score it";
+    go.addEventListener("click", () => scoreFromShelf(it, go));
+    const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from shelf`);
+    x.addEventListener("click", () => saveShelf(shelf.filter(s => s.k !== it.k)));
+    act.append(go, x); r.append(info, act); list.appendChild(r);
+  });
+  if (rows.length > shelfLimit) {
+    const more = document.createElement("button"); more.type = "button"; more.className = "btn"; more.textContent = `Show more (${rows.length - shelfLimit} left)`;
+    more.addEventListener("click", () => { shelfLimit += 150; renderShelf(); }); list.appendChild(more);
+  }
+}
+$("shelfSearch").addEventListener("input", () => { shelfLimit = 150; renderShelf(); });
+$("shelfSort").addEventListener("change", () => { shelfLimit = 150; renderShelf(); });
+$("shelfClear").addEventListener("click", () => {
+  const b = $("shelfClear");
+  if (!clearArm) { clearArm = true; b.textContent = "Tap again to clear the whole shelf"; setTimeout(() => { clearArm = false; b.textContent = "Clear shelf"; }, 4000); return; }
+  clearArm = false; b.textContent = "Clear shelf"; saveShelf([]);
+});
+shelf = readShelf();
+renderShelf();
 
 /* ---------- Store (this browser) ---------- */
 const LS_FILMS = "fs-films";
 function readFilms() { try { const a = JSON.parse(localStorage.getItem(LS_FILMS) || "[]"); return Array.isArray(a) ? a.filter(f => f && typeof f.id === "string") : []; } catch (e) { return []; } }
 function persistFilms() { localStorage.setItem(LS_FILMS, JSON.stringify(films)); }
-function refreshAll() { renderDiary(); renderTaste(); render(); }
+function refreshAll() { renderDiary(); renderTaste(); renderShelf(); render(); }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 filmsCol = {
@@ -1791,6 +2402,7 @@ async function startSync() {
 function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
+  attachShelf(userDoc);
   const localBefore = films.slice(); let first = true;
   if (unsubFilms) unsubFilms();
   unsubFilms = cloud.col.onSnapshot(async snap => {
@@ -1822,7 +2434,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { detachShelf(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
@@ -2018,7 +2630,7 @@ $("testKey").addEventListener("click", async () => {
 });
 
 let startTab = "scale";
-try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "taste", "settings"].includes(t)) startTab = t; } catch (e) {}
+try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "settings"].includes(t)) startTab = t; } catch (e) {}
 if (BUILTIN_TMDB_KEY.trim()) $("posterPanel").hidden = true;
 const hadDraft = loadDrafts();
 setSystem("scale");
