@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Your own data: only you can read and write it
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Friends can read your diary (not your shelf, watchlist or settings), only while sharing is on
+    match /users/{uid}/films/{film} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
+    }
+
+    // Public profile: name + whether sharing is on. Anyone signed in can look it up; only you can change it
+    match /profiles/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'shared', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.shared is bool;
+    }
+  }
+}

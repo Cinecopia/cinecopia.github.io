@@ -16,7 +16,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cinecopia">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -765,6 +766,15 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 :root[data-theme="dark"] .brand { text-shadow: 2px 2px 0 var(--red); }
 :root[data-theme="dark"] .brand span { color: var(--peach); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand { text-shadow: 2px 2px 0 var(--red); } :root:not([data-theme="light"]) .brand span { color: var(--peach); } }
+.brand { gap: 10px; text-shadow: none; }
+.brand .px { transform: translateY(2px); }
+.brand .word { font-family: var(--f-display); font-style: italic; font-weight: 900; font-size: 31px; line-height: 1; letter-spacing: -.015em; font-variation-settings: "SOFT" 100, "opsz" 144;
+  color: var(--ink); padding: 0 8px 6px 0;
+  text-shadow: 1.2px 1.2px 0 var(--red), 2.4px 2.4px 0 var(--orng), 3.6px 3.6px 0 var(--peach), 4.8px 4.8px 0 var(--teal), 6px 6px 0 var(--blue); }
+:root[data-theme="dark"] .brand { text-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand { text-shadow: none; } }
+.offpill { display: none; font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--onchip); background: var(--peach); border: 2px solid var(--edge); border-radius: 99px; padding: 2px 8px; }
+body.offline .offpill { display: inline-block; }
 .themebtn { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; cursor: pointer; border-radius: 50%; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); }
 .themebtn:active { box-shadow: none; transform: translate(2px, 2px); }
 .tabs { background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; padding: 3px; box-shadow: 3px 3px 0 var(--edge); }
@@ -1001,6 +1011,13 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .legend .la { background: var(--gold); }
 .legend .lf { background: var(--teal); }
 #fingerFilm { width: 100%; padding: 10px 12px; }
+.fpick { position: relative; }
+.fsug { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); background: var(--surface); border: 2.5px solid var(--edge); border-radius: 12px; box-shadow: var(--pop); max-height: 320px; overflow-y: auto; }
+.fsug button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); cursor: pointer; color: var(--ink); font-family: var(--f-display); font-size: 15px; }
+.fsug button:last-child { border-bottom: 0; }
+.fsug button:hover, .fsug button:focus-visible { background: var(--surface-2); }
+.fsug small { flex: none; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.fsug .msg { padding: 10px 12px; font-size: 13px; color: var(--muted); }
 .scatter .sg { stroke: var(--muted); stroke-opacity: .25; }
 .scatter .sd { stroke: var(--ink); stroke-opacity: .55; stroke-dasharray: 5 5; stroke-width: 1.5; }
 .scatter .ax { font-family: var(--f-mono); font-size: 11px; fill: var(--muted); }
@@ -1017,6 +1034,59 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .champ small { display: block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .champ b { display: block; font-family: var(--f-display); font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .champ .cwhy { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trow.tpick { cursor: pointer; }
+.tlist .gutmore { justify-content: center; }
+.trow.tpick.on { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
+.trow.tpick.on b { color: var(--head); }
+.pager { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.pager .btn { min-width: 38px; justify-content: center; }
+.pager .btn:disabled { opacity: .35; cursor: default; box-shadow: none; transform: none; }
+.pager .pgl { font-family: var(--f-mono); font-size: 13px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+.h2h { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 2px dotted #df9e0e66; }
+.h2hbtns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.marquee .h2hbtns .btn[aria-pressed="true"] { background: var(--gold); color: var(--onchip); }
+.h2hnext { background: none; border: 0; padding: 0 4px; color: #8fd0e0; text-decoration: underline; cursor: pointer; font: 500 13px var(--f-mono); box-shadow: none; }
+.marquee .h2hres { color: #f3c4a8; } .marquee .h2hres.ok { color: #b7e39a; }
+.erew { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--blue); color: var(--cream); font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.erewnote { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips:empty { display: none; }
+.chip { appearance: none; -webkit-appearance: none; font: 500 13px var(--f-mono); color: var(--ink); background: var(--surface); border: 2px solid var(--edge); border-radius: 999px;
+  padding: 5px 12px; cursor: pointer; box-shadow: 2px 2px 0 var(--edge); max-width: 100%; }
+select.chip { padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 13px center, right 8px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.chip.on { background-color: var(--gold); color: var(--onchip); }
+.chipclear { background: none; border: 0; padding: 4px; color: var(--link); text-decoration: underline; cursor: pointer; font: 500 13px var(--f-mono); }
+.rchead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rchead b { font-family: var(--f-deco); font-weight: 400; font-size: 22px; color: var(--head); text-align: center; flex: 1; }
+.rchead .btn:disabled { opacity: .35; box-shadow: none; cursor: default; }
+.rcbody { display: flex; flex-direction: column; gap: 10px; }
+.rcrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rcfilm { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; min-width: 0; }
+.rcfilm .th { width: 44px; height: 66px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
+.rcfilm small { display: block; font: 500 10.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.rcfilm b { display: block; font-family: var(--f-display); font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcfilm span { font: 500 12px var(--f-mono); color: var(--muted); }
+.rcline { margin: 0; font-size: 14px; color: var(--ink); }
+.rcline b { color: var(--head); }
+@media (max-width: 440px) { .rcrow { grid-template-columns: 1fr; } }
+.subpart { display: flex; flex-direction: column; gap: 12px; }
+.subpart[hidden] { display: none; }
+.switch .count { font-family: var(--f-mono); font-size: 11px; opacity: .8; margin-left: 4px; }
+.lbwl { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); cursor: pointer; }
+.lbwl input { width: 18px; height: 18px; accent-color: var(--orng); }
+.wthumb { width: 40px; height: 60px; flex: none; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
+.srow .sleft { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fsug .sugrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.fsug .sugrow img, .fsug .sugrow .noimg { width: 34px; height: 51px; object-fit: cover; border-radius: 3px; background: var(--tile); display: block; }
+.fsug .sugrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#view-friends .frrow { display: flex; gap: 8px; flex-wrap: wrap; }
+#view-friends .frrow .field { flex: 1 1 200px; }
+.frcode { font-family: var(--f-mono); font-size: 13px; color: var(--ink); word-break: break-all; user-select: all; }
+.frhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.frmatch { font-family: var(--f-display); font-weight: 900; font-size: 44px; line-height: 1; color: var(--head); }
+.frmatch small { font: 500 12px var(--f-mono); color: var(--muted); display: block; margin-top: 4px; }
+.frx { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: 500 12.5px var(--f-mono); padding: 0; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1074,10 +1144,8 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .scatter .spg { cursor: pointer; }
 .scatter .hit { fill: transparent; }
 .scatter .spg.on .sp { fill: var(--gold); fill-opacity: 1; stroke-width: 2.5; }
-.gutpick { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
-.gutpick:empty { display: none; }
-.gutpick b { font-family: var(--f-display); font-size: 17px; color: var(--head); }
-.gutpick span { font-family: var(--f-mono); font-size: 12px; color: var(--ink); }
+.scatter .sn { font-family: var(--f-mono); font-size: 9.5px; font-weight: 500; fill: var(--onchip); pointer-events: none; }
+.gutfilter { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 13px; color: var(--ink); }
 /* ===== RATE: PIE BADGES + SPLIT PIE (no numbers) ===== */
 .ehead { align-items: center; }
 .ehead .etot { line-height: 0; }
@@ -1097,13 +1165,15 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><i class="px" data-spr="horn" data-s="0.75" aria-hidden="true"></i><div>Cine<span>copia</span></div></div>
+    <div class="brand"><i class="px" data-spr="rainbow" data-s="1" aria-hidden="true"></i><div class="word">Cinecopia</div></div>
+    <span class="offpill" title="You're offline. Changes save on this device and sync when you're back online.">Offline</span>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch to dark theme"></button>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-scale" aria-selected="true" data-view="scale">Rate</button>
       <button role="tab" id="tab-diary" aria-selected="false" data-view="diary">Diary<span class="count" id="diaryCount"></span></button>
       <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf">Shelf<span class="count" id="shelfTabCount"></span></button>
       <button role="tab" id="tab-taste" aria-selected="false" data-view="taste">Taste</button>
+      <button role="tab" id="tab-friends" aria-selected="false" data-view="friends" aria-label="Friends"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2 20c0-4 3.2-6.4 7-6.4s7 2.4 7 6.4Z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".6"/><path d="M15.5 13.8c3.4-.4 6.5 1.6 6.5 5.2h-4.6c0-2-.7-3.8-1.9-5.2Z" fill="currentColor" opacity=".6"/></svg></button>
       <button role="tab" id="tab-settings" aria-selected="false" data-view="settings" aria-label="Settings">⚙</button>
     </div>
   </div>
@@ -1123,6 +1193,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     </div>
     <p class="sysnote" id="sysnote"></p>
     <div class="editing" id="editingBar" hidden>Editing a diary entry <button type="button" id="cancelEdit">Cancel</button></div>
+    <div class="editing shelfbar" id="rewatchBar" hidden><span id="rewatchText"></span> <button type="button" id="cancelRewatch">Cancel rewatch</button></div>
     <div class="editing shelfbar" id="shelfBar" hidden><span>Scoring from your shelf. It stays there until you save.</span> <button type="button" id="putBack">Put back on shelf</button></div>
     <div class="film">
       <div class="posterwrap">
@@ -1139,7 +1210,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 
     <div class="gut">
       <div class="gutlabel"><b>Gut feeling</b><small>Before you score: how many stars does it feel like?</small></div>
-      <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal">–</span></div>
+      <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span></div>
     </div>
     <div class="strip" id="strip" aria-hidden="true"></div>
     <div class="legend pielegend" aria-hidden="true"><span><i style="background:conic-gradient(var(--hit) 0 360deg, var(--field) 0)"></i>Full</span><span><i style="background:conic-gradient(var(--lime) 0 270deg, var(--field) 0)"></i>Most</span><span><i style="background:conic-gradient(var(--part) 0 180deg, var(--field) 0)"></i>Half</span><span><i style="background:conic-gradient(var(--orange) 0 90deg, var(--field) 0)"></i>A bit</span><span><i style="background:conic-gradient(var(--miss) 0 0deg, var(--field) 0);outline:2px solid var(--miss);outline-offset:-2px"></i>None</span></div>
@@ -1189,12 +1260,18 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
         <option value="az">A–Z</option>
       </select>
     </div>
+    <div class="chips" id="diaryChips" role="group" aria-label="Filter your diary"></div>
     <div class="notice" id="diaryNotice" hidden></div>
     <div class="list" id="list"></div>
   </section>
 
   <!-- SHELF -->
   <section class="view" id="view-shelf" hidden>
+    <div class="switch" id="shelfSwitch" role="group" aria-label="Shelf or watchlist">
+      <button type="button" data-sub="shelf" aria-pressed="true">To score<span class="count" id="subShelfCount"></span></button>
+      <button type="button" data-sub="watch" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
+    </div>
+    <div id="shelfPart" class="subpart">
     <div class="panel lbimport">
       <h2>Letterboxd shelf</h2>
       <p>Bring in what you've already watched without filling your diary. Films wait here until you score them. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
@@ -1207,6 +1284,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
             <select class="field" id="lbSince"><option value="">any time</option><option value="year">this year</option><option value="12m">in the last 12 months</option><option value="3y">in the last 3 years</option></select>
           </label>
         </div>
+        <label class="chk lbwl" id="lbWlRow" hidden><input type="checkbox" id="lbWl" checked> <span id="lbWlText"></span></label>
         <div class="lbbtns"><button type="button" class="btn primary" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
       </div>
       <p class="lbmsg" id="lbMsg" role="status"></p>
@@ -1224,6 +1302,27 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     <p class="shelfcount" id="shelfCount"></p>
     <div class="slist" id="shelfList"></div>
     <div class="shelffoot" id="shelfFoot" hidden><button type="button" class="btn small" id="shelfClear">Clear shelf</button></div>
+    </div>
+    <div id="wlPart" class="subpart" hidden>
+      <div class="panel">
+        <h2>Watchlist</h2>
+        <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist with the ZIP on the “To score” side. When you've seen it, tap <b>Watched it</b> to score it.</p>
+        <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
+        <p class="lbmsg" id="wlMsg" role="status"></p>
+      </div>
+      <div class="tools" id="wlTools" hidden>
+        <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
+        <select class="field" id="wlSort" aria-label="Sort watchlist">
+          <option value="added">Recently added</option>
+          <option value="old">Oldest added</option>
+          <option value="year">Release year</option>
+          <option value="az">A–Z</option>
+        </select>
+      </div>
+      <p class="shelfcount" id="wlCount"></p>
+      <div class="slist" id="wlList"></div>
+      <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
+    </div>
   </section>
 
   <!-- TASTE -->
@@ -1236,6 +1335,13 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
         <div class="stat"><div class="k kpeek">Gut vs final <button type="button" class="peek" id="gutInfoBtn" aria-expanded="false" aria-controls="gutInfo" aria-label="What does Gut vs final mean?">i</button></div><div class="v" id="stGut">–</div><div class="vsub" id="stGutSub"></div></div>
       </div>
       <p class="statinfo" id="gutInfo" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
+      <div class="panel recap">
+        <h2>Monthly recap</h2>
+        <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
+        <div id="recapBody" class="rcbody"></div>
+        <div class="lbbtns"><button type="button" class="btn primary" id="recapShare">Share as image</button></div>
+        <p class="tmuted" id="recapMsg" role="status"></p>
+      </div>
       <div class="panel">
         <h2>Category averages</h2>
         <p id="tasteLine"></p>
@@ -1249,8 +1355,8 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
       </div>
       <div class="panel">
         <h2>Your taste fingerprint</h2>
-        <p>The shape of what you value. Each point is your average on one element. Pick a film to lay it over your average.</p>
-        <select class="field" id="fingerFilm" aria-label="Compare a film"></select>
+        <p>The shape of what you value. Each point is your average on one element. Search a film to lay it over your average; clear the box to go back.</p>
+        <div class="fpick"><input class="field" id="fingerFilm" type="search" placeholder="Search a film to compare…" autocomplete="off" spellcheck="false" aria-label="Search a film to compare" aria-autocomplete="list" aria-controls="fingerSug"><div class="fsug" id="fingerSug" role="listbox" hidden></div></div>
         <div id="fingerChart" class="chartwrap"></div>
         <div class="legend" id="fingerLegend"></div>
       </div>
@@ -1263,7 +1369,6 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
         <h2>Gut vs head</h2>
         <p id="gutLine"></p>
         <div id="gutChart" class="chartwrap"></div>
-        <div class="gutpick" id="gutPickInfo" aria-live="polite"></div>
         <p class="tmuted" id="gutCount"></p>
         <div id="gutSurprises" class="tlist"></div>
       </div>
@@ -1300,6 +1405,28 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
     </div>
     <div class="pk-grid" id="pkGrid"></div>
   </div>
+
+  <!-- FRIENDS -->
+  <section class="view" id="view-friends" hidden>
+    <div class="empty-state" id="frSignedOut"><strong>Friends need sync</strong>Sign in with Google in ⚙ Settings, then share your diary and add friends with their code. If you opened an invite link, your friend is added as soon as you sign in.</div>
+    <div id="frBody" class="subpart" hidden>
+      <div class="panel">
+        <h2>Share with friends</h2>
+        <label class="chk lbwl"><input type="checkbox" id="frShare"> Let friends see my diary</label>
+        <div class="rowline frrow"><input class="field" id="frName" type="text" maxlength="40" placeholder="Your name for friends" aria-label="Your name for friends"><button type="button" class="btn" id="frSaveName">Save name</button></div>
+        <p class="tmuted">Your friend code: <b class="frcode" id="frCode"></b></p>
+        <div class="lbbtns"><button type="button" class="btn primary" id="frInvite">Copy invite link</button><button type="button" class="btn" id="frCopyCode">Copy code</button></div>
+        <p class="lbmsg" id="frMsg" role="status"></p>
+      </div>
+      <div class="panel">
+        <h2>Your friends</h2>
+        <div class="rowline frrow"><input class="field" id="frAddCode" type="text" placeholder="Paste a friend code" aria-label="Friend code" spellcheck="false" autocomplete="off"><button type="button" class="btn primary" id="frAdd">Add friend</button></div>
+        <p class="lbmsg" id="frAddMsg" role="status"></p>
+        <div class="chips" id="frList"></div>
+      </div>
+      <div id="frView" class="subpart"></div>
+    </div>
+  </section>
 
   <!-- SETTINGS -->
   <section class="view" id="view-settings" hidden>
@@ -1347,7 +1474,10 @@ const reelSVG = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fil
   `<circle cx="${cx}" cy="${cy}" r="${(r * 0.14).toFixed(2)}" fill="${INK}"/>`;
 const starSVG = (cx, cy, r, fill) => { let d = ""; for (let i = 0; i < 10; i++) { const a = (i * 36 - 90) * Math.PI / 180, rr = i % 2 ? r * 0.45 : r; d += (i ? "L" : "M") + (cx + rr * Math.cos(a)).toFixed(2) + " " + (cy + rr * Math.sin(a)).toFixed(2); } return `<path d="${d}Z" fill="${fill}" ${st}/>`; };
 const HORN = "M40 9 C26 8 12 15 6 28 C4 33 8 36 11 32 C16 25 27 24 40 31 Z";
+const rainbowArcs = (cx, cy, R, band) => [RED, ORNG, PEACH, TEAL, BLUE].map((c, i) => { const r = R - i * band;
+  return `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy} L${cx + r - band} ${cy} A${r - band} ${r - band} 0 0 0 ${cx - r + band} ${cy} Z" fill="${c}"/>`; }).join("");
 const ART = {
+  rainbow: { w: 46, h: 26, svg: rainbowArcs(23, 23, 22, 3.8) + `<rect x="0" y="22.2" width="46" height="2.6" rx="1.3" fill="${INK}"/>` },
   horn: { w: 72, h: 44, svg: `
     <defs><clipPath id="hc"><path d="${HORN}"/></clipPath></defs>
     <path d="M42 11 C28 10 14 17 8 30 C6 35 10 38 13 34 C18 27 29 26 42 33 Z" fill="${INK}"/>
@@ -1514,6 +1644,11 @@ function groupTotals(S, marks) { const t = S.groups.map(() => 0); S.items.forEac
 function groupDone(S, marks) { const d = S.groups.map(() => true); S.items.forEach((it, i) => { if (marks[i] == null) d[it.gi] = false; }); return d; }
 const ratioClass = r => r >= 0.999 ? "1" : r >= 0.75 ? "0.75" : r >= 0.5 ? "0.5" : r >= 0.25 ? "0.25" : "0";
 const sysOf = f => (f.system && SYSTEMS[f.system]) ? f.system : "scale";
+// Rewatches: every viewing is its own diary entry; rewatchOf points at the first viewing
+const rootOf = f => f.rewatchOf || f.id;
+const viewOrder = (a, b) => (a.watched || "").localeCompare(b.watched || "") || (a.createdAt || 0) - (b.createdAt || 0);
+function latestViews(list) { const m = new Map(); list.forEach(f => { const k = rootOf(f), cur = m.get(k); if (!cur || viewOrder(cur, f) < 0) m.set(k, f); }); return [...m.values()]; }
+function viewsOf(root) { return films.filter(f => rootOf(f) === root).sort(viewOrder); }
 
 /* ---------- Rate form ---------- */
 const strip = $("strip"), rowsEl = $("rows");
@@ -1624,7 +1759,13 @@ function render() {
   $("save").hidden = dbState === "off";
   $("save").textContent = F.editingId ? "Update entry" : "Save to diary";
   $("editingBar").hidden = !F.editingId;
-  $("shelfBar").hidden = !(sys === "scale" && F.shelfKey && !F.editingId);
+  $("shelfBar").hidden = !(sys === "scale" && (F.shelfKey || F.wlKey) && !F.editingId);
+  $("putBack").textContent = F.wlKey ? "Back to watchlist" : "Put back on shelf";
+  if (F.wlKey && !F.editingId) $("shelfBar").querySelector("span").textContent = "Scoring from your watchlist. It moves to your diary when you save.";
+  else $("shelfBar").querySelector("span").textContent = "Scoring from your shelf. It stays there until you save.";
+  const prevV = F.rewatchOf ? viewsOf(F.rewatchOf).filter(v => v.id !== F.editingId).pop() : null;
+  $("rewatchBar").hidden = !(F.rewatchOf && !F.editingId);
+  if (prevV) $("rewatchText").textContent = `Rewatch · last time ${num(filmStars(prevV))}★ on ${fmtDate(prevV.watched)}`;
   $("exampleNote").hidden = !F.example;
   renderPoster();
   renderGut(); renderVerdict(total, left);
@@ -1673,7 +1814,7 @@ function renderGut() {
   const g = forms[sys].gut;
   gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = g == null ? "" : g >= i ? "full" : g === i - 0.5 ? "half" : ""; });
   gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
-  $("gutVal").textContent = g == null ? "–" : num(g) + "★";
+  $("gutVal").textContent = g == null ? "" : num(g) + "★";
 }
 
 /* ---------- Verdict: gut vs scale + rank ---------- */
@@ -1691,7 +1832,8 @@ function renderVerdict(total, left) {
     }
   }
   if (left) return;
-  const others = films.filter(f => sysOf(f) === sys && f.id !== F.editingId && typeof f.total === "number");
+  const selfRoot = F.rewatchOf || F.editingId;
+  const others = latestViews(films.filter(f => sysOf(f) === sys && typeof f.total === "number")).filter(f => f.id !== F.editingId && (!selfRoot || rootOf(f) !== selfRoot));
   if (!others.length) { if (dbState === "ready") line(["Your first film in the diary. Rankings start with the next one."]); return; }
   const rank = 1 + others.filter(f => f.total > total).length;
   const yr = ($("watched").value || today()).slice(0, 4);
@@ -1702,6 +1844,48 @@ function renderVerdict(total, left) {
   const wrap = document.createElement("div"); wrap.className = "near";
   near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(Number(f.stars) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
   const l = line(["Closest scores: "]); l.appendChild(wrap);
+  renderH2H(box, others, total);
+}
+
+/* ---------- Head-to-head sanity check ---------- */
+function renderH2H(box, others, total) {
+  const F = forms[sys], myStars = toStars(total).rounded;
+  const cands = others.slice().sort((a, c) => (filmStars(a) === myStars ? 0 : 1) - (filmStars(c) === myStars ? 0 : 1) || Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || ""));
+  if (!cands.length) return;
+  let vs = F.h2h && cands.find(f => f.id === F.h2h.vs);
+  if (!vs) { F.h2h = null; vs = cands[(F.h2hIdx || 0) % cands.length]; }
+  const wrap = document.createElement("div"); wrap.className = "h2h";
+  const q = document.createElement("div"); q.className = "vline";
+  q.append("Head to head: is it better or worse than ");
+  const bt = document.createElement("b"); bt.textContent = vs.title || "Untitled"; q.append(bt, ` (${num(filmStars(vs))}★)?`);
+  wrap.appendChild(q);
+  const btns = document.createElement("div"); btns.className = "h2hbtns";
+  [["better", "Better"], ["same", "About the same"], ["worse", "Worse"]].forEach(([k, lbl]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.textContent = lbl;
+    b.setAttribute("aria-pressed", String(!!F.h2h && F.h2h.pick === k));
+    b.addEventListener("click", () => { F.h2h = { vs: vs.id, vsTitle: vs.title || "", pick: k }; render(); saveDraft(); });
+    btns.appendChild(b);
+  });
+  if (cands.length > 1) { const a = document.createElement("button"); a.type = "button"; a.className = "h2hnext"; a.textContent = "Ask another";
+    a.addEventListener("click", () => { F.h2h = null; F.h2hIdx = ((F.h2hIdx || 0) + 1) % cands.length; render(); saveDraft(); }); btns.appendChild(a); }
+  wrap.appendChild(btns);
+  if (F.h2h) {
+    const d = total - vs.total, pick = F.h2h.pick;
+    const mine = groupTotals(SYSTEMS[sys], F.marks).map((v, gi) => v / (SYSTEMS[sys].groups[gi].subs.length * SYSTEMS[sys].max)), theirs = elRatios(vs);
+    const names = SYSTEMS[sys].groups.map(g => elLabel(g.name));
+    const diffs = names.map((nm, gi) => ({ nm, d: mine[gi] - theirs[gi] }));
+    const list = arr => arr.length > 1 ? arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1] : arr[0];
+    const theyWin = diffs.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 2).map(x => x.nm);
+    const iWin = diffs.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 2).map(x => x.nm);
+    const ok = pick === "better" ? d > 0 : pick === "worse" ? d < 0 : Math.abs(d) <= 0.5;
+    const r = document.createElement("div"); r.className = "vline h2hres" + (ok ? " ok" : "");
+    if (ok) r.textContent = "✓ That matches your scores.";
+    else if (pick === "better") r.textContent = `Your scores put it ${d === 0 ? "level with" : "below"} ${vs.title}.` + (theyWin.length ? ` That one scored higher on ${list(theyWin)}. Worth a second look?` : "");
+    else if (pick === "worse") r.textContent = `Your scores put it ${d === 0 ? "level with" : "above"} ${vs.title}.` + (iWin.length ? ` You scored this one higher on ${list(iWin)}. Too generous there?` : "");
+    else r.textContent = `They're ${num(Math.abs(d) / 2)}★ apart on your scores. ` + (d > 0 && iWin.length ? `This one pulls ahead on ${list(iWin)}.` : theyWin.length ? `${vs.title} pulls ahead on ${list(theyWin)}.` : "");
+    wrap.appendChild(r);
+  }
+  box.appendChild(wrap);
 }
 
 /* ---------- Draft auto-save (this browser only) ---------- */
@@ -1711,7 +1895,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -1730,6 +1914,9 @@ function loadDrafts() {
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
       F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
+      F.wlKey = typeof d.wlKey === "string" ? d.wlKey : null;
+      F.rewatchOf = typeof d.rewatchOf === "string" ? d.rewatchOf : null;
+      F.h2h = d.h2h && typeof d.h2h.vs === "string" ? d.h2h : null;
       F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
       restored = true;
     } catch (e) {}
@@ -1754,10 +1941,11 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
+$("cancelRewatch").addEventListener("click", () => { clearForm(); setStatus(""); });
 $("clearEx").addEventListener("click", () => { clearForm(); $("title").focus(); });
 
 let saving = false;
@@ -1771,12 +1959,12 @@ $("save").addEventListener("click", async () => {
   const total = F.marks.reduce((a, m) => a + m, 0);
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
-    stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
     await (F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc()).set(body);
-    const wasEdit = !!F.editingId, sk = F.shelfKey; clearForm(); dropFromShelf(title, sk);
-    setStatus(wasEdit ? `Updated “${title}”.` : `Saved “${title}” to your diary.`);
+    const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
+    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
@@ -1785,19 +1973,70 @@ $("save").addEventListener("click", async () => {
 /* ---------- Tabs ---------- */
 function showView(v) {
   const rate = v === "mine" || v === "scale";
-  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf";
-  if (v === "shelf") renderShelf();
-  ["scale", "diary", "shelf", "taste", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
+  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends";
+  if (v === "friends") renderFriends();
+  if (v === "shelf") { renderShelf(); renderWatchlist(); }
+  if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
+  if (v === "taste" && tasteDirty) renderTaste();
+  ["scale", "diary", "shelf", "taste", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
+/* ---------- Pages ---------- */
+function pager(container, page, pages, go) {
+  if (pages <= 1) return;
+  const nav = document.createElement("nav"); nav.className = "pager"; nav.setAttribute("aria-label", "Pages");
+  const btn = (txt, to, label) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.textContent = txt; b.setAttribute("aria-label", label);
+    b.disabled = to < 0 || to >= pages || to === page; b.addEventListener("click", () => go(to)); return b; };
+  const lab = document.createElement("span"); lab.className = "pgl"; lab.textContent = `Page ${page + 1} of ${pages}`;
+  nav.append(btn("«", 0, "First page"), btn("‹", page - 1, "Previous page"), lab, btn("›", page + 1, "Next page"), btn("»", pages - 1, "Last page"));
+  container.appendChild(nav);
+}
+const clampPage = (p, total, per) => Math.max(0, Math.min(p, Math.ceil(total / per) - 1));
+
 /* ---------- Diary ---------- */
 function fmtDate(s) { if (!s) return ""; const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
+/* Diary filter chips */
+const diaryFilter = { year: "", stars: "", genre: "", dir: "", rw: false };
+const diaryFiltered = () => !!(diaryFilter.year || diaryFilter.stars || diaryFilter.genre || diaryFilter.dir || diaryFilter.rw);
+function renderDiaryChips() {
+  const box = $("diaryChips"), DF = diaryFilter; box.replaceChildren();
+  if (!films.length) return;
+  const count = arr => { const m = new Map(); arr.forEach(k => m.set(k, (m.get(k) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))); };
+  const chip = (key, label, opts) => {
+    const sel = document.createElement("select"); sel.className = "chip" + (DF[key] ? " on" : ""); sel.setAttribute("aria-label", label);
+    sel.appendChild(new Option(label, ""));
+    opts.forEach(([v, t]) => sel.appendChild(new Option(t, v)));
+    if (DF[key] && !opts.some(([v]) => v === DF[key])) sel.appendChild(new Option(DF[key], DF[key]));
+    sel.value = DF[key];
+    sel.addEventListener("change", () => { DF[key] = sel.value; diaryPage = 0; renderDiary(); });
+    box.appendChild(sel);
+  };
+  const years = [...new Set(films.map(f => (f.watched || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
+  chip("year", "Year", years.map(y => [y, y]));
+  chip("stars", "Stars", [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), v === 5 ? "5★ only" : `${num(v)}★ and up`]));
+  const genres = count(films.flatMap(f => (metaOf(f) || {}).g || [])).map(([g, c]) => [g, `${g} (${c})`]);
+  if (genres.length || DF.genre) chip("genre", "Genre", genres);
+  const dirs = count(films.flatMap(f => (metaOf(f) || {}).d || [])).slice(0, 40).map(([d, c]) => [d, `${d} (${c})`]);
+  if (dirs.length || DF.dir) chip("dir", "Director", dirs);
+  if (films.some(f => f.rewatchOf)) {
+    const t = document.createElement("button"); t.type = "button"; t.className = "chip" + (DF.rw ? " on" : ""); t.textContent = "Rewatched";
+    t.setAttribute("aria-pressed", String(DF.rw)); t.addEventListener("click", () => { DF.rw = !DF.rw; diaryPage = 0; renderDiary(); });
+    box.appendChild(t);
+  }
+  if (diaryFiltered()) {
+    const c = document.createElement("button"); c.type = "button"; c.className = "chipclear"; c.textContent = "Clear filters";
+    c.addEventListener("click", () => { Object.assign(DF, { year: "", stars: "", genre: "", dir: "", rw: false }); diaryPage = 0; renderDiary(); });
+    box.appendChild(c);
+  }
+}
+const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true;
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
+  if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
   const list = $("list"); list.replaceChildren();
   const notice = $("diaryNotice");
   if (dbState === "off") { notice.hidden = false; notice.textContent = "The diary isn't available in this view. Open the page signed in to save films."; return; }
@@ -1807,14 +2046,22 @@ function renderDiary() {
   else notice.hidden = true;
   if (!films.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
-  let rows = films.filter(f => !q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q));
+  renderDiaryChips();
+  const DF = diaryFilter;
+  let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q))
+    && (!DF.year || (f.watched || "").startsWith(DF.year))
+    && (!DF.stars || filmStars(f) >= +DF.stars)
+    && (!DF.genre || ((metaOf(f) || {}).g || []).includes(DF.genre))
+    && (!DF.dir || ((metaOf(f) || {}).d || []).includes(DF.dir))
+    && (!DF.rw || viewsOf(rootOf(f)).length > 1));
   const elSort = sort.startsWith("el:") ? +sort.slice(3) : -1;
   const elVal = f => { const S2 = SYSTEMS[sysOf(f)], g = S2.groups[elSort]; if (!g) return -1; return groupTotals(S2, Array.isArray(f.marks) ? f.marks : [])[elSort] / (g.subs.length * S2.max); };
   if (elSort >= 0) rows.sort((a, b) => elVal(b) - elVal(a) || b.total - a.total || (b.watched || "").localeCompare(a.watched || ""));
   else rows.sort((a, b) => sort === "high" ? b.total - a.total || (b.watched || "").localeCompare(a.watched || "") :
     sort === "low" ? a.total - b.total : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
-  if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No films match that search."; list.appendChild(e); return; }
+  if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
+  const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
   rows.forEach(f => {
     const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
     const el = document.createElement("article"); el.className = "entry";
@@ -1874,6 +2121,15 @@ function renderDiary() {
     tk.append(tb, ts); tk.setAttribute("aria-label", `Rated ${num(starsVal)} out of 5`);
     const rate = document.createElement("div"); rate.className = "erate"; rate.append(st);
     info.append(h, meta, tk, rate);
+    const views = viewsOf(rootOf(f));
+    if (views.length > 1) {
+      const idx = views.findIndex(v => v.id === f.id), prev = idx > 0 ? views[idx - 1] : null;
+      const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = idx > 0 ? `Rewatch #${idx}` : "First watch";
+      rate.appendChild(rw);
+      const note = document.createElement("div"); note.className = "erewnote";
+      note.textContent = prev ? `Last time ${num(filmStars(prev))}★ → now ${num(filmStars(f))}★ · watched ${views.length} times` : `Watched ${views.length} times · latest ${num(filmStars(views[views.length - 1]))}★`;
+      info.appendChild(note);
+    }
     if (typeof f.gut === "number") {
       const gut = document.createElement("span"); gut.className = "egutchip"; gut.textContent = `Gut ${num(f.gut)}`;
       gut.title = `Gut feeling before scoring: ${num(f.gut)} of 5`;
@@ -1891,23 +2147,34 @@ function renderDiary() {
       del.disabled = true;
       try { await filmsCol.doc(f.id).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
     });
-    act.append(edit, del);
+    const rew = document.createElement("button"); rew.className = "btn"; rew.type = "button"; rew.textContent = "Rewatch";
+    rew.addEventListener("click", () => startRewatch(f));
+    act.append(edit, rew, del);
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
     el.appendChild(act); list.appendChild(el);
   });
+  pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
 }
-$("search").addEventListener("input", renderDiary);
+$("search").addEventListener("input", () => { diaryPage = 0; renderDiary(); });
 (function addElementSorts() {
   const sel = $("sort"), og = document.createElement("optgroup"); og.label = "Best at…";
   SYSTEMS.scale.groups.forEach((g, gi) => { const o = document.createElement("option"); o.value = "el:" + gi; o.textContent = g.name === "It" ? "“It” factor" : g.name; og.appendChild(o); });
   sel.appendChild(og);
 })();
-$("sort").addEventListener("change", renderDiary);
+$("sort").addEventListener("change", () => { diaryPage = 0; renderDiary(); });
+function startRewatch(f) {
+  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
+  showView("scale"); if (busy) stashFields(); clearForm();
+  F.title = f.title || ""; F.poster = cleanPoster(f.poster); F.rewatchOf = rootOf(f); F.watched = today();
+  loadFields(); render(); saveDraft();
+  setStatus(`Rewatching “${F.title}”. Score it fresh; your earlier entry stays in the diary.`);
+}
 function loadForEdit(f) {
   const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
   F.editingId = f.id; F.example = false;
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
   F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
+  F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -1918,8 +2185,10 @@ document.querySelectorAll("#tasteSwitch button").forEach(b => b.addEventListener
   document.querySelectorAll("#tasteSwitch button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   renderTaste();
 }));
+let tasteDirty = true;
 function renderTaste() {
-  const S = SYSTEMS[tasteSys], set = films.filter(f => sysOf(f) === tasteSys), n = set.length;
+  if ($("view-taste").hidden) { tasteDirty = true; return; } tasteDirty = false;
+  const S = SYSTEMS[tasteSys], set = latestViews(films.filter(f => sysOf(f) === tasteSys)), n = set.length;
   $("tasteEmpty").hidden = n > 0;
   $("tasteEmpty").innerHTML = `<strong>No taste profile yet</strong>Save a few films rated with ${S.name} and this fills in.`;
   $("tasteBody").style.display = n ? "flex" : "none"; $("tasteBody").hidden = !n;
@@ -1960,7 +2229,7 @@ function renderTaste() {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const normT = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
 const shelfKey = (name, year) => normT(name) + "|" + (year || "");
-const elLabel = n => n === "It" ? "“It” factor" : n;
+const elLabel = n => n === "It" || n.includes("\u201cIt\u201d") ? "\u201cIt\u201d factor" : n;
 function mkBar(container, label, ratio, valText, title) {
   const r = document.createElement("div"); r.className = "bar"; if (title) r.title = title;
   const l = document.createElement("span"); l.textContent = label;
@@ -2003,8 +2272,103 @@ async function ensureMeta() {
       META.byId[id] = e;
     }
   } catch (e) { /* offline or TMDB hiccup: try again next time */ }
-  finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); }
+  finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); if (!$("view-diary").hidden) renderDiary(); }
 }
+
+/* ---------- Monthly recap ---------- */
+let recapMonth = null;
+const monthKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+const monthName = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+const shiftMonth = (k, n) => monthKey(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1 + n, 1));
+function recapData(k) {
+  const all = films.filter(f => sysOf(f) === "scale"), views = all.filter(f => (f.watched || "").startsWith(k));
+  if (!views.length) return { k, n: 0 };
+  const S = SYSTEMS.scale, st = views.map(filmStars), avg = st.reduce((a, v) => a + v, 0) / views.length;
+  const allAvg = all.reduce((a, f) => a + filmStars(f), 0) / all.length;
+  const byScore = views.slice().sort((a, b) => b.total - a.total || viewOrder(b, a));
+  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: views.reduce((a, f) => a + elRatios(f)[gi], 0) / views.length })).sort((a, b) => b.v - a.v);
+  const gs = views.filter(f => typeof f.gut === "number");
+  return { k, n: views.length, avg, allAvg, best: byScore[0], worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
+    rewatches: views.filter(f => f.rewatchOf).length, top: el[0], low: el[el.length - 1],
+    gutOff: gs.length ? gs.reduce((a, f) => a + Math.abs(filmStars(f) - f.gut), 0) / gs.length : null, gutN: gs.length };
+}
+function renderRecap() {
+  const all = films.filter(f => sysOf(f) === "scale"); if (!all.length) return;
+  const months = all.map(f => (f.watched || "").slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
+  const nowK = monthKey(new Date()), first = months[0] || nowK;
+  if (!recapMonth) recapMonth = months.includes(nowK) ? nowK : (months[months.length - 1] || nowK);
+  if (recapMonth < first) recapMonth = first; if (recapMonth > nowK) recapMonth = nowK;
+  $("recapMonth").textContent = monthName(recapMonth);
+  $("recapPrev").disabled = recapMonth <= first; $("recapNext").disabled = recapMonth >= nowK;
+  const R = recapData(recapMonth), body = $("recapBody"); body.replaceChildren();
+  $("recapShare").hidden = !R.n; $("recapMsg").textContent = "";
+  if (!R.n) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No films logged this month."; body.appendChild(p); return; }
+  const d = R.avg - R.allAvg;
+  const ys = document.createElement("div"); ys.className = "ystats";
+  ys.innerHTML = `<div class="ystat"><b>${R.n}</b><span>film${R.n === 1 ? "" : "s"} watched</span></div>` +
+    `<div class="ystat"><b>${R.avg.toFixed(1)}★</b><span>${Math.abs(d) < 0.05 ? "your usual" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "★ vs usual"}</span></div>` +
+    `<div class="ystat"><b>${R.rewatches}</b><span>rewatch${R.rewatches === 1 ? "" : "es"}</span></div>`;
+  body.appendChild(ys);
+  const row = document.createElement("div"); row.className = "rcrow";
+  const card = (label, f) => { const c = document.createElement("div"); c.className = "rcfilm"; const pp = cleanPoster(f.poster);
+    const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
+    const tx = document.createElement("div"); tx.style.minWidth = "0"; const sm = document.createElement("small"); sm.textContent = label;
+    const b = document.createElement("b"); b.textContent = f.title || "Untitled"; const sp = document.createElement("span"); sp.textContent = num(filmStars(f)) + "★";
+    tx.append(sm, b, sp); c.append(th, tx); row.appendChild(c); };
+  card("Film of the month", R.best); if (R.worst) card("Lowest", R.worst);
+  body.appendChild(row);
+  const p1 = document.createElement("p"); p1.className = "rcline";
+  p1.innerHTML = `Strongest element: <b>${esc(R.top.nm)}</b>` + (R.n > 1 ? ` · weakest: <b>${esc(R.low.nm)}</b>` : "") +
+    (R.gutN ? `<br>Your gut was off by ${R.gutOff.toFixed(1)}★ on average.` : "");
+  body.appendChild(p1);
+}
+$("recapPrev").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, -1); renderRecap(); });
+$("recapNext").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, 1); renderRecap(); });
+function loadImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+async function recapImage(R) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  try { await document.fonts.ready; } catch (e) {}
+  const C = { cream: "#eee1d0", ink: "#2a1512", red: "#c63226", orng: "#c65211", peach: "#d9a37f", teal: "#3e97ad", blue: "#0474a4", gold: "#df9e0e", muted: "#7a4f3f", card: "#f8efe2" };
+  g.fillStyle = C.cream; g.fillRect(0, 0, W, H);
+  [C.red, C.orng, C.peach, C.teal, C.blue].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, 150 + i * 14, W, 14); g.fillRect(0, H - 120 + i * 14, W, 14); });
+  const txt = (t, x, y, font, col, align) => { g.font = font; g.fillStyle = col; g.textAlign = align || "left"; g.fillText(t, x, y); };
+  const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+  txt("Cinecopia", 80, 118, "italic 900 76px Fraunces, Georgia, serif", C.red);
+  txt(monthName(R.k), W - 80, 112, "500 34px 'DM Mono', monospace", C.ink, "right");
+  const box = (x, y, w, h) => { g.fillStyle = C.ink; g.beginPath(); g.roundRect(x + 8, y + 8, w, h, 24); g.fill(); g.fillStyle = C.card; g.beginPath(); g.roundRect(x, y, w, h, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); };
+  const stats = [[String(R.n), R.n === 1 ? "film watched" : "films watched"], [R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
+  stats.forEach(([v, l], i) => { const x = 80 + i * 312; box(x, 280, 280, 190); txt(v, x + 140, 395, "900 92px Fraunces, Georgia, serif", C.red, "center"); txt(l, x + 140, 440, "500 26px 'DM Mono', monospace", C.muted, "center"); });
+  const films2 = [["FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
+  for (let i = 0; i < films2.length; i++) {
+    const [lab, f] = films2[i], y = 530 + i * 290; box(80, y, 920, 250);
+    const pp = cleanPoster(f.poster), im = pp ? await loadImg(IMG + "w185" + pp.path) : null;
+    g.fillStyle = "#e6d2b8"; g.fillRect(110, y + 25, 133, 200);
+    if (im) g.drawImage(im, 110, y + 25, 133, 200);
+    g.lineWidth = 4; g.strokeStyle = C.ink; g.strokeRect(110, y + 25, 133, 200);
+    txt(lab, 280, y + 70, "500 26px 'DM Mono', monospace", C.muted);
+    txt(fit(f.title || "Untitled", "900 52px Fraunces, Georgia, serif", 680), 280, y + 135, "900 52px Fraunces, Georgia, serif", C.ink);
+    const r = filmStars(f); let sx = 280;
+    for (let k = 1; k <= 5; k++) { g.font = "52px serif"; g.fillStyle = "#dcc4a6"; g.textAlign = "left"; g.fillText("★", sx, y + 205);
+      if (r >= k - 0.5) { g.save(); g.beginPath(); g.rect(sx, y + 150, r >= k ? 60 : 26, 70); g.clip(); g.fillStyle = C.orng; g.fillText("★", sx, y + 205); g.restore(); } sx += 58; }
+  }
+  const ly = R.worst ? 1130 : 840;
+  txt("Strongest element", 80, ly, "500 28px 'DM Mono', monospace", C.muted);
+  txt(R.top.nm, 80, ly + 64, "italic 900 60px Fraunces, Georgia, serif", C.blue);
+  try { return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/png")); }
+  catch (e) { return null; }
+}
+$("recapShare").addEventListener("click", async () => {
+  const R = recapData(recapMonth); if (!R.n) return;
+  $("recapMsg").textContent = "Making your image…";
+  const blob = await recapImage(R);
+  if (!blob) { $("recapMsg").textContent = "Couldn't make the image in this browser."; return; }
+  const name = `cinecopia-${R.k}.png`, file = new File([blob], name, { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `My ${monthName(R.k)} in film` }); $("recapMsg").textContent = ""; return; }
+  } catch (e) { if (e && e.name === "AbortError") { $("recapMsg").textContent = ""; return; } }
+  const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000); $("recapMsg").textContent = "Image downloaded.";
+});
 
 /* ---------- Taste: the 7 extra panels ---------- */
 function radarSVG(labels, series) {
@@ -2019,19 +2383,19 @@ function radarSVG(labels, series) {
     s += `<text class="rl" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${Math.abs(c) < 0.2 ? "middle" : c > 0 ? "start" : "end"}">${esc(l)}</text>`; });
   return s + "</svg>";
 }
-function scatterSVG(pts, sel) {
+function scatterSVG(cells, selKey) {
   const W = 300, H = 290, L = 40, B = 40, size = 236, X = v => L + v / 5 * size, Y = v => H - B - v / 5 * size;
-  let s = `<svg viewBox="0 0 ${W} ${H}" class="scatter" role="img" aria-label="Gut rating against final rating for each film">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="scatter" role="img" aria-label="Gut rating against final rating. Bigger bubbles mean more films">`;
   for (let k = 0; k <= 5; k++) {
     s += `<line class="sg" x1="${X(0)}" y1="${Y(k)}" x2="${X(5)}" y2="${Y(k)}"/><line class="sg" x1="${X(k)}" y1="${Y(0)}" x2="${X(k)}" y2="${Y(5)}"/>`;
     s += `<text class="ax" x="${X(k)}" y="${Y(0) + 16}" text-anchor="middle">${k}</text><text class="ax" x="${X(0) - 10}" y="${Y(k) + 4}" text-anchor="end">${k}</text>`;
   }
   s += `<line class="sd" x1="${X(0)}" y1="${Y(0)}" x2="${X(5)}" y2="${Y(5)}"/>`;
   s += `<text class="at" x="${X(2.5)}" y="${H - 4}" text-anchor="middle">Gut ★</text><text class="at" transform="translate(12 ${Y(2.5)}) rotate(-90)" text-anchor="middle">Final ★</text>`;
-  const seen = {};
-  pts.forEach(p => { const k = p.x + "|" + p.y, c = seen[k] = (seen[k] || 0) + 1, a = c * 2.4, d = c > 1 ? 7 : 0;
-    const cx = (X(p.x) + d * Math.cos(a)).toFixed(1), cy = (Y(p.y) + d * Math.sin(a)).toFixed(1);
-    s += `<g class="spg${p.id === sel ? " on" : ""}" data-id="${esc(p.id)}"><circle class="hit" cx="${cx}" cy="${cy}" r="14"/><circle class="sp" cx="${cx}" cy="${cy}" r="${p.id === sel ? 8 : 6}"><title>${esc(p.t)}</title></circle></g>`; });
+  const max = Math.max(1, ...cells.map(c => c.n));
+  cells.forEach(c => { const on = c.key === selKey, r = c.n === 1 ? 6 : Math.min(11.5, 6.5 + 5 * Math.sqrt((c.n - 1) / Math.max(1, max - 1)));
+    s += `<g class="spg${on ? " on" : ""}" data-key="${esc(c.key)}"><circle class="hit" cx="${X(c.x)}" cy="${Y(c.y)}" r="13"/><circle class="sp" cx="${X(c.x)}" cy="${Y(c.y)}" r="${(on ? r + 1.5 : r).toFixed(1)}"><title>${esc(c.n === 1 ? c.t : c.n + " films")}</title></circle>` +
+      (c.n > 1 ? `<text class="sn" x="${X(c.x)}" y="${Y(c.y) + 3.5}" text-anchor="middle">${c.n > 99 ? "99+" : c.n}</text>` : "") + `</g>`; });
   return s + "</svg>";
 }
 const pearson = (a, b) => { const n = a.length; if (n < 3) return null; const ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;
@@ -2049,20 +2413,18 @@ function trow(container, main, sub, badge, badgeColor) {
 }
 function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !inDiary(it, keys)); }
 
-let gutPick = null, gutPickAt = 0;
+let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0;
 function renderTasteExtras(fromMeta) {
-  const S = SYSTEMS.scale, set = films.filter(f => sysOf(f) === "scale"), n = set.length;
+  if ($("view-taste").hidden) { tasteDirty = true; return; }
+  const S = SYSTEMS.scale, set = latestViews(films.filter(f => sysOf(f) === "scale")), n = set.length;
   if (!n) return;
   const names = S.groups.map(g => elLabel(g.name));
   const ratios = set.map(elRatios), stars = set.map(filmStars);
 
   // 1 · Fingerprint
   const avg = names.map((_, gi) => ratios.reduce((a, r) => a + r[gi], 0) / n);
-  const sel = $("fingerFilm"), keep = sel.value;
-  sel.replaceChildren(new Option("Just my average", ""));
-  set.slice().sort((a, b) => (a.title || "").localeCompare(b.title || "")).forEach(f => sel.appendChild(new Option(f.title || "Untitled", f.id)));
-  sel.value = set.some(f => f.id === keep) ? keep : "";
-  const pick = set.find(f => f.id === sel.value);
+  const pick = set.find(f => f.id === fingerPick); if (!pick) fingerPick = null;
+  const fin = $("fingerFilm"); if (document.activeElement !== fin) fin.value = pick ? (pick.title || "Untitled") : "";
   const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) });
   $("fingerChart").innerHTML = radarSVG(names, series);
   $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")}</span>` : "");
@@ -2086,19 +2448,38 @@ function renderTasteExtras(fromMeta) {
   // 3 · Gut vs head
   const gs = set.filter(f => typeof f.gut === "number");
   const gl = $("gutLine"), gsur = $("gutSurprises"); gsur.replaceChildren();
-  if (!gs.length) { gl.textContent = "Give a gut rating before scoring and you'll see how your first feeling compares with your final verdict."; $("gutChart").innerHTML = ""; $("gutPickInfo").innerHTML = ""; $("gutCount").textContent = ""; }
+  if (!gs.length) { gl.textContent = "Give a gut rating before scoring and you'll see how your first feeling compares with your final verdict."; $("gutChart").innerHTML = ""; $("gutCount").textContent = ""; }
   else {
     const dg = gs.reduce((a, f) => a + (filmStars(f) - f.gut), 0) / gs.length;
     gl.textContent = Math.abs(dg) < 0.1 ? "Your gut and your final score usually agree. Dots on the dashed line are perfect matches."
       : `Thinking it through makes you ${Math.abs(dg).toFixed(1)}★ ${dg > 0 ? "kinder" : "harsher"} than your gut, on average. Dots above the dashed line scored higher than you felt.`;
+    const cellKey = f => f.gut + "|" + filmStars(f);
     const latest = gs.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
     if (!gs.some(f => f.id === gutPick) || (latest.updatedAt || 0) > gutPickAt) { gutPick = latest.id; gutPickAt = latest.updatedAt || 0; }
-    $("gutChart").innerHTML = scatterSVG(gs.map(f => ({ id: f.id, x: f.gut, y: filmStars(f), t: f.title || "Untitled" })), gutPick);
-    const pf = gs.find(f => f.id === gutPick), pd = filmStars(pf) - pf.gut;
-    $("gutPickInfo").innerHTML = `<b>${esc(pf.title || "Untitled")}</b><span>Gut ${num(pf.gut)}★ → final ${num(filmStars(pf))}★ · ${pd === 0 ? "spot on" : pd > 0 ? "scored higher than you felt" : "scored lower than you felt"}</span>`;
-    $("gutCount").textContent = `${gs.length} of ${n} film${n === 1 ? "" : "s"} have a gut rating. Tap a dot to see which film it is.`;
-    gs.map(f => ({ f, d: filmStars(f) - f.gut })).filter(x => x.d !== 0).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3)
-      .forEach(({ f, d }) => trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → final ${num(filmStars(f))}★`, (d > 0 ? "+" : "−") + num(Math.abs(d)) + "★", d > 0 ? "var(--hit)" : "var(--orange)"));
+    const cellMap = new Map(); gs.forEach(f => { const k = cellKey(f), c = cellMap.get(k) || { key: k, x: f.gut, y: filmStars(f), n: 0, t: f.title || "Untitled" }; c.n++; cellMap.set(k, c); });
+    if (gutCell && !cellMap.has(gutCell)) gutCell = null;
+    const pickF = gs.find(f => f.id === gutPick);
+    $("gutChart").innerHTML = scatterSVG([...cellMap.values()], gutCell || (pickF ? cellKey(pickF) : null));
+   
+    $("gutCount").textContent = `${gs.length} of ${n} film${n === 1 ? "" : "s"} have a gut rating. Bigger bubbles hold more films. Tap one to list them.`;
+    // List: biggest surprises by default, or every film in the tapped bubble. Grows 25 at a time.
+    const pool = gs.filter(f => !gutCell || cellKey(f) === gutCell).map(f => ({ f, d: filmStars(f) - f.gut }))
+      .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || (b.f.watched || "").localeCompare(a.f.watched || "") || (a.f.title || "").localeCompare(b.f.title || ""));
+    if (gutCell) {
+      const c = cellMap.get(gutCell), bar = document.createElement("div"); bar.className = "gutfilter";
+      const lab = document.createElement("span"); lab.textContent = `Gut ${num(c.x)}★ → final ${num(c.y)}★ · ${c.n} film${c.n === 1 ? "" : "s"}`;
+      const clr = document.createElement("button"); clr.type = "button"; clr.className = "btn small"; clr.textContent = "Back to biggest surprises";
+      clr.addEventListener("click", () => { gutCell = null; gutPage = 0; renderTasteExtras(true); });
+      bar.append(lab, clr); gsur.appendChild(bar);
+    }
+    const GUT_PER = 5; gutPage = clampPage(gutPage, pool.length, GUT_PER);
+    pool.slice(gutPage * GUT_PER, gutPage * GUT_PER + GUT_PER).forEach(({ f, d }) => {
+      trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → final ${num(filmStars(f))}★` + (d === 0 ? "" : d > 0 ? " · scored higher than you felt" : " · scored lower than you felt"),
+        d === 0 ? "spot on" : (d > 0 ? "+" : "−") + num(Math.abs(d)) + "★", d === 0 ? "var(--gold)" : d > 0 ? "var(--hit)" : "var(--orange)");
+      const row = gsur.lastElementChild; row.dataset.id = f.id; row.classList.add("tpick"); if (f.id === gutPick) row.classList.add("on");
+      row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-pressed", String(f.id === gutPick));
+    });
+    pager(gsur, gutPage, Math.ceil(pool.length / GUT_PER), p => { gutPage = p; renderTasteExtras(true); });
   }
 
   // 4 · Champions
@@ -2162,7 +2543,7 @@ function renderTasteExtras(fromMeta) {
   $("peopleLine").textContent = "Average rating by director and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
 
   // 7 · Year in film
-  const logs = set.map((f, i) => ({ d: f.watched, r: stars[i] })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
+  const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: filmStars(f) })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
     .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
   const now = new Date(), months = [];
   for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
@@ -2185,15 +2566,51 @@ function renderTasteExtras(fromMeta) {
     `<div class="ystat"><b>${best}</b><span>week${best === 1 ? "" : "s"} in a row</span></div>`;
   $("yNote").textContent = "The last 12 months, by when you watched." + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
 
+  renderRecap();
   if (!fromMeta) ensureMeta();
 }
-$("fingerFilm").addEventListener("change", () => renderTasteExtras(true));
-$("gutChart").addEventListener("click", e => { const g = e.target.closest(".spg"); if (g) { gutPick = g.dataset.id; gutPickAt = Date.now(); renderTasteExtras(true); } });
+/* Fingerprint: search your films instead of one huge dropdown */
+let fingerPick = null;
+function hideFingerSug() { const b = $("fingerSug"); b.hidden = true; b.replaceChildren(); }
+function showFingerSug() {
+  const q = normT($("fingerFilm").value), box = $("fingerSug"); box.replaceChildren();
+  if (!q) { hideFingerSug(); return; }
+  const hits = films.filter(f => sysOf(f) === "scale" && normT(f.title).includes(q))
+    .sort((a, b) => (normT(a.title).startsWith(q) ? 0 : 1) - (normT(b.title).startsWith(q) ? 0 : 1) || (b.watched || "").localeCompare(a.watched || ""));
+  if (!hits.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No film in your diary matches that."; box.appendChild(m); }
+  hits.slice(0, 8).forEach(f => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option");
+    const t = document.createElement("span"); t.textContent = f.title || "Untitled";
+    const sm = document.createElement("small"); sm.textContent = num(filmStars(f)) + "★";
+    b.append(t, sm);
+    b.addEventListener("click", () => { fingerPick = f.id; $("fingerFilm").value = f.title || "Untitled"; hideFingerSug(); $("fingerFilm").blur(); renderTasteExtras(true); });
+    box.appendChild(b);
+  });
+  if (hits.length > 8) { const m = document.createElement("div"); m.className = "msg"; m.textContent = `${hits.length - 8} more. Keep typing to narrow it down.`; box.appendChild(m); }
+  box.hidden = false;
+}
+$("fingerFilm").addEventListener("input", () => {
+  if (!$("fingerFilm").value.trim() && fingerPick) { fingerPick = null; hideFingerSug(); renderTasteExtras(true); return; }
+  showFingerSug();
+});
+$("fingerFilm").addEventListener("focus", () => { $("fingerFilm").select(); });
+$("fingerFilm").addEventListener("keydown", e => {
+  if (e.key === "Escape") { hideFingerSug(); $("fingerFilm").blur(); }
+  else if (e.key === "Enter") { const first = $("fingerSug").querySelector("button"); if (first) { e.preventDefault(); first.click(); } }
+});
+$("fingerFilm").addEventListener("blur", () => setTimeout(() => {
+  if ($("fingerSug").contains(document.activeElement)) return;
+  hideFingerSug(); const f = films.find(x => x.id === fingerPick); $("fingerFilm").value = f ? (f.title || "Untitled") : "";
+}, 150));
+function pickGut(id) { gutPick = id; gutPickAt = Date.now(); renderTasteExtras(true); }
+$("gutSurprises").addEventListener("click", e => { const r = e.target.closest(".tpick"); if (r) pickGut(r.dataset.id); });
+$("gutSurprises").addEventListener("keydown", e => { const r = e.target.closest(".tpick"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickGut(r.dataset.id); } });
+$("gutChart").addEventListener("click", e => { const g = e.target.closest(".spg"); if (g) { gutCell = gutCell === g.dataset.key ? null : g.dataset.key; gutPage = 0; gutPickAt = Date.now(); renderTasteExtras(true); } });
 $("gutInfoBtn").addEventListener("click", () => { const b = $("gutInfoBtn"), open = $("gutInfo").hidden; $("gutInfo").hidden = !open; b.setAttribute("aria-expanded", String(open)); });
 
 /* ---------- Letterboxd shelf ---------- */
 const LS_SHELF = "fs-shelf";
-let shelf = [], shelfDoc = null, unsubShelf = null, shelfLimit = 150, lbPending = null, shelfArm = null, clearArm = false;
+let shelf = [], shelfDoc = null, unsubShelf = null, shelfPage = 0, lbPending = null, shelfArm = null, clearArm = false;
 function readShelf() { try { const a = JSON.parse(localStorage.getItem(LS_SHELF) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.k === "string") : []; } catch (e) { return []; } }
 function diaryKeys() { const s = new Set(); films.forEach(f => { const { q, year } = parseTitle(f.title || ""); s.add(shelfKey(q, year || "")); }); return s; }
 function inDiary(it, keys) { return keys.has(shelfKey(it.name, it.year)) || keys.has(shelfKey(it.name, "")); }
@@ -2276,12 +2693,17 @@ function lbFiltered() {
   const keys = diaryKeys();
   return lbPending.filter(it => (!only || it.rating) && (!cut || (it.date && it.date >= cut)) && !inDiary(it, keys));
 }
+let lbWlPending = [];
+function lbWlNew() { const have = new Set(watchlist.map(x => x.k)), keys = diaryKeys(); return lbWlPending.filter(it => !have.has(it.k) && !inDiary(it, keys)); }
 function renderLbPreview() {
   if (!lbPending) { $("lbPreview").hidden = true; return; }
+  const wn = lbWlNew(); $("lbWlRow").hidden = !wn.length;
+  $("lbWlText").textContent = `Also add ${wn.length} film${wn.length === 1 ? "" : "s"} from your Letterboxd watchlist to your watchlist`;
   const keys = diaryKeys(), inD = lbPending.filter(it => inDiary(it, keys)).length, pick = lbFiltered(), onShelf = new Set(shelf.map(x => x.k)), upd = pick.filter(x => onShelf.has(x.k)).length;
   $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (inD ? ` ${inD} already in your diary will be skipped.` : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
   $("lbAdd").textContent = pick.length ? `Add ${pick.length - upd} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
-  $("lbAdd").disabled = !pick.length; $("lbPreview").hidden = false;
+  if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist";
+  $("lbAdd").disabled = !pick.length && !(wn.length && $("lbWl").checked); $("lbPreview").hidden = false;
 }
 $("lbFile").addEventListener("change", async e => {
   const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
@@ -2292,26 +2714,30 @@ $("lbFile").addEventListener("change", async e => {
       const buf = await file.arrayBuffer();
       if (/\.zip$/i.test(file.name) || new DataView(buf).getUint32(0, true) === 0x04034b50) {
         const z = await readZip(buf);
-        ["diary", "ratings", "watched"].forEach(n => { if (z[n + ".csv"]) csvs[n] = parseCSV(z[n + ".csv"]); });
+        ["diary", "ratings", "watched", "watchlist"].forEach(n => { if (z[n + ".csv"]) csvs[n] = parseCSV(z[n + ".csv"]); });
       } else {
         const rows = parseCSV(new TextDecoder().decode(buf)), h = rows[0] || {};
-        const kind = "Watched Date" in h ? "diary" : "Rating" in h ? "ratings" : "watched";
+        const kind = /watchlist/i.test(file.name) ? "watchlist" : "Watched Date" in h ? "diary" : "Rating" in h ? "ratings" : "watched";
         csvs[kind] = (csvs[kind] || []).concat(rows);
       }
     }
     const items = lbItemsFrom(csvs);
+    lbWlPending = (csvs.watchlist || []).filter(r => r.Name).map(r => { const year = /^\d{4}$/.test(r.Year || "") ? r.Year : ""; return { k: shelfKey(r.Name, year), name: r.Name, year, poster: null, addedAt: Date.parse(r.Date || "") || Date.now() }; });
+    if (!items.length && lbWlPending.length) { lbPending = []; $("lbMsg").textContent = ""; renderLbPreview(); return; }
     if (!items.length) { $("lbMsg").textContent = "Couldn't find any films in that file. Pick the ZIP from Letterboxd's “Export your data”."; return; }
     lbPending = items; $("lbMsg").textContent = ""; renderLbPreview();
   } catch (err) { $("lbMsg").textContent = "Couldn't read that file. Pick the ZIP (or diary.csv / watched.csv) from Letterboxd's export."; }
 });
-["lbOnlyRated", "lbSince"].forEach(id => $(id).addEventListener("change", renderLbPreview));
-$("lbCancel").addEventListener("click", () => { lbPending = null; renderLbPreview(); $("lbMsg").textContent = ""; });
+["lbOnlyRated", "lbSince", "lbWl"].forEach(id => $(id).addEventListener("change", renderLbPreview));
+$("lbCancel").addEventListener("click", () => { lbPending = null; lbWlPending = []; renderLbPreview(); $("lbMsg").textContent = ""; });
 $("lbAdd").addEventListener("click", () => {
-  const pick = lbFiltered(); if (!pick.length) return;
+  const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; if (!pick.length && !wn.length) return;
   const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
   pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
-  lbPending = null; renderLbPreview(); saveShelf([...byK.values()]);
-  $("lbMsg").textContent = `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}.` : ".");
+  lbPending = null; lbWlPending = []; renderLbPreview(); if (pick.length) saveShelf([...byK.values()]);
+  if (wn.length) saveWatchlist(watchlist.concat(wn));
+  $("lbMsg").textContent = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
+    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "") + ".";
 });
 async function scoreFromShelf(it, btn) {
   if (forms.scale.shelfKey === it.k) { showView("scale"); return; }
@@ -2330,7 +2756,7 @@ async function scoreFromShelf(it, btn) {
 }
 function renderShelf() {
   const vis = shelfVisible(), list = $("shelfList"); list.replaceChildren();
-  $("shelfTabCount").textContent = vis.length ? String(vis.length) : "";
+  $("shelfTabCount").textContent = vis.length ? String(vis.length) : ""; $("subShelfCount").textContent = vis.length ? String(vis.length) : "";
   $("shelfTools").hidden = !vis.length; $("shelfFoot").hidden = !vis.length;
   if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history above. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
   const q = normT($("shelfSearch").value), sort = $("shelfSort").value;
@@ -2341,7 +2767,8 @@ function renderShelf() {
   $("shelfCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} waiting to be scored` + (q ? ` · ${rows.length} match` : "");
   const curK = forms.scale.shelfKey, curIt = curK && rows.find(x => x.k === curK);
   if (curIt) rows = [curIt].concat(rows.filter(x => x !== curIt));
-  rows.slice(0, shelfLimit).forEach(it => {
+  const SHELF_PER = 50, stotal = rows.length; shelfPage = clampPage(shelfPage, stotal, SHELF_PER);
+  rows.slice(shelfPage * SHELF_PER, shelfPage * SHELF_PER + SHELF_PER).forEach(it => {
     const now = it.k === curK;
     const r = document.createElement("article"); r.className = "srow" + (now ? " now" : "");
     const info = document.createElement("div"); info.className = "sinfo";
@@ -2359,21 +2786,138 @@ function renderShelf() {
     x.addEventListener("click", () => { if (now) clearForm(); saveShelf(shelf.filter(s => s.k !== it.k)); });
     act.append(go, x); r.append(info, act); list.appendChild(r);
   });
-  if (rows.length > shelfLimit) {
-    const more = document.createElement("button"); more.type = "button"; more.className = "btn"; more.textContent = `Show more (${rows.length - shelfLimit} left)`;
-    more.addEventListener("click", () => { shelfLimit += 150; renderShelf(); }); list.appendChild(more);
-  }
+  pager(list, shelfPage, Math.ceil(stotal / SHELF_PER), p => { shelfPage = p; renderShelf(); $("shelfList").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
 }
 $("putBack").addEventListener("click", () => {
-  const t = forms.scale.title || $("title").value; clearForm(); setStatus(`Put “${t}” back on your shelf.`); renderShelf();
+  const wl = !!forms.scale.wlKey, t = forms.scale.title || $("title").value; clearForm(); setStatus(`Put “${t}” back on your ${wl ? "watchlist" : "shelf"}.`); renderShelf(); renderWatchlist();
 });
-$("shelfSearch").addEventListener("input", () => { shelfLimit = 150; renderShelf(); });
-$("shelfSort").addEventListener("change", () => { shelfLimit = 150; renderShelf(); });
+$("shelfSearch").addEventListener("input", () => { shelfPage = 0; renderShelf(); });
+$("shelfSort").addEventListener("change", () => { shelfPage = 0; renderShelf(); });
 $("shelfClear").addEventListener("click", () => {
   const b = $("shelfClear");
   if (!clearArm) { clearArm = true; b.textContent = "Tap again to clear the whole shelf"; setTimeout(() => { clearArm = false; b.textContent = "Clear shelf"; }, 4000); return; }
   clearArm = false; b.textContent = "Clear shelf"; saveShelf([]);
 });
+/* ---------- Watchlist ---------- */
+const LS_WL = "fs-watchlist";
+let watchlist = [], wlDoc = null, unsubWl = null, wlPage = 0, wlArm = null, wlClearArm = false, shelfSub = "shelf";
+function readWatchlist() { try { const a = JSON.parse(localStorage.getItem(LS_WL) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.k === "string") : []; } catch (e) { return []; } }
+function saveWatchlist(next) {
+  const seen = new Set(); watchlist = next.filter(x => !seen.has(x.k) && seen.add(x.k));
+  try { localStorage.setItem(LS_WL, JSON.stringify(watchlist)); } catch (e) {}
+  if (wlDoc) wlDoc.set({ items: clean(watchlist), updatedAt: Date.now() }).catch(() => { $("wlMsg").textContent = "Couldn't sync the watchlist. It's still saved on this device."; });
+  renderWatchlist();
+}
+function attachWatchlist(userDoc) {
+  wlDoc = userDoc.collection("meta").doc("watchlist");
+  const localBefore = watchlist.slice(); let first = true;
+  if (unsubWl) unsubWl();
+  unsubWl = wlDoc.onSnapshot(d => {
+    const items = d.exists && Array.isArray(d.data().items) ? d.data().items : [];
+    if (first) { first = false; const have = new Set(items.map(x => x.k)), extra = localBefore.filter(x => !have.has(x.k)); if (extra.length) { saveWatchlist(items.concat(extra)); return; } }
+    watchlist = items; try { localStorage.setItem(LS_WL, JSON.stringify(watchlist)); } catch (e) {}
+    renderWatchlist();
+  }, () => {});
+}
+function detachWatchlist() { if (unsubWl) { unsubWl(); unsubWl = null; } wlDoc = null; }
+function dropFromWatchlist(title, k) {
+  const { q, year } = parseTitle(title || ""), keys = new Set([shelfKey(q, year || "")]); if (k) keys.add(k);
+  const next = watchlist.filter(it => !keys.has(it.k) && !(year == null && normT(it.name) === normT(q)));
+  if (next.length !== watchlist.length) saveWatchlist(next);
+}
+function wlVisible() { const keys = diaryKeys(); return watchlist.filter(it => !inDiary(it, keys)); }
+function setShelfSub(v) {
+  shelfSub = v; document.querySelectorAll("#shelfSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sub === v)));
+  $("shelfPart").hidden = v !== "shelf"; $("wlPart").hidden = v !== "watch";
+  try { localStorage.setItem("fs-shelf-sub", v); } catch (e) {}
+  v === "watch" ? renderWatchlist() : renderShelf();
+}
+document.querySelectorAll("#shelfSwitch button").forEach(b => b.addEventListener("click", () => setShelfSub(b.dataset.sub)));
+function renderWatchlist() {
+  const vis = wlVisible(); $("subWlCount").textContent = vis.length ? String(vis.length) : "";
+  if ($("view-shelf").hidden || shelfSub !== "watch") return;
+  const list = $("wlList"); list.replaceChildren();
+  $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
+  if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
+  const q = normT($("wlSearch").value), sort = $("wlSort").value;
+  let rows = vis.filter(it => !q || normT(it.name).includes(q));
+  rows.sort((a, b) => sort === "old" ? (a.addedAt || 0) - (b.addedAt || 0) : sort === "az" ? a.name.localeCompare(b.name) :
+    sort === "year" ? (b.year || "").localeCompare(a.year || "") : (b.addedAt || 0) - (a.addedAt || 0));
+  $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "");
+  const PER = 50, tot = rows.length; wlPage = clampPage(wlPage, tot, PER);
+  rows.slice(wlPage * PER, wlPage * PER + PER).forEach(it => {
+    const now = forms.scale.wlKey === it.k;
+    const r = document.createElement("article"); r.className = "srow" + (now ? " now" : "");
+    const left = document.createElement("div"); left.className = "sleft";
+    const pp = cleanPoster(it.poster);
+    const th = document.createElement(pp ? "img" : "span"); th.className = "wthumb"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
+    const info = document.createElement("div"); info.className = "sinfo";
+    if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
+    const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
+    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
+    info.append(t, sub); left.append(th, info);
+    const act = document.createElement("div"); act.className = "sact";
+    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now ? "Continue" : "Watched it";
+    go.addEventListener("click", () => scoreFromWatchlist(it, go));
+    const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from watchlist`);
+    x.addEventListener("click", () => { if (now) clearForm(); saveWatchlist(watchlist.filter(w => w.k !== it.k)); });
+    act.append(go, x); r.append(left, act); list.appendChild(r);
+  });
+  pager(list, wlPage, Math.ceil(tot / PER), p => { wlPage = p; renderWatchlist(); $("wlList").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+}
+async function scoreFromWatchlist(it, btn) {
+  if (forms.scale.wlKey === it.k) { showView("scale"); return; }
+  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
+  if (busy && wlArm !== it.k) { wlArm = it.k; btn.textContent = "Replace current?"; setTimeout(() => { if (wlArm === it.k) { wlArm = null; btn.textContent = "Watched it"; } }, 4000); return; }
+  wlArm = null; showView("scale"); clearForm();
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = today(); F.wlKey = it.k; F.poster = cleanPoster(it.poster);
+  loadFields(); render(); saveDraft();
+  setStatus(`Scoring “${F.title}” from your watchlist. Give it a gut rating first.`);
+  if (!F.poster) try {
+    const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined });
+    const r = (d.results || [])[0]; if (r && forms.scale.wlKey === it.k && !forms.scale.poster) { forms.scale.poster = cleanPoster({ path: r.poster_path, tmdbId: r.id }); render(); saveDraft(); }
+  } catch (e) {}
+}
+let wlTimer = null, wlSeq = 0;
+function hideWlSug() { const b = $("wlSug"); b.hidden = true; b.replaceChildren(); }
+$("wlAdd").addEventListener("input", () => { clearTimeout(wlTimer); const t = $("wlAdd").value.trim(); if (t.length < 2) { hideWlSug(); return; } wlTimer = setTimeout(() => wlSearchTmdb(t), 400); });
+$("wlAdd").addEventListener("keydown", e => { if (e.key === "Escape") hideWlSug(); else if (e.key === "Enter") { const f = $("wlSug").querySelector("button"); if (f) { e.preventDefault(); f.click(); } } });
+document.addEventListener("click", e => { if (!e.target.closest("#wlPart .fpick")) hideWlSug(); });
+async function wlSearchTmdb(t) {
+  const seq = ++wlSeq, box = $("wlSug"), { q, year } = parseTitle(t);
+  try {
+    const data = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined }); if (seq !== wlSeq) return;
+    box.replaceChildren(); const res = (data.results || []).slice(0, 7);
+    if (!res.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No matches on TMDB."; box.appendChild(m); }
+    const have = new Set(watchlist.map(x => x.k));
+    res.forEach(r => {
+      const name = String(r.title || r.original_title || "Untitled"), yr = (r.release_date || "").slice(0, 4), k = shelfKey(name, yr), pp = cleanPoster({ path: r.poster_path, tmdbId: r.id });
+      const b = document.createElement("button"); b.type = "button"; b.className = "sugrow"; b.setAttribute("role", "option");
+      const im = document.createElement(pp ? "img" : "span"); if (pp) { im.src = IMG + "w92" + pp.path; im.alt = ""; im.loading = "lazy"; } else im.className = "noimg";
+      const nm = document.createElement("span"); nm.textContent = name; const sm = document.createElement("small"); sm.textContent = have.has(k) ? "on list" : (yr || "—");
+      b.append(im, nm, sm);
+      b.addEventListener("click", () => {
+        if (!have.has(k)) saveWatchlist([{ k, name, year: yr, poster: pp, addedAt: Date.now() }].concat(watchlist));
+        $("wlMsg").textContent = have.has(k) ? `“${name}” is already on your watchlist.` : `Added “${name}”.`;
+        $("wlAdd").value = ""; hideWlSug(); wlPage = 0; renderWatchlist();
+      });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = "Couldn't reach TMDB. Check your connection."; box.appendChild(m); box.hidden = false; }
+}
+$("wlSearch").addEventListener("input", () => { wlPage = 0; renderWatchlist(); });
+$("wlSort").addEventListener("change", () => { wlPage = 0; renderWatchlist(); });
+$("wlClear").addEventListener("click", () => {
+  const b = $("wlClear");
+  if (!wlClearArm) { wlClearArm = true; b.textContent = "Tap again to clear the whole watchlist"; setTimeout(() => { wlClearArm = false; b.textContent = "Clear watchlist"; }, 4000); return; }
+  wlClearArm = false; b.textContent = "Clear watchlist"; saveWatchlist([]);
+});
+watchlist = readWatchlist();
+try { const sv = localStorage.getItem("fs-shelf-sub"); if (sv === "watch" || sv === "shelf") shelfSub = sv; } catch (e) {}
+$("shelfPart").hidden = shelfSub !== "shelf"; $("wlPart").hidden = shelfSub !== "watch";
+document.querySelectorAll("#shelfSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sub === shelfSub)));
+
 shelf = readShelf();
 renderShelf();
 
@@ -2381,7 +2925,7 @@ renderShelf();
 const LS_FILMS = "fs-films";
 function readFilms() { try { const a = JSON.parse(localStorage.getItem(LS_FILMS) || "[]"); return Array.isArray(a) ? a.filter(f => f && typeof f.id === "string") : []; } catch (e) { return []; } }
 function persistFilms() { localStorage.setItem(LS_FILMS, JSON.stringify(films)); }
-function refreshAll() { renderDiary(); renderTaste(); renderShelf(); render(); }
+function refreshAll() { renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 filmsCol = {
@@ -2450,6 +2994,7 @@ function renderSyncUI(user) {
   $("syncState").textContent = user ? `Syncing as ${user.email || "your Google account"} · ${films.length} film${films.length === 1 ? "" : "s"}` : has ? "Sync is set up. Sign in to turn it on." : "Not syncing. Your diary is only on this device.";
   $("syncState").dataset.on = user ? "1" : "";
   $("signinBanner").hidden = !has || !!user || !authKnown || bannerDismissed;
+  renderFriends();
 }
 async function startSync() {
   const cfg = getFbConfig(); renderSyncUI(null);
@@ -2462,14 +3007,140 @@ async function startSync() {
     }
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
+    try { await fbDb.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); });
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
+/* ---------- Friends ---------- */
+let friends = [], friendsDoc = null, unsubFriends = null, frSel = null, frCache = {}, frBothPage = 0, myProfile = null;
+const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.searchParams.get("friend"); if (f) { u.searchParams.delete("friend"); history.replaceState(null, "", u.toString()); sessionStorage.setItem("fs-invite", f); } return sessionStorage.getItem("fs-invite"); } catch (e) { return null; } })();
+function attachFriends(user) {
+  friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
+  if (unsubFriends) unsubFriends();
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); }, () => {});
+  fbDb.collection("profiles").doc(user.uid).get().then(d => { myProfile = d.exists ? d.data() : { shared: false, name: "" }; if (!myProfile.name) myProfile.name = user.displayName || ""; renderFriends(); })
+    .catch(() => { myProfile = { shared: false, name: user.displayName || "" }; renderFriends(); });
+  if (inviteFromUrl && inviteFromUrl !== user.uid) addFriend(inviteFromUrl).then(ok => { try { sessionStorage.removeItem("fs-invite"); } catch (e) {} if (ok) showView("friends"); });
+}
+function detachFriends() { if (unsubFriends) { unsubFriends(); unsubFriends = null; } friendsDoc = null; friends = []; frSel = null; frCache = {}; myProfile = null; }
+const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : "Couldn't reach the database. Check your connection.";
+async function addFriend(code) {
+  code = String(code || "").trim(); const msg = $("frAddMsg");
+  if (!cloud) { msg.textContent = "Sign in first."; return false; }
+  if (!/^[A-Za-z0-9]{10,64}$/.test(code)) { msg.textContent = "That doesn't look like a friend code."; return false; }
+  if (code === cloud.uid) { msg.textContent = "That's your own code."; return false; }
+  if (friends.some(f => f.uid === code)) { frSel = code; msg.textContent = "Already your friend."; renderFriends(); return true; }
+  msg.textContent = "Looking them up…";
+  try {
+    const p = await fbDb.collection("profiles").doc(code).get();
+    if (!p.exists) { msg.textContent = "No Cinecopia user with that code has shared their diary yet."; return false; }
+    const name = (p.data().name || "Friend").slice(0, 40);
+    const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : [];
+    if (!list.some(f => f.uid === code)) await friendsDoc.set({ list: clean(list.concat({ uid: code, name })), updatedAt: Date.now() });
+    frSel = code; msg.textContent = `Added ${name}.`; $("frAddCode").value = ""; return true;
+  } catch (e) { msg.textContent = frErr(e); return false; }
+}
+async function saveProfile(patch) {
+  if (!cloud) return;
+  myProfile = { ...(myProfile || {}), ...patch };
+  try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Friends with your code can now see your diary." : "Sharing is off. Friends can't see your diary."; }
+  catch (e) { $("frMsg").textContent = frErr(e); }
+}
+async function loadFriend(uid) {
+  if (frCache[uid] && Date.now() - frCache[uid].at < 120000) return frCache[uid];
+  const out = { at: Date.now(), films: [], err: "" };
+  try { const snap = await fbDb.collection("users").doc(uid).collection("films").get(); out.films = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(f => typeof f.total === "number"); }
+  catch (e) { out.err = frErr(e); }
+  frCache[uid] = out; return out;
+}
+function renderFriends() {
+  if ($("view-friends").hidden) return;
+  const on = !!cloud; $("frSignedOut").hidden = on; $("frBody").hidden = !on; if (!on) return;
+  $("frCode").textContent = cloud.uid;
+  if (myProfile) { $("frShare").checked = !!myProfile.shared; if (document.activeElement !== $("frName")) $("frName").value = myProfile.name || ""; }
+  const list = $("frList"); list.replaceChildren();
+  if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No friends yet. Send them your invite link, or paste their code above."; list.appendChild(p); }
+  if (frSel && !friends.some(f => f.uid === frSel)) frSel = null;
+  if (!frSel && friends.length) frSel = friends[0].uid;
+  friends.forEach(f => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (f.uid === frSel ? " on" : ""); b.textContent = f.name || "Friend";
+    b.setAttribute("aria-pressed", String(f.uid === frSel)); b.addEventListener("click", () => { frSel = f.uid; frBothPage = 0; renderFriends(); }); list.appendChild(b); });
+  renderFriendView();
+}
+async function renderFriendView() {
+  const box = $("frView"), uid = frSel; box.replaceChildren(); if (!uid) return;
+  const fr = friends.find(f => f.uid === uid) || { name: "Friend" };
+  const wait = document.createElement("p"); wait.className = "tmuted"; wait.textContent = `Loading ${fr.name}'s diary…`; box.appendChild(wait);
+  const data = await loadFriend(uid); if (frSel !== uid || $("view-friends").hidden) return;
+  box.replaceChildren();
+  const panel = (title) => { const p = document.createElement("div"); p.className = "panel"; const h = document.createElement("h2"); h.textContent = title; p.appendChild(h); box.appendChild(p); return p; };
+  const head = panel(fr.name || "Friend");
+  const rm = document.createElement("button"); rm.type = "button"; rm.className = "frx"; rm.textContent = "Remove friend";
+  rm.addEventListener("click", async () => { if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to remove"; return; }
+    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }); } catch (e) {} });
+  if (data.err) { const p = document.createElement("p"); p.textContent = data.err; head.append(p, rm); return; }
+  const theirs = latestViews(data.films.filter(f => sysOf(f) === "scale")), mine = latestViews(films.filter(f => sysOf(f) === "scale"));
+  const keyOf = f => { const { q, year } = parseTitle(f.title || ""); return shelfKey(q, year || ""); }, keyLoose = f => normT(parseTitle(f.title || "").q);
+  const mineBy = new Map(); mine.forEach(f => { mineBy.set(keyOf(f), f); if (!mineBy.has(keyLoose(f))) mineBy.set(keyLoose(f), f); });
+  const both = theirs.map(t => ({ t, m: mineBy.get(keyOf(t)) || mineBy.get(keyLoose(t)) })).filter(x => x.m).map(x => ({ ...x, d: filmStars(x.m) - filmStars(x.t) }));
+  const avgT = theirs.length ? theirs.reduce((a, f) => a + filmStars(f), 0) / theirs.length : 0;
+  const top = document.createElement("div"); top.className = "frhead";
+  const st = document.createElement("div"); st.className = "ystats"; st.style.flex = "1";
+  st.innerHTML = `<div class="ystat"><b>${theirs.length}</b><span>films rated</span></div><div class="ystat"><b>${theirs.length ? avgT.toFixed(1) + "★" : "–"}</b><span>their average</span></div><div class="ystat"><b>${both.length}</b><span>you both rated</span></div>`;
+  top.appendChild(st); head.appendChild(top);
+  if (!theirs.length) { const p = document.createElement("p"); p.textContent = `${fr.name} hasn't saved any films yet.`; head.append(p, rm); return; }
+  if (both.length) {
+    const md = both.reduce((a, x) => a + Math.abs(x.d), 0) / both.length, match = Math.max(0, Math.min(100, Math.round(100 - md * 25)));
+    const m = document.createElement("div"); m.className = "frmatch"; m.innerHTML = `${match}%<small>taste match on ${both.length} shared film${both.length === 1 ? "" : "s"} · ${md < 0.05 ? "you agree exactly" : `${md.toFixed(1)}★ apart on average`}</small>`;
+    head.appendChild(m);
+  }
+  head.appendChild(rm);
+  // fingerprints side by side
+  const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name));
+  const avgOf = set => names.map((_, gi) => set.reduce((a, f) => a + elRatios(f)[gi], 0) / Math.max(1, set.length));
+  const fp = panel("Fingerprints");
+  const pp = document.createElement("p"); pp.textContent = `Your element averages against ${fr.name}'s.`; fp.appendChild(pp);
+  const ch = document.createElement("div"); ch.className = "chartwrap"; ch.innerHTML = radarSVG(names, [{ cls: "ra", vals: avgOf(mine.length ? mine : []) }, { cls: "rf", vals: avgOf(theirs) }]); fp.appendChild(ch);
+  const lg = document.createElement("div"); lg.className = "legend"; lg.innerHTML = `<span><i class="la"></i>You</span><span><i class="lf"></i>${esc(fr.name)}</span>`; fp.appendChild(lg);
+  // shared films
+  if (both.length) {
+    const bp = panel("You both rated"); const tl = document.createElement("div"); tl.className = "tlist"; bp.appendChild(tl);
+    both.sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || (a.t.title || "").localeCompare(b.t.title || ""));
+    const PER = 5; frBothPage = clampPage(frBothPage, both.length, PER);
+    both.slice(frBothPage * PER, frBothPage * PER + PER).forEach(x => trow(tl, x.t.title || "Untitled", `You ${num(filmStars(x.m))}★ · ${fr.name} ${num(filmStars(x.t))}★`,
+      x.d === 0 ? "agree" : (x.d > 0 ? "+" : "−") + num(Math.abs(x.d)) + "★", x.d === 0 ? "var(--gold)" : x.d > 0 ? "var(--hit)" : "var(--orange)"));
+    pager(bp, frBothPage, Math.ceil(both.length / PER), p => { frBothPage = p; renderFriendView(); });
+  }
+  // their favourites + recent
+  const fav = panel(`${fr.name}'s top films`); const fl = document.createElement("div"); fl.className = "tlist"; fav.appendChild(fl);
+  const myKeys = new Set(mine.flatMap(f => [keyOf(f), keyLoose(f)]));
+  theirs.slice().sort((a, b) => b.total - a.total || viewOrder(b, a)).slice(0, 5).forEach(f => trow(fl, f.title || "Untitled", fmtDate(f.watched) + (myKeys.has(keyOf(f)) || myKeys.has(keyLoose(f)) ? " · you've rated it" : ""), num(filmStars(f)) + "★", "var(--gold)"));
+  const rec = panel("Recently watched"); const rl = document.createElement("div"); rl.className = "tlist"; rec.appendChild(rl);
+  data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)).slice(0, 5).forEach(f => trow(rl, f.title || "Untitled", fmtDate(f.watched) + (f.rewatchOf ? " · rewatch" : ""), num(filmStars(f)) + "★", "var(--gold)"));
+  [...fl.children, ...rl.children].forEach((row, i) => {
+    const title = row.querySelector("b").textContent, { q, year } = parseTitle(title), k = shelfKey(q, year || "");
+    if (myKeys.has(k) || myKeys.has(normT(q)) || watchlist.some(w => w.k === k)) return;
+    const a = document.createElement("button"); a.type = "button"; a.className = "frx"; a.textContent = "+ watchlist"; a.style.marginLeft = "8px";
+    a.addEventListener("click", () => { const src = data.films.find(f => (f.title || "Untitled") === title); saveWatchlist([{ k, name: q, year: year || "", poster: src ? cleanPoster(src.poster) : null, addedAt: Date.now() }].concat(watchlist)); a.textContent = "added ✓"; a.disabled = true; });
+    (row.querySelector("small") || row.querySelector("div")).appendChild(a);
+  });
+}
+$("frShare").addEventListener("change", () => saveProfile({ shared: $("frShare").checked }));
+$("frSaveName").addEventListener("click", () => saveProfile({ name: $("frName").value.trim() }));
+$("frAdd").addEventListener("click", () => addFriend($("frAddCode").value).then(() => renderFriends()));
+$("frAddCode").addEventListener("keydown", e => { if (e.key === "Enter") $("frAdd").click(); });
+const copyText = (t, el, ok) => { const done = () => { el.textContent = ok; }; try { navigator.clipboard.writeText(t).then(done, () => { el.textContent = t; }); } catch (e) { el.textContent = t; } };
+$("frCopyCode").addEventListener("click", () => cloud && copyText(cloud.uid, $("frMsg"), "Code copied."));
+$("frInvite").addEventListener("click", () => {
+  if (!cloud) return; const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("friend", cloud.uid);
+  const link = u.toString(), msg = myProfile && myProfile.shared ? "Invite link copied." : "Invite link copied. Turn on “Let friends see my diary” so they can see it.";
+  if (navigator.share) navigator.share({ title: "Cinecopia", text: "Add me on Cinecopia", url: link }).catch(() => copyText(link, $("frMsg"), msg)); else copyText(link, $("frMsg"), msg);
+});
+
 function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
-  attachShelf(userDoc);
+  attachShelf(userDoc); attachWatchlist(userDoc); attachFriends(user);
   const localBefore = films.slice(); let first = true;
   if (unsubFilms) unsubFilms();
   unsubFilms = cloud.col.onSnapshot(async snap => {
@@ -2501,7 +3172,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { detachShelf(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { detachShelf(); detachWatchlist(); detachFriends(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
@@ -2570,12 +3241,14 @@ const BUILTIN_TMDB_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwMmExMjAzNTUxNWNmNDM4M
 // ▲▲▲
 // ▼▼▼ PASTE YOUR FREE OMDb KEY HERE (omdbapi.com/apikey.aspx) to add IMDb, Rotten Tomatoes and Metacritic to "You vs the crowd" ▼▼▼
 const BUILTIN_OMDB_KEY = "";
+let omdbOff = false; // free OMDb keys allow 1,000 lookups a day; the rest are picked up on a later visit
 // ▲▲▲
 async function omdb(imdbId) {
-  const key = BUILTIN_OMDB_KEY.trim(); if (!key || !imdbId) return null;
+  const key = BUILTIN_OMDB_KEY.trim(); if (!key || !imdbId || omdbOff) return null;
   const r = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`);
   if (!r.ok) throw { code: "http" };
-  const d = await r.json(); if (d.Response === "False") return d.Error === "Movie not found!" ? {} : null;
+  const d = await r.json();
+  if (d.Response === "False") { if (/limit/i.test(d.Error || "")) omdbOff = true; return /not found/i.test(d.Error || "") ? {} : null; }
   const out = {}, num = v => parseFloat(String(v).replace(/,/g, ""));
   (d.Ratings || []).forEach(x => {
     const v = String(x.Value || "");
@@ -2701,8 +3374,14 @@ async function searchTitle(t) {
     box.appendChild(m); box.hidden = false;
   }
 }
+/* ---------- Offline ---------- */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+const paintOnline = () => document.body.classList.toggle("offline", navigator.onLine === false);
+window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
+
 let startTab = "scale";
-try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "settings"].includes(t)) startTab = t; } catch (e) {}
+try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "friends", "settings"].includes(t)) startTab = t; } catch (e) {}
+if (inviteFromUrl) startTab = "friends";
 const hadDraft = loadDrafts();
 setSystem("scale");
 if (hadDraft) setStatus("Picked up where you left off.");
