@@ -1252,6 +1252,16 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 @keyframes spot { 0%, 100% { transform: none; } 15% { transform: scale(1.05) rotate(-1.5deg); } 30% { transform: scale(1.03) rotate(1deg); } 45% { transform: scale(1.04) rotate(-.5deg); } 60% { transform: none; } }
 .ticket.spot .tk-face { outline: 4px solid var(--gold); outline-offset: 0; }
 @media (prefers-reduced-motion: reduce) { .ticket.spot { animation: none; } }
+.aihelp { font-size: 14px; color: var(--muted); }
+.aihelp summary { cursor: pointer; color: var(--link); font-family: var(--f-mono); font-size: 13px; }
+.aihelp ol { margin-top: 8px; }
+.aihelp code { font-size: 12px; }
+.tk-ai { position: absolute; top: 7px; right: 9px; font: 700 9px var(--f-mono); letter-spacing: .12em; opacity: .6; pointer-events: none; }
+.tk-regen { flex: none; font: 500 11px var(--f-mono); background: none; color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 2px 8px; cursor: pointer; }
+.tk-backbtns { display: flex; gap: 6px; flex: none; }
+.entry.big { position: relative; }
+.entry.big .einfo { padding-right: 40px; }
+.estub { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 !important; justify-content: center; font: 20px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; border-radius: 50% !important; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -2285,11 +2295,12 @@ $("save").addEventListener("click", async () => {
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
-    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
+    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null, ai: existing?.ai || null,
     emoji: F.emoji || (F.poster && F.poster.tmdbId && META.byId[F.poster.tmdbId] && META.byId[F.poster.tmdbId].e) || existing?.emoji || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
-    await (F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc()).set(body);
+    const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
+    if (!F.editingId) { aiDead = ""; aiEnqueue([ref.id], true); }
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
     if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title);
@@ -2527,6 +2538,104 @@ $("whSpin").addEventListener("click", () => {
   }, dur * 1000 + 50);
 });
 
+/* ---------- AI ticket stubs (Gemini through Firebase AI Logic) ---------- */
+const AI_SDK_VERSIONS = ["12.17.0", "12.0.0", "11.10.0"];
+const AI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const aiOn = true;
+let aiCore = null, aiModelName = null, aiDead = "", aiQueue = [], aiRunning = false, aiDone = 0;
+try { aiModelName = localStorage.getItem("fs-ai-model") || null; } catch (e) {}
+function aiStatus(t) { if (aiDead && t === aiDead) setStatus("Ticket stub AI: " + t); }
+async function aiInit() {
+  if (aiCore) return aiCore;
+  const cfg = getFbConfig(); if (!cfg) throw { code: "nofb" };
+  let last = null;
+  for (const v of AI_SDK_VERSIONS) {
+    try {
+      const A = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`), X = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-ai.js`);
+      const app = A.getApps().find(a => a.name === "cinecopia-ai") || A.initializeApp(cfg, "cinecopia-ai");
+      if (BUILTIN_RECAPTCHA_KEY.trim()) { const C = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app-check.js`);
+        try { C.initializeAppCheck(app, { provider: new C.ReCaptchaV3Provider(BUILTIN_RECAPTCHA_KEY.trim()), isTokenAutoRefreshEnabled: true }); } catch (e) {} }
+      aiCore = { X, ai: X.getAI(app, { backend: new X.GoogleAIBackend() }) }; return aiCore;
+    } catch (e) { last = e; }
+  }
+  throw last || { code: "load" };
+}
+async function aiAsk(prompt) {
+  const { X, ai } = await aiInit();
+  const names = aiModelName ? [aiModelName, ...AI_MODELS.filter(n => n !== aiModelName)] : AI_MODELS;
+  let last = null;
+  for (const name of names) {
+    try {
+      const model = X.getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: "application/json", temperature: 1.1 } });
+      const res = await model.generateContent(prompt), txt = res.response.text();
+      if (aiModelName !== name) { aiModelName = name; try { localStorage.setItem("fs-ai-model", name); } catch (e) {} }
+      return JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim());
+    } catch (e) { last = e; const msg = String((e && e.message) || e); if (/not found|404|unsupported|is not supported/i.test(msg)) continue; throw e; }
+  }
+  throw last;
+}
+const AI_PATTERNS = ["dots", "stars", "waves", "rain", "snow", "embers", "hearts", "lines", "leaves", "stripes", "grid", "none"];
+async function aiWriteStub(f) {
+  const m = metaOf(f) || {}, id = filmTmdbId(f); let ov = "";
+  if (id && getKey()) try { const d = await tmdb(`/movie/${id}`, {}); ov = (d.overview || "").slice(0, 600); } catch (e) {}
+  const S = SYSTEMS[sysOf(f)], r = elRatios(f), els = S.groups.map((g, gi) => [elLabel(g.name), r[gi]]).sort((a, b) => b[1] - a[1]);
+  const st = filmStars(f);
+  const prompt = `You design collectible retro cinema ticket stubs for a film-diary app. Write for this film and this viewer.
+
+FILM: ${f.title}${m.y ? ` (${m.y})` : ""}
+Genres: ${(m.g || []).join(", ") || "unknown"}
+Director: ${(m.d || []).join(", ") || "unknown"}
+Characters: ${(m.c || []).join(", ") || "unknown"}
+Tagline: ${m.t || "none"}
+Tags: ${(m.k || []).join(", ") || "none"}
+Plot: ${ov || "unknown"}
+
+THE VIEWER'S VERDICT: ${num(st)} out of 5 stars${typeof f.gut === "number" ? ` (gut feeling before scoring: ${num(f.gut)} stars)` : ""}.
+Strongest element for them: ${els[0][0]}. Weakest: ${els[els.length - 1][0]}.${f.note ? `\nTheir note: "${f.note.slice(0, 200)}"` : ""}
+
+Return JSON only, exactly this shape:
+{"jokes": [10 strings], "emojis": "exactly 10 emoji, no spaces", "bg": "#rrggbb", "accent": "#rrggbb", "pattern": one of ${JSON.stringify(AI_PATTERNS)}}
+
+Jokes: one-liners printed on the stub, each under 85 characters. Make them genuinely funny and specific to THIS film: its characters, famous scenes, props, settings, running gags, behind-the-scenes trivia or iconic lines (paraphrase, never quote more than a few words). Mix styles: cinema-usher announcements, lost-and-found notices, fake warnings, snack advice, deadpan observations. 3 of the 10 should play off the viewer's ${num(st)}★ verdict or their strongest/weakest element. No spoilers about the ending or twists. No hashtags.
+Emojis: 10 emoji that only make sense for this film (objects, creatures, places, moments), not generic film emoji.
+Colours: bg is the film's most iconic colour as a ticket background (for Dune: sand). accent is a contrasting signature colour from the film (for Dune: spice orange). pattern is the texture that best evokes the film's world.`;
+  const out = await aiAsk(prompt);
+  const okHex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim() : null;
+  const jokes = (Array.isArray(out.jokes) ? out.jokes : []).map(j => String(j).trim()).filter(j => j && j.length <= 140).slice(0, 10);
+  if (jokes.length < 3) throw { code: "badjson" };
+  return { v: 1, at: Date.now(), model: aiModelName, jokes, emoji: splitEmoji(out.emojis || "").slice(0, 10).join(""),
+    bg: okHex(out.bg), ac: okHex(out.accent), pattern: AI_PATTERNS.includes(out.pattern) ? out.pattern : "stripes", stars: st };
+}
+function aiEnqueue(ids, front) {
+  if (!aiOn || aiDead) return;
+  ids.forEach(id => { if (!aiQueue.includes(id)) front ? aiQueue.unshift(id) : aiQueue.push(id); });
+  aiRun();
+}
+async function aiRun() {
+  if (aiRunning || !aiOn) return; aiRunning = true;
+  while (aiQueue.length && aiOn && !aiDead) {
+    if (navigator.onLine === false) break;
+    const id = aiQueue.shift(); let f = films.find(x => x.id === id);
+    for (let w = 0; !f && w < 10; w++) { await new Promise(r => setTimeout(r, 1000)); f = films.find(x => x.id === id); }
+    if (!f || (f.ai && !f.ai.redo)) continue;
+    try {
+      const ai = await aiWriteStub(f); const cur = films.find(x => x.id === id); if (!cur) continue;
+      const { id: _i, ...rest } = cur; await filmsCol.doc(id).set({ ...rest, ai, updatedAt: cur.updatedAt || Date.now() }); aiDone++;
+    } catch (e) {
+      const msg = String((e && (e.message || e.code)) || e);
+      if (/429|quota|rate|exhausted/i.test(msg)) { aiQueue.unshift(id); await new Promise(r => setTimeout(r, 60000)); continue; }
+      if (e && e.code === "badjson") continue;
+      aiDead = /app[- ]?check/i.test(msg) ? "App Check is blocking requests. Add your reCAPTCHA site key (setup step 3)."
+        : /not been used|disabled|enable|permission|403|api-not-enabled|PERMISSION_DENIED/i.test(msg) ? "AI Logic isn't switched on for this Firebase project yet (Firebase console → AI Services → AI Logic)."
+        : e && e.code === "nofb" ? "AI needs your Firebase config." : "Couldn't reach the AI: " + msg.slice(0, 120);
+      aiStatus(aiDead); break;
+    }
+  }
+  aiRunning = false;
+}
+const aiPat = name => ({ dots: PATTERNS[0][1], stars: PATTERNS[1][1], waves: PATTERNS[2][1], rain: PATTERNS[3][1], snow: PATTERNS[4][1], embers: PATTERNS[5][1], hearts: PATTERNS[6][1], lines: PATTERNS[7][1], leaves: PATTERNS[8][1],
+  stripes: ac => `repeating-linear-gradient(135deg, ${ac} 0 1px, transparent 1px 11px)`, grid: ac => `linear-gradient(${ac} 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, ${ac} 1px, transparent 1px) 0 0 / 14px 14px`, none: () => "none" })[name] || (x => `repeating-linear-gradient(135deg, ${x} 0 1px, transparent 1px 11px)`);
+
 /* ---------- Ticket stub wall ---------- */
 let diaryView = "list"; try { if (localStorage.getItem("fs-dview") === "stubs") diaryView = "stubs"; } catch (e) {}
 function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === diaryView))); }
@@ -2682,8 +2791,11 @@ function ticketEl(f, no, used) {
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
-  const ppal = cleanPoster(f.poster);
-  if (!gold && !zero && ppal) {
+  const ppal = cleanPoster(f.poster), A = f.ai;
+  if (!gold && !zero && A && A.bg) {
+    const ac = (A.ac || (lum(A.bg) > .5 ? "#2a1512" : "#ffffff")) + "bb";
+    t.style.setProperty("--tbg", A.bg); t.style.setProperty("--tfg", lum(A.bg) > .55 ? "#2a1512" : "#fbf3e6"); t.style.setProperty("--tpat", aiPat(A.pattern)(ac));
+  } else if (!gold && !zero && ppal) {
     const known = PAL[ppal.path];
     if (known) applyPal(t, known, m);
     else if (known !== 0) palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m); });
@@ -2699,7 +2811,9 @@ function ticketEl(f, no, used) {
     <div class="tk-bot"><span class="tk-stars">${starsHTML(st)}</span>${m.g && m.g[0] ? `<span class="tk-gen"></span>` : ""}</div>
     <div class="tk-emo"></div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
-  main.querySelector(".tk-joke").textContent = jk.front; main.querySelector(".tk-emo").textContent = emojiOf(f);
+  let frontJoke = jk.front, backJoke = jk.back;
+  if (A && Array.isArray(A.jokes) && A.jokes.length) { const hj = hashOf(f.id + "ai"); frontJoke = A.jokes[hj % A.jokes.length]; backJoke = A.jokes[(hj + 1 + (hj >>> 5) % (A.jokes.length - 1 || 1)) % A.jokes.length]; }
+  main.querySelector(".tk-joke").textContent = frontJoke; main.querySelector(".tk-emo").textContent = f.emoji || (A && A.emoji) || emojiOf(f);
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const stub = document.createElement("div"); stub.className = "tk-stub";
   const bars = Array.from({ length: 22 }, (_, i) => `<i style="width:${1 + ((h >>> (i % 28)) & 3)}px"></i>`).join("");
@@ -2710,11 +2824,15 @@ function ticketEl(f, no, used) {
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name).replace("Cinematography", "Cinema.").replace("“It” factor", "“It”"))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><button type="button" class="tk-edit">✎ Emojis</button></div>`;
-  back.querySelector(".tk-tag").textContent = jk.back || (m.t ? `“${m.t}”` : "");
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><span class="tk-backbtns">${A ? `<button type="button" class="tk-regen" title="Ask the AI for a fresh stub">✨ New</button>` : ""}<button type="button" class="tk-edit">✎ Emojis</button></span></div>`;
+  back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   back.querySelector(".tk-snack").textContent = jk.snack;
+  const rg = back.querySelector(".tk-regen");
+  if (rg) rg.addEventListener("click", e => { e.stopPropagation(); rg.textContent = "Writing…"; rg.disabled = true; aiDead = "";
+    const cur = films.find(x => x.id === f.id); if (cur && cur.ai) cur.ai.redo = true; aiEnqueue([f.id], true); });
+  if (A) { const tag = document.createElement("span"); tag.className = "tk-ai"; tag.textContent = "✨"; tag.title = "Written by AI"; front.appendChild(tag); }
   back.querySelector(".tk-edit").addEventListener("click", e => {
     e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
     const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.placeholder = "Up to 10 emojis"; inp.setAttribute("aria-label", "Up to 10 emojis");
@@ -2871,11 +2989,11 @@ function renderDiary() {
     });
     const rew = document.createElement("button"); rew.className = "btn"; rew.type = "button"; rew.textContent = "Rewatch";
     rew.addEventListener("click", () => startRewatch(f));
-    const stb = document.createElement("button"); stb.className = "btn"; stb.type = "button"; stb.textContent = "🎟 Stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
+    const stb = document.createElement("button"); stb.className = "btn estub"; stb.type = "button"; stb.textContent = "🎟"; stb.title = "See its ticket stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
     stb.addEventListener("click", () => showStub(f));
-    act.append(edit, rew, stb, del);
+    act.append(edit, rew, del);
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
-    el.appendChild(act); list.appendChild(el);
+    el.append(act, stb); list.appendChild(el);
   });
   pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
 }
@@ -3289,7 +3407,7 @@ function emojiFrom(keywords, genres) {
   return out.join("");
 }
 const splitEmoji = str => { str = String(str || "").replace(/\s+/g, ""); try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(x => x.segment); } catch (e) { return [...str]; } };
-const emojiOf = f => f.emoji || ((metaOf(f) || {}).e) || "";
+const emojiOf = f => f.emoji || (f.ai && f.ai.emoji) || ((metaOf(f) || {}).e) || "";
 function emojiRow(f, editable) {
   const box = document.createElement(editable ? "button" : "div"); box.className = "emo"; const e = emojiOf(f);
   box.textContent = e || (editable ? "＋ emoji" : ""); if (!e && !editable) return null;
@@ -4342,6 +4460,9 @@ $("importFile").addEventListener("change", async e => {
 const IMG = "https://image.tmdb.org/t/p/";
 const LS_KEY = "fs-tmdb-key";
 // ▼▼▼ PASTE YOUR TMDB KEY HERE (between the quotes) so nobody else needs their own ▼▼▼
+// ▼▼▼ OPTIONAL: reCAPTCHA v3 site key for Firebase App Check (only if the AI Logic setup turned App Check on) ▼▼▼
+const BUILTIN_RECAPTCHA_KEY = "";
+// ▲▲▲
 const BUILTIN_TMDB_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwMmExMjAzNTUxNWNmNDM4MjJkN2IwMTI0ZDljOTQxMSIsIm5iZiI6MTc5NTk1MjMwNS4zNDA5OTk4LCJzdWIiOiI2YjBjMGViMWQwZDY2NTU2MWI5YjlkZTYiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.imHRhJimVvOa5wo1AlVy6i9L9N8g4CIy6ina94ZNsj4";
 // ▲▲▲
 // ▼▼▼ PASTE YOUR FREE OMDb KEY HERE (omdbapi.com/apikey.aspx) to add IMDb, Rotten Tomatoes and Metacritic to "You vs the crowd" ▼▼▼
