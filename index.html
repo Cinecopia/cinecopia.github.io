@@ -1164,19 +1164,13 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .noirveil { position: fixed; inset: 0; z-index: 79; pointer-events: none; -webkit-backdrop-filter: grayscale(1) contrast(1.15); backdrop-filter: grayscale(1) contrast(1.15); animation: veil 2.6s ease both; }
 @keyframes veil { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fivebanner { animation: none; } .marquee.flick { animation: none; } }
-.emo { display: block; width: 100%; margin-top: 8px; padding: 4px 2px; font-size: 20px; line-height: 1.2; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden;
-  background: none; border: 2px dashed transparent; border-radius: 10px; cursor: pointer; color: var(--muted); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
-.emoin { margin-top: 8px; padding: 6px 8px; font-size: 18px; text-align: center; }
 .pcol { min-width: 0; }
-#formEmoji .emo { font-size: 17px; letter-spacing: 0; }
-@media (max-width: 440px) { .emo { font-size: 17px; letter-spacing: 0; } }
 #diarySwitch { align-self: flex-start; }
 .stubwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 .ticket { position: relative; height: 240px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
 .tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
 .ticket.flipped .tk-in { transform: rotateX(180deg); }
-.tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge); clip-path: var(--tear, none);
+.tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
   border: 2.5px solid var(--edge); overflow: hidden;
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
@@ -1190,17 +1184,12 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .tk-bars i { display: block; background: currentColor; }
 .tk-tag { font: italic 600 13.5px/1.3 var(--f-display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tk-cast { font: 500 10.5px var(--f-mono); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tk-backbot { margin-top: auto; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 26px; }
 .tk-snack { font: 500 10.5px var(--f-mono); opacity: .85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk-edit { flex: none; font: 500 11px var(--f-mono); background: none; color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 2px 8px; cursor: pointer; }
-.tk-backbot .emoin { margin: 0; padding: 3px 8px; font-size: 16px; width: 100%; }
 .tk-top { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; font: 500 9.5px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
 .tk-title { font-family: var(--f-display); font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 22px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tk-meta { font: 500 11px var(--f-mono); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tk-stars { --star-on: var(--tfg); --star-off: color-mix(in srgb, var(--tfg) 30%, transparent); font-size: 15px; }
-.tk-emo { font-size: 17px; letter-spacing: 1.5px; white-space: nowrap; overflow: hidden; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-@media (max-width: 380px) { .tk-emo { font-size: 15px; letter-spacing: 0; } }
 .tk-stub { border-left: 2.5px dashed color-mix(in srgb, var(--tfg) 55%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 4px; position: relative; }
 .tk-stub b { font: 900 36px/1 var(--f-display); font-variation-settings: "SOFT" 100; }
 .tk-stub small { font: 500 12px var(--f-mono); opacity: .8; }
@@ -1254,7 +1243,7 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 @media (prefers-reduced-motion: reduce) { .ticket.spot { animation: none; } }
 .entry.big { position: relative; }
 .entry.big .einfo { padding-right: 40px; }
-.estub { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 !important; justify-content: center; font: 20px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; border-radius: 50% !important; }
+.estub { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 !important; justify-content: center; border-radius: 50% !important; }
 .settings.lbimport .lbpick { align-self: flex-start; }
 .frrowbtn { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .frrowbtn:hover, .frrowbtn:focus-visible { border-color: var(--gold); }
@@ -1267,13 +1256,36 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .gutstars { align-items: center; }
 .gzero { width: 30px; height: 30px; margin-right: 4px; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface); color: var(--muted); font: 700 14px var(--f-mono); cursor: pointer; box-shadow: 2px 2px 0 var(--edge); padding: 0; }
 .gzero[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-.tk-punch { position: absolute; left: 0; top: 14px; bottom: 30px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; transform: translateX(-50%); z-index: 2; }
-.tk-punch i { position: relative; display: block; width: 13px; height: 13px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--tfg) 45%, transparent); }
-.tk-punch i.on, .tk-punch i.half { border: 0; }
-.tk-punch i.on { background: var(--bg); box-shadow: inset 1px 2px 2px #0006; }
-.tk-punch i.half { border: 1.5px dashed color-mix(in srgb, var(--tfg) 45%, transparent); }
-.tk-punch i.half::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: linear-gradient(90deg, var(--bg) 50%, transparent 50%); box-shadow: inset 1px 2px 2px #0005; clip-path: inset(0 50% 0 0); }
-.ticket { justify-self: start; width: 100%; }
+
+/* rating punches */
+.tk-rate { display: inline-flex; align-items: center; gap: 7px; }
+.tk-rl { font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.tk-holes { display: inline-flex; gap: 5px; }
+.tk-holes i { position: relative; display: block; width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--tfg) 50%, transparent); }
+.tk-holes i.on { border: 0; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007, 0 0 0 1px color-mix(in srgb, var(--tfg) 25%, transparent); }
+.tk-holes i.half::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007; clip-path: inset(0 50% 0 0); }
+.tk-seat { font-weight: 700; }
+/* frames: the better the film, the finer the frame */
+.tk-frame { position: absolute; inset: 8px 10px; border-radius: 7px; pointer-events: none; z-index: 1; }
+.ticket[data-tier="0"] .tk-frame, .ticket[data-tier="1"] .tk-frame { display: none; }
+.ticket[data-tier="2"] .tk-frame { border: 1px dashed color-mix(in srgb, var(--tfg) 28%, transparent); }
+.ticket[data-tier="3"] .tk-frame { border: 1.5px solid color-mix(in srgb, var(--tfg) 40%, transparent); }
+.ticket[data-tier="4"] .tk-frame { border: 2px solid #9a6534; box-shadow: inset 0 0 0 2px var(--tbg), inset 0 0 0 3px #9a6534; }
+.ticket[data-tier="5"] .tk-frame { border: 2.5px solid #eef1f4; box-shadow: 0 0 0 1px #6f7680, inset 0 0 0 2px var(--tbg), inset 0 0 0 3.5px #eef1f4, inset 0 0 0 4.5px #6f7680;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23eef1f4'/%3E%3C/svg%3E") top left / 14px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23eef1f4'/%3E%3C/svg%3E") top right / 14px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23eef1f4'/%3E%3C/svg%3E") bottom left / 14px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23eef1f4'/%3E%3C/svg%3E") bottom right / 14px 14px no-repeat; inset: 7px 9px; }
+.ticket[data-tier="6"] .tk-frame, .ticket[data-tier="7"] .tk-frame { border: 3px solid #f6d36b; box-shadow: 0 0 0 1.5px #8a5d0b, inset 0 0 0 2px var(--tbg), inset 0 0 0 4px #f6d36b, inset 0 0 0 5px #8a5d0b;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f6d36b'/%3E%3C/svg%3E") top left / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f6d36b'/%3E%3C/svg%3E") top right / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f6d36b'/%3E%3C/svg%3E") bottom left / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f6d36b'/%3E%3C/svg%3E") bottom right / 18px 18px no-repeat; inset: 6px 8px; }
+.ticket[data-tier="7"] .tk-frame { border-color: #fff3c4; box-shadow: 0 0 0 1.5px #7a5208, inset 0 0 0 2px #e3b23c, inset 0 0 0 4px #fff3c4, inset 0 0 0 5px #7a5208;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%237a5208'/%3E%3C/svg%3E") top left / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%237a5208'/%3E%3C/svg%3E") top right / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%237a5208'/%3E%3C/svg%3E") bottom left / 18px 18px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%237a5208'/%3E%3C/svg%3E") bottom right / 18px 18px no-repeat; }
+.ticket[data-tier="6"] .tk-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(115deg, transparent 30%, #ffffff38 45%, transparent 60%); background-size: 300% 100%; animation: sheen 6s ease-in-out infinite; }
+@keyframes sheen { 0%, 60% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .ticket[data-tier="6"] .tk-front::after { animation: none; } }
+.ticket[data-tier="1"] .tk-face { filter: saturate(.85); }
+.tk-main, .tk-stub { position: relative; z-index: 2; }
+.ticket:not([data-tier="0"]):not([data-tier="1"]) .tk-main { padding: 21px 12px 17px 24px; }
+.ticket:not([data-tier="0"]):not([data-tier="1"]) .tk-no { bottom: 19px; }
+.ticket:not([data-tier="0"]):not([data-tier="1"]) .tk-back { padding: 18px 26px 16px; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1507,7 +1519,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist from ⚙ Settings. When you've seen it, tap <b>Watched it</b> to score it.</p>
         <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
         <p class="lbmsg" id="wlMsg" role="status"></p>
-        <button type="button" class="btn primary wlspin" id="wlSpin">🎡 Can't decide? Spin the wheel</button>
+        <button type="button" class="btn primary wlspin" id="wlSpin">Can't decide? Spin the wheel</button>
       </div>
       <div class="tools" id="wlTools" hidden>
         <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
@@ -2249,7 +2261,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, emoji: F.emoji || null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -2272,7 +2284,6 @@ function loadDrafts() {
       F.rewatchOf = typeof d.rewatchOf === "string" ? d.rewatchOf : null;
       F.h2h = d.h2h && typeof d.h2h.vs === "string" ? d.h2h : null;
       F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.map(x => String(x || "")) : null;
-      F.emoji = typeof d.emoji === "string" ? d.emoji : null;
       F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
       restored = true;
     } catch (e) {}
@@ -2298,7 +2309,7 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.emoji = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2318,7 +2329,7 @@ $("save").addEventListener("click", async () => {
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
-    emoji: F.emoji || (F.poster && F.poster.tmdbId && META.byId[F.poster.tmdbId] && META.byId[F.poster.tmdbId].e) || existing?.emoji || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
@@ -2329,22 +2340,6 @@ $("save").addEventListener("click", async () => {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
 });
-
-function renderFormEmoji() {
-  const box = $("formEmoji"); if (!box || box.contains(document.activeElement)) return; box.replaceChildren();
-  const F = forms[sys], pp = cleanPoster(F.poster), auto = pp && pp.tmdbId && META.byId[pp.tmdbId] ? META.byId[pp.tmdbId].e : "";
-  if (!pp && !F.emoji) return;
-  if (pp && pp.tmdbId && !auto) formGenre();
-  const b = document.createElement("button"); b.type = "button"; b.className = "emo"; b.textContent = F.emoji || auto || "…"; b.title = "Tap to change these emojis";
-  b.addEventListener("click", () => {
-    const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = F.emoji || auto || ""; inp.placeholder = "Up to 5 emojis"; inp.setAttribute("aria-label", "Up to 5 emojis");
-    b.replaceWith(inp); inp.focus(); inp.select(); let done = false;
-    const fin = ok => { if (done) return; done = true; if (ok) { const v = splitEmoji(inp.value).slice(0, 5).join(""); F.emoji = v && v !== auto ? v : null; saveDraft(); } inp.blur(); renderFormEmoji(); };
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") fin(true); else if (e.key === "Escape") fin(false); });
-    inp.addEventListener("blur", () => fin(true));
-  });
-  box.appendChild(b);
-}
 
 /* ---------- Five-star moment (and its sad twin) ---------- */
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2656,10 +2651,10 @@ function stubJokes(f, m, used) {
   const rest = C.filter(c => c !== front && c[0].replace(/\d+$/, "") !== (front && front[0].replace(/\d+$/, "")));
   return { front: front ? front[1] : "Admit one. Enjoy the show.", back: rest.length ? rest[(h >>> 3) % rest.length][1] : "", snack: `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.` };
 }
-// Stub look = your rating: ice blue for flops warming up to fire red-orange (gold at 5★, black VOID at 0★),
-// the usher punches one hole per star, and the worse the film, the more of the ticket is torn away.
+// Stub look = your rating: dull grey-blue for flops warming up to vivid fire orange (gold at 5★, black VOID at 0★),
+// the usher punches one hole per star, and better films get a finer frame and a better seat class.
 // Scores are counted in half stars (0–10): 0 is the black VOID ticket, 10 is gold foil.
-const RATING_COLS = { 1: "#2f5d8a", 2: "#4a7aa3", 3: "#7aa0bd", 4: "#aec4cf", 5: "#e6dcc8", 6: "#e9c79a", 7: "#e3a46c", 8: "#d87f48", 9: "#c95a31" };
+const RATING_COLS = { 1: "#6b737b", 2: "#717e8a", 3: "#7b8fa0", 4: "#9fb1bc", 5: "#d8d0c2", 6: "#ebc488", 7: "#f4a654", 8: "#f9862f", 9: "#f5591e" };
 const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 // Ticket patterns: a faint motif only when the film's own tags or title clearly call for one
 // (desert → sand ripples, heist → diamonds…). Otherwise the ticket stays plain.
@@ -2749,14 +2744,10 @@ function ticketEl(f, no, used) {
   const fg = zero ? "#a8a8a8" : lum(bg) > .55 ? "#2a1512" : "#fbf3e6";
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
-  if (!gold) {
-    // torn away: 5★ is whole, ½★ keeps about three quarters, 0★ is the shortest scrap; ragged edge on the right
-    t.style.width = `${Math.round(74 + 26 * half / 10)}%`;
-    const teeth = 16, pts = ["0 0"];
-    for (let k = 0; k <= teeth; k++) { const y = (k / teeth * 100).toFixed(2), d = (k % 2 ? 2 : 8) + ((h >>> (k % 24)) & 3); pts.push(`calc(100% - ${d}px) ${y}%`); }
-    pts.push("0 100%");
-    t.style.setProperty("--tear", `polygon(${pts.join(", ")})`);
-  }
+  // ticket class: the better the film, the finer the frame and the seat
+  const tier = zero ? 0 : half <= 2 ? 1 : half <= 4 ? 2 : half <= 6 ? 3 : half === 7 ? 4 : half === 8 ? 5 : half === 9 ? 6 : 7;
+  const SEAT = ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
+  t.dataset.tier = tier;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
@@ -2764,39 +2755,28 @@ function ticketEl(f, no, used) {
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
-  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span>Admit one</span></div>
+  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>
     <div class="tk-joke"></div>
-    <div class="tk-bot"><span class="tk-stars">${starsHTML(st)}</span>${m.g && m.g[0] ? `<span class="tk-gen"></span>` : ""}</div>
-    <div class="tk-emo"></div>`;
+    <div class="tk-bot"><span class="tk-rate" role="img" aria-label="Rated ${num(st)} out of 5: ${Math.floor(st)} punch${Math.floor(st) === 1 ? "" : "es"}${st % 1 ? " and a half" : ""}"><span class="tk-rl">Rating</span><span class="tk-holes">${Array.from({ length: 5 }, (_, k) => `<i class="${half >= 2 * (k + 1) ? "on" : half === 2 * k + 1 ? "half" : ""}"></i>`).join("")}</span></span>${m.g && m.g[0] ? `<span class="tk-gen"></span>` : ""}</div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
   let frontJoke = jk.front, backJoke = jk.back;
-  main.querySelector(".tk-joke").textContent = frontJoke; main.querySelector(".tk-emo").textContent = emojiOf(f);
+  main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const stub = document.createElement("div"); stub.className = "tk-stub";
   const bars = Array.from({ length: 22 }, (_, i) => `<i style="width:${1 + ((h >>> (i % 28)) & 3)}px"></i>`).join("");
-  const holes = Array.from({ length: 5 }, (_, k) => `<i class="${half >= 2 * (k + 1) ? "on" : half === 2 * k + 1 ? "half" : ""}"></i>`).join("");
-  stub.innerHTML = `<span class="tk-punch" aria-hidden="true">${holes}</span><b>${num(st)}</b><small>/5</small><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
+  stub.innerHTML = `<b>${num(st)}</b><small>/5</small><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
   front.append(main, stub);
   if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><button type="button" class="tk-edit">✎ Emojis</button></div>`;
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div>`;
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
-  back.querySelector(".tk-edit").addEventListener("click", e => {
-    e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
-    const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.placeholder = "Up to 10 emojis"; inp.setAttribute("aria-label", "Up to 10 emojis");
-    box.appendChild(inp); inp.focus(); inp.select(); let done = false;
-    const fin = save => { if (done) return; done = true; const v = splitEmoji(inp.value).slice(0, 10).join("");
-      if (save && v !== emojiOf(f)) { const { id, ...rest } = f; filmsCol.doc(f.id).set({ ...rest, emoji: v || null, updatedAt: Date.now() }).catch(() => {}); } else renderDiary(); };
-    inp.addEventListener("click", ev => ev.stopPropagation());
-    inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") fin(true); else if (ev.key === "Escape") fin(false); });
-    inp.addEventListener("blur", () => fin(true));
-  });
+  [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
   const flip = () => t.classList.toggle("flipped");
   t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
@@ -2943,7 +2923,7 @@ function renderDiary() {
     });
     const rew = document.createElement("button"); rew.className = "btn"; rew.type = "button"; rew.textContent = "Rewatch";
     rew.addEventListener("click", () => startRewatch(f));
-    const stb = document.createElement("button"); stb.className = "btn estub"; stb.type = "button"; stb.textContent = "🎟"; stb.title = "See its ticket stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
+    const stb = document.createElement("button"); stb.className = "btn estub"; stb.type = "button"; stb.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 7v10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.6 1.8"/></svg>`; stb.title = "See its ticket stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
     stb.addEventListener("click", () => showStub(f));
     act.append(edit, rew, del);
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
@@ -2971,7 +2951,7 @@ function loadForEdit(f) {
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
   F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
-  F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null; F.emoji = f.emoji || null;
+  F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -3050,7 +3030,7 @@ function metaFromTmdb(m) {
   const g = (m.genres || []).map(x => x.name).slice(0, 4), kw = ((m.keywords && m.keywords.keywords) || []).map(k => k.name);
   return { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g, y: (m.release_date || "").slice(0, 4),
     d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2),
-    i: m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "", o: {}, oc: false, e: emojiFrom(kw, g),
+    i: m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "", o: {}, oc: false,
     t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, k: kw.slice(0, 8),
     c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)) };
 }
@@ -3348,44 +3328,6 @@ $("wrShare").addEventListener("click", async () => {
   shareImage(blob, `cinecopia-${wrYear}-${wrIdx + 1}.png`, `My ${wrYear} in film`, $("wrMsg"));
 });
 
-/* ---------- Five emojis per film (from TMDB keywords + genres) ---------- */
-const EMO = {"giant worm": "🪱", "giant monster": "🦖", "con artist": "🃏", "con man": "🃏", "worm": "🪱", "spice": "🌶️", "messiah": "✨", "chosen one": "✨", "orphan": "🧒", "musician": "🎸", "bakery": "🥐", "marmalade": "🍊", "sandworm": "🪱", "space": "🚀", "outer space": "🌌", "astronaut": "👨‍🚀", "planet": "🪐", "mars": "🔴", "moon": "🌙", "alien": "👽", "ufo": "🛸", "desert": "🏜️", "ocean": "🌊", "sea": "🌊", "island": "🏝️", "beach": "🏖️", "jungle": "🌴", "forest": "🌲", "mountain": "🏔️", "snow": "❄️", "winter": "❄️", "arctic": "🧊", "antarctica": "🧊", "volcano": "🌋", "underwater": "🤿", "submarine": "🛳️", "ship": "🚢", "boat": "⛵", "pirate": "🏴‍☠️", "train": "🚆", "airplane": "✈️", "plane crash": "✈️", "pilot": "✈️", "car chase": "🏎️", "car": "🚗", "race": "🏁", "road trip": "🛣️", "motorcycle": "🏍️", "new york": "🗽", "paris": "🗼", "london": "💂", "tokyo": "🗾", "japan": "🗾", "italy": "🍝", "rome": "🏛️", "las vegas": "🎰", "casino": "🎰", "hollywood": "🎬", "los angeles": "🌴", "small town": "🏘️", "suburb": "🏡", "farm": "🚜", "prison": "⛓️", "hospital": "🏥", "school": "🏫", "high school": "🏫", "college": "🎓", "university": "🎓", "hotel": "🏨", "restaurant": "🍽️", "kitchen": "🍳", "chef": "👨‍🍳", "bar": "🍸", "nightclub": "🪩", "castle": "🏰", "church": "⛪", "house": "🏠", "haunted house": "🏚️", "apartment": "🏢", "office": "💼", "city": "🌆", "dystopia": "🏙️", "post-apocalyptic": "☢️", "apocalypse": "☢️", "nuclear": "☢️", "wasteland": "🏜️", "dog": "🐕", "cat": "🐈", "horse": "🐎", "shark": "🦈", "whale": "🐋", "dinosaur": "🦖", "monkey": "🐒", "ape": "🦍", "gorilla": "🦍", "bear": "🐻", "wolf": "🐺", "werewolf": "🐺", "spider": "🕷️", "snake": "🐍", "bird": "🐦", "bee": "🐝", "fish": "🐟", "lion": "🦁", "tiger": "🐅", "elephant": "🐘", "rabbit": "🐇", "mouse": "🐭", "rat": "🐀", "insect": "🐛", "kaiju": "🦖", "storm": "⛈️", "hurricane": "🌀", "tornado": "🌪️", "earthquake": "🌋", "flood": "🌊", "fire": "🔥", "rain": "🌧️", "flower": "🌸", "garden": "🌻", "tree": "🌳", "friendship": "🤝", "love": "❤️", "romance": "💕", "wedding": "💍", "marriage": "💍", "divorce": "💔", "heartbreak": "💔", "first love": "💘", "kiss": "💋", "sex": "🔥", "lgbt": "🏳️‍🌈", "gay": "🏳️‍🌈", "lesbian": "🏳️‍🌈", "family": "👨‍👩‍👧", "father": "👨", "mother": "👩", "daughter": "👧", "son": "👦", "brother": "👬", "sister": "👭", "sibling": "👫", "twins": "👯", "baby": "👶", "pregnancy": "🤰", "child": "🧒", "teenager": "🧑", "coming of age": "🌱", "grandmother": "👵", "grandfather": "👴", "old age": "👴", "death": "💀", "grief": "🥀", "funeral": "⚰️", "loneliness": "🫥", "friends": "🤝", "rivalry": "⚔️", "betrayal": "🗡️", "revenge": "🩸", "redemption": "🕊️", "forgiveness": "🕊️", "jealousy": "💚", "obsession": "🌀", "identity": "🪞", "mental illness": "🧠", "depression": "🌧️", "addiction": "💊", "drugs": "💊", "alcohol": "🥃", "drunk": "🍺", "memory": "🧠", "amnesia": "🧠", "dream": "💭", "nightmare": "😱", "insanity": "🌀", "sanity": "🧠", "immigrant": "🧳", "immigration": "🧳", "refugee": "🧳", "racism": "✊", "civil rights": "✊", "slavery": "⛓️", "class": "🎩", "wealth": "💰", "rich": "💰", "poverty": "🪙", "money": "💸", "greed": "💰", "murder": "🔪", "serial killer": "🔪", "killer": "🔪", "detective": "🕵️", "investigation": "🔍", "mystery": "🔍", "police": "🚓", "cop": "🚓", "fbi": "🕴️", "cia": "🕴️", "spy": "🕶️", "secret agent": "🕶️", "espionage": "🕶️", "heist": "💎", "robbery": "💰", "bank robbery": "🏦", "thief": "💎", "gangster": "🎩", "mafia": "🍝", "mob": "🎩", "drug cartel": "💊", "hitman": "🔫", "assassin": "🎯", "gun": "🔫", "shootout": "🔫", "sniper": "🎯", "kidnapping": "🚐", "hostage": "🔒", "courtroom": "⚖️", "trial": "⚖️", "lawyer": "⚖️", "judge": "⚖️", "corruption": "🐍", "conspiracy": "🕸️", "blackmail": "✉️", "prison escape": "🔓", "escape": "🏃", "chase": "🏃", "survival": "🔥", "war": "⚔️", "world war ii": "🪖", "world war i": "🪖", "vietnam war": "🪖", "soldier": "🪖", "army": "🪖", "military": "🪖", "battle": "⚔️", "navy": "⚓", "terrorism": "💣", "bomb": "💣", "explosion": "💥", "martial arts": "🥋", "kung fu": "🥋", "samurai": "🗡️", "ninja": "🥷", "sword": "🗡️", "knight": "🛡️", "boxing": "🥊", "wrestling": "🤼", "fight": "👊", "superhero": "🦸", "super power": "⚡", "villain": "🦹", "based on comic": "💥", "marvel cinematic universe": "🦸", "dc extended universe": "🦇", "batman": "🦇", "ghost": "👻", "haunting": "👻", "demon": "😈", "possession": "😈", "exorcism": "✝️", "devil": "😈", "satan": "😈", "witch": "🧙‍♀️", "witchcraft": "🧙‍♀️", "wizard": "🧙", "magic": "✨", "vampire": "🧛", "zombie": "🧟", "monster": "👹", "creature": "👾", "slasher": "🔪", "gore": "🩸", "blood": "🩸", "cult": "🕯️", "occult": "🕯️", "curse": "🕯️", "dragon": "🐉", "fairy tale": "🧚", "fairy": "🧚", "mermaid": "🧜", "elves": "🧝", "mythology": "🏛️", "greek mythology": "🏛️", "god": "⚡", "religion": "🙏", "faith": "🙏", "angel": "😇", "heaven": "☁️", "hell": "🔥", "time travel": "⏳", "time loop": "🔁", "parallel universe": "🌀", "multiverse": "🌀", "artificial intelligence": "🤖", "robot": "🤖", "android": "🤖", "cyborg": "🦾", "virtual reality": "🥽", "computer": "💻", "hacker": "💻", "internet": "🌐", "social media": "📱", "phone": "📱", "clone": "🧬", "genetic engineering": "🧬", "virus": "🦠", "pandemic": "🦠", "epidemic": "🦠", "disease": "🦠", "cancer": "🎗️", "scientist": "🔬", "experiment": "🧪", "invention": "💡", "prophecy": "🔮", "fortune": "🔮", "treasure": "💰", "treasure hunt": "🗺️", "quest": "🗺️", "adventure": "🗺️", "exploration": "🧭", "western": "🤠", "cowboy": "🤠", "outlaw": "🤠", "sheriff": "⭐", "native american": "🪶", "dystopian": "🏙️", "music": "🎵", "musical": "🎶", "singer": "🎤", "band": "🎸", "rock": "🎸", "jazz": "🎷", "hip-hop": "🎧", "rap": "🎤", "piano": "🎹", "orchestra": "🎻", "violin": "🎻", "drummer": "🥁", "dance": "💃", "dancer": "💃", "ballet": "🩰", "theater": "🎭", "actor": "🎭", "filmmaking": "🎬", "movie business": "🎬", "painter": "🎨", "painting": "🎨", "artist": "🎨", "writer": "✍️", "novelist": "✍️", "book": "📚", "library": "📚", "poetry": "📜", "photography": "📷", "fashion": "👗", "journalism": "📰", "journalist": "📰", "newspaper": "📰", "television": "📺", "radio": "📻", "comedian": "🎤", "stand-up": "🎤", "clown": "🤡", "circus": "🎪", "carnival": "🎡", "sports": "🏆", "football": "🏈", "soccer": "⚽", "baseball": "⚾", "basketball": "🏀", "tennis": "🎾", "golf": "⛳", "surfing": "🏄", "skateboarding": "🛹", "chess": "♟️", "poker": "🃏", "gambling": "🎲", "video game": "🎮", "game": "🎲", "toy": "🧸", "christmas": "🎄", "halloween": "🎃", "thanksgiving": "🦃", "birthday": "🎂", "party": "🎉", "holiday": "🎁", "summer": "☀️", "vacation": "🏖️", "food": "🍔", "cooking": "🍳", "wine": "🍷", "coffee": "☕", "politics": "🏛️", "president": "🇺🇸", "election": "🗳️", "king": "👑", "queen": "👑", "royalty": "👑", "princess": "👸", "prince": "🤴", "empire": "👑", "revolution": "✊", "history": "📜", "biography": "📖", "based on true story": "📖", "based on novel or book": "📚", "based on novel": "📚", "remake": "🔁", "sequel": "2️⃣", "satire": "🃏", "parody": "🤪", "absurdism": "🫠", "surrealism": "🫠", "black and white": "🎞️", "silent film": "🎞️", "independent film": "🎞️", "noir": "🌃", "neo-noir": "🌃", "night": "🌙", "philosophy": "🤔", "existentialism": "🤔", "nature": "🍃", "environment": "🌍", "climate change": "🌡️", "road movie": "🛣️", "heist movie": "💎", "buddy": "🤜", "buddy cop": "🚓", "mentor": "🧑‍🏫", "teacher": "🧑‍🏫", "student": "🎒", "nurse": "🩺", "doctor": "🩺", "surgeon": "🩺", "astronomy": "🔭", "math": "➗", "genius": "🧠", "underdog": "🐕", "competition": "🏆", "dream sequence": "💭", "hallucination": "🍄", "psychedelic": "🍄", "lsd": "🍄", "mushroom": "🍄", "marijuana": "🌿"};
-const EMO_KEYS = Object.keys(EMO).sort((a, b) => b.length - a.length);
-const GENRE_EMO = { "Action": "💥", "Adventure": "🗺️", "Animation": "🎨", "Comedy": "😂", "Crime": "🕵️", "Documentary": "🎥", "Drama": "🎭", "Family": "👨‍👩‍👧", "Fantasy": "🧙", "History": "📜",
-  "Horror": "👻", "Music": "🎵", "Mystery": "🔍", "Romance": "💕", "Science Fiction": "👽", "TV Movie": "📺", "Thriller": "😰", "War": "⚔️", "Western": "🤠" };
-function emojiFrom(keywords, genres) {
-  const out = [], add = e => { if (e && !out.includes(e) && out.length < 10) out.push(e); };
-  (keywords || []).forEach(k => { k = String(k).toLowerCase(); const hit = EMO_KEYS.find(key => k === key || (` ${k} `).includes(` ${key} `)); if (hit) add(EMO[hit]); });
-  // only emojis that come from the film's own tags: no genre stand-ins, no generic cinema fillers
-  return out.join("");
-}
-const splitEmoji = str => { str = String(str || "").replace(/\s+/g, ""); try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(x => x.segment); } catch (e) { return [...str]; } };
-const BASIC_EMO = new Set(["🎬", "🍿", "🎞️", "🎟️", "📽️", "⭐", "🎥", "🛋️", "🌙", "🥤", ...Object.values(GENRE_EMO)]);
-const emojiOf = f => {
-  if (f.emoji) return f.emoji;
-  const m = metaOf(f) || {}, out = [];
-  [...splitEmoji(m.e || "").filter(x => !BASIC_EMO.has(x)), ...splitEmoji(emojiFrom(m.k || [], []))].forEach(x => { if (!out.includes(x)) out.push(x); });
-  return out.slice(0, 10).join("");
-};
-function emojiRow(f, editable) {
-  const box = document.createElement(editable ? "button" : "div"); box.className = "emo"; const e = emojiOf(f);
-  box.textContent = e || (editable ? "＋ emoji" : ""); if (!e && !editable) return null;
-  box.setAttribute("aria-label", e ? `Emojis: ${e}` + (editable ? ". Tap to change" : "") : "Add emojis");
-  if (editable) { box.type = "button"; box.title = "Tap to change these emojis"; box.addEventListener("click", ev => { ev.stopPropagation(); editEmoji(box, f); }); }
-  return box;
-}
-function editEmoji(box, f) {
-  const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.setAttribute("aria-label", "Up to 10 emojis"); inp.placeholder = "Up to 10 emojis";
-  box.replaceWith(inp); inp.focus(); inp.select();
-  let done = false;
-  const finish = save => { if (done) return; done = true;
-    const v = splitEmoji(inp.value).slice(0, 10).join("");
-    if (save && v !== emojiOf(f)) { const { id, ...rest } = f; filmsCol.doc(f.id).set({ ...rest, emoji: v || null, updatedAt: Date.now() }).catch(() => {}); }
-    else inp.replaceWith(emojiRow(f, true)); };
-  inp.addEventListener("keydown", e => { if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); });
-  inp.addEventListener("blur", () => finish(true));
-}
-
 /* ---------- Genre rankings ---------- */
 const genreOf = f => { const m = metaOf(f); return m && m.g && m.g.length ? m.g[0] : null; };
 function genreRanks() {
@@ -3398,12 +3340,12 @@ function genreRanks() {
 let formGenreBusy = null;
 function formGenre() {
   const F = forms[sys], pp = cleanPoster(F.poster), id = pp && pp.tmdbId; if (!id) return null;
-  const m = META.byId[id]; if (m && m.g && m.e) return m.g[0] || null;
+  const m = META.byId[id]; if (m && m.g && m.k) return m.g[0] || null;
   if (formGenreBusy !== id && getKey()) {
     formGenreBusy = id;
     tmdb(`/movie/${id}`, { append_to_response: "keywords" }).then(d => { const g = (d.genres || []).map(x => x.name).slice(0, 4);
       META.byId[id] = { ...(META.byId[id] || { y: (d.release_date || "").slice(0, 4), v: d.vote_average || 0, vc: d.vote_count || 0, d: [], ver: 0 }), g,
-        e: emojiFrom(((d.keywords && d.keywords.keywords) || []).map(k => k.name), g) };
+        k: ((d.keywords && d.keywords.keywords) || []).map(k => k.name).slice(0, 8) };
       try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} render(); }).catch(() => {}).finally(() => { formGenreBusy = null; });
   }
   return null;
