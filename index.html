@@ -1167,7 +1167,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .pcol { min-width: 0; }
 #diarySwitch { align-self: flex-start; }
 .stubwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.ticket { position: relative; height: 240px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
+.ticket { position: relative; height: 288px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
 .tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
 .ticket.flipped .tk-in { transform: rotateX(180deg); }
 .tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
@@ -1176,7 +1176,18 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
           mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
 .tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 88px;
   background: var(--tpat, none), var(--tbg); transition: background-color .4s; }
-.tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 12px 20px 10px; }
+.tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 12px 20px 10px; }
+.tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
+.tk-fine { font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; }
+.tk-note:empty { display: none; }
+.tk-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 5px 4px; background: #160c09; border-radius: 4px; position: relative; }
+.tk-strip[hidden] { display: none; }
+.tk-strip::before, .tk-strip::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; background: repeating-linear-gradient(90deg, #f3e8d6aa 0 4px, transparent 4px 9px); }
+.tk-strip::before { top: 1px; } .tk-strip::after { bottom: 1px; }
+.tk-fr { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; background: #2a1a14; }
+.tk-fr img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tk-coll { color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 8px; letter-spacing: .08em; opacity: 1; }
+.tk-back > * { flex-shrink: 0; }
 .tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
 .tk-joke { font: italic 600 13px/1.3 var(--f-body); opacity: .95; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-left: 2px solid color-mix(in srgb, var(--tfg) 45%, transparent); padding-left: 7px; }
 .tk-gen { font: 500 9.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 7px; opacity: .8; white-space: nowrap; }
@@ -1206,7 +1217,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .ticket.gold .tk-front::after { content: "★ Five-star feature ★"; position: absolute; left: 18px; top: 30px; font: 700 9px var(--f-mono); letter-spacing: .2em; text-transform: uppercase; opacity: .7; display: none; }
 @keyframes foil { to { background-position: -260% 0; } }
 @media (prefers-reduced-motion: reduce) { .ticket.gold .tk-face { animation: none; } .tk-in { transition: none; } }
-.tk-pies { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; margin: 2px 0; }
+.tk-pies { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; margin: 0; }
 .tk-el { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 6px; font: 500 11px/14px var(--f-mono); min-width: 0; white-space: nowrap; }
 .tk-el .eg-pie { width: 12px; height: 12px; flex: none; box-shadow: 0 0 0 1.5px currentColor; }
 .tk-note { font-size: 12.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; opacity: .95; }
@@ -1265,7 +1276,8 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .tk-holes i { position: relative; display: block; width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--tfg) 50%, transparent); }
 .tk-holes i.on { border: 0; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007, 0 0 0 1px color-mix(in srgb, var(--tfg) 25%, transparent); }
 .tk-holes i.half::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007; clip-path: inset(0 50% 0 0); }
-.tk-seat { font-weight: 700; }
+.tk-seat { font-weight: 700; flex: none; }
+.tk-top > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frames: the better the film, the finer the frame */
 .tk-frame { position: absolute; inset: 8px 10px; border-radius: 7px; pointer-events: none; z-index: 1; }
 .ticket[data-tier="0"] .tk-frame, .ticket[data-tier="1"] .tk-frame { display: none; }
@@ -2745,7 +2757,41 @@ function motifTile(name, col) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 36px 36px`;
 }
 function stubPattern(m, title, col) { const name = motifFor(m || {}, title); return (name && motifTile(name, col)) || "none"; }
-function ticketEl(f, no, used) {
+// Collector's detail for each viewing: milestones first, then firsts of the year / month, then "your Nth film of YEAR"
+const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function collectorMap() {
+  const out = new Map(), seenY = {}, seenM = {}, seenRoot = new Set();
+  films.filter(f => sysOf(f) === "scale").sort(viewOrder).forEach((f, i) => {
+    const n = i + 1, y = (f.watched || "").slice(0, 4), mk = (f.watched || "").slice(0, 7);
+    const yn = (seenY[y] = (seenY[y] || 0) + 1), firstM = !seenM[mk]; seenM[mk] = 1;
+    const mon = /^\d{4}-\d{2}$/.test(mk) ? new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long" }) : "";
+    const rw = seenRoot.has(rootOf(f)); seenRoot.add(rootOf(f));
+    out.set(f.id, n === 1 ? "Your very first film" : n % 100 === 0 ? `Milestone: your ${ordinal(n)} film` : n % 25 === 0 ? `Your ${ordinal(n)} film logged`
+      : yn === 1 && y ? `First film of ${y}` : firstM && mon ? `First film of ${mon}` : rw ? `Rewatch, your ${ordinal(n)} viewing` : y ? `Your ${ordinal(yn)} film of ${y}` : `Your ${ordinal(n)} film`);
+  });
+  return out;
+}
+// Three stills from the film (TMDB backdrops), fetched the first time a ticket is flipped
+async function filmStills(f) {
+  const id = filmTmdbId(f); if (!id || !getKey()) return [];
+  const m = META.byId[id] = META.byId[id] || {}; if (Array.isArray(m.st)) return m.st;
+  try {
+    const d = await tmdb(`/movie/${id}/images`, { include_image_language: "null,en" });
+    const bd = (d.backdrops || []).filter(b => b.file_path && (b.iso_639_1 == null || b.iso_639_1 === "xx")).concat((d.backdrops || []).filter(b => b.file_path && b.iso_639_1));
+    const pick = []; if (bd.length) { [0, Math.floor(bd.length / 2), bd.length - 1].forEach(k => { const p = bd[k] && bd[k].file_path; if (p && !pick.includes(p)) pick.push(p); });
+      for (let k = 1; pick.length < 3 && k < bd.length; k++) if (!pick.includes(bd[k].file_path)) pick.push(bd[k].file_path); }
+    m.st = pick.slice(0, 3); try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
+    return m.st;
+  } catch (e) { return []; }
+}
+function paintStills(strip, paths) {
+  strip.replaceChildren(); if (!paths.length) { strip.hidden = true; return; }
+  strip.hidden = false;
+  paths.forEach(pth => { const fr = document.createElement("span"); fr.className = "tk-fr"; const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w300" + pth;
+    im.addEventListener("error", () => fr.remove()); fr.appendChild(im); strip.appendChild(fr); });
+}
+
+function ticketEl(f, no, used, collector) {
   const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
   const half = Math.round(st * 2), bg = zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
   const fg = zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
@@ -2786,13 +2832,22 @@ function ticketEl(f, no, used) {
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div>`;
+  const weak = S.groups.map((g, gi) => [elLabel(g.name), r[gi]]).sort((a, b) => a[1] - b[1])[0][0];
+  const wd = f.watched ? new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" }) : "";
+  const FINE = [`Valid for one opinion. No refunds on the ${weak.toLowerCase()}.`,
+    m.r ? `Proof you sat through all ${m.r} minutes.` : `Proof you sat through all of it.`,
+    `Row ${row}, seat ${seat}: yours forever.`, `Admits one viewer and one strong opinion.`];
+  back.innerHTML = `<div class="tk-bhead"><span class="tk-coll"></span><span>No. ${String(no).padStart(5, "0")}</span></div>
+    <div class="tk-strip" hidden></div><div class="tk-tag"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-fine"></div>`;
+  back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
+  const strip = back.querySelector(".tk-strip"), sid = filmTmdbId(f), known = sid && META.byId[sid] && META.byId[sid].st;
+  if (Array.isArray(known)) paintStills(strip, known);
+  back.querySelector(".tk-fine").textContent = FINE[hashOf(f.id + "fine") % FINE.length];
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
-  back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
-  const flip = () => t.classList.toggle("flipped");
+  const flip = () => { t.classList.toggle("flipped"); if (t.classList.contains("flipped") && strip.hidden && !strip.dataset.tried) { strip.dataset.tried = "1"; filmStills(f).then(p => paintStills(strip, p)); } };
   t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
   return t;
 }
@@ -2838,7 +2893,8 @@ function renderDiary() {
   if (diaryView === "stubs") {
     const wall = document.createElement("div"); wall.className = "stubwall"; list.appendChild(wall);
     const order = new Map(films.slice().sort(viewOrder).map((f, i) => [f.id, i + 1]));
-    const used = new Set(); rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0, used)));
+    const coll = collectorMap();
+    const used = new Set(); rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0, used, coll.get(f.id))));
     pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
     return;
   }
