@@ -1077,7 +1077,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .lbwl input { width: 18px; height: 18px; accent-color: var(--orng); }
 .wthumb { width: 40px; height: 60px; flex: none; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
 .srow .sleft { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.fsug .sugrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.fsug .sugrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .fsug .sugrow img, .fsug .sugrow .noimg { width: 34px; height: 51px; object-fit: cover; border-radius: 3px; background: var(--tile); display: block; }
 .fsug .sugrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #view-friends .frrow { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1159,6 +1159,30 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 #rows .seg button[data-level="2"] .pbadge { background: var(--hit); }
 #rows .seg button[data-level="0"] .pbadge { background: var(--cream); }
 #rows .elem, #rows .sub, #rows .seg { overflow: visible; }
+
+/* ===== Bottom tab bar ===== */
+.top { flex-wrap: nowrap; }
+.top .brand { min-width: 0; }
+.setbtn { margin-left: 6px; }
+.setbtn[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+nav.tabs.botnav {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 0;
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  background: var(--surface); border: 0; border-top: 2.5px solid var(--edge); border-radius: 0; box-shadow: 0 -3px 0 var(--bg);
+}
+nav.tabs.botnav::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 5px;
+  background: linear-gradient(var(--red) 0 1px, var(--orng) 1px 2px, var(--peach) 2px 3px, var(--teal) 3px 4px, var(--blue) 4px 5px); }
+nav.tabs.botnav button { flex: 1 1 0; max-width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0;
+  background: none; border: 0; border-radius: 12px; box-shadow: none; color: var(--muted); font: 500 11.5px var(--f-mono); letter-spacing: .01em; cursor: pointer; }
+nav.tabs.botnav .ic { position: relative; width: 52px; height: 30px; display: grid; place-items: center; border-radius: 99px; transition: background .15s; }
+nav.tabs.botnav button[aria-selected="true"] { background: none; color: var(--ink); box-shadow: none; }
+nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--gold); color: var(--onchip); box-shadow: 0 0 0 2px var(--edge); }
+nav.tabs.botnav .count { position: absolute; top: -4px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; margin: 0; border-radius: 99px;
+  background: var(--red); color: var(--cream); font: 500 10px/17px var(--f-mono); opacity: 1; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+nav.tabs.botnav .count:empty { display: none; }
+body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+:root { padding-bottom: 0; }
+@media (min-width: 700px) { nav.tabs.botnav button { max-width: 120px; } }
 </style>
 
 </head>
@@ -1168,15 +1192,15 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
     <div class="brand"><i class="px" data-spr="rainbow" data-s="1" aria-hidden="true"></i><div class="word">Cinecopia</div></div>
     <span class="offpill" title="You're offline. Changes save on this device and sync when you're back online.">Offline</span>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch to dark theme"></button>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tab-scale" aria-selected="true" data-view="scale">Rate</button>
-      <button role="tab" id="tab-diary" aria-selected="false" data-view="diary">Diary<span class="count" id="diaryCount"></span></button>
-      <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf">Shelf<span class="count" id="shelfTabCount"></span></button>
-      <button role="tab" id="tab-taste" aria-selected="false" data-view="taste">Taste</button>
-      <button role="tab" id="tab-friends" aria-selected="false" data-view="friends" aria-label="Friends"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2 20c0-4 3.2-6.4 7-6.4s7 2.4 7 6.4Z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".6"/><path d="M15.5 13.8c3.4-.4 6.5 1.6 6.5 5.2h-4.6c0-2-.7-3.8-1.9-5.2Z" fill="currentColor" opacity=".6"/></svg></button>
-      <button role="tab" id="tab-settings" aria-selected="false" data-view="settings" aria-label="Settings">⚙</button>
-    </div>
+    <button class="themebtn setbtn" id="tab-settings" type="button" aria-selected="false" data-view="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
+  <nav class="tabs botnav" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-scale" aria-selected="true" data-view="scale"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z"/></svg></span><span class="lb">Rate</span></button>
+    <button role="tab" id="tab-diary" aria-selected="false" data-view="diary"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M9 7.5h7"/></svg><span class="count" id="diaryCount"></span></span><span class="lb">Diary</span></button>
+    <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><path d="M16.2 7.3l3.6-1 3 13.6-3.7 1Z" transform="translate(-1.6 0)"/></svg><span class="count" id="shelfTabCount"></span></span><span class="lb">Shelf</span></button>
+    <button role="tab" id="tab-taste" aria-selected="false" data-view="taste"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 5.5-3 9.5H7L4 8.5Z"/><path d="M12 8l3.5 2.5-1.3 4H9.8l-1.3-4Z"/></svg></span><span class="lb">Taste</span></button>
+    <button role="tab" id="tab-friends" aria-selected="false" data-view="friends"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.7 2.7-6 6-6s6 2.3 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.8.1 4.5 2.2 4.5 5.4"/></svg></span><span class="lb">Friends</span></button>
+  </nav>
 
   <!-- RATE -->
   <section class="view" id="view-rate">
@@ -1983,7 +2007,7 @@ function showView(v) {
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
 }
-document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
 /* ---------- Pages ---------- */
 function pager(container, page, pages, go) {
@@ -2849,13 +2873,11 @@ function renderWatchlist() {
     const now = forms.scale.wlKey === it.k;
     const r = document.createElement("article"); r.className = "srow" + (now ? " now" : "");
     const left = document.createElement("div"); left.className = "sleft";
-    const pp = cleanPoster(it.poster);
-    const th = document.createElement(pp ? "img" : "span"); th.className = "wthumb"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
     const info = document.createElement("div"); info.className = "sinfo";
     if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
     const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
     const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
-    info.append(t, sub); left.append(th, info);
+    info.append(t, sub); left.append(info);
     const act = document.createElement("div"); act.className = "sact";
     const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now ? "Continue" : "Watched it";
     go.addEventListener("click", () => scoreFromWatchlist(it, go));
@@ -2893,9 +2915,8 @@ async function wlSearchTmdb(t) {
     res.forEach(r => {
       const name = String(r.title || r.original_title || "Untitled"), yr = (r.release_date || "").slice(0, 4), k = shelfKey(name, yr), pp = cleanPoster({ path: r.poster_path, tmdbId: r.id });
       const b = document.createElement("button"); b.type = "button"; b.className = "sugrow"; b.setAttribute("role", "option");
-      const im = document.createElement(pp ? "img" : "span"); if (pp) { im.src = IMG + "w92" + pp.path; im.alt = ""; im.loading = "lazy"; } else im.className = "noimg";
       const nm = document.createElement("span"); nm.textContent = name; const sm = document.createElement("small"); sm.textContent = have.has(k) ? "on list" : (yr || "—");
-      b.append(im, nm, sm);
+      b.append(nm, sm);
       b.addEventListener("click", () => {
         if (!have.has(k)) saveWatchlist([{ k, name, year: yr, poster: pp, addedAt: Date.now() }].concat(watchlist));
         $("wlMsg").textContent = have.has(k) ? `“${name}” is already on your watchlist.` : `Added “${name}”.`;
