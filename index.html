@@ -244,12 +244,12 @@ section.view { display: flex; flex-direction: column; gap: 18px; padding-top: 20
 .bar .fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b9741c, var(--lamp)); }
 .bar .val { font-family: var(--f-mono); font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 440px) { .bar { grid-template-columns: 7.5rem 1fr 2.4rem; } }
-.dist { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; align-items: end; height: 110px; }
+.dist { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; align-items: end; height: 110px; }
 .dist .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
 .dist .colbar { width: 100%; background: var(--lamp); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
 .dist .colbar.zero { background: var(--line); }
 .dist .n { font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
-.distx { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); text-align: center; }
+.distx { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; font-family: var(--f-mono); font-size: 10px; color: var(--muted); text-align: center; }
 .notice { font-size: 13px; color: var(--muted); }
 
 /* ---------- Cinecopia elements ---------- */
@@ -1144,6 +1144,93 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .wr-nav .btn { min-width: 46px; justify-content: center; }
 .wr-x { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #eee1d0; background: none; color: #eee1d0; font-size: 16px; cursor: pointer; }
 .wr-msg { margin: 0; min-height: 1.2em; color: #d9bfa8; font: 500 13px "DM Mono", monospace; }
+#lbElem { width: 100%; padding: 10px 12px; }
+.lbrow { justify-content: flex-start; }
+.lbpos { flex: none; width: 26px; font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--head); text-align: center; }
+.lbth { flex: none; width: 34px; height: 51px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
+.lbrow .eg-pie { width: 22px; height: 22px; }
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
+.fivebanner { position: fixed; z-index: 81; left: 50%; top: 38%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 16px 24px; background: var(--block); color: var(--onblock); border: 3px solid var(--gold); border-radius: 18px; box-shadow: 6px 6px 0 var(--teal); text-align: center; max-width: 86vw;
+  animation: bannerIn .5s cubic-bezier(.2,1.6,.4,1) both, bannerOut .4s ease 2.8s both; pointer-events: none; }
+.fivebanner b { font: 900 34px/1 var(--f-display); color: var(--gold); letter-spacing: 2px; }
+.fivebanner span { font: 500 14px var(--f-mono); }
+.fivebanner.zero { background: #111; color: #ddd; border-color: #777; box-shadow: 6px 6px 0 #444; }
+.fivebanner.zero b { color: #ddd; }
+@keyframes bannerIn { from { transform: translate(-50%, -50%) scale(.4); opacity: 0; } }
+@keyframes bannerOut { to { transform: translate(-50%, -60%); opacity: 0; } }
+.marquee.flick { animation: flick 1.1s steps(1) 1; }
+@keyframes flick { 0%,100% { filter: none; } 10% { filter: brightness(1.8); } 20% { filter: brightness(.7); } 30% { filter: brightness(1.5); } 45% { filter: brightness(.85); } 60% { filter: brightness(1.3); } }
+.noirveil { position: fixed; inset: 0; z-index: 79; pointer-events: none; -webkit-backdrop-filter: grayscale(1) contrast(1.15); backdrop-filter: grayscale(1) contrast(1.15); animation: veil 2.6s ease both; }
+@keyframes veil { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fivebanner { animation: none; } .marquee.flick { animation: none; } }
+.emo { display: block; width: 100%; margin-top: 8px; padding: 4px 2px; font-size: 20px; line-height: 1.2; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden;
+  background: none; border: 2px dashed transparent; border-radius: 10px; cursor: pointer; color: var(--muted); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.emoin { margin-top: 8px; padding: 6px 8px; font-size: 18px; text-align: center; }
+.pcol { min-width: 0; }
+#formEmoji .emo { font-size: 17px; letter-spacing: 0; }
+@media (max-width: 440px) { .emo { font-size: 17px; letter-spacing: 0; } }
+#diarySwitch { align-self: flex-start; }
+.stubwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.ticket { position: relative; height: 150px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
+.tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
+.ticket.flipped .tk-in { transform: rotateX(180deg); }
+.tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
+  border: 2.5px solid var(--edge); overflow: hidden;
+  -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
+.tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 78px;
+  background-image: repeating-linear-gradient(135deg, #ffffff0d 0 6px, transparent 6px 12px); background-color: var(--tbg); }
+.tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px 18px; }
+.tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.tk-top { display: flex; justify-content: space-between; gap: 8px; font: 500 9.5px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.tk-title { font-family: var(--f-display); font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 22px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tk-meta { font: 500 11px var(--f-mono); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tk-stars { --star-on: var(--tfg); --star-off: color-mix(in srgb, var(--tfg) 30%, transparent); font-size: 15px; }
+.tk-emo { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+.tk-stub { border-left: 2.5px dashed color-mix(in srgb, var(--tfg) 55%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 4px; position: relative; }
+.tk-stub b { font: 900 36px/1 var(--f-display); font-variation-settings: "SOFT" 100; }
+.tk-stub small { font: 500 12px var(--f-mono); opacity: .8; }
+.tk-no { position: absolute; bottom: 8px; font: 500 8.5px var(--f-mono); letter-spacing: .08em; opacity: .75; }
+.tk-stamp { position: absolute; top: 40%; right: 82px; transform: rotate(-14deg); font: 700 15px var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--tfg);
+  border: 2.5px solid currentColor; border-radius: 6px; padding: 1px 8px; opacity: .75; pointer-events: none; }
+.tk-stamp.void { color: #ef8b80; right: auto; left: 40%; top: 34%; font-size: 22px; }
+.ticket.void .tk-title { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ticket.gold .tk-face { --tbg: #d8a520; color: #3b2a05;
+  background-image: linear-gradient(115deg, #b98516 0%, #f6dc7a 22%, #c9921c 40%, #fbe9a6 55%, #b98516 72%, #f1cf62 90%); background-size: 260% 100%; animation: foil 5s linear infinite; }
+.ticket.gold .tk-stars { --star-on: #3b2a05; }
+.ticket.gold .tk-stub { border-left-color: #3b2a0577; }
+.ticket.gold .tk-front::after { content: "★ Five-star feature ★"; position: absolute; left: 18px; top: 30px; font: 700 9px var(--f-mono); letter-spacing: .2em; text-transform: uppercase; opacity: .7; display: none; }
+@keyframes foil { to { background-position: -260% 0; } }
+@media (prefers-reduced-motion: reduce) { .ticket.gold .tk-face { animation: none; } .tk-in { transition: none; } }
+.tk-pies { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 4px; }
+.tk-el { display: flex; flex-direction: column; align-items: center; gap: 3px; font: 500 9.5px var(--f-mono); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.tk-el .eg-pie { width: 16px; height: 16px; box-shadow: 0 0 0 2px currentColor; }
+.tk-note { font-size: 12.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; opacity: .95; }
+.wlspin { align-self: flex-start; }
+.wheelov { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow-y: auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: #1a0c09f2; color: #eee1d0; }
+.wheelov[hidden] { display: none; }
+.wheelov h2 { margin: 0; font-family: var(--f-deco); font-weight: 400; font-size: 26px; color: #df9e0e; text-align: center; }
+.wheelov .chips { justify-content: center; max-width: 520px; }
+.wheelov .chip { background-color: #2a1813; color: #eee1d0; border-color: #0c0504; box-shadow: 2px 2px 0 #0c0504; }
+.wheelov .chip.on { background-color: #df9e0e; color: #2a1512; }
+.whwrap { position: relative; width: min(340px, 86vw); aspect-ratio: 1; }
+.whwheel { width: 100%; height: 100%; will-change: transform; pointer-events: none; filter: drop-shadow(5px 6px 0 #0c0504); }
+.whwheel svg { width: 100%; height: 100%; display: block; }
+.whpin { position: absolute; z-index: 2; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #eee1d0; filter: drop-shadow(0 3px 0 #0c0504); }
+.whhub { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; border: 4px solid #2a1512; background: #eee1d0; color: #c63226;
+  font: 900 17px var(--f-display); letter-spacing: .04em; cursor: pointer; box-shadow: 3px 3px 0 #0c0504; }
+.whhub:disabled { opacity: .5; cursor: default; }
+.whhub:active { transform: translate(-50%, -50%) scale(.95); }
+.whempty { text-align: center; padding-top: 40%; color: #d9bfa8; }
+.whres { min-height: 108px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.whres small { font: 500 12px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #d9bfa8; }
+.whres b { font: 900 26px/1.1 var(--f-display); font-variation-settings: "SOFT" 100; color: #eee1d0; max-width: 90vw; animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes popIn { from { transform: scale(.4); opacity: 0; } }
+.whres .lbbtns { justify-content: center; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1284,6 +1371,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <button type="button" class="poster" id="poster" aria-label="Poster"></button>
         <button type="button" class="pclear" id="posterClear" aria-label="Remove poster" hidden>×</button>
         <span class="ptip" id="posterTip" hidden>Tap for other posters</span>
+        <div id="formEmoji"></div>
       </div>
       <div class="filmfields">
         <input class="field" id="title" type="text" placeholder="Film title" autocomplete="off" aria-label="Film title" aria-autocomplete="list" aria-controls="suggest">
@@ -1335,6 +1423,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
+    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="list" aria-pressed="true">List</button><button type="button" data-dv="stubs" aria-pressed="false">🎟 Ticket stubs</button></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
       <select class="field" id="sort" aria-label="Sort">
@@ -1393,6 +1482,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist with the ZIP on the “To score” side. When you've seen it, tap <b>Watched it</b> to score it.</p>
         <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
         <p class="lbmsg" id="wlMsg" role="status"></p>
+        <button type="button" class="btn primary wlspin" id="wlSpin">🎡 Can't decide? Spin the wheel</button>
       </div>
       <div class="tools" id="wlTools" hidden>
         <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
@@ -1436,7 +1526,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <h2>Star spread</h2>
         <p>How your Letterboxd ratings are distributed.</p>
         <div class="dist" id="dist"></div>
-        <div class="distx"><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
+        <div class="distx"><span>0</span><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
       </div>
       <div class="panel">
         <h2>Compare two films</h2>
@@ -1467,9 +1557,10 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div id="gutSurprises" class="tlist"></div>
       </div>
       <div class="panel">
-        <h2>Element champions</h2>
-        <p>For each element, the film where it stood out most from the rest of that film. Each element is shown as if it alone set the stars. Ties go to the higher final rating.</p>
-        <div id="champs" class="champs"></div>
+        <h2>Element leaderboard</h2>
+        <p>Pick an element to see your best films at it. Films that tie are ordered by their overall rating.</p>
+        <select class="field" id="lbElem" aria-label="Element"></select>
+        <div id="champs" class="tlist"></div>
       </div>
       <div class="panel">
         <h2>You vs the crowd</h2>
@@ -1502,6 +1593,14 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </div>
     </div>
   </section>
+
+  <div class="wheelov" id="wheelOv" role="dialog" aria-modal="true" aria-labelledby="whTitle" hidden>
+    <button type="button" class="wr-x" id="whClose" aria-label="Close">✕</button>
+    <h2 id="whTitle">What are we watching?</h2>
+    <div class="chips" id="whChips"></div>
+    <div class="whwrap"><div class="whpin" aria-hidden="true"></div><div id="whWheel" class="whwheel"></div><button type="button" class="whhub" id="whSpin">SPIN</button></div>
+    <div class="whres" id="whRes" aria-live="polite"></div>
+  </div>
 
   <div class="wrapped" id="wrapped" role="dialog" aria-modal="true" aria-label="Your year in film" hidden>
     <div class="wr-bars" id="wrBars"></div>
@@ -1784,8 +1883,8 @@ const num = n => String(Math.round(n * 100) / 100);
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 for (const k in forms) forms[k].watched = today();
 
-// Score /10 -> Letterboxd stars: score / 2, nearest half star (ties round up), minimum ½.
-function toStars(score) { const exact = score / 2; return { exact, rounded: Math.max(0.5, Math.floor(exact * 2 + 0.5) / 2) }; }
+// Score /10 -> stars: score / 2, nearest half star (ties round up). 0★ is allowed.
+function toStars(score) { const exact = score / 2; return { exact, rounded: Math.max(0, Math.floor(exact * 2 + 0.5) / 2) }; }
 // Five star shapes; a half rating shows as one half-filled star (never a "½" character)
 function starsHTML(r) {
   let h = "";
@@ -1942,6 +2041,7 @@ function render() {
   const { exact, rounded } = toStars(total), st = starString(rounded);
   $("stars").innerHTML = left === F.marks.length ? starsHTML(0) : starsHTML(rounded);
   $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
+    : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
   const t = $("title").value.trim(), link = $("lbLink");
@@ -1957,7 +2057,7 @@ function render() {
   $("rewatchBar").hidden = !(F.rewatchOf && !F.editingId);
   if (prevV) $("rewatchText").textContent = `Rewatch · last time ${num(filmStars(prevV))}★ on ${fmtDate(prevV.watched)}`;
   $("exampleNote").hidden = !F.example;
-  renderPoster();
+  renderPoster(); renderFormEmoji();
   renderGut(); renderVerdict(total, left);
   if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
 }
@@ -2096,7 +2196,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, emoji: F.emoji || null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -2119,6 +2219,7 @@ function loadDrafts() {
       F.rewatchOf = typeof d.rewatchOf === "string" ? d.rewatchOf : null;
       F.h2h = d.h2h && typeof d.h2h.vs === "string" ? d.h2h : null;
       F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.map(x => String(x || "")) : null;
+      F.emoji = typeof d.emoji === "string" ? d.emoji : null;
       F.title = String(d.title || ""); F.note = String(d.note || ""); F.watched = String(d.watched || "") || today();
       restored = true;
     } catch (e) {}
@@ -2144,7 +2245,7 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.emoji = null; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2163,16 +2264,74 @@ $("save").addEventListener("click", async () => {
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
-    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
+    emoji: F.emoji || (F.poster && F.poster.tmdbId && META.byId[F.poster.tmdbId] && META.byId[F.poster.tmdbId].e) || existing?.emoji || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
     await (F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc()).set(body);
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
+    if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
 });
+
+function renderFormEmoji() {
+  const box = $("formEmoji"); if (!box || box.contains(document.activeElement)) return; box.replaceChildren();
+  const F = forms[sys], pp = cleanPoster(F.poster), auto = pp && pp.tmdbId && META.byId[pp.tmdbId] ? META.byId[pp.tmdbId].e : "";
+  if (!pp && !F.emoji) return;
+  if (pp && pp.tmdbId && !auto) formGenre();
+  const b = document.createElement("button"); b.type = "button"; b.className = "emo"; b.textContent = F.emoji || auto || "…"; b.title = "Tap to change these emojis";
+  b.addEventListener("click", () => {
+    const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = F.emoji || auto || ""; inp.placeholder = "Up to 5 emojis"; inp.setAttribute("aria-label", "Up to 5 emojis");
+    b.replaceWith(inp); inp.focus(); inp.select(); let done = false;
+    const fin = ok => { if (done) return; done = true; if (ok) { const v = splitEmoji(inp.value).slice(0, 5).join(""); F.emoji = v && v !== auto ? v : null; saveDraft(); } inp.blur(); renderFormEmoji(); };
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") fin(true); else if (e.key === "Escape") fin(false); });
+    inp.addEventListener("blur", () => fin(true));
+  });
+  box.appendChild(b);
+}
+
+/* ---------- Five-star moment (and its sad twin) ---------- */
+const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let audioCtx = null;
+function tone(freq, start, dur, type, vol, slideTo) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + start, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "triangle"; o.frequency.setValueAtTime(freq, t0); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    return o;
+  } catch (e) { return null; }
+}
+function fiveStarMoment(title) {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, i === 3 ? 0.6 : 0.18, "triangle", 0.1));
+  const card = document.querySelector(".marquee"); card.classList.remove("flick"); void card.offsetWidth; card.classList.add("flick");
+  const banner = document.createElement("div"); banner.className = "fivebanner"; banner.innerHTML = `<b>★★★★★</b><span>${esc(title)} joins the five-star club</span>`;
+  document.body.appendChild(banner); setTimeout(() => banner.remove(), 3200);
+  if (calm()) return;
+  const c = document.createElement("canvas"); c.className = "confetti"; c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; document.body.appendChild(c);
+  const g = c.getContext("2d"), cols = ["#c63226", "#c65211", "#df9e0e", "#d9a37f", "#3e97ad", "#0474a4"], W = c.width, H = c.height, dpr = devicePixelRatio;
+  const bits = Array.from({ length: 170 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * W * .2, y: H * .55, vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 20 - 8) * dpr,
+    w: (6 + Math.random() * 8) * dpr, h: (8 + Math.random() * 10) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], star: i % 9 === 0 }));
+  const t0 = performance.now();
+  (function frame(t) {
+    const el = t - t0; g.clearRect(0, 0, W, H);
+    bits.forEach(b => { b.vy += 0.55 * dpr; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.max(0, 1 - el / 3200); g.fillStyle = b.c;
+      if (b.star) { g.font = `${b.h * 1.6}px serif`; g.fillText("★", -b.h / 2, b.h / 2); } else g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); });
+    if (el < 3200) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+}
+function zeroStarMoment(title) {
+  [[311, 0, .42], [294, .45, .42], [277, .9, .42], [262, 1.35, 1.1]].forEach(([f, s, d], i) => { const o = tone(f, s, d, "sawtooth", 0.07, i === 3 ? 220 : null);
+    if (o && i === 3 && audioCtx) { const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 6; lg.gain.value = 9; lfo.connect(lg); lg.connect(o.frequency); lfo.start(audioCtx.currentTime + s); lfo.stop(audioCtx.currentTime + s + d); } });
+  const veil = document.createElement("div"); veil.className = "noirveil"; document.body.appendChild(veil); setTimeout(() => veil.remove(), 2700);
+  const banner = document.createElement("div"); banner.className = "fivebanner zero"; banner.innerHTML = `<b>0 ★</b><span>${esc(title)}. Never again.</span>`;
+  document.body.appendChild(banner); setTimeout(() => banner.remove(), 3200);
+}
 
 /* ---------- Tabs ---------- */
 function showView(v) {
@@ -2238,6 +2397,106 @@ function renderDiaryChips() {
     box.appendChild(c);
   }
 }
+/* ---------- Watchlist wheel ---------- */
+let whFilter = "all", whSlices = [], whAngle = 0, whBusy = false;
+const WH_COLS = ["#c63226", "#c65211", "#df9e0e", "#d9a37f", "#3e97ad", "#0474a4"];
+const wlGenre = it => { const pp = cleanPoster(it.poster), m = pp && pp.tmdbId ? META.byId[pp.tmdbId] : null; return m && m.g && m.g[0] || null; };
+function whPool() {
+  const vis = wlVisible();
+  if (whFilter === "old") return vis.slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0)).slice(0, 12);
+  if (whFilter !== "all") return vis.filter(it => wlGenre(it) === whFilter);
+  return vis;
+}
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function drawWheel() {
+  const pool = whPool(); whSlices = shuffle(pool).slice(0, 12);
+  const n = whSlices.length, R = 150, C = 160, box = $("whWheel");
+  if (!n) { box.innerHTML = `<p class="whempty">No films match. Try another filter.</p>`; $("whSpin").disabled = true; return; }
+  $("whSpin").disabled = false;
+  let svg = `<svg viewBox="0 0 320 320" role="img" aria-label="Wheel with ${n} films">`;
+  if (n === 1) svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="${WH_COLS[0]}" stroke="#2a1512" stroke-width="3"/>`;
+  whSlices.forEach((it, i) => {
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, large = a1 - a0 > Math.PI ? 1 : 0;
+    const p0 = [C + R * Math.cos(a0), C + R * Math.sin(a0)], p1 = [C + R * Math.cos(a1), C + R * Math.sin(a1)], col = WH_COLS[i % WH_COLS.length];
+    if (n > 1) svg += `<path d="M${C} ${C}L${p0[0].toFixed(1)} ${p0[1].toFixed(1)}A${R} ${R} 0 ${large} 1 ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Z" fill="${col}" stroke="#2a1512" stroke-width="3" stroke-linejoin="round"/>`;
+    const mid = (a0 + a1) / 2 * 180 / Math.PI, name = it.name.length > 17 ? it.name.slice(0, 16) + "…" : it.name, light = col === "#d9a37f" || col === "#df9e0e";
+    svg += `<text x="${C + 34}" y="${C + 4}" transform="rotate(${mid.toFixed(1)} ${C} ${C})" font-family="DM Mono, monospace" font-size="${n > 8 ? 10.5 : 12}" font-weight="500" fill="${light ? "#2a1512" : "#fbe9dc"}">${esc(name)}</text>`;
+  });
+  svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#2a1512" stroke-width="5"/>` + Array.from({ length: 24 }, (_, k) => { const a = k / 24 * 2 * Math.PI; return `<circle cx="${(C + (R - 7) * Math.cos(a)).toFixed(1)}" cy="${(C + (R - 7) * Math.sin(a)).toFixed(1)}" r="2.6" fill="#eee1d0" stroke="#2a1512" stroke-width="1"/>`; }).join("") + "</svg>";
+  box.innerHTML = svg; box.style.transition = "none"; box.style.transform = `rotate(${whAngle % 360}deg)`; whAngle %= 360;
+}
+function paintWhChips() {
+  const box = $("whChips"); box.replaceChildren();
+  const vis = wlVisible(), gc = new Map(); vis.forEach(it => { const g = wlGenre(it); if (g) gc.set(g, (gc.get(g) || 0) + 1); });
+  const opts = [["all", `Everything (${vis.length})`], ["old", "Waiting longest"], ...[...gc].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, c]) => [g, `${g} (${c})`])];
+  opts.forEach(([k, lbl]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (whFilter === k ? " on" : ""); b.textContent = lbl; b.setAttribute("aria-pressed", String(whFilter === k));
+    b.addEventListener("click", () => { if (whBusy) return; whFilter = k; paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); box.appendChild(b); });
+}
+function openWheel() {
+  if (!wlVisible().length) { $("wlMsg").textContent = "Add a few films to your watchlist first."; return; }
+  whFilter = "all"; $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus();
+}
+function closeWheel() { if (whBusy) return; $("wheelOv").hidden = true; document.body.style.overflow = ""; }
+$("wlSpin").addEventListener("click", openWheel);
+$("whClose").addEventListener("click", closeWheel);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden) closeWheel(); });
+$("whSpin").addEventListener("click", () => {
+  if (whBusy || !whSlices.length) return; whBusy = true; $("whRes").replaceChildren();
+  const n = whSlices.length, pick = Math.floor(Math.random() * n), seg = 360 / n;
+  const target = 360 - (pick * seg + seg / 2) + (Math.random() - .5) * seg * .6;
+  const dur = calm() ? 0.6 : 4.6; whAngle = whAngle - (whAngle % 360) + 360 * (calm() ? 1 : 6) + target;
+  const box = $("whWheel"); void box.offsetWidth; box.style.transition = `transform ${dur}s cubic-bezier(.12,.75,.12,1)`; box.style.transform = `rotate(${whAngle}deg)`;
+  if (!calm()) { let t = 0, gap = 40; const tick = () => { tone(1400, 0, 0.03, "square", 0.025); t += gap; gap *= 1.09; if (t < dur * 1000 - 150) setTimeout(tick, gap); }; tick(); }
+  setTimeout(() => {
+    whBusy = false; const it = whSlices[pick]; tone(784, 0, .15, "triangle", .1); tone(1047, .12, .35, "triangle", .1);
+    const res = $("whRes"); res.replaceChildren();
+    const k = document.createElement("small"); k.textContent = "Tonight's feature";
+    const b = document.createElement("b"); b.textContent = it.name + (it.year ? ` (${it.year})` : "");
+    const row = document.createElement("div"); row.className = "lbbtns";
+    const go = document.createElement("button"); go.type = "button"; go.className = "btn primary"; go.textContent = "Watched it → score it";
+    go.addEventListener("click", () => { closeWheel(); scoreFromWatchlist(it, go); });
+    const again = document.createElement("button"); again.type = "button"; again.className = "btn"; again.textContent = "Spin again"; again.addEventListener("click", () => $("whSpin").click());
+    row.append(go, again); res.append(k, b, row);
+  }, dur * 1000 + 50);
+});
+
+/* ---------- Ticket stub wall ---------- */
+let diaryView = "list"; try { if (localStorage.getItem("fs-dview") === "stubs") diaryView = "stubs"; } catch (e) {}
+function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === diaryView))); }
+document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => { diaryView = b.dataset.dv; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch(); renderDiary(); }));
+paintDiarySwitch();
+const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const STUB_COLS = [["#c63226", "#fbe9dc"], ["#c65211", "#fbe9dc"], ["#0474a4", "#eaf4f8"], ["#3e97ad", "#f2fafb"], ["#d9a37f", "#2a1512"], ["#780c07", "#f6dcc8"], ["#2a1512", "#eee1d0"]];
+function ticketEl(f, no) {
+  const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf;
+  const [bg, fg] = zero ? ["#161616", "#a8a8a8"] : STUB_COLS[h % STUB_COLS.length];
+  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9);
+  const t = document.createElement("button"); t.type = "button"; t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "");
+  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
+  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. Tap to flip`);
+  const inner = document.createElement("div"); inner.className = "tk-in";
+  const front = document.createElement("div"); front.className = "tk-face tk-front";
+  const main = document.createElement("div"); main.className = "tk-main";
+  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span>Admit one</span></div>
+    <div class="tk-title"></div>
+    <div class="tk-meta">${esc(fmtDate(f.watched))} · Aud ${aud} · Row ${row} · Seat ${seat}</div>
+    <div class="tk-bot"><span class="tk-stars">${starsHTML(st)}</span><span class="tk-emo"></span></div>`;
+  main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-emo").textContent = emojiOf(f);
+  const stub = document.createElement("div"); stub.className = "tk-stub";
+  stub.innerHTML = `<b>${num(st)}</b><small>/5</small><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
+  front.append(main, stub);
+  if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
+  if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
+  const back = document.createElement("div"); back.className = "tk-face tk-back";
+  const S = SYSTEMS[sysOf(f)], r = elRatios(f);
+  const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name).replace("Cinematography", "Cinema.").replace("“It” factor", "“It”"))}</span>`).join("");
+  back.innerHTML = `<div class="tk-pies">${pies}</div><div class="tk-note"></div>`;
+  back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ") || "Tap to flip back";
+  inner.append(front, back); t.appendChild(inner);
+  t.addEventListener("click", () => t.classList.toggle("flipped"));
+  return t;
+}
+
 const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true;
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
@@ -2268,6 +2527,13 @@ function renderDiary() {
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
   const gRanks = genreRanks();
   const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
+  if (diaryView === "stubs") {
+    const wall = document.createElement("div"); wall.className = "stubwall"; list.appendChild(wall);
+    const order = new Map(films.slice().sort(viewOrder).map((f, i) => [f.id, i + 1]));
+    rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0)));
+    pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+    return;
+  }
   rows.forEach(f => {
     const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
     const el = document.createElement("article"); el.className = "entry";
@@ -2344,7 +2610,9 @@ function renderDiary() {
       rate.appendChild(gut);
     }
     if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; info.appendChild(n); }
-    hero.append(pw, info);
+    const pcol = document.createElement("div"); pcol.className = "pcol"; pcol.appendChild(pw);
+    const er = emojiRow(f, true); if (er) pcol.appendChild(er);
+    hero.append(pcol, info);
     el.append(hero, egroups);
     if (Array.isArray(f.elNotes) && f.elNotes.some(x => x)) {
       const box = document.createElement("div"); box.className = "elnotes";
@@ -2388,7 +2656,7 @@ function loadForEdit(f) {
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
   F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
-  F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
+  F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null; F.emoji = f.emoji || null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -2428,7 +2696,7 @@ function renderTaste() {
     const val = document.createElement("span"); val.className = "val"; val.textContent = v.toFixed(2);
     r.append(l, t, val); bars.appendChild(r);
   });
-  const counts = Array.from({ length: 10 }, (_, k) => set.filter(f => Number(f.stars) === (k + 1) / 2).length);
+  const counts = Array.from({ length: 11 }, (_, k) => set.filter(f => filmStars(f) === k / 2).length);
   const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
   counts.forEach(c => {
     const col = document.createElement("div"); col.className = "col";
@@ -2462,7 +2730,7 @@ META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
 let metaBusy = false;
 function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
 const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
-const META_VER = 2;
+const META_VER = 3;
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
 async function ensureMeta() {
@@ -2478,10 +2746,11 @@ async function ensureMeta() {
         id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
       }
       if (!metaStale(META.byId[id])) continue;
-      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids" });
+      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
       const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
       const e = { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g: (m.genres || []).map(x => x.name).slice(0, 4), y: (m.release_date || "").slice(0, 4),
-        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2), i: imdbId, o: {}, oc: false };
+        d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2), i: imdbId, o: {}, oc: false,
+        e: emojiFrom(((m.keywords && m.keywords.keywords) || []).map(k => k.name), (m.genres || []).map(x => x.name)) };
       try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
       META.byId[id] = e;
     }
@@ -2758,6 +3027,39 @@ $("wrShare").addEventListener("click", async () => {
   shareImage(blob, `cinecopia-${wrYear}-${wrIdx + 1}.png`, `My ${wrYear} in film`, $("wrMsg"));
 });
 
+/* ---------- Five emojis per film (from TMDB keywords + genres) ---------- */
+const EMO = {"con artist": "🃏", "con man": "🃏", "worm": "🪱", "spice": "🌶️", "messiah": "✨", "chosen one": "✨", "orphan": "🧒", "musician": "🎸", "bakery": "🥐", "marmalade": "🍊", "sandworm": "🪱", "space": "🚀", "outer space": "🌌", "astronaut": "👨‍🚀", "planet": "🪐", "mars": "🔴", "moon": "🌙", "alien": "👽", "ufo": "🛸", "desert": "🏜️", "ocean": "🌊", "sea": "🌊", "island": "🏝️", "beach": "🏖️", "jungle": "🌴", "forest": "🌲", "mountain": "🏔️", "snow": "❄️", "winter": "❄️", "arctic": "🧊", "antarctica": "🧊", "volcano": "🌋", "underwater": "🤿", "submarine": "🛳️", "ship": "🚢", "boat": "⛵", "pirate": "🏴‍☠️", "train": "🚆", "airplane": "✈️", "plane crash": "✈️", "pilot": "✈️", "car chase": "🏎️", "car": "🚗", "race": "🏁", "road trip": "🛣️", "motorcycle": "🏍️", "new york": "🗽", "paris": "🗼", "london": "💂", "tokyo": "🗾", "japan": "🗾", "italy": "🍝", "rome": "🏛️", "las vegas": "🎰", "casino": "🎰", "hollywood": "🎬", "los angeles": "🌴", "small town": "🏘️", "suburb": "🏡", "farm": "🚜", "prison": "⛓️", "hospital": "🏥", "school": "🏫", "high school": "🏫", "college": "🎓", "university": "🎓", "hotel": "🏨", "restaurant": "🍽️", "kitchen": "🍳", "chef": "👨‍🍳", "bar": "🍸", "nightclub": "🪩", "castle": "🏰", "church": "⛪", "house": "🏠", "haunted house": "🏚️", "apartment": "🏢", "office": "💼", "city": "🌆", "dystopia": "🏙️", "post-apocalyptic": "☢️", "apocalypse": "☢️", "nuclear": "☢️", "wasteland": "🏜️", "dog": "🐕", "cat": "🐈", "horse": "🐎", "shark": "🦈", "whale": "🐋", "dinosaur": "🦖", "monkey": "🐒", "ape": "🦍", "gorilla": "🦍", "bear": "🐻", "wolf": "🐺", "werewolf": "🐺", "spider": "🕷️", "snake": "🐍", "bird": "🐦", "bee": "🐝", "fish": "🐟", "lion": "🦁", "tiger": "🐅", "elephant": "🐘", "rabbit": "🐇", "mouse": "🐭", "rat": "🐀", "insect": "🐛", "giant monster": "🦖", "kaiju": "🦖", "storm": "⛈️", "hurricane": "🌀", "tornado": "🌪️", "earthquake": "🌋", "flood": "🌊", "fire": "🔥", "rain": "🌧️", "flower": "🌸", "garden": "🌻", "tree": "🌳", "friendship": "🤝", "love": "❤️", "romance": "💕", "wedding": "💍", "marriage": "💍", "divorce": "💔", "heartbreak": "💔", "first love": "💘", "kiss": "💋", "sex": "🔥", "lgbt": "🏳️‍🌈", "gay": "🏳️‍🌈", "lesbian": "🏳️‍🌈", "family": "👨‍👩‍👧", "father": "👨", "mother": "👩", "daughter": "👧", "son": "👦", "brother": "👬", "sister": "👭", "sibling": "👫", "twins": "👯", "baby": "👶", "pregnancy": "🤰", "child": "🧒", "teenager": "🧑", "coming of age": "🌱", "grandmother": "👵", "grandfather": "👴", "old age": "👴", "death": "💀", "grief": "🥀", "funeral": "⚰️", "loneliness": "🫥", "friends": "🤝", "rivalry": "⚔️", "betrayal": "🗡️", "revenge": "🩸", "redemption": "🕊️", "forgiveness": "🕊️", "jealousy": "💚", "obsession": "🌀", "identity": "🪞", "mental illness": "🧠", "depression": "🌧️", "addiction": "💊", "drugs": "💊", "alcohol": "🥃", "drunk": "🍺", "memory": "🧠", "amnesia": "🧠", "dream": "💭", "nightmare": "😱", "insanity": "🌀", "sanity": "🧠", "immigrant": "🧳", "immigration": "🧳", "refugee": "🧳", "racism": "✊", "civil rights": "✊", "slavery": "⛓️", "class": "🎩", "wealth": "💰", "rich": "💰", "poverty": "🪙", "money": "💸", "greed": "💰", "murder": "🔪", "serial killer": "🔪", "killer": "🔪", "detective": "🕵️", "investigation": "🔍", "mystery": "🔍", "police": "🚓", "cop": "🚓", "fbi": "🕴️", "cia": "🕴️", "spy": "🕶️", "secret agent": "🕶️", "espionage": "🕶️", "heist": "💎", "robbery": "💰", "bank robbery": "🏦", "thief": "💎", "gangster": "🎩", "mafia": "🍝", "mob": "🎩", "drug cartel": "💊", "hitman": "🔫", "assassin": "🎯", "gun": "🔫", "shootout": "🔫", "sniper": "🎯", "kidnapping": "🚐", "hostage": "🔒", "courtroom": "⚖️", "trial": "⚖️", "lawyer": "⚖️", "judge": "⚖️", "corruption": "🐍", "conspiracy": "🕸️", "blackmail": "✉️", "prison escape": "🔓", "escape": "🏃", "chase": "🏃", "survival": "🔥", "war": "⚔️", "world war ii": "🪖", "world war i": "🪖", "vietnam war": "🪖", "soldier": "🪖", "army": "🪖", "military": "🪖", "battle": "⚔️", "navy": "⚓", "terrorism": "💣", "bomb": "💣", "explosion": "💥", "martial arts": "🥋", "kung fu": "🥋", "samurai": "🗡️", "ninja": "🥷", "sword": "🗡️", "knight": "🛡️", "boxing": "🥊", "wrestling": "🤼", "fight": "👊", "superhero": "🦸", "super power": "⚡", "villain": "🦹", "based on comic": "💥", "marvel cinematic universe": "🦸", "dc extended universe": "🦇", "batman": "🦇", "ghost": "👻", "haunting": "👻", "demon": "😈", "possession": "😈", "exorcism": "✝️", "devil": "😈", "satan": "😈", "witch": "🧙‍♀️", "witchcraft": "🧙‍♀️", "wizard": "🧙", "magic": "✨", "vampire": "🧛", "zombie": "🧟", "monster": "👹", "creature": "👾", "slasher": "🔪", "gore": "🩸", "blood": "🩸", "cult": "🕯️", "occult": "🕯️", "curse": "🕯️", "dragon": "🐉", "fairy tale": "🧚", "fairy": "🧚", "mermaid": "🧜", "elves": "🧝", "giant": "🗿", "mythology": "🏛️", "greek mythology": "🏛️", "god": "⚡", "religion": "🙏", "faith": "🙏", "angel": "😇", "heaven": "☁️", "hell": "🔥", "time travel": "⏳", "time loop": "🔁", "parallel universe": "🌀", "multiverse": "🌀", "artificial intelligence": "🤖", "robot": "🤖", "android": "🤖", "cyborg": "🦾", "virtual reality": "🥽", "computer": "💻", "hacker": "💻", "internet": "🌐", "social media": "📱", "phone": "📱", "clone": "🧬", "genetic engineering": "🧬", "virus": "🦠", "pandemic": "🦠", "epidemic": "🦠", "disease": "🦠", "cancer": "🎗️", "scientist": "🔬", "experiment": "🧪", "invention": "💡", "prophecy": "🔮", "fortune": "🔮", "treasure": "💰", "treasure hunt": "🗺️", "quest": "🗺️", "adventure": "🗺️", "exploration": "🧭", "western": "🤠", "cowboy": "🤠", "outlaw": "🤠", "sheriff": "⭐", "native american": "🪶", "dystopian": "🏙️", "music": "🎵", "musical": "🎶", "singer": "🎤", "band": "🎸", "rock": "🎸", "jazz": "🎷", "hip-hop": "🎧", "rap": "🎤", "piano": "🎹", "orchestra": "🎻", "violin": "🎻", "drummer": "🥁", "dance": "💃", "dancer": "💃", "ballet": "🩰", "theater": "🎭", "actor": "🎭", "filmmaking": "🎬", "movie business": "🎬", "painter": "🎨", "painting": "🎨", "artist": "🎨", "writer": "✍️", "novelist": "✍️", "book": "📚", "library": "📚", "poetry": "📜", "photography": "📷", "fashion": "👗", "journalism": "📰", "journalist": "📰", "newspaper": "📰", "television": "📺", "radio": "📻", "comedian": "🎤", "stand-up": "🎤", "clown": "🤡", "circus": "🎪", "carnival": "🎡", "sports": "🏆", "football": "🏈", "soccer": "⚽", "baseball": "⚾", "basketball": "🏀", "tennis": "🎾", "golf": "⛳", "surfing": "🏄", "skateboarding": "🛹", "chess": "♟️", "poker": "🃏", "gambling": "🎲", "video game": "🎮", "game": "🎲", "toy": "🧸", "christmas": "🎄", "halloween": "🎃", "thanksgiving": "🦃", "birthday": "🎂", "party": "🎉", "holiday": "🎁", "summer": "☀️", "vacation": "🏖️", "food": "🍔", "cooking": "🍳", "wine": "🍷", "coffee": "☕", "politics": "🏛️", "president": "🇺🇸", "election": "🗳️", "king": "👑", "queen": "👑", "royalty": "👑", "princess": "👸", "prince": "🤴", "empire": "👑", "revolution": "✊", "history": "📜", "biography": "📖", "based on true story": "📖", "based on novel or book": "📚", "based on novel": "📚", "remake": "🔁", "sequel": "2️⃣", "satire": "🃏", "parody": "🤪", "absurdism": "🫠", "surrealism": "🫠", "black and white": "🎞️", "silent film": "🎞️", "independent film": "🎞️", "noir": "🌃", "neo-noir": "🌃", "night": "🌙", "philosophy": "🤔", "existentialism": "🤔", "nature": "🍃", "environment": "🌍", "climate change": "🌡️", "road movie": "🛣️", "heist movie": "💎", "buddy": "🤜", "buddy cop": "🚓", "mentor": "🧑‍🏫", "teacher": "🧑‍🏫", "student": "🎒", "nurse": "🩺", "doctor": "🩺", "surgeon": "🩺", "astronomy": "🔭", "math": "➗", "genius": "🧠", "underdog": "🐕", "competition": "🏆", "dream sequence": "💭", "hallucination": "🍄", "psychedelic": "🍄", "lsd": "🍄", "mushroom": "🍄", "marijuana": "🌿"};
+const EMO_KEYS = Object.keys(EMO).sort((a, b) => b.length - a.length);
+const GENRE_EMO = { "Action": "💥", "Adventure": "🗺️", "Animation": "🎨", "Comedy": "😂", "Crime": "🕵️", "Documentary": "🎥", "Drama": "🎭", "Family": "👨‍👩‍👧", "Fantasy": "🧙", "History": "📜",
+  "Horror": "👻", "Music": "🎵", "Mystery": "🔍", "Romance": "💕", "Science Fiction": "👽", "TV Movie": "📺", "Thriller": "😰", "War": "⚔️", "Western": "🤠" };
+function emojiFrom(keywords, genres) {
+  const out = [], add = e => { if (e && !out.includes(e) && out.length < 5) out.push(e); };
+  (keywords || []).forEach(k => { k = String(k).toLowerCase(); const hit = EMO_KEYS.find(key => k === key || (` ${k} `).includes(` ${key} `)); if (hit) add(EMO[hit]); });
+  (genres || []).forEach(g => add(GENRE_EMO[g]));
+  ["🎬", "🍿", "🎞️", "🎟️", "📽️"].forEach(add);
+  return out.join("");
+}
+const splitEmoji = str => { str = String(str || "").replace(/\s+/g, ""); try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(x => x.segment); } catch (e) { return [...str]; } };
+const emojiOf = f => f.emoji || ((metaOf(f) || {}).e) || "";
+function emojiRow(f, editable) {
+  const box = document.createElement(editable ? "button" : "div"); box.className = "emo"; const e = emojiOf(f);
+  box.textContent = e || (editable ? "＋ emoji" : ""); if (!e && !editable) return null;
+  box.setAttribute("aria-label", e ? `Emojis: ${e}` + (editable ? ". Tap to change" : "") : "Add emojis");
+  if (editable) { box.type = "button"; box.title = "Tap to change these emojis"; box.addEventListener("click", ev => { ev.stopPropagation(); editEmoji(box, f); }); }
+  return box;
+}
+function editEmoji(box, f) {
+  const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.setAttribute("aria-label", "Up to 5 emojis"); inp.placeholder = "Up to 5 emojis";
+  box.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = save => { if (done) return; done = true;
+    const v = splitEmoji(inp.value).slice(0, 5).join("");
+    if (save && v !== emojiOf(f)) { const { id, ...rest } = f; filmsCol.doc(f.id).set({ ...rest, emoji: v || null, updatedAt: Date.now() }).catch(() => {}); }
+    else inp.replaceWith(emojiRow(f, true)); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); });
+  inp.addEventListener("blur", () => finish(true));
+}
+
 /* ---------- Genre rankings ---------- */
 const genreOf = f => { const m = metaOf(f); return m && m.g && m.g.length ? m.g[0] : null; };
 function genreRanks() {
@@ -2770,10 +3072,12 @@ function genreRanks() {
 let formGenreBusy = null;
 function formGenre() {
   const F = forms[sys], pp = cleanPoster(F.poster), id = pp && pp.tmdbId; if (!id) return null;
-  const m = META.byId[id]; if (m && m.g) return m.g[0] || null;
+  const m = META.byId[id]; if (m && m.g && m.e) return m.g[0] || null;
   if (formGenreBusy !== id && getKey()) {
     formGenreBusy = id;
-    tmdb(`/movie/${id}`, {}).then(d => { META.byId[id] = META.byId[id] || { g: (d.genres || []).map(x => x.name).slice(0, 4), y: (d.release_date || "").slice(0, 4), v: d.vote_average || 0, vc: d.vote_count || 0, d: [], ver: 0 };
+    tmdb(`/movie/${id}`, { append_to_response: "keywords" }).then(d => { const g = (d.genres || []).map(x => x.name).slice(0, 4);
+      META.byId[id] = { ...(META.byId[id] || { y: (d.release_date || "").slice(0, 4), v: d.vote_average || 0, vc: d.vote_count || 0, d: [], ver: 0 }), g,
+        e: emojiFrom(((d.keywords && d.keywords.keywords) || []).map(k => k.name), g) };
       try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} render(); }).catch(() => {}).finally(() => { formGenreBusy = null; });
   }
   return null;
@@ -2822,7 +3126,7 @@ function trow(container, main, sub, badge, badgeColor) {
 }
 function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !inDiary(it, keys)); }
 
-let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0; const pgState = {};
+let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0, lbPage = 0; const pgState = {};
 function renderTasteExtras(fromMeta) {
   if ($("view-taste").hidden) { tasteDirty = true; return; }
   const S = SYSTEMS.scale, set = latestViews(films.filter(f => sysOf(f) === "scale")), n = set.length;
@@ -2891,30 +3195,25 @@ function renderTasteExtras(fromMeta) {
     pager(gsur, gutPage, Math.ceil(pool.length / GUT_PER), p => { gutPage = p; renderTasteExtras(true); });
   }
 
-  // 4 · Champions
-  const ch = $("champs"); ch.replaceChildren();
-  names.forEach((nm, gi) => {
-    // Standout = how far this element sits above the film's average on its other 9 elements
-    const cands = set.map((f, i) => { const r = ratios[i][gi], rest = ratios[i].filter((_, k) => k !== gi);
-      return { f, r, s: stars[i], so: r - rest.reduce((a, v) => a + v, 0) / Math.max(1, rest.length) }; });
-    const same = (a, b) => Math.abs(a - b) < 1e-9;
-    cands.sort((a, b) => (same(a.so, b.so) ? 0 : b.so - a.so) || b.s - a.s || (b.f.watched || "").localeCompare(a.f.watched || ""));
-    const best = cands[0]; if (!best) return;
-    const ties = cands.filter(c => c !== best && same(c.so, best.so) && same(c.r, best.r)).length;
-    const row = document.createElement("div"); row.className = "champ";
-    const pp = cleanPoster(best.f.poster);
-    const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
-    const tx = document.createElement("div"); tx.style.minWidth = "0";
-    const sm = document.createElement("small"); sm.textContent = nm; const b = document.createElement("b"); b.textContent = best.f.title || "Untitled";
-    tx.append(sm, b);
-    const why = document.createElement("span"); why.className = "cwhy";
-    const restStars = Math.round((best.r - best.so) * 10) / 2, elStars = Math.round(best.r * 10) / 2;
-    why.textContent = (best.so > 1e-9 ? `${num(elStars)}★ here vs ${num(restStars)}★ for the rest of it` : "nothing stands out here yet") + (ties ? ` · +${ties} other${ties === 1 ? "" : "s"} tied` : "");
-    if (ties) why.title = cands.filter(c => c !== best && same(c.so, best.so) && same(c.r, best.r)).map(c => c.f.title || "Untitled").join(", ");
-    tx.appendChild(why);
-    const pie = document.createElement("span"); pie.className = "eg-pie"; pie.style.setProperty("--p", (best.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", PIECOL[ratioClass(best.r)]);
-    row.append(th, tx, pie); ch.appendChild(row);
+  // 4 · Element leaderboard
+  const lsel = $("lbElem");
+  if (!lsel.options.length) names.forEach((nm, gi) => lsel.appendChild(new Option(nm, String(gi))));
+  const egi = +lsel.value || 0, ch = $("champs"); ch.replaceChildren();
+  const board = set.map((f, i) => ({ f, r: ratios[i][egi], s: stars[i] })).sort((a, b) => b.r - a.r || b.s - a.s || viewOrder(b.f, a.f));
+  const LB_PER = 5; lbPage = clampPage(lbPage, board.length, LB_PER);
+  board.slice(lbPage * LB_PER, lbPage * LB_PER + LB_PER).forEach((x, k) => {
+    const pos = lbPage * LB_PER + k + 1, row = document.createElement("div"); row.className = "trow lbrow";
+    const rank = document.createElement("span"); rank.className = "lbpos"; rank.textContent = pos;
+    const pp = cleanPoster(x.f.poster); const th = document.createElement(pp ? "img" : "span"); th.className = "lbth"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; th.addEventListener("error", () => { const ph = document.createElement("span"); ph.className = "lbth"; th.replaceWith(ph); }); }
+    const tx = document.createElement("div"); tx.style.minWidth = "0"; tx.style.flex = "1";
+    const b = document.createElement("b"); b.textContent = x.f.title || "Untitled";
+    const sm = document.createElement("small"); sm.textContent = `${names[egi]}: ${x.r >= 0.999 ? "full marks" : x.r >= 0.5 ? "mostly there" : x.r > 0 ? "partly" : "missed"} · ${num(x.s)}★ overall`;
+    tx.append(b, sm);
+    const pie = document.createElement("span"); pie.className = "eg-pie"; pie.style.setProperty("--p", (x.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", PIECOL[ratioClass(x.r)]);
+    pie.setAttribute("role", "img"); pie.setAttribute("aria-label", x.r >= 0.999 ? "full marks" : `${Math.round(x.r * 100)}% of full marks`);
+    row.append(rank, th, tx, pie); ch.appendChild(row);
   });
+  pager(ch, lbPage, Math.ceil(board.length / LB_PER), p => { lbPage = p; renderTasteExtras(true); });
 
   // 5 · Crowd
   const cl = $("crowdList"); cl.replaceChildren();
@@ -3026,6 +3325,7 @@ function showFingerSug() {
   if (hits.length > 8) { const m = document.createElement("div"); m.className = "msg"; m.textContent = `${hits.length - 8} more. Keep typing to narrow it down.`; box.appendChild(m); }
   box.hidden = false;
 }
+$("lbElem").addEventListener("change", () => { lbPage = 0; renderTasteExtras(true); });
 $("fingerFilm").addEventListener("input", () => {
   if (!$("fingerFilm").value.trim() && fingerPick) { fingerPick = null; hideFingerSug(); renderTasteExtras(true); return; }
   showFingerSug();
@@ -3747,7 +4047,7 @@ $("lbxBtn").addEventListener("click", () => {
     const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = cleanPoster(f.poster), S = SYSTEMS.scale;
     const notes = Array.isArray(f.elNotes) ? S.groups.map((g, gi) => f.elNotes[gi] ? `${elLabel(g.name)}: ${f.elNotes[gi]}` : "").filter(Boolean) : [];
     const review = [f.note || "", notes.join("\n")].filter(Boolean).join("\n\n");
-    rows.push([title, year || (m && m.y) || "", num(filmStars(f)), f.watched || "", f.rewatchOf ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
+    rows.push([title, year || (m && m.y) || "", filmStars(f) > 0 ? num(filmStars(f)) : "", f.watched || "", f.rewatchOf ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
   });
   const csv = rows.map(r => r.map(q).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })), a = document.createElement("a");
