@@ -7,8 +7,14 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Friends can read your diary (not your shelf, watchlist or settings), only while sharing is on
+    // Friends can read your diary (not your shelf, trash or settings), only while sharing is on
     match /users/{uid}/films/{film} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
+    }
+
+    // Friends can also see your watchlist (for "Watch together"), only while sharing is on
+    match /users/{uid}/meta/watchlist {
       allow read: if request.auth != null
         && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
     }
