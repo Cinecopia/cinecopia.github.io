@@ -1108,12 +1108,18 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .elnotes div b { font-family: var(--f-mono); font-size: 12px; color: var(--head); margin-right: 6px; }
 .cmpicks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 440px) { .cmpicks { grid-template-columns: 1fr; } }
-.cmrow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 64px 46px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 28%, transparent); font-size: 14px; }
+.cmrow { display: grid; grid-template-columns: minmax(0, 1fr) 78px 26px 78px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 28%, transparent); font-size: 14px; }
 .cmrow .eg-pie { justify-self: center; }
 .cmrow em { font: 500 12px var(--f-mono); font-style: normal; text-align: center; color: var(--muted); }
 .cmrow em.a { color: var(--gold); } .cmrow em.b { color: var(--teal); }
-.cmhead { display: grid; grid-template-columns: minmax(0, 1fr) 46px 64px 46px; gap: 6px; font: 500 11px var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.cmhead span { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmhead { display: grid; grid-template-columns: minmax(0, 1fr) 78px 26px 78px; gap: 6px; font: 500 11px var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.cmhead span { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.cmhead .ca { color: var(--gold); } .cmhead .cb { color: var(--teal); }
+.cmrow .win { width: 100%; height: 100%; display: grid; place-items: center; }
+.cmrow .pw { display: grid; place-items: center; }
+.cmrow .pw.won { position: relative; }
+.cmrow .pw.won::after { content: "✓"; position: absolute; right: 8px; font: 700 12px var(--f-mono); }
+.cmrow .pw.a.won::after { color: var(--gold); } .cmrow .pw.b.won::after { color: var(--teal); }
 .spark { width: 96px; height: 28px; flex: none; margin-left: auto; }
 .spark path { fill: none; stroke: var(--teal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .spark circle { fill: var(--teal); }
@@ -1462,7 +1468,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </div>
       <div class="panel">
         <h2>Element champions</h2>
-        <p>For each element, the film where it stood out most from the rest of that film. Ties go to the higher final rating.</p>
+        <p>For each element, the film where it stood out most from the rest of that film. Each element is shown as if it alone set the stars. Ties go to the higher final rating.</p>
         <div id="champs" class="champs"></div>
       </div>
       <div class="panel">
@@ -2613,18 +2619,23 @@ function renderCompare() {
   const ch = document.createElement("div"); ch.className = "chartwrap"; ch.innerHTML = radarSVG(names, [{ cls: "ra", vals: ra }, { cls: "rf", vals: rb }]); out.appendChild(ch);
   const lg = document.createElement("div"); lg.className = "legend"; lg.innerHTML = `<span><i class="la"></i>${esc(A.title || "Untitled")} · ${num(filmStars(A))}★</span><span><i class="lf"></i>${esc(B.title || "Untitled")} · ${num(filmStars(B))}★</span>`; out.appendChild(lg);
   const list = document.createElement("div");
-  const hd = document.createElement("div"); hd.className = "cmhead"; hd.innerHTML = `<span style="text-align:left">Element</span><span title="${esc(A.title || "")}">A</span><span></span><span title="${esc(B.title || "")}">B</span>`; list.appendChild(hd);
+  const hd = document.createElement("div"); hd.className = "cmhead";
+  const hs = (cls, t) => { const sp = document.createElement("span"); sp.className = cls; sp.textContent = t; sp.title = t; return sp; };
+  const he = document.createElement("span"); he.style.textAlign = "left"; he.textContent = "Element";
+  hd.append(he, hs("ca", A.title || "Untitled"), document.createElement("span"), hs("cb", B.title || "Untitled")); list.appendChild(hd);
   let aw = 0, bw = 0;
   names.forEach((nm, gi) => {
     const r = document.createElement("div"); r.className = "cmrow"; const d = ra[gi] - rb[gi]; if (d > 0) aw++; if (d < 0) bw++;
-    const pie = v => { const p = document.createElement("span"); p.className = "eg-pie"; p.style.setProperty("--p", (v * 360).toFixed(1) + "deg"); p.style.setProperty("--c", PIECOL[ratioClass(v)]); p.setAttribute("role", "img"); p.setAttribute("aria-label", `${num(v)} of 1`); return p; };
+    const pie = (v, side, won) => { const w = document.createElement("span"); w.className = "pw " + side + (won ? " won" : "");
+      const p = document.createElement("span"); p.className = "eg-pie"; p.style.setProperty("--p", (v * 360).toFixed(1) + "deg"); p.style.setProperty("--c", PIECOL[ratioClass(v)]); p.setAttribute("role", "img");
+      p.setAttribute("aria-label", `${side === "a" ? A.title : B.title}: ${num(v * 5)} stars on ${nm}${won ? ", wins" : ""}`); w.appendChild(p); return w; };
     const n = document.createElement("span"); n.textContent = nm;
-    const w = document.createElement("em"); w.textContent = d > 0 ? "◀ A" : d < 0 ? "B ▶" : "tie"; w.className = d > 0 ? "a" : d < 0 ? "b" : "";
-    r.append(n, pie(ra[gi]), w, pie(rb[gi])); list.appendChild(r);
+    const mid = document.createElement("em"); mid.className = "win"; mid.textContent = d === 0 ? "=" : "";
+    r.append(n, pie(ra[gi], "a", d > 0), mid, pie(rb[gi], "b", d < 0)); list.appendChild(r);
   });
   out.appendChild(list);
   const sum = document.createElement("p"); sum.className = "rcline";
-  sum.innerHTML = aw === bw ? `They split the elements evenly (${aw} each).` : `<b>${esc((aw > bw ? A : B).title || "Untitled")}</b> wins ${Math.max(aw, bw)} of 10 elements` + (Math.min(aw, bw) ? `, the other wins ${Math.min(aw, bw)}` : "") + ".";
+  sum.innerHTML = aw === bw ? `They split the elements evenly (${aw} each).` : `<b>${esc((aw > bw ? A : B).title || "Untitled")}</b> wins ${Math.max(aw, bw)} of 10 elements` + (Math.min(aw, bw) ? `, ${esc((aw > bw ? B : A).title || "Untitled")} wins ${Math.min(aw, bw)}` : "") + (10 - aw - bw ? `, ${10 - aw - bw} tied` : "") + ".";
   out.appendChild(sum);
 }
 
@@ -2811,7 +2822,7 @@ function trow(container, main, sub, badge, badgeColor) {
 }
 function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !inDiary(it, keys)); }
 
-let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0;
+let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0; const pgState = {};
 function renderTasteExtras(fromMeta) {
   if ($("view-taste").hidden) { tasteDirty = true; return; }
   const S = SYSTEMS.scale, set = latestViews(films.filter(f => sysOf(f) === "scale")), n = set.length;
@@ -2897,7 +2908,8 @@ function renderTasteExtras(fromMeta) {
     const sm = document.createElement("small"); sm.textContent = nm; const b = document.createElement("b"); b.textContent = best.f.title || "Untitled";
     tx.append(sm, b);
     const why = document.createElement("span"); why.className = "cwhy";
-    why.textContent = (best.so > 1e-9 ? `${num(best.so)} above its other elements` : "nothing stands out here yet") + (ties ? ` · +${ties} other${ties === 1 ? "" : "s"} tied` : "");
+    const restStars = Math.round((best.r - best.so) * 10) / 2, elStars = Math.round(best.r * 10) / 2;
+    why.textContent = (best.so > 1e-9 ? `${num(elStars)}★ here vs ${num(restStars)}★ for the rest of it` : "nothing stands out here yet") + (ties ? ` · +${ties} other${ties === 1 ? "" : "s"} tied` : "");
     if (ties) why.title = cands.filter(c => c !== best && same(c.so, best.so) && same(c.r, best.r)).map(c => c.f.title || "Untitled").join(", ");
     tx.appendChild(why);
     const pie = document.createElement("span"); pie.className = "eg-pie"; pie.style.setProperty("--p", (best.r * 360).toFixed(1) + "deg"); pie.style.setProperty("--c", PIECOL[ratioClass(best.r)]);
@@ -2919,8 +2931,11 @@ function renderTasteExtras(fromMeta) {
     const diffs = withMeta.map(x => ({ ...x, you: filmStars(x.f), crowd: Math.round(x.c.avg * 10) / 10 })).map(x => ({ ...x, d: x.you - x.crowd }));
     const ad = diffs.reduce((a, x) => a + x.d, 0) / diffs.length;
     $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than the crowd.`) + ` The crowd is the average of ${src}, converted to stars. Your hottest takes:`;
-    diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★ (${x.c.parts.join(" · ")})`,
+    const takes = diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 25);
+    crowdPage = clampPage(crowdPage, takes.length, 5);
+    takes.slice(crowdPage * 5, crowdPage * 5 + 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★ (${x.c.parts.join(" · ")})`,
       (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
+    pager(cl, crowdPage, Math.ceil(takes.length / 5), p => { crowdPage = p; renderTasteExtras(true); });
   }
 
   // Best in each genre
@@ -2943,11 +2958,15 @@ function renderTasteExtras(fromMeta) {
 
   // 6 · Directors, genres, decades
   const agg = (keysOf) => { const m = new Map(); set.forEach((f, i) => keysOf(f).forEach(k => { const e = m.get(k) || { s: 0, c: 0 }; e.s += stars[i]; e.c++; m.set(k, e); })); return [...m].map(([k, e]) => ({ k, avg: e.s / e.c, c: e.c })); };
-  const dirs = agg(f => (metaOf(f) || {}).d || []).sort((a, b) => b.avg - a.avg || b.c - a.c).slice(0, 6);
-  const gens = agg(f => (metaOf(f) || {}).g || []).sort((a, b) => b.c - a.c || b.avg - a.avg).slice(0, 8).sort((a, b) => b.avg - a.avg);
+  // directors with 2+ films first (one film says little), best average first
+  const dirs = agg(f => (metaOf(f) || {}).d || []).sort((a, b) => (b.c > 1) - (a.c > 1) || b.avg - a.avg || b.c - a.c);
+  const gens = agg(f => (metaOf(f) || {}).g || []).sort((a, b) => b.avg - a.avg || b.c - a.c);
   const dB = $("dirBars"), gB = $("genreBars"), decB = $("decadeBars"); dB.replaceChildren(); gB.replaceChildren(); decB.replaceChildren();
-  dirs.forEach(x => mkBar(dB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
-  gens.forEach(x => mkBar(gB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
+  const paged = (box, list, per, key, draw) => { pgState[key] = clampPage(pgState[key] || 0, list.length, per);
+    list.slice(pgState[key] * per, pgState[key] * per + per).forEach(draw);
+    pager(box, pgState[key], Math.ceil(list.length / per), p => { pgState[key] = p; renderTasteExtras(true); }); };
+  paged(dB, dirs, 5, "dir", x => mkBar(dB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
+  paged(gB, gens, 5, "gen", x => mkBar(gB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
   if (!dirs.length) dB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up directors…" : "No director info yet."}</p>`;
   if (!gens.length) gB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : "No genre info yet."}</p>`;
   const dec = new Map();
@@ -2955,7 +2974,8 @@ function renderTasteExtras(fromMeta) {
   set.forEach((f, i) => addDec((metaOf(f) || {}).y || parseTitle(f.title || "").year, stars[i]));
   const shelfOnly = shelfVisible(); shelfOnly.forEach(it => addDec(it.year, it.rating));
   const decs = [...dec].sort((a, b) => a[0] - b[0]), dmax = Math.max(1, ...decs.map(d => d[1].c));
-  decs.forEach(([k, e]) => mkBar(decB, `${k}s` + (e.rc ? ` · ${(e.s / e.rc).toFixed(1)}★` : ""), e.c / dmax, String(e.c), `${e.c} film${e.c === 1 ? "" : "s"}`));
+  paged(decB, decs, 6, "dec", ([k, e]) => mkBar(decB, `${k}s` + (e.rc ? ` · ${(e.s / e.rc).toFixed(1)}★` : ""), e.c / dmax, String(e.c), `${e.c} film${e.c === 1 ? "" : "s"}`));
+  if (!decs.length) decB.innerHTML = `<p class="tmuted">No release years yet.</p>`;
   $("peopleLine").textContent = "Average rating by director and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
 
   // 7 · Year in film
