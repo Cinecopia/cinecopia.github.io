@@ -1181,7 +1181,7 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
 .tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 74px;
-  background-image: repeating-linear-gradient(135deg, #ffffff0d 0 6px, transparent 6px 12px); background-color: var(--tbg); }
+  background: var(--tpat, repeating-linear-gradient(135deg, #ffffff0d 0 6px, transparent 6px 12px)), var(--tbg); transition: background-color .4s; }
 .tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 10px 18px; }
 .tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
 .tk-joke { font: italic 600 13px/1.3 var(--f-body); opacity: .95; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-left: 2px solid color-mix(in srgb, var(--tfg) 45%, transparent); padding-left: 7px; }
@@ -1248,6 +1248,10 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .whres b { font: 900 26px/1.1 var(--f-display); font-variation-settings: "SOFT" 100; color: #eee1d0; max-width: 90vw; animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes popIn { from { transform: scale(.4); opacity: 0; } }
 .whres .lbbtns { justify-content: center; }
+.ticket.spot { animation: spot 1.6s ease 1; }
+@keyframes spot { 0%, 100% { transform: none; } 15% { transform: scale(1.05) rotate(-1.5deg); } 30% { transform: scale(1.03) rotate(1deg); } 45% { transform: scale(1.04) rotate(-.5deg); } 60% { transform: none; } }
+.ticket.spot .tk-face { outline: 4px solid var(--gold); outline-offset: 0; }
+@media (prefers-reduced-motion: reduce) { .ticket.spot { animation: none; } }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -2442,19 +2446,25 @@ function whPool() {
   return list;
 }
 // Look up genre, runtime and year for watchlist films the app doesn't know yet
+// Look up genre, runtime and year for watchlist films. Runs 6 lookups at once, in the background,
+// whenever the watchlist changes or is opened, so the wheel's filters are ready before you spin.
 async function ensureWlMeta() {
-  if (whMetaBusy || !getKey()) return; const todo = wlVisible().filter(it => { const m = wlMeta(it); return !m || !m.r && m.r !== 0 || !m.g; }).slice(0, 80);
-  if (!todo.length) return; whMetaBusy = true; let n = 0;
-  try {
-    for (const it of todo) {
-      if ($("wheelOv").hidden) break;
-      $("whNote").textContent = `Looking up your watchlist… ${++n} of ${todo.length}`;
-      let id = (cleanPoster(it.poster) || {}).tmdbId || META.byTitle[wlKeyT(it)];
-      if (!id) { const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[wlKeyT(it)] = id; if (!id) continue; }
-      if (META.byId[id] && META.byId[id].ver === META_VER) continue;
-      META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" }));
-    }
-  } catch (e) {}
+  if (whMetaBusy || !getKey() || navigator.onLine === false) return;
+  const todo = wlVisible().filter(it => { const m = wlMeta(it); return !m || (m.r == null) || !m.g; });
+  if (!todo.length) return; whMetaBusy = true; let done = 0, last = Date.now();
+  const note = () => { if (!$("wheelOv").hidden) $("whNote").textContent = `Looking up your watchlist… ${done} of ${todo.length}`; };
+  const one = async it => {
+    let id = (cleanPoster(it.poster) || {}).tmdbId || META.byTitle[wlKeyT(it)];
+    if (!id) { const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[wlKeyT(it)] = id; if (!id) return; }
+    if (META.byId[id] && META.byId[id].ver === META_VER && META.byId[id].r != null) return;
+    META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" }));
+  };
+  const queue = todo.slice();
+  const worker = async () => { while (queue.length) { const it = queue.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") { queue.length = 0; } }
+    done++; note();
+    if (Date.now() - last > 1500) { last = Date.now(); if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } } } };
+  note();
+  await Promise.all(Array.from({ length: 6 }, worker));
   whMetaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
   $("whNote").textContent = ""; if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); }
 }
@@ -2529,32 +2539,155 @@ const SNACK = { "Horror": "popcorn, thrown at the screen", "Comedy": "popcorn, t
   "Thriller": "popcorn you forgot to eat", "Documentary": "popcorn, fact-checked", "Fantasy": "enchanted popcorn", "War": "rations", "Western": "beans, obviously",
   "Music": "popcorn, chewed in rhythm", "Mystery": "the popcorn did it", "Family": "the family bucket", "History": "period-accurate popcorn", "Adventure": "trail mix" };
 const pickBy = (arr, h) => arr.length ? arr[h % arr.length] : "";
-function stubJokes(f, m) {
-  const st = filmStars(f), h = hashOf(f.id + "j"), J = [], ch = m && m.c && m.c[0], g = m && m.g && m.g[0];
-  const S = SYSTEMS[sysOf(f)], r = elRatios(f), els = S.groups.map((x, gi) => ({ nm: elLabel(x.name), v: r[gi] })).sort((a, b) => b.v - a.v);
-  if (ch) J.push(st >= 4 ? `${ch} thanks you for the ${num(st)}★.` : st <= 2 ? `${ch} would like a word about your ${num(st)}★.` : `${ch} has seen your ${num(st)}★ and is choosing to rise above it.`);
-  if (m && m.c && m.c[1]) J.push(`Seated beside you: ${m.c[1]}. Please don't talk during the film.`);
-  if (m && m.r >= 150) J.push(`${m.r} minutes. Your bladder deserves its own star.`);
-  if (m && m.r && m.r <= 90) J.push(`Only ${m.r} minutes. In and out, like a heist.`);
-  if (m && m.t) J.push(`They promised “${m.t.length > 60 ? m.t.slice(0, 58) + "…" : m.t}” You gave it ${num(st)}★.`);
-  if (typeof f.gut === "number") { const d = st - f.gut; J.push(d >= 1 ? `Your gut said ${num(f.gut)}★. Your head overruled it.` : d <= -1 ? `Gut said ${num(f.gut)}★. Reality said ${num(st)}★. Ouch.` : "Gut and head agreed. Frame this ticket."); }
-  if (els[0].v > els[9].v) J.push(`Best in show: ${els[0].nm}. Worst seat in the house: ${els[9].nm}.`);
-  if (m && m.k && m.k.length >= 2) J.push(`Contains: ${m.k[0]}, ${m.k[1]} and ${st >= 3.5 ? "zero regrets" : "some regrets"}.`);
-  if (m && m.d && m.d[0]) J.push(`Directed by ${m.d[0]}. Judged by you.`);
-  if (m && +m.y && +m.y < 1985) J.push(`Printed in ${m.y}. Still holding up at ${num(st)}★.`);
-  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) J.push(`Back for seconds: ${num(filmStars(v[i - 1]))}★ → ${num(st)}★.`); }
-  if (st === 5) J.push("This ticket is now a family heirloom.");
-  if (st === 0) J.push("Refund requested. Refund denied.");
-  if (st > 0 && st <= 1.5) J.push("You stayed until the end. That's on you.");
-  const front = pickBy(J, h), snack = `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.`;
-  return { front: front || snack, back: J.filter(x => x !== front)[h % Math.max(1, J.length - 1)] || "" , snack };
+// Stub one-liners: lots of small templates, each fed with this film's own details
+// (characters, tags, tagline, director, runtime, year, your scores, your note, when you watched).
+const EL_BEST = {
+  "Plot": ["You saw the twist coming. No you didn't.", "Tight plot. Tighter than the cupholders.", "Every thread tied off. The usher was impressed."],
+  "Attraction": ["Hooked by minute five. The popcorn went untouched.", "You forgot your phone existed. A medical miracle."],
+  "Theme": ["You left the cinema with thoughts. Dangerous.", "Came for {k1}, left with a worldview."],
+  "Acting": ["{c1} deserves a raise and a nap.", "{c1} acted the socks off everyone in Aud {aud}."],
+  "Dialogue": ["You'll be quoting {c1} for weeks. Apologies to your friends.", "Every line landed. Someone in Row {row} said “ooh” out loud."],
+  "Cinematography": ["Every frame a phone wallpaper.", "Pause anywhere: it's a painting. Please don't pause in a cinema."],
+  "Editing": ["Not a wasted minute. Unlike the trailers before it.", "Cut so clean the editor deserves a cape."],
+  "Soundtrack": ["You left humming. Row {row} did not appreciate it.", "The score is now your shower playlist."],
+  "Directing": ["{d} knew exactly what they were doing.", "{d} had a plan. It worked."],
+  "It": ["Living in your head rent-free since {mon}.", "Lightning in a bucket of popcorn."]
+};
+const EL_WORST = {
+  "Plot": ["Plot holes big enough to drive {k1} through.", "The plot took a bathroom break and never came back."],
+  "Attraction": ["Your phone was more gripping around minute 40.", "You counted the exit signs. There were four."],
+  "Theme": ["Deep as a puddle of spilled soda.", "It was about something. Probably {k1}."],
+  "Acting": ["{c1} was there. Technically.", "{c1} acted like they had a bus to catch."],
+  "Dialogue": ["Someone should have proofread {c1}'s lines.", "Every line explained what you'd just seen. Twice."],
+  "Cinematography": ["Lit like a dentist's waiting room.", "Shot entirely on a potato, artistically."],
+  "Editing": ["Could've lost 20 minutes. You know which 20.", "The scene that never ended. It's still going."],
+  "Soundtrack": ["The score kept telling you how to feel. Loudly.", "You can't remember a single note. Neither can the composer."],
+  "Directing": ["Who was steering this ship? Not {d}, apparently.", "Three different films in a trench coat."],
+  "It": ["Forgotten by the time the credits rolled.", "Perfectly watchable. Perfectly forgettable."]
+};
+const GENRE_GAG = {
+  "Horror": ["{c1} should never have gone into the basement.", "Screams heard from Aud {aud}. Some of them yours."],
+  "Romance": ["{c1}, just call them back.", "Will {c1} and {c2} end up together? Your {st}★ knows."],
+  "Science Fiction": ["{c1} needs better space insurance.", "Physics consulted. Physics declined to comment."],
+  "Crime": ["{c1} has the right to remain silent. You gave {st}★.", "No fingerprints were left on this ticket."],
+  "Comedy": ["Laughs per minute: classified.", "{c1} committed to the bit. So did you."],
+  "Action": ["{c1}'s chiropractor sends their regards.", "Explosions: plenty. Seatbelts: none."],
+  "Drama": ["{c1} needs a hug and a long weekend.", "Tissues used: undisclosed."],
+  "Animation": ["{c1} would make an excellent plush toy.", "Drawn by hand, judged by heart."],
+  "Fantasy": ["{c1} skipped the prophecy's fine print.", "Dragons, magic, {st}★. In that order."],
+  "Thriller": ["{c1} trusts nobody. You trusted {d}.", "Nails bitten: all of them."],
+  "War": ["{c1} deserved a better war.", "History repeated. You watched it anyway."],
+  "Western": ["{c1} rode off. You stayed for the credits.", "This town's not big enough for {c1} and {c2}."],
+  "Mystery": ["{c1} did it. Probably. Maybe.", "You had three theories. All wrong."],
+  "Family": ["{c1}, please tidy your room.", "Approved by the whole sofa."],
+  "Music": ["{c1} hit every note. The popcorn kept time.", "You tapped your foot so hard Row {row} filed a complaint."],
+  "Adventure": ["{c1} packed light. You packed snacks.", "Map not included. Neither was a bathroom break."],
+  "History": ["{c1} made it into the history books. And your diary.", "Based on a true story, mostly."],
+  "Documentary": ["You now know more about {k1} than anyone at the party.", "Facts checked. Feelings checked too."]
+};
+const STAR_GAG = { 5: ["The projectionist is still crying.", "This ticket is now a family heirloom."], 4.5: ["Half a star off perfect. It knows what it did."],
+  4: ["A solid four. Like a good sandwich."], 3.5: ["Good, not great. Like a seat with a slight wobble."], 3: ["Perfectly fine. Like an airport sandwich."],
+  2.5: ["Half good, half nap."], 2: ["Two stars. One for each armrest."], 1.5: ["You stayed till the end. That's on you."], 1: ["One star, for the air conditioning."],
+  0.5: ["Half a star, for showing up."], 0: ["Refund requested. Refund denied.", "The popcorn was the best performance."] };
+const WEEKDAY_GAG = ["A Sunday-night {g}. Monday never stood a chance.", "A Monday {g}. Brave.", "A Tuesday screening. Cheap tickets, big feelings.", "Midweek {g}, no regrets.", "Thursday: practically the weekend.", "Friday night, {g} night.", "Saturday matinee energy."];
+function stubJokes(f, m, used) {
+  const st = filmStars(f), g = m.g && m.g[0], h = hashOf(f.id + "jk");
+  const c1 = m.c && m.c[0], c2 = m.c && m.c[1], k1 = m.k && m.k[0], k2 = m.k && m.k[1], k3 = m.k && m.k[2], d = m.d && m.d[0];
+  const S = SYSTEMS[sysOf(f)], rr = elRatios(f), els = S.groups.map((x, gi) => ({ n: x.name.includes("It") ? "It" : x.name, v: rr[gi] })).sort((a, b) => b.v - a.v);
+  const wd = f.watched ? new Date(f.watched + "T12:00:00") : null, hh = hashOf(f.id);
+  const vars = { c1, c2, k1, k2, k3, d, st: num(st), aud: 1 + ((hh >>> 13) % 9), row: "ABCDEFGHJKLMNP"[(hh >>> 4) % 14], g: (g || "film").toLowerCase(),
+    mon: wd ? wd.toLocaleDateString(undefined, { month: "long" }) : "then" };
+  const fill = t => { let ok = true; const out = t.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; if (v == null || v === "") ok = false; return v; }); return ok ? out : null; };
+  const C = []; const add = (id, list) => [].concat(list).forEach((t, i) => { const v = fill(t); if (v) C.push([id + i, v]); });
+  if (els[0].v > els[9].v) { add("best-" + els[0].n, EL_BEST[els[0].n] || []); if (els[9].v < 0.75) add("worst-" + els[9].n, EL_WORST[els[9].n] || []); }
+  if (g) add("genre-" + g, GENRE_GAG[g] || []);
+  add("stars", STAR_GAG[st] || []);
+  if (c1) add("char", st >= 4 ? ["{c1} thanks you for the {st}★.", "{c1} has framed your review."] : st <= 2 ? ["{c1} would like a word about your {st}★.", "{c1} is drafting an appeal."] : ["{c1} has seen your {st}★ and chose to rise above it."]);
+  if (c2) add("seat", ["Seated beside you: {c2}. Please don't talk during the film.", "Lost property: one item belonging to {c2}. Ask at the box office."]);
+  if (k1 && k2) add("kw", ["Today's special: {k1}, with a side of {k2}.", "Warning: contains {k1}, {k2} and " + (st >= 3.5 ? "zero regrets." : "some regrets."), "If {k1} and {k2} had a film, it'd look like this."]);
+  if (k3) add("kw3", ["Ingredients: {k1}, {k2}, {k3}. Shake well."]);
+  if (m.t) add("tag", [`Poster said “${m.t.length > 55 ? m.t.slice(0, 53) + "…" : m.t}” You said {st}★.`]);
+  if (d) add("dir", st >= 4 ? ["{d} left a note: “Thanks for the {st}★.”"] : st <= 2 ? ["{d} has read your review. {d} is fine. Totally fine."] : ["Directed by {d}. Judged by you."]);
+  if (m.r) { if (m.r >= 150) add("long", [`${m.r} minutes. Your bladder deserves its own star.`, `${m.r} minutes, or about ${Math.round(m.r / 22)} sitcom episodes.`]);
+    else if (m.r <= 92) add("short", [`Only ${m.r} minutes. In and out, like a heist.`]);
+    else add("mid", [`${m.r} minutes, roughly ${Math.round(m.r * 1.6)} handfuls of popcorn.`]); }
+  if (+m.y && +m.y < 1990) add("old", [`Made ${new Date().getFullYear() - m.y} years ago. Still holding up at {st}★.`, `Printed in ${m.y}. Smells faintly of VHS.`]);
+  if (typeof f.gut === "number") { const dg = st - f.gut;
+    add("gut", dg >= 1 ? [`Your gut said ${num(f.gut)}★. Your head overruled it.`, "It grew on you. Like a nice mould."] : dg <= -1 ? [`Gut said ${num(f.gut)}★. Reality said {st}★. Ouch.`, "The trailer lied to you."] : ["Gut and head agreed. Frame this ticket."]); }
+  if (f.note) add("note", [`Overheard in the lobby: “${f.note.length > 50 ? f.note.slice(0, 48) + "…" : f.note}”`]);
+  if (Array.isArray(f.elNotes)) { const i = f.elNotes.findIndex(x => x); if (i >= 0) add("elnote", [`Scribbled on the back: “${f.elNotes[i].slice(0, 46)}”`]); }
+  if (wd && !isNaN(wd)) add("day", [WEEKDAY_GAG[wd.getDay()]]);
+  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) add("rw", [`Back for seconds: ${num(filmStars(v[i - 1]))}★ → {st}★.`, `Visit number ${i + 1}. The usher knows your name now.`]); }
+  // pick the front line: rotate by film, skip kinds already used on this page
+  let front = null; for (let k = 0; k < C.length; k++) { const c = C[(h + k) % C.length], kind = c[0].replace(/\d+$/, ""); if (!used || !used.has(kind)) { front = c; break; } }
+  front = front || C[h % Math.max(1, C.length)];
+  if (used && front) used.add(front[0].replace(/\d+$/, ""));
+  const rest = C.filter(c => c !== front && c[0].replace(/\d+$/, "") !== (front && front[0].replace(/\d+$/, "")));
+  return { front: front ? front[1] : "Admit one. Enjoy the show.", back: rest.length ? rest[(h >>> 3) % rest.length][1] : "", snack: `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.` };
 }
-function ticketEl(f, no) {
+/* Stub colours from the film itself: the poster's main colour, an accent colour from the poster,
+   and a pattern picked from the film's tags (sand + spice dots, stars, waves, rain, snow, embers…). */
+const LS_PAL = "fs-pal"; let PAL = {}; try { PAL = JSON.parse(localStorage.getItem(LS_PAL) || "{}") || {}; } catch (e) { PAL = {}; }
+const palWaiting = new Map(); let palSaveT = null;
+const hex = (r, g, b) => "#" + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s2 = 0;
+  if (mx !== mn) { const d = mx - mn; s2 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s2, l]; }
+function palettePoster(path) {
+  if (palWaiting.has(path)) return palWaiting.get(path);
+  const p = new Promise(res => {
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { try {
+      const W = 40, H = 60, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(im, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data, buckets = new Map();
+      for (let i = 0; i < px.length; i += 4) { const k = (px[i] >> 5) << 6 | (px[i + 1] >> 5) << 3 | (px[i + 2] >> 5); const e = buckets.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += px[i]; e.g += px[i + 1]; e.b += px[i + 2]; buckets.set(k, e); }
+      const cols = [...buckets.values()].map(e => { const r = e.r / e.n, g2 = e.g / e.n, b = e.b / e.n, [h, s2, l] = rgb2hsl(r, g2, b); return { r, g: g2, b, h, s: s2, l, n: e.n / (W * H) }; });
+      const bgC = cols.filter(x => x.l > .12 && x.l < .9).sort((a, b) => b.n * (0.6 + a.s * 0) - a.n * (0.6 + b.s * 0) || b.n - a.n)[0] || cols.sort((a, b) => b.n - a.n)[0];
+      const hd = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+      const acC = cols.filter(x => x !== bgC && x.s > .35 && x.l > .2 && x.l < .85 && (hd(x.h, bgC.h) > 25 || Math.abs(x.l - bgC.l) > .25 || x.s - bgC.s > .25)).sort((a, b) => b.s * b.s * Math.pow(b.n, .25) - a.s * a.s * Math.pow(a.n, .25))[0];
+      let bg = hex(bgC.r, bgC.g, bgC.b); const L = lum(bg);
+      if (L > .85) bg = hex(bgC.r * .9, bgC.g * .9, bgC.b * .9); if (L < .08) bg = hex(bgC.r + 25, bgC.g + 20, bgC.b + 18);
+      const ac = acC ? hex(acC.r, acC.g, acC.b) : (lum(bg) > .5 ? "#2a151255" : "#ffffff44");
+      res({ bg, ac, fg: lum(bg) > .55 ? "#2a1512" : "#fbf3e6" });
+    } catch (e) { res(null); } };
+    im.onerror = () => res(null);
+    im.src = IMG + "w92" + path;
+  }).then(pal => { PAL[path] = pal || 0; clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 800); return pal; });
+  palWaiting.set(path, p); return p;
+}
+const PATTERNS = [
+  [/desert|sand|dune|spice|arrakis/, ac => `radial-gradient(circle, ${ac} 0 1.7px, transparent 2.3px) 0 0 / 15px 15px, radial-gradient(circle, ${ac} 0 1.2px, transparent 1.8px) 7px 9px / 23px 19px`],
+  [/space|planet|alien|astronaut|galaxy|star|cosmos/, () => `radial-gradient(circle, #fff 0 1px, transparent 1.4px) 0 0 / 23px 17px, radial-gradient(circle, #ffffffaa 0 .8px, transparent 1.2px) 11px 7px / 31px 29px`],
+  [/ocean|sea|water|ship|beach|island|underwater|surf|shark/, ac => `repeating-radial-gradient(circle at 0 120%, transparent 0 9px, ${ac} 9px 10.5px, transparent 10.5px 20px)`],
+  [/rain|storm|noir|detective|night/, ac => `repeating-linear-gradient(105deg, transparent 0 9px, ${ac} 9px 10px, transparent 10px 23px)`],
+  [/snow|winter|christmas|ice|arctic/, () => `radial-gradient(circle, #fff 0 1.8px, transparent 2.4px) 0 0 / 19px 21px, radial-gradient(circle, #ffffffcc 0 1.2px, transparent 1.8px) 9px 11px / 27px 25px`],
+  [/fire|war|explosion|hell|dragon|volcano|apocalyp/, ac => `radial-gradient(circle, ${ac} 0 2.4px, transparent 3px) 0 0 / 29px 37px, radial-gradient(circle, ${ac} 0 1.4px, transparent 2px) 13px 19px / 21px 27px`],
+  [/love|romance|wedding|kiss|valentine/, ac => `radial-gradient(circle at 30% 30%, ${ac} 0 2px, transparent 2.6px) 0 0 / 18px 18px`],
+  [/music|jazz|band|singer|dance|musical/, ac => `repeating-linear-gradient(0deg, transparent 0 11px, ${ac} 11px 12px)`],
+  [/forest|jungle|garden|nature|tree/, ac => `radial-gradient(ellipse 3px 5px, ${ac} 0 100%, transparent 110%) 0 0 / 17px 21px`]
+];
+function stubPattern(m, ac) {
+  const words = [...(m.k || []), ...(m.g || [])].join(" ").toLowerCase();
+  const hit = PATTERNS.find(([re]) => re.test(words));
+  return hit ? hit[1](ac) : `repeating-linear-gradient(135deg, ${ac} 0 1px, transparent 1px 11px)`;
+}
+function applyPal(t, pal, m) {
+  t.style.setProperty("--tbg", pal.bg); t.style.setProperty("--tfg", pal.fg);
+  t.style.setProperty("--tpat", stubPattern(m, pal.ac.length === 7 ? pal.ac + "cc" : pal.ac));
+}
+
+function ticketEl(f, no, used) {
   const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
   const [bg, fg] = zero ? ["#161616", "#a8a8a8"] : STUB_COLS[h % STUB_COLS.length];
-  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m);
-  const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button");
+  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
+  const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
+  const ppal = cleanPoster(f.poster);
+  if (!gold && !zero && ppal) {
+    const known = PAL[ppal.path];
+    if (known) applyPal(t, known, m);
+    else if (known !== 0) palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m); });
+  }
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
@@ -2578,7 +2711,7 @@ function ticketEl(f, no) {
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name).replace("Cinematography", "Cinema.").replace("“It” factor", "“It”"))}</span>`).join("");
   back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><button type="button" class="tk-edit">✎ Emojis</button></div>`;
-  back.querySelector(".tk-tag").textContent = m.t ? `“${m.t}”` : jk.back || "";
+  back.querySelector(".tk-tag").textContent = jk.back || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   back.querySelector(".tk-snack").textContent = jk.snack;
@@ -2598,7 +2731,14 @@ function ticketEl(f, no) {
   return t;
 }
 
-const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true;
+const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [];
+function showStub(f) {
+  diaryView = "stubs"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
+  const idx = diaryRowsAll.indexOf(f.id); if (idx >= 0) diaryPage = Math.floor(idx / DIARY_PER);
+  renderDiary();
+  const tk = document.querySelector(`.ticket[data-id="${CSS.escape(f.id)}"]`);
+  if (tk) { tk.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); tk.classList.remove("spot"); void tk.offsetWidth; tk.classList.add("spot"); tk.focus({ preventScroll: true }); }
+}
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
   if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
@@ -2627,11 +2767,12 @@ function renderDiary() {
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
   const gRanks = genreRanks();
+  diaryRowsAll = rows.map(f => f.id);
   const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
   if (diaryView === "stubs") {
     const wall = document.createElement("div"); wall.className = "stubwall"; list.appendChild(wall);
     const order = new Map(films.slice().sort(viewOrder).map((f, i) => [f.id, i + 1]));
-    rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0)));
+    const used = new Set(); rows.forEach(f => wall.appendChild(ticketEl(f, order.get(f.id) || 0, used)));
     pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
     return;
   }
@@ -2730,7 +2871,9 @@ function renderDiary() {
     });
     const rew = document.createElement("button"); rew.className = "btn"; rew.type = "button"; rew.textContent = "Rewatch";
     rew.addEventListener("click", () => startRewatch(f));
-    act.append(edit, rew, del);
+    const stb = document.createElement("button"); stb.className = "btn"; stb.type = "button"; stb.textContent = "🎟 Stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
+    stb.addEventListener("click", () => showStub(f));
+    act.append(edit, rew, stb, del);
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
     el.appendChild(act); list.appendChild(el);
   });
@@ -3678,6 +3821,7 @@ function setShelfSub(v) {
 document.querySelectorAll("#shelfSwitch button").forEach(b => b.addEventListener("click", () => setShelfSub(b.dataset.sub)));
 function renderWatchlist() {
   const vis = wlVisible(); $("subWlCount").textContent = vis.length ? String(vis.length) : "";
+  if (vis.length) setTimeout(ensureWlMeta, 1200);
   if ($("view-shelf").hidden || shelfSub !== "watch") return;
   const list = $("wlList"); list.replaceChildren();
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
@@ -4232,7 +4376,8 @@ async function tmdb(path, params) {
   Object.entries(params || {}).forEach(([k, v]) => v != null && url.searchParams.set(k, v));
   const headers = { accept: "application/json" };
   if (key.length > 40) headers.Authorization = "Bearer " + key; else url.searchParams.set("api_key", key);
-  const r = await fetch(url, { headers });
+  let r = await fetch(url, { headers });
+  for (let tries = 0; r.status === 429 && tries < 3; tries++) { await new Promise(res => setTimeout(res, 1200 * (tries + 1))); r = await fetch(url, { headers }); }
   if (r.status === 401) throw { code: "badkey" };
   if (!r.ok) throw { code: "http" };
   return r.json();
