@@ -1190,7 +1190,7 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .tk-bars i { display: block; background: currentColor; }
 .tk-tag { font: italic 600 13.5px/1.3 var(--f-display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tk-cast { font: 500 10.5px var(--f-mono); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tk-backbot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 26px; }
+.tk-backbot { margin-top: auto; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 26px; }
 .tk-snack { font: 500 10.5px var(--f-mono); opacity: .85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-edit { flex: none; font: 500 11px var(--f-mono); background: none; color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 2px 8px; cursor: pointer; }
 .tk-backbot .emoin { margin: 0; padding: 3px 8px; font-size: 16px; width: 100%; }
@@ -1255,6 +1255,18 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 .entry.big { position: relative; }
 .entry.big .einfo { padding-right: 40px; }
 .estub { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 !important; justify-content: center; font: 20px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; border-radius: 50% !important; }
+.settings.lbimport .lbpick { align-self: flex-start; }
+.frrowbtn { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.frrowbtn:hover, .frrowbtn:focus-visible { border-color: var(--gold); }
+.frback { align-self: flex-start; }
+.frav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 900 17px var(--f-display); color: var(--cream); border: 2px solid var(--edge); }
+.frrowbtn .tleft { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.frprivacy summary { cursor: pointer; font: 500 13px var(--f-mono); color: var(--link); }
+.frprivacy[open] { display: flex; flex-direction: column; gap: 8px; }
+.frprivacy[open] summary { margin-bottom: 4px; }
+.gutstars { align-items: center; }
+.gzero { width: 30px; height: 30px; margin-right: 4px; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface); color: var(--muted); font: 700 14px var(--f-mono); cursor: pointer; box-shadow: 2px 2px 0 var(--edge); padding: 0; }
+.gzero[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1468,23 +1480,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <button type="button" data-sub="watch" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
     </div>
     <div id="shelfPart" class="subpart">
-    <div class="panel lbimport">
-      <h2>Letterboxd shelf</h2>
-      <p>Bring in what you've already watched without filling your diary. Films wait here until you score them. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
-      <label class="btn primary lbpick"><input type="file" id="lbFile" accept=".zip,.csv,application/zip,text/csv" multiple hidden>Choose Letterboxd ZIP</label>
-      <div id="lbPreview" class="lbprev" hidden>
-        <p id="lbFound"></p>
-        <div class="lbopts">
-          <label class="chk"><input type="checkbox" id="lbOnlyRated"> Only films I rated</label>
-          <label class="lbsince">Watched
-            <select class="field" id="lbSince"><option value="">any time</option><option value="year">this year</option><option value="12m">in the last 12 months</option><option value="3y">in the last 3 years</option></select>
-          </label>
-        </div>
-        <label class="chk lbwl" id="lbWlRow" hidden><input type="checkbox" id="lbWl" checked> <span id="lbWlText"></span></label>
-        <div class="lbbtns"><button type="button" class="btn primary" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
-      </div>
-      <p class="lbmsg" id="lbMsg" role="status"></p>
-    </div>
     <div class="tools" id="shelfTools" hidden>
       <input class="field" id="shelfSearch" type="search" placeholder="Search your shelf" aria-label="Search your shelf">
       <select class="field" id="shelfSort" aria-label="Sort shelf">
@@ -1502,7 +1497,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div id="wlPart" class="subpart" hidden>
       <div class="panel">
         <h2>Watchlist</h2>
-        <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist with the ZIP on the “To score” side. When you've seen it, tap <b>Watched it</b> to score it.</p>
+        <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist from ⚙ Settings. When you've seen it, tap <b>Watched it</b> to score it.</p>
         <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
         <p class="lbmsg" id="wlMsg" role="status"></p>
         <button type="button" class="btn primary wlspin" id="wlSpin">🎡 Can't decide? Spin the wheel</button>
@@ -1646,25 +1641,33 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   <section class="view" id="view-friends" hidden>
     <div class="empty-state" id="frSignedOut"><strong>Friends need sync</strong>Sign in with Google in ⚙ Settings, then share your diary and add friends with their code. If you opened an invite link, your friend is added as soon as you sign in.</div>
     <div id="frBody" class="subpart" hidden>
-      <div class="panel">
-        <h2>Share with friends</h2>
-        <label class="chk lbwl"><input type="checkbox" id="frShare"> Let friends see my diary</label>
-        <div class="rowline frrow"><input class="field" id="frName" type="text" maxlength="40" placeholder="Your name for friends" aria-label="Your name for friends"><button type="button" class="btn" id="frSaveName">Save name</button></div>
-        <p class="tmuted">Your friend code: <b class="frcode" id="frCode"></b></p>
-        <div class="lbbtns"><button type="button" class="btn primary" id="frInvite">Copy invite link</button><button type="button" class="btn" id="frCopyCode">Copy code</button></div>
-        <p class="lbmsg" id="frMsg" role="status"></p>
+      <div id="frHome" class="subpart">
+        <div class="panel">
+          <h2>Invite friends</h2>
+          <p>When a friend opens your invite link, you become friends with each other automatically.</p>
+          <div class="lbbtns"><button type="button" class="btn primary" id="frInvite">Copy invite link</button><button type="button" class="btn" id="frCopyCode">Copy code</button></div>
+          <p class="tmuted">Your friend code: <b class="frcode" id="frCode"></b></p>
+          <div class="rowline frrow"><input class="field" id="frAddCode" type="text" placeholder="Or paste a friend's code" aria-label="Friend code" spellcheck="false" autocomplete="off"><button type="button" class="btn" id="frAdd">Add friend</button></div>
+          <p class="lbmsg" id="frAddMsg" role="status"></p>
+          <details class="frprivacy"><summary>Privacy and your name</summary>
+            <div class="rowline frrow"><input class="field" id="frName" type="text" maxlength="40" placeholder="Your name for friends" aria-label="Your name for friends"><button type="button" class="btn" id="frSaveName">Save name</button></div>
+            <label class="chk lbwl"><input type="checkbox" id="frHide"> Hide my diary from friends</label>
+            <p class="lbmsg" id="frMsg" role="status"></p>
+          </details>
+        </div>
+        <div class="panel">
+          <h2>Your friends</h2>
+          <div id="frList" class="tlist"></div>
+        </div>
+        <div class="panel" id="frFeedPanel" hidden>
+          <h2>Friend activity</h2>
+          <div id="frFeed" class="tlist"></div>
+        </div>
       </div>
-      <div class="panel">
-        <h2>Your friends</h2>
-        <div class="rowline frrow"><input class="field" id="frAddCode" type="text" placeholder="Paste a friend code" aria-label="Friend code" spellcheck="false" autocomplete="off"><button type="button" class="btn primary" id="frAdd">Add friend</button></div>
-        <p class="lbmsg" id="frAddMsg" role="status"></p>
-        <div class="chips" id="frList"></div>
+      <div id="frPage" class="subpart" hidden>
+        <button type="button" class="btn small frback" id="frBack">‹ All friends</button>
+        <div id="frView" class="subpart"></div>
       </div>
-      <div class="panel" id="frFeedPanel" hidden>
-        <h2>Friend activity</h2>
-        <div id="frFeed" class="tlist"></div>
-      </div>
-      <div id="frView" class="subpart"></div>
     </div>
   </section>
 
@@ -1683,6 +1686,23 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <button class="btn" id="signOutBtn" type="button" hidden>Sign out</button>
       </div>
       <div class="okmsg" id="syncMsg" role="status"></div>
+    </div>
+    <div class="panel settings lbimport">
+      <h2>Import from Letterboxd</h2>
+      <p>Bring in what you've already watched without filling your diary. Films wait on your Shelf until you score them, and your Letterboxd watchlist joins your Watchlist. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
+      <label class="btn primary lbpick"><input type="file" id="lbFile" accept=".zip,.csv,application/zip,text/csv" multiple hidden>Choose Letterboxd ZIP</label>
+      <div id="lbPreview" class="lbprev" hidden>
+        <p id="lbFound"></p>
+        <div class="lbopts">
+          <label class="chk"><input type="checkbox" id="lbOnlyRated"> Only films I rated</label>
+          <label class="lbsince">Watched
+            <select class="field" id="lbSince"><option value="">any time</option><option value="year">this year</option><option value="12m">in the last 12 months</option><option value="3y">in the last 3 years</option></select>
+          </label>
+        </div>
+        <label class="chk lbwl" id="lbWlRow" hidden><input type="checkbox" id="lbWl" checked> <span id="lbWlText"></span></label>
+        <div class="lbbtns"><button type="button" class="btn primary" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
+      </div>
+      <p class="lbmsg" id="lbMsg" role="status"></p>
     </div>
     <div class="panel settings">
       <h2>Backup</h2>
@@ -2122,6 +2142,8 @@ clearBtn.addEventListener("click", () => {
 
 /* ---------- Gut rating ---------- */
 const gutEl = $("gutStars");
+{ const z = document.createElement("button"); z.type = "button"; z.className = "gzero"; z.id = "gut-0"; z.textContent = "0"; z.setAttribute("aria-label", "0 stars");
+  z.addEventListener("click", () => { const F = forms[sys]; F.gut = F.gut === 0 ? null : 0; render(); saveDraft(); }); gutEl.appendChild(z); }
 for (let i = 1; i <= 5; i++) {
   const st = document.createElement("div"); st.className = "gstar"; st.textContent = "★";
   const fill = document.createElement("span"); fill.className = "gfill"; fill.innerHTML = "<span>★</span>"; st.appendChild(fill);
@@ -2629,7 +2651,7 @@ function stubJokes(f, m, used) {
 }
 // Stub colour = your rating, on a retro rainbow from cool (low) to warm (high).
 // Scores are counted in half stars (0–10): 0 is the black VOID ticket, 10 is gold foil.
-const RATING_COLS = { 1: "#3b4e8c", 2: "#3b4e8c", 3: "#0474a4", 4: "#3e97ad", 5: "#6f9a6a", 6: "#d9a37f", 7: "#d2836a", 8: "#c63226", 9: "#c65211" };
+const RATING_COLS = { 1: "#5e4479", 2: "#3b4e8c", 3: "#0474a4", 4: "#3e97ad", 5: "#6f9a6a", 6: "#d9a37f", 7: "#d2836a", 8: "#c63226", 9: "#c65211" };
 const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 // Ticket patterns: a faint motif only when the film's own tags or title clearly call for one
 // (desert → sand ripples, heist → diamonds…). Otherwise the ticket stays plain.
@@ -2744,11 +2766,10 @@ function ticketEl(f, no, used) {
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><button type="button" class="tk-edit">✎ Emojis</button></div>`;
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><button type="button" class="tk-edit">✎ Emojis</button></div>`;
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
-  back.querySelector(".tk-snack").textContent = jk.snack;
   back.querySelector(".tk-edit").addEventListener("click", e => {
     e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
     const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.placeholder = "Up to 10 emojis"; inp.setAttribute("aria-label", "Up to 10 emojis");
@@ -3783,7 +3804,7 @@ function renderShelf() {
   const vis = shelfVisible(), list = $("shelfList"); list.replaceChildren();
   $("shelfTabCount").textContent = vis.length ? String(vis.length) : ""; $("subShelfCount").textContent = vis.length ? String(vis.length) : "";
   $("shelfTools").hidden = !vis.length; $("shelfFoot").hidden = !vis.length;
-  if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history above. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
+  if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history in ⚙ Settings. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
   const q = normT($("shelfSearch").value), sort = $("shelfSort").value;
   let rows = vis.filter(it => !q || normT(it.name).includes(q));
   rows.sort((a, b) => sort === "high" ? (b.rating || 0) - (a.rating || 0) || (b.date || "").localeCompare(a.date || "") :
@@ -4038,24 +4059,40 @@ async function startSync() {
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
 /* ---------- Friends ---------- */
-let friends = [], friendsDoc = null, unsubFriends = null, frSel = null, frCache = {}, frBothPage = 0, myProfile = null;
+let friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
 const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.searchParams.get("friend"); if (f) { u.searchParams.delete("friend"); history.replaceState(null, "", u.toString()); sessionStorage.setItem("fs-invite", f); } return sessionStorage.getItem("fs-invite"); } catch (e) { return null; } })();
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
   unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); }, () => {});
-  fbDb.collection("profiles").doc(user.uid).get().then(d => { myProfile = d.exists ? d.data() : { shared: false, name: "" }; if (!myProfile.name) myProfile.name = user.displayName || ""; renderFriends(); })
-    .catch(() => { myProfile = { shared: false, name: user.displayName || "" }; renderFriends(); });
-  if (inviteFromUrl && inviteFromUrl !== user.uid) addFriend(inviteFromUrl).then(ok => { try { sessionStorage.removeItem("fs-invite"); } catch (e) {} if (ok) showView("friends"); });
+  // Sharing is on by default: a new profile starts shared, and older ones are switched on once
+  const flag = "fs-share-default-" + user.uid;
+  fbDb.collection("profiles").doc(user.uid).get().then(d => {
+    myProfile = d.exists ? d.data() : { shared: true, name: "" }; if (!myProfile.name) myProfile.name = user.displayName || "Friend";
+    let once = false; try { once = localStorage.getItem(flag) === "1"; } catch (e) {}
+    if (!d.exists || (!myProfile.shared && !once)) { myProfile.shared = true; saveProfile({}, true); }
+    try { localStorage.setItem(flag, "1"); } catch (e) {}
+    renderFriends(); })
+    .catch(() => { myProfile = { shared: true, name: user.displayName || "Friend" }; renderFriends(); });
+  // Mutual friends: anyone who added me shows up in my list too
+  if (unsubFriendOf) unsubFriendOf();
+  unsubFriendOf = fbDb.collection("users").doc(user.uid).collection("friendOf").onSnapshot(async snap => {
+    const incoming = snap.docs.map(d => ({ uid: d.id, name: String((d.data() || {}).name || "Friend").slice(0, 40) }));
+    if (!incoming.length || !friendsDoc) return;
+    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : [];
+      const add = incoming.filter(x => x.uid !== user.uid && !list.some(f => f.uid === x.uid));
+      if (add.length) await friendsDoc.set({ list: clean(list.concat(add)), updatedAt: Date.now() }); } catch (e) {}
+  }, () => {});
+  if (inviteFromUrl && inviteFromUrl !== user.uid) addFriend(inviteFromUrl).then(ok => { try { sessionStorage.removeItem("fs-invite"); } catch (e) {} if (ok) { showView("friends"); openFriend(inviteFromUrl); } });
 }
-function detachFriends() { if (unsubFriends) { unsubFriends(); unsubFriends = null; } friendsDoc = null; friends = []; frSel = null; frCache = {}; myProfile = null; }
+function detachFriends() { if (unsubFriendOf) { unsubFriendOf(); unsubFriendOf = null; } if (unsubFriends) { unsubFriends(); unsubFriends = null; } friendsDoc = null; friends = []; frSel = null; frCache = {}; myProfile = null; }
 const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : "Couldn't reach the database. Check your connection.";
 async function addFriend(code) {
   code = String(code || "").trim(); const msg = $("frAddMsg");
   if (!cloud) { msg.textContent = "Sign in first."; return false; }
   if (!/^[A-Za-z0-9]{10,64}$/.test(code)) { msg.textContent = "That doesn't look like a friend code."; return false; }
   if (code === cloud.uid) { msg.textContent = "That's your own code."; return false; }
-  if (friends.some(f => f.uid === code)) { frSel = code; msg.textContent = "Already your friend."; renderFriends(); return true; }
+  if (friends.some(f => f.uid === code)) { msg.textContent = "Already your friend."; return true; }
   msg.textContent = "Looking them up…";
   try {
     const p = await fbDb.collection("profiles").doc(code).get();
@@ -4063,13 +4100,16 @@ async function addFriend(code) {
     const name = (p.data().name || "Friend").slice(0, 40);
     const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : [];
     if (!list.some(f => f.uid === code)) await friendsDoc.set({ list: clean(list.concat({ uid: code, name })), updatedAt: Date.now() });
-    frSel = code; msg.textContent = `Added ${name}.`; $("frAddCode").value = ""; return true;
+    // tell them, so I appear in their friends list too
+    try { await fbDb.collection("users").doc(code).collection("friendOf").doc(cloud.uid).set({ name: ((myProfile && myProfile.name) || "Friend").slice(0, 40), at: Date.now() }); } catch (e) {}
+    msg.textContent = `Added ${name}. You're now friends with each other.`; $("frAddCode").value = ""; return true;
   } catch (e) { msg.textContent = frErr(e); return false; }
 }
-async function saveProfile(patch) {
+async function saveProfile(patch, quiet) {
   if (!cloud) return;
   myProfile = { ...(myProfile || {}), ...patch };
-  try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Friends with your code can now see your diary." : "Sharing is off. Friends can't see your diary."; }
+  if (quiet) { try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); } catch (e) {} return; }
+  try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
   catch (e) { $("frMsg").textContent = frErr(e); }
 }
 async function loadFriend(uid) {
@@ -4081,19 +4121,47 @@ async function loadFriend(uid) {
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
   frCache[uid] = out; return out;
 }
+function friendStats(data) {
+  const theirs = latestViews((data.films || []).filter(f => sysOf(f) === "scale")), mine = latestViews(films.filter(f => sysOf(f) === "scale"));
+  const keyOf = f => { const { q, year } = parseTitle(f.title || ""); return shelfKey(q, year || ""); }, keyLoose = f => normT(parseTitle(f.title || "").q);
+  const mineBy = new Map(); mine.forEach(f => { mineBy.set(keyOf(f), f); if (!mineBy.has(keyLoose(f))) mineBy.set(keyLoose(f), f); });
+  const both = theirs.map(t => ({ t, m: mineBy.get(keyOf(t)) || mineBy.get(keyLoose(t)) })).filter(x => x.m).map(x => ({ ...x, d: filmStars(x.m) - filmStars(x.t) }));
+  const md = both.length ? both.reduce((a, x) => a + Math.abs(x.d), 0) / both.length : null;
+  return { theirs, mine, both, keyOf, keyLoose, match: md == null ? null : Math.max(0, Math.min(100, Math.round(100 - md * 25))), md };
+}
+function openFriend(uid) { frSel = uid; frBothPage = 0; frDiaryPage = 0; $("frHome").hidden = true; $("frPage").hidden = false; window.scrollTo({ top: 0 }); renderFriendView(); }
+function closeFriend() { frSel = null; $("frPage").hidden = true; $("frHome").hidden = false; $("frView").replaceChildren(); window.scrollTo({ top: 0 }); renderFriends(); }
+$("frBack").addEventListener("click", closeFriend);
+function renderFriendList() {
+  const list = $("frList"); list.replaceChildren();
+  if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
+  const sorted = friends.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const PER = 10; frListPage = clampPage(frListPage, sorted.length, PER);
+  sorted.slice(frListPage * PER, frListPage * PER + PER).forEach(f => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "trow frrowbtn";
+    const left = document.createElement("div"); left.className = "tleft";
+    const av = document.createElement("span"); av.className = "frav"; av.textContent = (f.name || "?").trim().charAt(0).toUpperCase() || "?";
+    av.style.background = ["#c63226", "#c65211", "#3e97ad", "#0474a4", "#5e4479", "#6f9a6a"][hashOf(f.uid) % 6];
+    const tx = document.createElement("div"); tx.style.minWidth = "0"; const nm = document.createElement("b"); nm.textContent = f.name || "Friend";
+    const sm = document.createElement("small"); const d = frCache[f.uid];
+    if (d && !d.err) { const fs = friendStats(d); sm.textContent = `${fs.theirs.length} film${fs.theirs.length === 1 ? "" : "s"}` + (fs.match != null ? ` · ${fs.match}% taste match` : ""); }
+    else sm.textContent = d && d.err ? "Diary hidden" : "Tap to see their diary";
+    tx.append(nm, sm); left.append(av, tx);
+    const go = document.createElement("span"); go.className = "tdiff"; go.style.background = "var(--surface-2)"; go.textContent = "›";
+    b.append(left, go); b.addEventListener("click", () => openFriend(f.uid)); list.appendChild(b);
+  });
+  pager(list, frListPage, Math.ceil(sorted.length / PER), p => { frListPage = p; renderFriendList(); });
+}
 function renderFriends() {
   if ($("view-friends").hidden) return;
   const on = !!cloud; $("frSignedOut").hidden = on; $("frBody").hidden = !on; if (!on) return;
   $("frCode").textContent = cloud.uid;
-  if (myProfile) { $("frShare").checked = !!myProfile.shared; if (document.activeElement !== $("frName")) $("frName").value = myProfile.name || ""; }
-  const list = $("frList"); list.replaceChildren();
-  if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No friends yet. Send them your invite link, or paste their code above."; list.appendChild(p); }
-  if (frSel && !friends.some(f => f.uid === frSel)) frSel = null;
-  if (!frSel && friends.length) frSel = friends[0].uid;
-  friends.forEach(f => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (f.uid === frSel ? " on" : ""); b.textContent = f.name || "Friend";
-    b.setAttribute("aria-pressed", String(f.uid === frSel)); b.addEventListener("click", () => { frSel = f.uid; frBothPage = 0; renderFriends(); }); list.appendChild(b); });
+  if (myProfile) { $("frHide").checked = !myProfile.shared; if (document.activeElement !== $("frName")) $("frName").value = myProfile.name || ""; }
+  if (frSel && !friends.some(f => f.uid === frSel)) closeFriend();
+  $("frHome").hidden = !!frSel; $("frPage").hidden = !frSel;
+  if (frSel) { renderFriendView(); return; }
+  renderFriendList();
   renderFeed();
-  renderFriendView();
 }
 const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? `${d} days ago` : d < 14 ? "last week" : `${Math.floor(d / 7)} weeks ago`; };
 let feedSeq = 0;
@@ -4105,26 +4173,28 @@ async function renderFeed() {
   const since = Date.now() - 30 * 86400000;
   const items = all.flatMap(({ f, d }) => (d.films || []).filter(x => (x.createdAt || 0) >= since).map(x => ({ who: f.name || "Friend", x })))
     .sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0)).slice(0, 8);
-  box.replaceChildren(); panel.hidden = false;
+  box.replaceChildren(); panel.hidden = false; if (!frSel) renderFriendList();
   if (!items.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No new films from your friends in the last 30 days."; box.appendChild(p); return; }
   items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${x.rewatchOf ? "rewatched" : "rated"} it · ${ago(x.createdAt)}`, num(filmStars(x)) + "★", "var(--gold)"));
+  if (!frSel) renderFriendList();
 }
 async function renderFriendView() {
   const box = $("frView"), uid = frSel; box.replaceChildren(); if (!uid) return;
   const fr = friends.find(f => f.uid === uid) || { name: "Friend" };
   const wait = document.createElement("p"); wait.className = "tmuted"; wait.textContent = `Loading ${fr.name}'s diary…`; box.appendChild(wait);
   const data = await loadFriend(uid); if (frSel !== uid || $("view-friends").hidden) return;
+  const statsAll = friendStats(data);
   box.replaceChildren();
   const panel = (title) => { const p = document.createElement("div"); p.className = "panel"; const h = document.createElement("h2"); h.textContent = title; p.appendChild(h); box.appendChild(p); return p; };
   const head = panel(fr.name || "Friend");
   const rm = document.createElement("button"); rm.type = "button"; rm.className = "frx"; rm.textContent = "Remove friend";
   rm.addEventListener("click", async () => { if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to remove"; return; }
-    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }); } catch (e) {} });
+    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }); } catch (e) {}
+    try { await fbDb.collection("users").doc(cloud.uid).collection("friendOf").doc(uid).delete(); } catch (e) {}
+    try { await fbDb.collection("users").doc(uid).collection("friendOf").doc(cloud.uid).delete(); } catch (e) {}
+    closeFriend(); });
   if (data.err) { const p = document.createElement("p"); p.textContent = data.err; head.append(p, rm); return; }
-  const theirs = latestViews(data.films.filter(f => sysOf(f) === "scale")), mine = latestViews(films.filter(f => sysOf(f) === "scale"));
-  const keyOf = f => { const { q, year } = parseTitle(f.title || ""); return shelfKey(q, year || ""); }, keyLoose = f => normT(parseTitle(f.title || "").q);
-  const mineBy = new Map(); mine.forEach(f => { mineBy.set(keyOf(f), f); if (!mineBy.has(keyLoose(f))) mineBy.set(keyLoose(f), f); });
-  const both = theirs.map(t => ({ t, m: mineBy.get(keyOf(t)) || mineBy.get(keyLoose(t)) })).filter(x => x.m).map(x => ({ ...x, d: filmStars(x.m) - filmStars(x.t) }));
+  const { theirs, mine, keyOf, keyLoose } = statsAll, both = statsAll.both;
   const avgT = theirs.length ? theirs.reduce((a, f) => a + filmStars(f), 0) / theirs.length : 0;
   const top = document.createElement("div"); top.className = "frhead";
   const st = document.createElement("div"); st.className = "ystats"; st.style.flex = "1";
@@ -4137,6 +4207,12 @@ async function renderFriendView() {
     head.appendChild(m);
   }
   head.appendChild(rm);
+  // their diary, newest first
+  const dp = panel(`${fr.name}'s diary`); const dl = document.createElement("div"); dl.className = "tlist"; dp.appendChild(dl);
+  const diaryList = data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)), DPER = 10;
+  frDiaryPage = clampPage(frDiaryPage, diaryList.length, DPER);
+  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), f.rewatchOf ? "rewatch" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), num(filmStars(f)) + "★", "var(--gold)"));
+  pager(dp, frDiaryPage, Math.ceil(diaryList.length / DPER), p => { frDiaryPage = p; renderFriendView(); });
   // fingerprints side by side
   const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name));
   const avgOf = set => names.map((_, gi) => set.reduce((a, f) => a + elRatios(f)[gi], 0) / Math.max(1, set.length));
@@ -4199,7 +4275,7 @@ async function renderFriendView() {
     (row.querySelector("small") || row.querySelector("div")).appendChild(a);
   });
 }
-$("frShare").addEventListener("change", () => saveProfile({ shared: $("frShare").checked }));
+$("frHide").addEventListener("change", () => saveProfile({ shared: !$("frHide").checked }));
 $("frSaveName").addEventListener("click", () => saveProfile({ name: $("frName").value.trim() }));
 $("frAdd").addEventListener("click", () => addFriend($("frAddCode").value).then(() => renderFriends()));
 $("frAddCode").addEventListener("keydown", e => { if (e.key === "Enter") $("frAdd").click(); });
