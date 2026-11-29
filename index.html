@@ -1087,6 +1087,9 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .frmatch { font-family: var(--f-display); font-weight: 900; font-size: 44px; line-height: 1; color: var(--head); }
 .frmatch small { font: 500 12px var(--f-mono); color: var(--muted); display: block; margin-top: 4px; }
 .frx { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: 500 12.5px var(--f-mono); padding: 0; }
+.eintent { margin: 6px 0 0; padding: 6px 10px; font-size: 13.5px; line-height: 1.45; color: var(--ink); background: color-mix(in srgb, var(--teal) 14%, transparent); border-radius: 8px; }
+.eintent b { display: inline; font: 700 12px var(--f-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--teal); margin: 0; }
+.egenre { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream); font: 700 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -1407,6 +1410,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div id="crowdList" class="tlist"></div>
       </div>
       <div class="panel">
+        <h2>Best in each genre</h2>
+        <p>Your top film in every genre, so each one is only up against its own kind.</p>
+        <div id="genreLeaders" class="champs"></div>
+      </div>
+      <div class="panel">
         <h2>Directors, genres &amp; decades</h2>
         <p id="peopleLine"></p>
         <h3 class="sub">Directors</h3><div id="dirBars" class="barlist"></div>
@@ -1618,10 +1626,33 @@ function spriteURI(name) {
 /* ---------- Rating systems ---------- */
 // What to look for in each of Cinecopia's 10 elements.
 const DESC = {"Plot": {"tag": "The structure and logic of the story: is it well built, and does it hold together?", "subs": [{"q": ["Does the story have a clear shape (a setup, rising conflict, turning points and a climax) that keeps you oriented and curious about what happens next?", "Unconventional or non-linear structures are fine, as long as any confusion is deliberate and pays off, not accidental.", "Do subplots connect back to the main story, or do they wander off and never matter?"], "hit": "You always knew where you were and wanted to know what came next.", "part": "Mostly clear, but with a sagging middle, a muddled stretch or a subplot that went nowhere.", "miss": "Shapeless, confusing, or so predictable you checked out."}, {"q": ["Does the story follow its own rules? Realism isn't required (magic, time travel and talking animals are all fine), but once the film sets its rules, it has to stick to them.", "Do characters make choices that fit who they are, or do they suddenly act foolish just to push the plot along?", "Watch for plot holes, convenient coincidences and problems that get solved out of nowhere."], "hit": "Everything followed its own logic. You never stopped to ask “wait, why?”", "part": "One or two moments that strained belief, but they didn't sink the film.", "miss": "It broke its own logic or relied on contrivances often enough to pull you out."}]}, "Attraction": {"tag": "Why you'd want to watch it, and whether watching it was actually a good time.", "subs": [{"q": ["Does the opening and setup grab you? By the end of the first act, do you understand what's at stake and want to find out what happens?", "This half is about how gripping the setup is, not how original it is. Originality is judged in the “It” factor.", "Could you pitch the setup to a friend in one sentence and have them want to watch it?"], "hit": "Hooked early. You were invested before the story really got going.", "part": "It took a while to get going, or the stakes felt vague at first.", "miss": "It never gave you a reason to care about what happens."}, {"q": ["Simply: did you have a good time? Did it deliver what its genre promises: scares in horror, laughs in comedy, thrills in action, emotion in drama?", "This is your overall experience, not the scene-to-scene rhythm (that's Pace, under Editing). A slow film you loved can still be a Hit here.", "Would you happily watch it again, or recommend it?"], "hit": "You enjoyed it from start to finish.", "part": "Enjoyable in parts, with stretches where your attention drifted.", "miss": "A chore to sit through. You checked the time or your phone."}]}, "Theme": {"tag": "What the film is really about beneath the plot, and how much it stays with you.", "subs": [{"q": ["Can you name what the film is about beneath its plot: grief, ambition, family, power, identity, love, survival?", "Is the idea expressed through the story and characters, rather than spelled out in speeches?", "Themes can be subtle and take time to notice, but they should be there and consistent."], "hit": "A clear idea runs through the whole film and is woven into the story.", "part": "There's an idea, but it's muddled, contradictory or stated too bluntly.", "miss": "Nothing beneath the plot, or the message contradicts itself."}, {"q": ["Does the theme go beyond the surface? A deep theme does at least one of these:", "Teaches you something or shows you a new perspective.", "Makes you reflect on your own life, choices or beliefs.", "Connects emotionally, so you feel the idea and don't just understand it.", "Light films can score here too. A comedy or action film can say something true."], "hit": "It did two or more of these, and you're still thinking about it.", "part": "It touched one of them, lightly.", "miss": "It stayed on the surface. Nothing to take away."}]}, "Acting": {"tag": "How well the characters are written, and how convincingly they're played.", "subs": [{"q": ["Are the main characters multidimensional, with wants, flaws and contradictions, rather than stock types?", "Do they change or reveal something new over the film? Do you understand why they do what they do, villains included?", "Do supporting characters feel like people, or just plot devices?", "This half judges the writing of the roles, not the actors."], "hit": "Layered, believable characters you understood and cared about.", "part": "The leads work, but others are thin, or someone's arc doesn't add up.", "miss": "Flat stereotypes. You didn't care what happened to anyone."}, {"q": ["Do you see the character, not the actor? Do voice, body language and small reactions feel true?", "Does the cast feel like they're in the same film, with consistent tone and chemistry between them?", "Is any performance distractingly over the top, wooden or miscast?", "Judge performances by the film's style. Broad comedy acting can be perfect for a broad comedy."], "hit": "Everyone disappeared into their roles.", "part": "Strong leads, with a weak or uneven performance somewhere.", "miss": "Unconvincing acting that kept reminding you it's a movie."}]}, "Dialogue": {"tag": "Whether the words do real work, and whether they sound right coming from these people in this world.", "subs": [{"q": ["Do the lines move the story forward or reveal character: what people want, who they are, how they feel about each other?", "Is there subtext, with people saying one thing and meaning another?", "Red flags: characters telling each other things they both already know, narrating what we can see, or speeches that exist only to inform the audience."], "hit": "Sharp dialogue where every scene's talk mattered.", "part": "Mostly good, with some clunky exposition or flat exchanges.", "miss": "Lines that over-explain, state the obvious or go nowhere."}, {"q": ["Does the way people talk fit their world: era, place, age, background and job?", "Does it sound like real people, or convincingly stylised if that's the film's approach?", "Red flags: modern slang in a period piece, characters winking at the audience, or jokes that undercut tension when the film isn't meant to be playful."], "hit": "Every voice sounded right for who they are and where they are.", "part": "A few lines rang false or broke the mood.", "miss": "The dialogue repeatedly reminded you you're watching a movie."}]}, "Cinematography": {"tag": "How the film looks: the camera and light, and the world in front of the camera.", "subs": [{"q": ["Is there a deliberate visual language, with framing, camera movement and shot choices that stay consistent?", "Does the lighting set the mood of each scene?", "Can you always follow the action, even in a chaotic handheld style?", "Are there shots that tell you something without words?"], "hit": "Striking, purposeful images. The look itself told the story.", "part": "Competent but plain, or inconsistent in places.", "miss": "Flat, confusing or careless visuals."}, {"q": ["The world in front of the camera: sets, locations, costumes and props.", "Does the world feel real and lived-in, or convincingly imagined?", "Do costumes and spaces tell you something about the characters?", "Is there attention to detail, or does anything look cheap, fake or out of place? (Visual effects are judged under Editing.)"], "hit": "A rich, detailed world you believed in completely.", "part": "Mostly convincing, with some generic or cheap-looking spots.", "miss": "It looked like a set, or nothing about the world stood out."}]}, "Editing": {"tag": "The rhythm of the film, and how seamlessly its constructed parts blend in.", "subs": [{"q": ["The rhythm from scene to scene, not whether you enjoyed the film (that's Enjoyment, under Attraction).", "Does each scene last as long as it needs to, no longer and no shorter?", "Does the cutting match the tone: tight for tension, lingering for emotion, crisp for comedy timing?", "Red flags: scenes that drag, moments that needed room but were rushed, a bloated runtime, confusing cuts."], "hit": "Perfectly paced. Not a wasted minute.", "part": "Some drag or rushing, or it ran a bit long.", "miss": "The pacing actively hurt the film."}, {"q": ["Do visual effects, makeup, stunts and practical effects look convincing and blend with the real footage?", "Do they serve the story, or show off at its expense?", "Did anything look fake enough to break your immersion?", "Rule: if the film has no effects or special craft to judge, mark Hit."], "hit": "Seamless, or nothing to judge.", "part": "Mostly convincing, with a few shots that looked off.", "miss": "Fake-looking work that repeatedly broke the illusion."}]}, "Soundtrack": {"tag": "Everything you hear: the sound of the world and the music laid over it.", "subs": [{"q": ["Is the dialogue clear and the mix balanced, so you never strain to hear or get blasted?", "Do ambient sounds and effects make the world feel real and physical?", "Is silence used well?", "Red flags: muddy dialogue, fake-sounding effects, or noise that drowns out the scene."], "hit": "Immersive sound that made the world feel real.", "part": "Fine, but forgettable, or with a few mixing problems.", "miss": "Poor sound that pulled you out or made it hard to follow."}, {"q": ["Does the music support the story and emotion, rather than telling you how to feel?", "Are there memorable themes or motifs tied to characters or moments?", "Do the song choices fit?", "No score at all can still be a Hit if that choice is deliberate and works."], "hit": "Music that elevated scenes and stuck with you.", "part": "Appropriate but generic, or overbearing in spots.", "miss": "Mismatched, manipulative or distracting music."}]}, "Directing": {"tag": "The guiding hand: one clear vision, carried all the way to a landing.", "subs": [{"q": ["Does it feel like one clear point of view, with a consistent tone and style and every element pulling the same way?", "Do you sense deliberate choices behind what you're seeing?", "Red flags: tonal whiplash, a made-by-committee feel, or scenes that seem to belong to different films."], "hit": "A confident, unmistakable vision from start to finish.", "part": "A vision is there, but it wavers, or the tone is uneven.", "miss": "Aimless or confused. No clear idea of what it wanted to be."}, {"q": ["Does the film land? Does the ending pay off what was set up: character arcs, themes, mysteries, promises?", "Is it earned, rather than rushed, abrupt or too neat?", "Open or ambiguous endings count, as long as they feel intentional and satisfying, not unfinished."], "hit": "A satisfying ending that made the whole film better.", "part": "Fine, but rushed, too long, or with some threads left dangling.", "miss": "It fell apart, cheated, or undid what came before."}]}, "It": {"tag": "What makes it special: originality, and an impact you can't fully explain. The most personal part of the scale.", "subs": [{"q": ["Is the film original: a new idea, a fresh take on a familiar genre, or a technique you haven't seen before?", "Could you recognise it from a single scene?", "This is the only place originality is scored. Hook only judges how gripping the setup is."], "hit": "Unlike anything you've seen.", "part": "A fresh spin on familiar material.", "miss": "Derivative. You've seen this film before."}, {"q": ["The hardest to put into words, and that's the point. Do you love it beyond what you can explain?", "Did it make you feel something stronger than an ordinary movie night?", "Does it feel meaningful beyond itself, connecting to your own life or to people in general?", "Will you still be thinking about it in a month? Compare with your gut rating."], "hit": "It got under your skin. It'll stay with you.", "part": "It moved you in moments.", "miss": "Watched it, done, moving on."}]}};
+// Judge every half by what the film is going for, so no genre starts with an advantage
+const INTENT = {
+  "Plot": ["Judge the shape against what the film is going for. A slow-burn mystery, a hangout comedy and a three-act blockbuster are built differently; loose or episodic is fine when it's deliberate.",
+    "Every genre gets its own logic: a slasher, a musical and a heist film each play by different rules. Ask whether it broke the rules it set, not whether it's realistic."],
+  "Attraction": ["Hooks look different by genre: a joke-a-minute opening, a cold-open scare, a quiet character moment. Ask whether it made you want to keep watching.",
+    "“Fun” isn't the test. A harrowing drama that held you completely is a Hit, and so is a comedy that kept you laughing."],
+  "Theme": ["Any genre can carry an idea: a comedy about friendship, a horror film about grief, an action film about loyalty. A simple idea counts if it's clear.",
+    "Depth isn't seriousness. A comedy that says something true about people, or a horror film whose dread means something, can be a Hit."],
+  "Acting": ["Judge the characters the story needs. A thriller might need sharp, quick types; a drama, full inner lives. Archetypes are fine when they feel alive.",
+    "Comic timing, physical and stunt work, and voice acting all count as performance. Judge it against what the role asks for."],
+  "Dialogue": ["Judge the lines that are there, not how many there are. Sparse dialogue can be a Hit if every line counts (think Dune), and so can rapid-fire banter that lands.",
+    "Stylised is fine: noir patter, high-fantasy formality, deadpan comedy. Ask whether it fits the world this film built."],
+  "Cinematography": ["Don't only reward showy images. Clean, readable framing that serves a comedy's jokes or an action scene's geography can be a Hit.",
+    "Scale isn't the test. A one-room drama or a present-day comedy can be a Hit if its spaces feel right and tell you something."],
+  "Editing": ["Judge pace against the genre's rhythm: a slow-burn drama and a breathless action film can both be perfectly paced.",
+    "Practical gore, stunt work and invisible VFX all count. Quality matters, not quantity."],
+  "Soundtrack": ["Every genre leans on sound differently: jump scares, punchlines that land, the silence of a tense room. Judge it on that job.",
+    "A needle-drop soundtrack in a comedy can be as much a Hit as a big orchestral score in an epic."],
+  "Directing": ["A light touch is still a vision. A director who holds a comedy's tone steady and knows when to get out of the way can be a Hit.",
+    "Endings differ by genre: a comedy's big payoff, a horror sting, a drama's quiet close. Ask whether it delivered what the film promised."],
+  "It": ["Fresh within its genre counts. A romcom that reinvents the meet-cute is as original as an arthouse experiment.",
+    "Any genre can get here: laughing until you cry, a scare you still think about, a fight scene you'll rewatch."]
+};
 const SYSTEMS = {
   scale: {
     name: "Cinecopia",
-    note: '10 elements, each split into two halves. <b>Hit</b> fills a half, <b>Partly</b> fills it halfway, <b>Miss</b> leaves it empty. Tap <b>i</b> next to an element to see what to look for.',
+    note: '10 elements, each split into two halves. <b>Hit</b> fills a half, <b>Partly</b> fills it halfway, <b>Miss</b> leaves it empty. Judge each half by what the film is going for, not by how serious it is. Tap <b>i</b> next to an element to see what to look for.',
     groups: [
       ["Plot", ["Story arc", "A clear shape that keeps you curious"], ["Plausibility", "Follows its own rules; characters act like themselves"]],
       ["Attraction", ["Hook", "The setup grabs you early"], ["Enjoyment", "You had a good time"]],
@@ -1723,6 +1754,8 @@ function buildRows() {
         const ul = document.createElement("ul");
         info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
         blk.appendChild(ul);
+        const iw = (INTENT[g.name.includes("It") ? "It" : g.name] || [])[si];
+        if (iw) { const ip = document.createElement("p"); ip.className = "eintent"; const ib = document.createElement("b"); ib.textContent = "Any genre: "; ip.append(ib, iw); blk.appendChild(ip); }
         const rub = document.createElement("div"); rub.className = "rubric";
         [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
           if (!info[k]) return;
@@ -1864,6 +1897,8 @@ function renderVerdict(total, left) {
   const yo = others.filter(f => (f.watched || "").slice(0, 4) === yr);
   const yrank = 1 + yo.filter(f => f.total > total).length;
   line(["Ranks ", b(`#${rank} of ${others.length + 1}`), " in your diary", ...(yo.length ? [" · ", b(`#${yrank} of ${yo.length + 1}`), ` in ${yr}`] : [])]);
+  const fg = formGenre();
+  if (fg) { const go = others.filter(f => genreOf(f) === fg); line([b(`#${1 + go.filter(f => f.total > total).length} of ${go.length + 1}`), ` in ${fg}`, go.length ? "" : " · your first one"]); }
   const near = others.slice().sort((a, c) => Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || "")).slice(0, 2);
   const wrap = document.createElement("div"); wrap.className = "near";
   near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(Number(f.stars) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
@@ -2085,6 +2120,7 @@ function renderDiary() {
     sort === "low" ? a.total - b.total : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
+  const gRanks = genreRanks();
   const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
   rows.forEach(f => {
     const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
@@ -2145,6 +2181,8 @@ function renderDiary() {
     tk.append(tb, ts); tk.setAttribute("aria-label", `Rated ${num(starsVal)} out of 5`);
     const rate = document.createElement("div"); rate.className = "erate"; rate.append(st);
     info.append(h, meta, tk, rate);
+    const gr = gRanks.get(f.id);
+    if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
     const views = viewsOf(rootOf(f));
     if (views.length > 1) {
       const idx = views.findIndex(v => v.id === f.id), prev = idx > 0 ? views[idx - 1] : null;
@@ -2394,6 +2432,27 @@ $("recapShare").addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(url), 2000); $("recapMsg").textContent = "Image downloaded.";
 });
 
+/* ---------- Genre rankings ---------- */
+const genreOf = f => { const m = metaOf(f); return m && m.g && m.g.length ? m.g[0] : null; };
+function genreRanks() {
+  const by = new Map(); latestViews(films.filter(f => sysOf(f) === "scale" && typeof f.total === "number")).forEach(f => { const g = genreOf(f); if (g) (by.get(g) || by.set(g, []).get(g)).push(f); });
+  const out = new Map();
+  by.forEach((list, g) => list.forEach(f => out.set(f.id, { g, rank: 1 + list.filter(o => o.total > f.total).length, of: list.length })));
+  return out;
+}
+// The film being scored: look up its genre from TMDB once and remember it
+let formGenreBusy = null;
+function formGenre() {
+  const F = forms[sys], pp = cleanPoster(F.poster), id = pp && pp.tmdbId; if (!id) return null;
+  const m = META.byId[id]; if (m && m.g) return m.g[0] || null;
+  if (formGenreBusy !== id && getKey()) {
+    formGenreBusy = id;
+    tmdb(`/movie/${id}`, {}).then(d => { META.byId[id] = META.byId[id] || { g: (d.genres || []).map(x => x.name).slice(0, 4), y: (d.release_date || "").slice(0, 4), v: d.vote_average || 0, vc: d.vote_count || 0, d: [], ver: 0 };
+      try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} render(); }).catch(() => {}).finally(() => { formGenreBusy = null; });
+  }
+  return null;
+}
+
 /* ---------- Taste: the 7 extra panels ---------- */
 function radarSVG(labels, series) {
   const W = 360, H = 300, cx = 180, cy = 150, R = 92, n = labels.length;
@@ -2548,6 +2607,24 @@ function renderTasteExtras(fromMeta) {
     diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★ (${x.c.parts.join(" · ")})`,
       (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
   }
+
+  // Best in each genre
+  const gLead = $("genreLeaders"); gLead.replaceChildren();
+  const gmap = new Map(); set.forEach(f => { const g = genreOf(f); if (g) (gmap.get(g) || gmap.set(g, []).get(g)).push(f); });
+  const gList = [...gmap].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  if (!gList.length) gLead.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : getKey() ? "No genre info yet." : "Genres come from TMDB."}</p>`;
+  gList.forEach(([g, list]) => {
+    const best = list.slice().sort((a, b) => b.total - a.total || viewOrder(b, a))[0], avgG = list.reduce((a, f) => a + filmStars(f), 0) / list.length;
+    const row = document.createElement("div"); row.className = "champ"; const pp = cleanPoster(best.poster);
+    const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
+    const tx = document.createElement("div"); tx.style.minWidth = "0";
+    const sm = document.createElement("small"); sm.textContent = `${g} · ${list.length} film${list.length === 1 ? "" : "s"}`;
+    const b = document.createElement("b"); b.textContent = best.title || "Untitled";
+    const why = document.createElement("span"); why.className = "cwhy"; why.textContent = `your ${g.toLowerCase()} average: ${avgG.toFixed(1)}★`;
+    tx.append(sm, b, why);
+    const st = document.createElement("span"); st.className = "tdiff"; st.style.background = "var(--gold)"; st.textContent = num(filmStars(best)) + "★";
+    row.append(th, tx, st); gLead.appendChild(row);
+  });
 
   // 6 · Directors, genres, decades
   const agg = (keysOf) => { const m = new Map(); set.forEach((f, i) => keysOf(f).forEach(k => { const e = m.get(k) || { s: 0, c: 0 }; e.s += stars[i]; e.c++; m.set(k, e); })); return [...m].map(([k, e]) => ({ k, avg: e.s / e.c, c: e.c })); };
