@@ -1181,7 +1181,7 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; }
 .tk-front { display: grid; grid-template-columns: minmax(0, 1fr) 74px;
-  background: var(--tpat, repeating-linear-gradient(135deg, #ffffff0d 0 6px, transparent 6px 12px)), var(--tbg); transition: background-color .4s; }
+  background: var(--tpat, none), var(--tbg); transition: background-color .4s; }
 .tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 12px 20px 10px; }
 .tk-main { min-width: 0; padding: 10px 10px 10px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
 .tk-joke { font: italic 600 13px/1.3 var(--f-body); opacity: .95; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-left: 2px solid color-mix(in srgb, var(--tfg) 45%, transparent); padding-left: 7px; }
@@ -1252,13 +1252,6 @@ button.emo:hover, button.emo:focus-visible { border-color: color-mix(in srgb, va
 @keyframes spot { 0%, 100% { transform: none; } 15% { transform: scale(1.05) rotate(-1.5deg); } 30% { transform: scale(1.03) rotate(1deg); } 45% { transform: scale(1.04) rotate(-.5deg); } 60% { transform: none; } }
 .ticket.spot .tk-face { outline: 4px solid var(--gold); outline-offset: 0; }
 @media (prefers-reduced-motion: reduce) { .ticket.spot { animation: none; } }
-.aihelp { font-size: 14px; color: var(--muted); }
-.aihelp summary { cursor: pointer; color: var(--link); font-family: var(--f-mono); font-size: 13px; }
-.aihelp ol { margin-top: 8px; }
-.aihelp code { font-size: 12px; }
-.tk-ai { position: absolute; top: 7px; right: 9px; font: 700 9px var(--f-mono); letter-spacing: .12em; opacity: .6; pointer-events: none; }
-.tk-regen { flex: none; font: 500 11px var(--f-mono); background: none; color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 2px 8px; cursor: pointer; }
-.tk-backbtns { display: flex; gap: 6px; flex: none; }
 .entry.big { position: relative; }
 .entry.big .einfo { padding-right: 40px; }
 .estub { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 !important; justify-content: center; font: 20px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; border-radius: 50% !important; }
@@ -2295,12 +2288,11 @@ $("save").addEventListener("click", async () => {
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
   const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
-    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null, ai: existing?.ai || null,
+    elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     emoji: F.emoji || (F.poster && F.poster.tmdbId && META.byId[F.poster.tmdbId] && META.byId[F.poster.tmdbId].e) || existing?.emoji || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
-    if (!F.editingId) { aiDead = ""; aiEnqueue([ref.id], true); }
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
     if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title);
@@ -2538,104 +2530,6 @@ $("whSpin").addEventListener("click", () => {
   }, dur * 1000 + 50);
 });
 
-/* ---------- AI ticket stubs (Gemini through Firebase AI Logic) ---------- */
-const AI_SDK_VERSIONS = ["12.17.0", "12.0.0", "11.10.0"];
-const AI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
-const aiOn = true;
-let aiCore = null, aiModelName = null, aiDead = "", aiQueue = [], aiRunning = false, aiDone = 0;
-try { aiModelName = localStorage.getItem("fs-ai-model") || null; } catch (e) {}
-function aiStatus(t) { if (aiDead && t === aiDead) setStatus("Ticket stub AI: " + t); }
-async function aiInit() {
-  if (aiCore) return aiCore;
-  const cfg = getFbConfig(); if (!cfg) throw { code: "nofb" };
-  let last = null;
-  for (const v of AI_SDK_VERSIONS) {
-    try {
-      const A = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`), X = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-ai.js`);
-      const app = A.getApps().find(a => a.name === "cinecopia-ai") || A.initializeApp(cfg, "cinecopia-ai");
-      if (BUILTIN_RECAPTCHA_KEY.trim()) { const C = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app-check.js`);
-        try { C.initializeAppCheck(app, { provider: new C.ReCaptchaV3Provider(BUILTIN_RECAPTCHA_KEY.trim()), isTokenAutoRefreshEnabled: true }); } catch (e) {} }
-      aiCore = { X, ai: X.getAI(app, { backend: new X.GoogleAIBackend() }) }; return aiCore;
-    } catch (e) { last = e; }
-  }
-  throw last || { code: "load" };
-}
-async function aiAsk(prompt) {
-  const { X, ai } = await aiInit();
-  const names = aiModelName ? [aiModelName, ...AI_MODELS.filter(n => n !== aiModelName)] : AI_MODELS;
-  let last = null;
-  for (const name of names) {
-    try {
-      const model = X.getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: "application/json", temperature: 1.1 } });
-      const res = await model.generateContent(prompt), txt = res.response.text();
-      if (aiModelName !== name) { aiModelName = name; try { localStorage.setItem("fs-ai-model", name); } catch (e) {} }
-      return JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim());
-    } catch (e) { last = e; const msg = String((e && e.message) || e); if (/not found|404|unsupported|is not supported/i.test(msg)) continue; throw e; }
-  }
-  throw last;
-}
-const AI_PATTERNS = ["dots", "stars", "waves", "rain", "snow", "embers", "hearts", "lines", "leaves", "stripes", "grid", "none"];
-async function aiWriteStub(f) {
-  const m = metaOf(f) || {}, id = filmTmdbId(f); let ov = "";
-  if (id && getKey()) try { const d = await tmdb(`/movie/${id}`, {}); ov = (d.overview || "").slice(0, 600); } catch (e) {}
-  const S = SYSTEMS[sysOf(f)], r = elRatios(f), els = S.groups.map((g, gi) => [elLabel(g.name), r[gi]]).sort((a, b) => b[1] - a[1]);
-  const st = filmStars(f);
-  const prompt = `You design collectible retro cinema ticket stubs for a film-diary app. Write for this film and this viewer.
-
-FILM: ${f.title}${m.y ? ` (${m.y})` : ""}
-Genres: ${(m.g || []).join(", ") || "unknown"}
-Director: ${(m.d || []).join(", ") || "unknown"}
-Characters: ${(m.c || []).join(", ") || "unknown"}
-Tagline: ${m.t || "none"}
-Tags: ${(m.k || []).join(", ") || "none"}
-Plot: ${ov || "unknown"}
-
-THE VIEWER'S VERDICT: ${num(st)} out of 5 stars${typeof f.gut === "number" ? ` (gut feeling before scoring: ${num(f.gut)} stars)` : ""}.
-Strongest element for them: ${els[0][0]}. Weakest: ${els[els.length - 1][0]}.${f.note ? `\nTheir note: "${f.note.slice(0, 200)}"` : ""}
-
-Return JSON only, exactly this shape:
-{"jokes": [10 strings], "emojis": "exactly 10 emoji, no spaces", "bg": "#rrggbb", "accent": "#rrggbb", "pattern": one of ${JSON.stringify(AI_PATTERNS)}}
-
-Jokes: one-liners printed on the stub, each under 85 characters. Make them genuinely funny and specific to THIS film: its characters, famous scenes, props, settings, running gags, behind-the-scenes trivia or iconic lines (paraphrase, never quote more than a few words). Mix styles: cinema-usher announcements, lost-and-found notices, fake warnings, snack advice, deadpan observations. 3 of the 10 should play off the viewer's ${num(st)}★ verdict or their strongest/weakest element. No spoilers about the ending or twists. No hashtags.
-Emojis: 10 emoji that only make sense for this film (objects, creatures, places, moments), not generic film emoji.
-Colours: bg is the film's most iconic colour as a ticket background (for Dune: sand). accent is a contrasting signature colour from the film (for Dune: spice orange). pattern is the texture that best evokes the film's world.`;
-  const out = await aiAsk(prompt);
-  const okHex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim() : null;
-  const jokes = (Array.isArray(out.jokes) ? out.jokes : []).map(j => String(j).trim()).filter(j => j && j.length <= 140).slice(0, 10);
-  if (jokes.length < 3) throw { code: "badjson" };
-  return { v: 1, at: Date.now(), model: aiModelName, jokes, emoji: splitEmoji(out.emojis || "").slice(0, 10).join(""),
-    bg: okHex(out.bg), ac: okHex(out.accent), pattern: AI_PATTERNS.includes(out.pattern) ? out.pattern : "stripes", stars: st };
-}
-function aiEnqueue(ids, front) {
-  if (!aiOn || aiDead) return;
-  ids.forEach(id => { if (!aiQueue.includes(id)) front ? aiQueue.unshift(id) : aiQueue.push(id); });
-  aiRun();
-}
-async function aiRun() {
-  if (aiRunning || !aiOn) return; aiRunning = true;
-  while (aiQueue.length && aiOn && !aiDead) {
-    if (navigator.onLine === false) break;
-    const id = aiQueue.shift(); let f = films.find(x => x.id === id);
-    for (let w = 0; !f && w < 10; w++) { await new Promise(r => setTimeout(r, 1000)); f = films.find(x => x.id === id); }
-    if (!f || (f.ai && !f.ai.redo)) continue;
-    try {
-      const ai = await aiWriteStub(f); const cur = films.find(x => x.id === id); if (!cur) continue;
-      const { id: _i, ...rest } = cur; await filmsCol.doc(id).set({ ...rest, ai, updatedAt: cur.updatedAt || Date.now() }); aiDone++;
-    } catch (e) {
-      const msg = String((e && (e.message || e.code)) || e);
-      if (/429|quota|rate|exhausted/i.test(msg)) { aiQueue.unshift(id); await new Promise(r => setTimeout(r, 60000)); continue; }
-      if (e && e.code === "badjson") continue;
-      aiDead = /app[- ]?check/i.test(msg) ? "App Check is blocking requests. Add your reCAPTCHA site key (setup step 3)."
-        : /not been used|disabled|enable|permission|403|api-not-enabled|PERMISSION_DENIED/i.test(msg) ? "AI Logic isn't switched on for this Firebase project yet (Firebase console → AI Services → AI Logic)."
-        : e && e.code === "nofb" ? "AI needs your Firebase config." : "Couldn't reach the AI: " + msg.slice(0, 120);
-      aiStatus(aiDead); break;
-    }
-  }
-  aiRunning = false;
-}
-const aiPat = name => ({ dots: PATTERNS[0][1], stars: PATTERNS[1][1], waves: PATTERNS[2][1], rain: PATTERNS[3][1], snow: PATTERNS[4][1], embers: PATTERNS[5][1], hearts: PATTERNS[6][1], lines: PATTERNS[7][1], leaves: PATTERNS[8][1],
-  stripes: ac => `repeating-linear-gradient(135deg, ${ac} 0 1px, transparent 1px 11px)`, grid: ac => `linear-gradient(${ac} 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, ${ac} 1px, transparent 1px) 0 0 / 14px 14px`, none: () => "none" })[name] || (x => `repeating-linear-gradient(135deg, ${x} 0 1px, transparent 1px 11px)`);
-
 /* ---------- Ticket stub wall ---------- */
 let diaryView = "list"; try { if (localStorage.getItem("fs-dview") === "stubs") diaryView = "stubs"; } catch (e) {}
 function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === diaryView))); }
@@ -2765,25 +2659,92 @@ function palettePoster(path) {
   }).then(pal => { if (pal) PAL[path] = pal; else palWaiting.set(path, Promise.resolve(null)); clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 800); return pal; });
   palWaiting.set(path, p); return p;
 }
-const PATTERNS = [
-  [/desert|sand|dune|spice|arrakis/, ac => `radial-gradient(circle, ${ac} 0 1.7px, transparent 2.3px) 0 0 / 15px 15px, radial-gradient(circle, ${ac} 0 1.2px, transparent 1.8px) 7px 9px / 23px 19px`],
-  [/space|planet|alien|astronaut|galaxy|star|cosmos/, () => `radial-gradient(circle, #fff 0 1px, transparent 1.4px) 0 0 / 23px 17px, radial-gradient(circle, #ffffffaa 0 .8px, transparent 1.2px) 11px 7px / 31px 29px`],
-  [/ocean|sea|water|ship|beach|island|underwater|surf|shark/, ac => `repeating-radial-gradient(circle at 0 120%, transparent 0 9px, ${ac} 9px 10.5px, transparent 10.5px 20px)`],
-  [/rain|storm|noir|detective|night/, ac => `repeating-linear-gradient(105deg, transparent 0 9px, ${ac} 9px 10px, transparent 10px 23px)`],
-  [/snow|winter|christmas|ice|arctic/, () => `radial-gradient(circle, #fff 0 1.8px, transparent 2.4px) 0 0 / 19px 21px, radial-gradient(circle, #ffffffcc 0 1.2px, transparent 1.8px) 9px 11px / 27px 25px`],
-  [/fire|war|explosion|hell|dragon|volcano|apocalyp/, ac => `radial-gradient(circle, ${ac} 0 2.4px, transparent 3px) 0 0 / 29px 37px, radial-gradient(circle, ${ac} 0 1.4px, transparent 2px) 13px 19px / 21px 27px`],
-  [/love|romance|wedding|kiss|valentine/, ac => `radial-gradient(circle at 30% 30%, ${ac} 0 2px, transparent 2.6px) 0 0 / 18px 18px`],
-  [/music|jazz|band|singer|dance|musical/, ac => `repeating-linear-gradient(0deg, transparent 0 11px, ${ac} 11px 12px)`],
-  [/forest|jungle|garden|nature|tree/, ac => `radial-gradient(ellipse 3px 5px, ${ac} 0 100%, transparent 110%) 0 0 / 17px 21px`]
+// Ticket patterns: a small motif drawn from what the film is about (its TMDB tags, then title, then genre).
+// No match means no pattern, never a random one.
+const MOTIF_SVG = {
+  ripples: 'M0 9q4.5-4 9 0t9 0t9 0t9 0M0 27q4.5-4 9 0t9 0t9 0t9 0|s',
+  waves: 'M0 12q4.5-6 9 0t9 0t9 0t9 0M0 30q4.5-6 9 0t9 0t9 0t9 0|s',
+  planet: '<circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="9.5" ry="2.6" fill="none" stroke-width="1.4" transform="rotate(-20 12 12)"/>',
+  ufo: '<ellipse cx="12" cy="13" rx="9" ry="3"/><path d="M7 12a5 5 0 0 1 10 0z"/>',
+  drop: '<path d="M12 4c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11z"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" fill="none" stroke-width="1.7" stroke-linecap="round"/>',
+  flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-3-1-5 0-7z"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  note: '<path d="M9 17a3 3 0 1 1-2-2.8V5l10-2v11a3 3 0 1 1-2-2.8V6.5L9 8z"/>',
+  leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/><path d="M5 19L15 9" fill="none" stroke-width="1.2"/>',
+  magnifier: '<circle cx="10" cy="10" r="5.5" fill="none" stroke-width="2"/><path d="M14 14l6 6" fill="none" stroke-width="2.4" stroke-linecap="round"/>',
+  crosshair: '<circle cx="12" cy="12" r="7" fill="none" stroke-width="1.6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" fill="none" stroke-width="1.6"/>',
+  diamond: '<path d="M7 5h10l4 5-9 10-9-10z"/>',
+  coin: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="1.8"/><path d="M14.5 9.2c-.8-1-4.5-1.4-4.5.7 0 2.4 5 1.3 5 4 0 2.2-3.8 2-5 .8M12 6.5v11" fill="none" stroke-width="1.5" stroke-linecap="round"/>',
+  ghost: '<path d="M6 20V11a6 6 0 0 1 12 0v9l-2-2-2 2-2-2-2 2-2-2z"/>',
+  bat: '<path d="M2 11c3-1 5 0 6 2 1-1 2-2 4-2s3 1 4 2c1-2 3-3 6-2-2 1-3 3-3 5-1-1-3-1-4 0-1-1-2-1-3-1s-2 0-3 1c-1-1-3-1-4 0 0-2-1-4-3-5z"/>',
+  skull: '<path fill-rule="evenodd" d="M12 4a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7zM9.3 9.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zm5.4 0a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"/>',
+  gear: '<circle cx="12" cy="12" r="6.5" fill="none" stroke-width="3.2" stroke-dasharray="2.6 2"/><circle cx="12" cy="12" r="3" fill="none" stroke-width="1.6"/>',
+  clock: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke-width="1.8" stroke-linecap="round"/>',
+  checker: '<rect width="6" height="6"/><rect x="6" y="6" width="6" height="6"/><rect x="12" width="6" height="6"/><rect x="18" y="6" width="6" height="6"/>',
+  paw: '<circle cx="12" cy="15" r="4"/><circle cx="6.8" cy="10" r="2"/><circle cx="10.3" cy="6.8" r="2"/><circle cx="13.9" cy="6.8" r="2"/><circle cx="17.2" cy="10" r="2"/>',
+  crown: '<path d="M4 17l1.5-9 4 4 2.5-6 2.5 6 4-4 1.5 9z"/>',
+  sword: '<path d="M18 3h3v3L10 17l-3-3z"/><path d="M5 13l6 6M4 20l3-3" fill="none" stroke-width="2" stroke-linecap="round"/>',
+  book: '<path d="M4 6c3-1 6-1 8 1 2-2 5-2 8-1v12c-3-1-6-1-8 1-2-2-5-2-8-1zM12 7v12" fill="none" stroke-width="1.6"/>',
+  ball: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="1.8"/><path d="M4.5 12h15M12 4.5c-3 3-3 12 0 15M12 4.5c3 3 3 12 0 15" fill="none" stroke-width="1.2"/>',
+  sparkle: '<path d="M12 3c1 5 3 7 8 9-5 1-7 3-8 9-1-6-3-8-8-9 5-2 7-4 8-9z"/>',
+  moon: '<path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/>',
+  tracks: 'M0 13h36M0 23h36|s3M4 10v16M13 10v16M22 10v16M31 10v16|s',
+  plane: '<path d="M12 3c1 0 1.5 1 1.5 2v5l7 4v2l-7-2v4l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5v-4l-7 2v-2l7-4V5c0-1 .5-2 1.5-2z"/>',
+  fork: '<path d="M8 3v7a2 2 0 0 0 2 2v9M6 3v6M10 3v6M16 3c-2 2-2 7 0 9v9" fill="none" stroke-width="1.6" stroke-linecap="round"/>',
+  bars: 'M4 0v36M13 0v36M22 0v36M31 0v36|s3',
+  bolt: '<path d="M13 2L5 13h6l-2 9 9-12h-6z"/>',
+  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke-width="1.6"/><circle cx="12" cy="12" r="3"/>',
+  smile: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="1.7"/><path d="M8.5 13.5a4 4 0 0 0 7 0" fill="none" stroke-width="1.7" stroke-linecap="round"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/>',
+  badge: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  camera: '<rect x="3" y="8" width="13" height="9" rx="1.5"/><path d="M16 11l5-3v9l-5-3z"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" fill="none" stroke-width="1.6"/>',
+  compass: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="1.6"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/>',
+  house: '<path d="M4 11l8-7 8 7v9H4z"/>',
+  tooth: '<path d="M4 6l4 12 4-12 4 12 4-12" fill="none" stroke-width="2" stroke-linejoin="round"/>',
+  cross: '<path d="M10 3h4v6h6v4h-6v8h-4v-8H4V9h6z"/>',
+  wheel: '<circle cx="12" cy="12" r="7.5" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="2"/><path d="M12 4.5v15M4.5 12h15M6.7 6.7l10.6 10.6M17.3 6.7L6.7 17.3" fill="none" stroke-width="1"/>',
+  phone: '<path d="M7 3h4l1 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 1v4c0 1-1 2-2 2C11 19 5 13 5 5c0-1 1-2 2-2z"/>'
+};
+const MOTIF_RULES = [
+  [/\b(desert|sand|sandworm|dune|arrakis|spice|sahara)/, "ripples"], [/\b(ocean|sea|sailor|ship|boat|shark|whale|island|beach|underwater|submarine|pirate|surf)/, "waves"],
+  [/\b(space|planet|astronaut|galaxy|outer space|space station|mars|moon landing|spaceship)/, "planet"], [/\b(alien|ufo|extraterrestrial|invasion)/, "ufo"],
+  [/\b(rain|storm|flood)/, "drop"], [/\b(snow|winter|christmas|arctic|antarctica|ice|frozen)/, "snow"],
+  [/\b(fire|explosion|bomb|firefighter|volcano|inferno|dragon)/, "flame"], [/\b(love|romance|wedding|kiss|valentine|marriage|first love|lovers)/, "heart"],
+  [/\b(music|musician|jazz|band|singer|rock|concert|musical|opera|piano|drummer|composer)/, "note"], [/\b(forest|jungle|nature|tree|garden|woods|plant)/, "leaf"],
+  [/\b(detective|investigation|mystery|whodunit|private investigator|sherlock|clue)/, "magnifier"], [/\b(assassin|hitman|sniper|spy|secret agent|espionage|cia|fbi|gun|shootout)/, "crosshair"],
+  [/\b(heist|robbery|jewel|diamond|thief|con artist)/, "diamond"], [/\b(money|bank|casino|wall street|stock market|gambling|poker|greed|wealth)/, "coin"],
+  [/\b(ghost|haunted|haunting|spirit|poltergeist|seance)/, "ghost"], [/\b(vampire|bat|batman|dracula|gotham)/, "bat"],
+  [/\b(zombie|skeleton|skull|death|serial killer|slasher|grim reaper|undead)/, "skull"], [/\b(shark attack|monster|creature|werewolf|wolf)/, "tooth"],
+  [/\b(robot|android|artificial intelligence|cyborg|computer|hacker|virtual reality|machine|cyberpunk)/, "gear"], [/\b(time travel|time loop|time machine|clock|deadline)/, "clock"],
+  [/\b(car race|car chase|racing|race car|formula|nascar|street racing)/, "checker"], [/\b(car|road trip|truck|taxi|driver|motorcycle)/, "wheel"],
+  [/\b(dog|cat|bear|animal|pet|horse|fox|lion|tiger|paddington)/, "paw"], [/\b(king|queen|royalty|princess|prince|castle|monarchy|empire|throne)/, "crown"],
+  [/\b(sword|knight|samurai|medieval|swordsman|ninja|fencing)/, "sword"], [/\b(school|college|university|teacher|student|book|writer|novelist|library|poet)/, "book"],
+  [/\b(sport|football|soccer|basketball|baseball|boxing|tennis|olympics|coach)/, "ball"], [/\b(magic|wizard|witch|fairy|fairy tale|sorcer|spell|enchant)/, "sparkle"],
+  [/\b(dream|night|sleep|moon|nightmare|insomnia)/, "moon"], [/\b(train|railway|subway|locomotive)/, "tracks"], [/\b(airplane|pilot|plane|aviation|flight|airport)/, "plane"],
+  [/\b(chef|cooking|restaurant|food|kitchen|baker|wine)/, "fork"], [/\b(prison|jail|inmate|prison escape)/, "bars"], [/\b(hospital|doctor|nurse|surgeon|medic|disease|virus|pandemic)/, "cross"],
+  [/\b(phone|telephone|call)/, "phone"], [/\b(cowboy|sheriff|outlaw|western|wild west)/, "badge"], [/\b(film making|filmmaking|hollywood|movie business|documentary|camera|photographer)/, "camera"]
 ];
-function stubPattern(m, ac) {
-  const words = [...(m.k || []), ...(m.g || [])].join(" ").toLowerCase();
-  const hit = PATTERNS.find(([re]) => re.test(words));
-  return hit ? hit[1](ac) : `repeating-linear-gradient(135deg, ${ac} 0 1px, transparent 1px 11px)`;
+const GENRE_MOTIF = { "Horror": "skull", "Comedy": "smile", "Romance": "heart", "Science Fiction": "planet", "Action": "bolt", "Crime": "magnifier", "Drama": "drop", "Animation": "sparkle",
+  "Fantasy": "sparkle", "Thriller": "eye", "Mystery": "magnifier", "Music": "note", "Family": "house", "War": "flame", "Western": "badge", "Documentary": "camera", "History": "hourglass", "Adventure": "compass", "TV Movie": "camera" };
+function motifFor(m, title) {
+  for (const k of (m.k || [])) { const w = String(k).toLowerCase(); const hit = MOTIF_RULES.find(([re]) => re.test(w)); if (hit) return hit[1]; }
+  const t = String(title || "").toLowerCase(); const th = MOTIF_RULES.find(([re]) => re.test(t)); if (th) return th[1];
+  for (const g of (m.g || [])) if (GENRE_MOTIF[g]) return GENRE_MOTIF[g];
+  return null;
 }
-function applyPal(t, pal, m) {
+function motifTile(name, col) {
+  const src = MOTIF_SVG[name]; if (!src) return null;
+  let body;
+  if (src.includes("|s")) body = src.split(/\|s3?/).filter(Boolean).map((d, i, all) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${src.includes(d + "|s3") ? 2.4 : 1.6}" stroke-linecap="round"/>`).join("");
+  else body = `<g fill="${col}" stroke="${col}" stroke-width="0" transform="translate(2 2) scale(.62)">${src}</g><g fill="${col}" stroke="${col}" stroke-width="0" transform="translate(20 19) rotate(-14 7 7) scale(.55)">${src}</g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">${body}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 36px 36px`;
+}
+function stubPattern(m, title, col) { const name = motifFor(m || {}, title); return (name && motifTile(name, col)) || "none"; }
+function applyPal(t, pal, m, title) {
   t.style.setProperty("--tbg", pal.bg); t.style.setProperty("--tfg", pal.fg);
-  t.style.setProperty("--tpat", stubPattern(m, pal.ac.length === 7 ? pal.ac + "cc" : pal.ac));
+  const ac = pal.ac.length === 7 ? pal.ac : (pal.fg + "55"); t.style.setProperty("--tpat", stubPattern(m, title, ac.length === 7 ? ac + "b0" : ac));
 }
 
 function ticketEl(f, no, used) {
@@ -2792,14 +2753,12 @@ function ticketEl(f, no, used) {
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
-  const ppal = cleanPoster(f.poster), A = f.ai;
-  if (!gold && !zero && A && A.bg) {
-    const ac = (A.ac || (lum(A.bg) > .5 ? "#2a1512" : "#ffffff")) + "bb";
-    t.style.setProperty("--tbg", A.bg); t.style.setProperty("--tfg", lum(A.bg) > .55 ? "#2a1512" : "#fbf3e6"); t.style.setProperty("--tpat", aiPat(A.pattern)(ac));
-  } else if (!gold && !zero && ppal) {
+  const ppal = cleanPoster(f.poster);
+  if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "40"));
+  if (!gold && !zero && ppal) {
     const known = PAL[ppal.path];
-    if (known) applyPal(t, known, m);
-    else palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m); });
+    if (known) applyPal(t, known, m, f.title);
+    else palettePoster(ppal.path).then(pal => { if (pal) applyPal(t, pal, m, f.title); });
   }
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
@@ -2813,8 +2772,7 @@ function ticketEl(f, no, used) {
     <div class="tk-emo"></div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
   let frontJoke = jk.front, backJoke = jk.back;
-  if (A && Array.isArray(A.jokes) && A.jokes.length) { const hj = hashOf(f.id + "ai"); frontJoke = A.jokes[hj % A.jokes.length]; backJoke = A.jokes[(hj + 1 + (hj >>> 5) % (A.jokes.length - 1 || 1)) % A.jokes.length]; }
-  main.querySelector(".tk-joke").textContent = frontJoke; main.querySelector(".tk-emo").textContent = f.emoji || (A && A.emoji) || emojiOf(f);
+  main.querySelector(".tk-joke").textContent = frontJoke; main.querySelector(".tk-emo").textContent = emojiOf(f);
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const stub = document.createElement("div"); stub.className = "tk-stub";
   const bars = Array.from({ length: 22 }, (_, i) => `<i style="width:${1 + ((h >>> (i % 28)) & 3)}px"></i>`).join("");
@@ -2825,16 +2783,11 @@ function ticketEl(f, no, used) {
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = SYSTEMS[sysOf(f)], r = elRatios(f);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
-  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><span class="tk-backbtns"><button type="button" class="tk-regen" title="${A ? "Ask the AI for a fresh stub" : "Let the AI write this stub"}">${A ? "✨ New" : "✨ AI"}</button><button type="button" class="tk-edit">✎ Emojis</button></span></div>`;
+  back.innerHTML = `<div class="tk-tag"></div><div class="tk-cast"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-backbot"><span class="tk-snack"></span><button type="button" class="tk-edit">✎ Emojis</button></div>`;
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-cast").textContent = m.c && m.c.length ? `Starring ${m.c.slice(0, 3).join(", ")}` + (m.d && m.d[0] ? ` · dir. ${m.d[0]}` : "") : (m.d && m.d[0] ? `Directed by ${m.d[0]}` : "");
   back.querySelector(".tk-note").textContent = [typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   back.querySelector(".tk-snack").textContent = jk.snack;
-  const rg = back.querySelector(".tk-regen");
-  if (rg) rg.addEventListener("click", e => { e.stopPropagation(); rg.textContent = "Writing…"; rg.disabled = true; aiDead = "";
-    const cur = films.find(x => x.id === f.id); if (cur && cur.ai) cur.ai.redo = true; aiEnqueue([f.id], true);
-    setTimeout(() => { if (aiDead) { rg.textContent = "✨ AI"; rg.disabled = false; rg.title = aiDead; const sn = back.querySelector(".tk-snack"); if (sn) sn.textContent = aiDead; } }, 4000); });
-  if (A) { const tag = document.createElement("span"); tag.className = "tk-ai"; tag.textContent = "✨"; tag.title = "Written by AI"; front.appendChild(tag); }
   back.querySelector(".tk-edit").addEventListener("click", e => {
     e.stopPropagation(); const box = back.querySelector(".tk-backbot"); box.replaceChildren();
     const inp = document.createElement("input"); inp.className = "field emoin"; inp.value = emojiOf(f); inp.placeholder = "Up to 10 emojis"; inp.setAttribute("aria-label", "Up to 10 emojis");
@@ -3409,7 +3362,7 @@ function emojiFrom(keywords, genres) {
   return out.join("");
 }
 const splitEmoji = str => { str = String(str || "").replace(/\s+/g, ""); try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(x => x.segment); } catch (e) { return [...str]; } };
-const emojiOf = f => f.emoji || (f.ai && f.ai.emoji) || ((metaOf(f) || {}).e) || "";
+const emojiOf = f => f.emoji || ((metaOf(f) || {}).e) || "";
 function emojiRow(f, editable) {
   const box = document.createElement(editable ? "button" : "div"); box.className = "emo"; const e = emojiOf(f);
   box.textContent = e || (editable ? "＋ emoji" : ""); if (!e && !editable) return null;
@@ -4462,9 +4415,6 @@ $("importFile").addEventListener("change", async e => {
 const IMG = "https://image.tmdb.org/t/p/";
 const LS_KEY = "fs-tmdb-key";
 // ▼▼▼ PASTE YOUR TMDB KEY HERE (between the quotes) so nobody else needs their own ▼▼▼
-// ▼▼▼ OPTIONAL: reCAPTCHA v3 site key for Firebase App Check (only if the AI Logic setup turned App Check on) ▼▼▼
-const BUILTIN_RECAPTCHA_KEY = "";
-// ▲▲▲
 const BUILTIN_TMDB_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwMmExMjAzNTUxNWNmNDM4MjJkN2IwMTI0ZDljOTQxMSIsIm5iZiI6MTc5NTk1MjMwNS4zNDA5OTk4LCJzdWIiOiI2YjBjMGViMWQwZDY2NTU2MWI5YjlkZTYiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.imHRhJimVvOa5wo1AlVy6i9L9N8g4CIy6ina94ZNsj4";
 // ▲▲▲
 // ▼▼▼ PASTE YOUR FREE OMDb KEY HERE (omdbapi.com/apikey.aspx) to add IMDb, Rotten Tomatoes and Metacritic to "You vs the crowd" ▼▼▼
