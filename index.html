@@ -930,6 +930,14 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 .stats .stat:last-child { grid-column: auto; }
 .score small { font-size: .38em; }
+
+/* star rows: half ratings drawn as half-filled stars */
+.s5 { display: inline-flex; gap: 2px; }
+.s5 .s { color: var(--star-off); }
+.s5 .s[data-f="full"] { color: var(--star-on); }
+.s5 .s[data-f="half"] { color: transparent; background: linear-gradient(90deg, var(--star-on) 50%, var(--star-off) 50%); -webkit-background-clip: text; background-clip: text; }
+#stars { --star-on: var(--gold); --star-off: #5a3428; }
+.estars { --star-on: var(--orng); --star-off: var(--starempty); }
 </style>
 
 </head>
@@ -1279,6 +1287,12 @@ for (const k in forms) forms[k].watched = today();
 
 // Score /10 -> Letterboxd stars: score / 2, nearest half star (ties round up), minimum ½.
 function toStars(score) { const exact = score / 2; return { exact, rounded: Math.max(0.5, Math.floor(exact * 2 + 0.5) / 2) }; }
+// Five star shapes; a half rating shows as one half-filled star (never a "½" character)
+function starsHTML(r) {
+  let h = "";
+  for (let i = 1; i <= 5; i++) h += `<span class="s" data-f="${r >= i ? "full" : r >= i - 0.5 ? "half" : "empty"}">★</span>`;
+  return `<span class="s5" role="img" aria-label="${r} out of 5 stars">${h}</span>`;
+}
 function starString(r) { const full = Math.floor(r), half = r % 1 !== 0; return { on: "★".repeat(full) + (half ? "½" : ""), off: "★".repeat(5 - full - (half ? 1 : 0)) }; }
 function groupTotals(S, marks) { const t = S.groups.map(() => 0); S.items.forEach((it, i) => t[it.gi] += (marks[i] || 0)); return t; }
 function groupDone(S, marks) { const d = S.groups.map(() => true); S.items.forEach((it, i) => { if (marks[i] == null) d[it.gi] = false; }); return d; }
@@ -1378,7 +1392,7 @@ function render() {
   $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
   const { exact, rounded } = toStars(total), st = starString(rounded);
-  $("stars").innerHTML = `${st.on}<span class="empty">${st.off}</span>`;
+  $("stars").innerHTML = left === F.marks.length ? starsHTML(0) : starsHTML(rounded);
   $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
@@ -1590,7 +1604,7 @@ function renderDiary() {
       leftCell.append(im, left);
     }
     const right = document.createElement("div"); right.className = "right";
-    const st = document.createElement("div"); st.className = "estars"; st.textContent = starString(Number(f.stars) || 0.5).on;
+    const st = document.createElement("div"); st.className = "estars"; st.innerHTML = starsHTML(Number(f.stars) || toStars(Number(f.total) || 0).rounded);
     const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.stars) || toStars(Number(f.total) || 0).rounded)}/5`;
     right.append(st, sc);
     const mini = document.createElement("div"); mini.className = "mini";
