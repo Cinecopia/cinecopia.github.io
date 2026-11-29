@@ -1058,6 +1058,20 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
   .stt { font-size: 16px; }
   .tabs button { padding-left: 8px; padding-right: 8px; }
 }
+.pielegend i { width: 14px !important; height: 14px !important; border-radius: 50% !important; border: 1.5px solid var(--edge); }
+/* ===== RATE: PIE BADGES + SPLIT PIE (no numbers) ===== */
+.ehead { align-items: center; }
+.ehead .etot { line-height: 0; }
+.spie { display: inline-flex; gap: 2px; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: var(--edge); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); }
+.spie i { flex: 1; background: linear-gradient(to top, var(--c) calc(var(--f) * 100%), var(--field) 0); }
+.spie i.z { background: repeating-linear-gradient(135deg, var(--field) 0 4px, color-mix(in srgb, var(--miss) 55%, var(--field)) 4px 6px); }
+#rows .seg button { position: relative; overflow: visible; }
+#rows .seg .pbadge { display: none; position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); background: var(--cream); z-index: 1; pointer-events: none; }
+#rows .seg button[aria-pressed="true"] .pbadge { display: block; }
+#rows .seg button[data-level="1"] .pbadge { background: conic-gradient(var(--part) 0 180deg, var(--cream) 0); }
+#rows .seg button[data-level="2"] .pbadge { background: var(--hit); }
+#rows .seg button[data-level="0"] .pbadge { background: var(--cream); }
+#rows .elem, #rows .sub, #rows .seg { overflow: visible; }
 </style>
 
 </head>
@@ -1108,7 +1122,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
       <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal">–</span></div>
     </div>
     <div class="strip" id="strip" aria-hidden="true"></div>
-    <div class="legend" aria-hidden="true"><span><i style="background:var(--hit)"></i>Full</span><span><i style="background:var(--lime)"></i>¾</span><span><i style="background:var(--part)"></i>Half</span><span><i style="background:var(--orange)"></i>¼</span><span><i style="background:var(--miss)"></i>None</span></div>
+    <div class="legend pielegend" aria-hidden="true"><span><i style="background:conic-gradient(var(--hit) 0 360deg, var(--field) 0)"></i>Full</span><span><i style="background:conic-gradient(var(--lime) 0 270deg, var(--field) 0)"></i>Most</span><span><i style="background:conic-gradient(var(--part) 0 180deg, var(--field) 0)"></i>Half</span><span><i style="background:conic-gradient(var(--orange) 0 90deg, var(--field) 0)"></i>A bit</span><span><i style="background:conic-gradient(var(--miss) 0 0deg, var(--field) 0);outline:2px solid var(--miss);outline-offset:-2px"></i>None</span></div>
 
     <p class="example" id="exampleNote">These marks are an example. <button type="button" id="clearEx">Clear and start fresh</button></p>
 
@@ -1446,7 +1460,7 @@ const DESC = {"Plot": {"tag": "The structure and logic of the story: is it well 
 const SYSTEMS = {
   scale: {
     name: "Cinecopia",
-    note: '10 elements worth 1 point each, split into two halves worth ½. Hit ½ · Partly ¼ · Miss 0. Tap <b>i</b> next to an element to see what to look for.',
+    note: '10 elements, each split into two halves. <b>Hit</b> fills a half, <b>Partly</b> fills it halfway, <b>Miss</b> leaves it empty. Tap <b>i</b> next to an element to see what to look for.',
     groups: [
       ["Plot", ["Story arc", "A clear shape that keeps you curious"], ["Plausibility", "Follows its own rules; characters act like themselves"]],
       ["Attraction", ["Hook", "The setup grabs you early"], ["Enjoyment", "You had a good time"]],
@@ -1504,7 +1518,7 @@ function segFor(S, i) {
   S.opts.forEach((o, oi) => {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.i = i; b.dataset.v = String(o.v); b.dataset.level = String(oi); b.id = `${sys}-c${i}-${oi}`;
-    b.innerHTML = `${o.label}<span class="pt">${o.pt}</span>`;
+    b.innerHTML = sys === "scale" ? `${o.label}<span class="pbadge" aria-hidden="true"></span>` : `${o.label}<span class="pt">${o.pt}</span>`;
     b.addEventListener("click", () => {
       const F = forms[sys]; F.marks[i] = F.marks[i] === o.v ? null : o.v; F.example = false; render(); saveDraft();
     });
@@ -1580,7 +1594,14 @@ function render() {
   const gt = groupTotals(S, F.marks), gd = groupDone(S, F.marks);
   const gmax = S.groups.map(g => g.subs.length * S.max);
   strip.querySelectorAll(".frame").forEach((f, gi) => { if (!gd[gi]) f.removeAttribute("data-v"); else f.dataset.v = ratioClass(gt[gi] / gmax[gi]); });
-  if (sys === "scale") S.groups.forEach((g, gi) => { const e = $("etot" + gi); if (e) e.textContent = gd[gi] ? `${frac(gt[gi])} / 1` : "– / 1"; });
+  if (sys === "scale") S.groups.forEach((g, gi) => {
+    const e = $("etot" + gi); if (!e) return;
+    const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0);
+    const word = m => m == null ? "not rated" : m >= S.max ? "Hit" : m > 0 ? "Partly" : "Miss";
+    e.setAttribute("role", "img"); e.setAttribute("aria-label", g.subs.map((sb, k) => `${sb.label}: ${word(F.marks[idx[k]])}`).join(", "));
+    e.innerHTML = `<span class="spie">${idx.map(i => { const m = F.marks[i]; const f = m == null ? 0 : m / S.max;
+      return `<i style="--f:${f};--c:var(${m == null ? "--field" : f >= 1 ? "--hit" : f > 0 ? "--part" : "--miss"})"${m === 0 ? ' class="z"' : ""}></i>`; }).join("")}</span>`;
+  });
   const left = F.marks.filter(m => m == null).length;
   const total = F.marks.reduce((a, m) => a + (m || 0), 0);
   const shown = left === F.marks.length ? 0 : toStars(total).rounded;
