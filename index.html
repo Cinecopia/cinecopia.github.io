@@ -269,6 +269,7 @@ section.view { display: flex; flex-direction: column; gap: 18px; padding-top: 20
   .sub .seg button { width: auto; }
 }
 .sys-pill { font-family: var(--f-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+#shelfSwitch { display: flex; align-self: stretch; } #shelfSwitch button { flex: 1 1 0; }
 .switch { display: inline-flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; align-self: flex-start; }
 .switch button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
 .switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
@@ -1091,7 +1092,10 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .pager .btn { min-width: 38px; justify-content: center; }
 .pager .btn:disabled { opacity: .35; cursor: default; box-shadow: none; transform: none; }
-.mpager { margin: 2px 0 8px; }
+.mpager { margin: 2px 0 8px; flex-wrap: nowrap; }
+.mpager .btn { flex: none; }
+@media (max-width: 480px) { .mpager { gap: 4px; } .mpager .btn { min-width: 34px; padding-left: 0; padding-right: 0; } .mpager .mpick { flex: 1 1 auto; max-width: none; font-size: 13.5px; padding: 6px 4px; } }
+
 .mpager .mpick { width: auto; min-width: 0; max-width: 220px; padding: 6px 10px; font: 600 14px var(--f-body); text-align: center; }
 .pager .pgl { font-family: var(--f-mono); font-size: 13px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
 .h2h { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 2px dotted #df9e0e66; }
@@ -1130,6 +1134,9 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .switch .count { font-family: var(--f-mono); font-size: 11px; opacity: .8; margin-left: 4px; }
 .lbwl { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); cursor: pointer; }
 .lbwl input { width: 18px; height: 18px; accent-color: var(--orng); }
+.chk { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font: 500 13px var(--f-mono); color: var(--ink); }
+.chk input[type="checkbox"], .sheet .lpick input { width: 18px; height: 18px; margin: 0; accent-color: var(--orng); flex: none; }
+.chk small { font-family: var(--f-mono); }
 .wthumb { width: 40px; height: 60px; flex: none; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
 .srow .sleft { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .fsug .sugrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
@@ -1605,17 +1612,25 @@ article.entry.spot.held { animation: none; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
 .lbinc { margin: 0 0 10px; }
 /* rate together */
+.morelist { display: flex; flex-direction: column; }
+.moreitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 6px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.moreitem:last-child { border-bottom: 0; }
+.moreitem b { font: 700 15px var(--f-body); }
+.moreitem small { font: 500 12px var(--f-mono); color: var(--muted); }
+.moreitem.danger b { color: var(--red); }
+.moreitem:hover { background: var(--field); }
 .duorow { align-items: center; gap: 10px; flex-wrap: wrap; }
 .duorow small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .duobtns { display: flex; gap: 6px; flex-wrap: wrap; }
 .duopick { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 11px 8px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); background: none; color: var(--ink); font: 600 15px var(--f-body); text-align: left; cursor: pointer; }
 .duopick small { font: 500 11.5px var(--f-mono); color: var(--teal); }
 .duopick:hover { background: var(--field); }
-.duogrid { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.duogrid { display: flex; flex-direction: column; gap: 3px; }
+.sheet.duosheet { overflow-y: auto; }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .duoh span { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.duoc { position: relative; height: 30px; display: grid; place-items: center; perspective: 300px; }
+.duoc { position: relative; height: 27px; display: grid; place-items: center; perspective: 300px; }
 .duoc b, .duoc em { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 7px; backface-visibility: hidden; transition: transform .45s cubic-bezier(.3, 1.2, .45, 1); font-style: normal; }
 .duoc b { background: var(--ink); color: var(--gold); font: 700 14px var(--f-mono); }
 .duoc em { transform: rotateY(180deg); background: var(--field); border: 1.5px solid var(--line); font: 700 13px var(--f-mono); color: var(--ink); }
@@ -1673,7 +1688,7 @@ article.entry.spot.held { animation: none; }
 .sheet .lpick { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .sheet .lpick label { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); cursor: pointer; font-size: 15px; }
 .sheet .lpick label small { margin-left: auto; font: 500 12px var(--f-mono); color: var(--muted); }
-.sheet .lpick input { width: 18px; height: 18px; accent-color: var(--teal); }
+
 .lnewrow { display: flex; gap: 8px; } .lnewrow .field { flex: 1; min-width: 0; }
 /* lists */
 .frhof { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -1695,6 +1710,8 @@ article.entry.spot.held { animation: none; }
 .lform textarea { min-height: 90px; }
 .ltop { display: flex; flex-direction: column; gap: 8px; }
 .ltop h2 { margin: 0; }
+.lpriv { margin: 2px 0; }
+.ltop .lbbtns { flex-wrap: nowrap; }
 .ldesc { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lrank { flex: none; min-width: 24px; text-align: right; font: 700 15px var(--f-mono); color: var(--muted); }
 .sthumb { width: 34px; height: 51px; flex: none; object-fit: cover; border-radius: 3px; border: 1.5px solid var(--edge); background: var(--tile, var(--field)); }
@@ -1791,6 +1808,15 @@ nav.tabs.botnav .count:empty { display: none; }
 body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 :root { padding-bottom: 0; }
 @media (min-width: 700px) { nav.tabs.botnav button { max-width: 120px; } }
+/* phones: diary filters in one swipeable row; entry buttons on one line */
+@media (max-width: 560px) {
+  #diaryChips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: none; }
+  #diaryChips::-webkit-scrollbar { display: none; }
+  #diaryChips .chip, #diaryChips .chipclear { width: auto; flex: none; max-width: 170px; }
+  .entry .eact { flex-wrap: nowrap; gap: 6px; }
+  .entry .eact .btn { padding: 6px 9px; font-size: 12.5px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .entry .eact .emore { margin-left: auto; flex: none; }
+}
 </style>
 
 </head>
@@ -2008,7 +2034,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <p class="tmuted depthline" id="depthLine" data-tt="overview" hidden></p>
       <div class="panel" data-tt="overview">
         <h2>Star spread</h2>
-        <p>How your Letterboxd ratings are distributed.</p>
+        <p>How your star ratings are spread, gut calls included.</p>
         <div class="dist" id="dist"></div>
         <div class="distx"><span>0</span><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
       </div>
@@ -3754,8 +3780,8 @@ function renderDiary() {
     if (cloud && friends.length) { const du = document.createElement("button"); du.className = "btn"; du.type = "button";
       du.textContent = f.duo ? (f.duo.revealed ? `Reveal · ${f.duo.name || "friend"}` : `Together · ${f.duo.name || "friend"}`) : "Rate together";
       du.title = "Rate this film blind with a friend, then reveal your scores together"; du.addEventListener("click", () => duoSheet(f)); act.appendChild(du); }
-    act.append(rew, del);
-    if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
+    const more = document.createElement("button"); more.className = "btn emore"; more.type = "button"; more.textContent = "More"; more.setAttribute("aria-label", `More for ${f.title || "this film"}: rewatch, Letterboxd, delete`);
+    more.addEventListener("click", () => moreSheet(f)); act.append(more);
     el.append(act, stb); list.appendChild(el);
   });
   paging();
@@ -4450,7 +4476,7 @@ function renderTasteExtras0(fromMeta) {
     $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than the crowd.`) + ` The crowd is the average of ${src}, converted to stars. Your hottest takes:`;
     const takes = diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 25);
     crowdPage = clampPage(crowdPage, takes.length, 5);
-    takes.slice(crowdPage * 5, crowdPage * 5 + 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★ (${x.c.parts.join(" · ")})`,
+    takes.slice(crowdPage * 5, crowdPage * 5 + 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★` + (x.c.parts.length > 1 ? ` (${x.c.parts.join(" · ")})` : x.c.parts.length ? ` (${String(x.c.parts[0]).split(" ")[0]})` : ""),
       (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
     pager(cl, crowdPage, Math.ceil(takes.length / 5), p => { crowdPage = p; renderTasteExtras(true); });
   }
@@ -5461,12 +5487,30 @@ function duoReveal(m, t, fr) {
         const e = document.createElement("small"); e.textContent = best ? `Best: ${best}` : ""; d.append(a, b, e); return d; };
       const mid = document.createElement("div"); mid.className = "duoadmit"; mid.textContent = "Admit two";
       tk.append(half("a", "You", m, bestOf(ra)), mid, half("b", name, t, bestOf(rb))); end.append(line, tk);
+      setTimeout(() => end.scrollIntoView({ block: "end", behavior: calm() ? "auto" : "smooth" }), 60);
       const cur = films.find(x => x.id === m.id);
       if (cur && cur.duo && !cur.duo.revealed) await duoSet(cur, { ...cur.duo, revealed: true, them: { stars: filmStars(t), best: bestOf(rb) || null, agree } });
     };
-    next.addEventListener("click", flip); allb.addEventListener("click", () => { while (shown < steps) flip(); });
+    c.classList.add("duosheet");
+    next.addEventListener("click", () => { flip(); const r = cells[Math.min(shown, steps) - 1]; if (r) r[0].scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" }); });
+    allb.addEventListener("click", () => { while (shown < steps) flip(); });
     const done = document.createElement("button"); done.type = "button"; done.className = "btn"; done.textContent = "Close"; done.addEventListener("click", close);
     bt.append(next, allb, done); c.append(h, sub); if (gutNote) c.appendChild(gutNote); c.append(grid, end, bt); next.focus();
+  });
+}
+
+// The less-used actions on a diary entry: rewatch, open on Letterboxd, delete
+function moreSheet(f) {
+  openSheet(`More for ${f.title || "this film"}`, (c, close) => {
+    const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
+    const box = document.createElement("div"); box.className = "morelist";
+    const item = (label, sub, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "moreitem" + (cls ? " " + cls : ""); const t = document.createElement("b"); t.textContent = label; const s2 = document.createElement("small"); s2.textContent = sub; b.append(t, s2); b.addEventListener("click", () => fn(b, t, s2)); box.appendChild(b); return b; };
+    item("Rewatch", "Log a new viewing; this one stays in your diary", () => { close(); startRewatch(f); });
+    if (f.title) item("Open on Letterboxd ↗", "Search for it on letterboxd.com", () => { window.open("https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/", "_blank", "noopener"); close(); });
+    item("Delete", "Goes to Recently deleted in Settings for 30 days", async (b, t, s2) => {
+      if (b.dataset.arm !== "1") { b.dataset.arm = "1"; t.textContent = "Tap again to delete"; return; }
+      b.disabled = true; try { await filmsCol.doc(f.id).delete(); close(); showUndo(f); } catch (e) { b.disabled = false; t.textContent = "Couldn't delete"; } }, "danger");
+    c.append(h, box);
   });
 }
 
@@ -5601,7 +5645,7 @@ function renderListDetail(box, L) {
   top.append(h, sub);
   if (L.desc) { const d = document.createElement("p"); d.className = "ldesc"; d.textContent = L.desc; top.appendChild(d); }
   const acts = document.createElement("div"); acts.className = "lbbtns";
-  const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small"; ed.textContent = "Edit name & description"; ed.addEventListener("click", () => { listForm = { id: L.id }; renderLists(); });
+  const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small"; ed.textContent = "Edit details"; ed.addEventListener("click", () => { listForm = { id: L.id }; renderLists(); });
   const dl = document.createElement("button"); dl.type = "button"; dl.className = "btn small danger"; dl.textContent = listDelArm ? "Tap again to delete" : "Delete list";
   dl.addEventListener("click", () => { if (!listDelArm) { listDelArm = true; dl.textContent = "Tap again to delete"; setTimeout(() => { listDelArm = false; if (dl.isConnected) dl.textContent = "Delete list"; }, 3500); return; }
     listDelArm = false; listSel = null; saveLists(lists.filter(l => l.id !== L.id)); });
