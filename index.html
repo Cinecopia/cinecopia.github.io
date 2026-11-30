@@ -6507,7 +6507,20 @@ $("signInBtn").addEventListener("click", async () => {
 });
 $("bannerSignIn").addEventListener("click", () => $("signInBtn").click());
 $("bannerLater").addEventListener("click", () => { bannerDismissed = true; try { sessionStorage.setItem("fs-banner-later", "1"); } catch (e) {} $("signinBanner").hidden = true; });
-$("signOutBtn").addEventListener("click", () => { if (fbAuth) fbAuth.signOut(); syncMsg("Signed out. Your films stay saved in your account and on this device."); });
+// Signing out leaves nothing of yours on this device: first make sure every change has reached your account,
+// then sign out, forget the local copies (diary, shelf, lists, Hall of fame, drafts) and Firebase's offline cache
+$("signOutBtn").addEventListener("click", async () => {
+  if (!fbAuth) return; const btn = $("signOutBtn"); btn.disabled = true; syncMsg("Signing out…");
+  try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
+  catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
+  try { await fbAuth.signOut(); } catch (e) {}
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip"];
+  try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-")) localStorage.removeItem(k); }); } catch (e) {}
+  try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
+  try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
+  location.reload();
+});
+try { if (sessionStorage.getItem("fs-signedout")) { sessionStorage.removeItem("fs-signedout"); setTimeout(() => syncMsg("Signed out. Your films are safe in your account; sign in to see them here again."), 300); } } catch (e) {}
 $("resetFb").addEventListener("click", () => { try { localStorage.removeItem(LS_FB); } catch (e) {} location.reload(); });
 
 $("lbInc").addEventListener("change", () => { lbInc = $("lbInc").checked; try { localStorage.setItem("fs-lbinc", lbInc ? "1" : "0"); } catch (e) {} renderTaste(); });
