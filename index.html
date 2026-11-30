@@ -1860,6 +1860,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <span class="withlab" id="whereLab">Where</span>
       <div class="wherepick" id="wherePick" role="group" aria-labelledby="whereLab"></div>
     </div>
+    <div class="wherebox" id="duoBox" hidden>
+      <span class="withlab" id="duoLab">Rate together</span>
+      <div class="wherepick" id="duoPick" role="group" aria-labelledby="duoLab"></div>
+      <small class="withhelp" id="duoHelp"></small>
+    </div>
     <input class="field wordin" id="word" type="text" maxlength="20" autocomplete="off" placeholder="One word for it (optional)" aria-label="One word for it, printed on the ticket">
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
@@ -2615,7 +2620,7 @@ function render() {
 }
 
 function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; F.word = $("word").value; }
-function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; $("word").value = F.word || ""; hideSuggest(); renderWith(); renderWhere(); }
+function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; $("word").value = F.word || ""; hideSuggest(); renderWith(); renderWhere(); renderDuoPick(); }
 /* ---------- Watched with ---------- */
 const cleanWord = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 20);
 const cleanName = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -2631,7 +2636,7 @@ function renderWith() {
     const x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Remove " + n); x.textContent = "×";
     x.addEventListener("click", () => { F.with.splice(i, 1); renderWith(); saveDraft(); inp.focus(); }); c.appendChild(x); row.insertBefore(c, inp); });
   inp.placeholder = F.with.length ? "Add another…" : "Type a name";
-  renderWithPicks();
+  renderWithPicks(); try { renderDuoPick(); } catch (e) {}
 }
 // Quick picks: your app friends first, then people you've watched with before. Typing filters them.
 const WHERE = { cinema: "Cinema", home: "Home", festival: "Festival", travel: "On the go" };
@@ -2914,7 +2919,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.word = ""; F.rewatch = false; F.duo = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.word = ""; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2944,7 +2949,7 @@ async function saveEntry(light) {
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
-  if (F.duo) body.duo = F.duo; else if (existing && existing.duo) body.duo = existing.duo; // rate-together link survives edits
+  if (F.duo) body.duo = F.duo; else if (existing && existing.duo && !F.duoOff) body.duo = existing.duo; // rate-together link survives edits
   if (light && existing && existing.imported) { body.imported = existing.imported; if (existing.lbRun) body.lbRun = existing.lbRun; } // a quick edit keeps it an import; scoring it properly makes it yours
   saving = true; $("save").disabled = true;
   try {
@@ -3788,7 +3793,7 @@ function loadForEdit(f) {
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
-  F.where = cleanWhere(f.where); F.duo = f.duo || null;
+  F.where = cleanWhere(f.where); F.duo = f.duo || null; F.duoOff = false;
   F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.word = cleanWord(f.word); F.rewatch = !!f.rewatch;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k); fillFormPoster(F, f);
@@ -5234,10 +5239,29 @@ document.querySelectorAll("#shelfSwitch button").forEach(b => b.setAttribute("ar
    Your entry carries duo { with: friend uid, name, at }; theirs carries duo { with: your uid, of: your entry id, name }.
    Neither app shows the other's score for that film until you open the reveal. */
 const myUid = () => (cloud && cloud.uid) || null;
+const duoDay = d => Date.parse((d || "") + "T00:00:00Z") / 86400000 || 0;
+const duoSame = (a, b) => filmKeyOf(a.title) === filmKeyOf(b.title) && Math.abs(duoDay(a.watched) - duoDay(b.watched)) <= 3;
 function duoMine(friendFilm) { // my entry linked to a friend's duo entry
   if (!friendFilm || !friendFilm.duo) return null;
   if (friendFilm.duo.of) return films.find(m => m.id === friendFilm.duo.of) || null;
-  return films.find(m => m.duo && m.duo.of === friendFilm.id) || null;
+  return films.find(m => m.duo && m.duo.of === friendFilm.id) || films.find(m => m.duo && !m.duo.of && duoSame(m, friendFilm)) || null; // or you both invited each other
+}
+// Rate tab: pick a friend to rate this one blind with; the invite goes out when you save
+function renderDuoPick() {
+  const box = $("duoBox"); if (!box) return; const F = forms[sys];
+  let on = false; try { on = !!cloud && friends.length > 0; } catch (e) { on = false; } // friends may not exist yet at startup
+  box.hidden = !on; if (!on) return;
+  const pick = $("duoPick"); pick.replaceChildren();
+  if (F.duo && (F.duo.of || F.duo.revealed)) {
+    const b = document.createElement("button"); b.type = "button"; b.disabled = true; b.setAttribute("aria-pressed", "true"); b.textContent = F.duo.name || "Friend"; pick.appendChild(b);
+    $("duoHelp").textContent = F.duo.revealed ? `Revealed with ${F.duo.name}.` : `Blind with ${F.duo.name}: they invited you. You'll reveal it together after you save.`; return;
+  }
+  const withN = new Set((F.with || []).map(n => n.toLowerCase()));
+  friends.slice().sort((a, b) => withN.has((b.name || "").toLowerCase()) - withN.has((a.name || "").toLowerCase()) || (a.name || "").localeCompare(b.name || "")).forEach(fr => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = fr.name || "Friend"; b.setAttribute("aria-pressed", String(!!F.duo && F.duo.with === fr.uid));
+    b.addEventListener("click", () => { if (F.duo && F.duo.with === fr.uid) { F.duo = null; F.duoOff = true; } else { F.duo = { with: fr.uid, name: (fr.name || "Friend").slice(0, 40), at: Date.now() }; F.duoOff = false; } renderDuoPick(); saveDraft(); });
+    pick.appendChild(b); });
+  $("duoHelp").textContent = F.duo ? `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.` : "Pick a friend to rate this blind with them, then reveal your scores together.";
 }
 function duoMask(list) {
   const me = myUid();
@@ -5245,8 +5269,9 @@ function duoMask(list) {
     return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, depth: "watched", note: "", word: null, elNotes: null, liked: false }; });
 }
 function duoTheirs(m, data) { // the friend's entry linked to my entry m
-  const raw = (data && data.raw) || []; if (!m.duo) return null;
-  return m.duo.of ? raw.find(x => x.id === m.duo.of) || null : raw.find(x => x.duo && x.duo.of === m.id) || null;
+  const raw = (data && data.raw) || [], me = myUid(); if (!m.duo) return null;
+  return m.duo.of ? raw.find(x => x.id === m.duo.of) || null
+    : raw.find(x => x.duo && x.duo.of === m.id) || raw.find(x => x.duo && x.duo.with === me && !x.duo.of && duoSame(x, m)) || null; // or they invited you too
 }
 const duoSkipped = () => { try { return JSON.parse(localStorage.getItem("fs-duo-skip") || "[]"); } catch (e) { return []; } };
 let duoState = { incoming: [], ready: [], waiting: [] }, duoBusy = false;
@@ -5715,7 +5740,7 @@ const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.sea
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); }, () => {});
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); }, () => {});
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
