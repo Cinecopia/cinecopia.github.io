@@ -4017,7 +4017,26 @@ async function fillFormPoster(F, f) {
   const { q, year } = parseTitle(f.title || "");
   try { const pp = await findPoster(q, year); if (pp && F.title === (f.title || "") && !(cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId)) { F.poster = cleanPoster(F.poster) ? { ...cleanPoster(F.poster), tmdbId: pp.tmdbId } : pp; render(); saveDraft(); } } catch (e) {}
 }
-// Diary: tap a poster to pick another one from TMDB; saved on that entry
+// A poster you pick is the film's poster everywhere: every viewing in the diary, the Hall of fame,
+// the shelf, the watchlist and your lists (matched by TMDB id, or by title and year)
+async function posterEverywhere(title, np, skipId) {
+  np = cleanPoster(np); if (!np) return;
+  const { q, year } = parseTitle(title || ""), ln = looseName(q); if (!ln && !np.tmdbId) return;
+  const sameName = (n, y) => !!ln && looseName(n) === ln && (!+y || !+year || +y === +year);
+  const same = (n, y, pp) => (np.tmdbId && pp && Number(pp.tmdbId) === Number(np.tmdbId)) || sameName(n, y);
+  const isNew = pp => !(pp && pp.path === np.path);
+  const sets = films.filter(x => x.id !== skipId && sysOf(x) === "scale" && isNew(cleanPoster(x.poster)) && (() => { const t = parseTitle(x.title || ""); return same(t.q, t.year, posterOf(x)); })())
+    .map(x => { const { id, ...rest } = x; return { id, body: { ...rest, poster: np, updatedAt: Date.now() } }; });
+  try { if (sets.length) await bulkFilms(sets, []); } catch (e) {}
+  const fi = favInfo(), favUp = {}; favorites().forEach(k => { const [n, y] = k.split("|"), i = fi[k] || {}; if (same(i.t ? parseTitle(i.t).q : n, y, i.id ? { tmdbId: i.id } : null) && i.p !== np.path) favUp[k] = { ...i, t: i.t || title, p: np.path, id: np.tmdbId || i.id, custom: true }; });
+  if (Object.keys(favUp).length) setFavorites(favorites(), true, favUp);
+  const fix = arr => { let ch = false; const out = arr.map(it => same(it.name, it.year, cleanPoster(it.poster)) && isNew(cleanPoster(it.poster)) ? (ch = true, { ...it, poster: np }) : it); return ch ? out : null; };
+  try { const s2 = fix(shelf); if (s2) saveShelf(s2); } catch (e) {}
+  try { const w2 = fix(watchlist); if (w2) saveWatchlist(w2); } catch (e) {}
+  try { lists.forEach(l => { const it2 = fix(l.items || []); if (it2) updateList(l.id, x => ({ ...x, items: it2 })); }); } catch (e) {}
+  Object.values(forms).forEach(F => { if (F.title && sameName(parseTitle(F.title).q, parseTitle(F.title).year) && isNew(cleanPoster(F.poster))) { F.poster = np; if (F === forms[sys]) render(); } });
+}
+// Diary: tap a poster to pick another one from TMDB; it becomes this film's poster everywhere
 async function changeDiaryPoster(f) {
   let pp = posterOf(f), id = pp && pp.tmdbId;
   if (!id) { const { q, year } = parseTitle(f.title || ""); try { const r = await findPoster(q, year); id = r && r.tmdbId; if (!pp) pp = r; } catch (e) {} }
@@ -4026,6 +4045,7 @@ async function changeDiaryPoster(f) {
     const cur = films.find(x => x.id === f.id); if (!cur || !filmsCol) return;
     const { id: _i, ...rest } = cur; try { await filmsCol.doc(f.id).set({ ...rest, poster: np, updatedAt: Date.now() }); } catch (e) { flashToast("Couldn't save the poster. Try again."); return; }
     Object.values(forms).forEach(F => { if (F.editingId === f.id) { F.poster = np; render(); saveDraft(); } }); // open in the Rate tab too
+    posterEverywhere(cur.title, np, f.id);
     if (!META.byId[np.tmdbId]) setTimeout(ensureMeta, 300); // a different film: fetch its genres, director, year
   }, f.title || "", pp || null);
 }
@@ -5025,7 +5045,7 @@ function paintHofActs() {
       let id = (f && filmTmdbId(f)) || info.id;
       if (!id) { const pt = parseTitle(name); const r = await findPoster(pt.q || name, pt.year || key.split("|")[1]); id = r && r.tmdbId; }
       if (!id) { $("hofLine").textContent = "Couldn't find this film on TMDB to pick a poster."; return; }
-      openPicker(id, pp => setFavorites(favorites(), true, { [key]: { ...(favInfo()[key] || {}), t: (favInfo()[key] || {}).t || name, p: pp.path, id: pp.tmdbId, custom: true } }), name);
+      openPicker(id, pp => { setFavorites(favorites(), true, { [key]: { ...(favInfo()[key] || {}), t: (favInfo()[key] || {}).t || name, p: pp.path, id: pp.tmdbId, custom: true } }); posterEverywhere(name, pp); }, name);
     });
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
@@ -6651,7 +6671,7 @@ async function openPicker(id, onPick, subtitle, current) {
       b.setAttribute("aria-pressed", String(!!cur && cur.path === p.file_path));
       b.setAttribute("aria-label", "Poster" + (p.iso_639_1 ? " (" + p.iso_639_1 + ")" : ""));
       const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + p.file_path; b.appendChild(im);
-      b.addEventListener("click", () => { if (onPick) { closePicker(); onPick({ path: p.file_path, tmdbId: Number(id) }); return; } forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); });
+      b.addEventListener("click", () => { if (onPick) { closePicker(); onPick({ path: p.file_path, tmdbId: Number(id) }); return; } forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); posterEverywhere(forms[sys].title || $("title").value, forms[sys].poster); });
       grid.appendChild(b);
     }
   } catch (err) {
