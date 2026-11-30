@@ -1076,6 +1076,8 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .pager .btn { min-width: 38px; justify-content: center; }
 .pager .btn:disabled { opacity: .35; cursor: default; box-shadow: none; transform: none; }
+.mpager { margin: 2px 0 8px; }
+.mpager .mpick { width: auto; min-width: 0; max-width: 220px; padding: 6px 10px; font: 600 14px var(--f-body); text-align: center; }
 .pager .pgl { font-family: var(--f-mono); font-size: 13px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
 .h2h { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 2px dotted #df9e0e66; }
 .h2hbtns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1574,6 +1576,9 @@ article.entry.spot.held { animation: none; }
 .lbsince { display: inline-flex; gap: 8px; align-items: center; }
 .lbsince select { padding: 6px 10px; width: auto; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.lbhow { font-size: 12.5px; margin: 6px 0 0; }
+.lbundo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--line); }
+.lbbadge { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 1px 5px; border-radius: 4px; border: 1.5px solid var(--edge); background: var(--field); color: var(--muted); font: 700 9.5px var(--f-mono); letter-spacing: .08em; }
 .lbmsg { color: var(--ink) !important; font-family: var(--f-mono); font-size: 12.5px !important; min-height: 0; }
 .lbmsg:empty { display: none; }
 .shelfcount { margin: 0; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
@@ -1863,6 +1868,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="stat"><div class="k kpeek">Gut vs final <button type="button" class="peek" id="gutInfoBtn" aria-expanded="false" aria-controls="gutInfo" aria-label="What does Gut vs final mean?">i</button></div><div class="v" id="stGut">–</div><div class="vsub" id="stGutSub"></div></div>
       </div>
       <p class="statinfo" id="gutInfo" data-tt="overview" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
+      <label class="chk lbinc" id="lbIncRow" data-tt="overview" hidden><input type="checkbox" id="lbInc" checked> Include Letterboxd history <small class="tmuted" id="lbIncN"></small></label>
       <p class="tmuted depthline" id="depthLine" data-tt="overview" hidden></p>
       <div class="panel recap" data-tt="overview">
         <h2>Monthly recap</h2>
@@ -2045,7 +2051,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div class="panel settings setgroup">
     <details class="setsec settings lbimport" id="secLbImport">
       <summary><b>Import from Letterboxd</b><small>Bring in your Letterboxd history and watchlist</small></summary>
-      <p>Bring in what you've already watched without filling your diary. Films wait on your Shelf until you score them, and your Letterboxd watchlist joins your Watchlist. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
+      <p>Bring in what you've already watched, straight into your diary as gut ratings or onto your Shelf to score later. Your Letterboxd watchlist joins your Watchlist, and one tap undoes the whole import. Get your file from Letterboxd: <b>Settings → Data → Export your data</b>, then pick the ZIP.</p>
       <label class="btn primary lbpick"><input type="file" id="lbFile" accept=".zip,.csv,application/zip,text/csv" multiple hidden>Choose Letterboxd ZIP</label>
       <div id="lbPreview" class="lbprev" hidden>
         <p id="lbFound"></p>
@@ -2056,9 +2062,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
           </label>
         </div>
         <label class="chk lbwl" id="lbWlRow" hidden><input type="checkbox" id="lbWl" checked> <span id="lbWlText"></span></label>
-        <div class="lbbtns"><button type="button" class="btn primary" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
+        <div class="lbbtns"><button type="button" class="btn primary" id="lbDiary">Add to diary as gut ratings</button><button type="button" class="btn" id="lbAdd">Add to shelf</button><button type="button" class="btn" id="lbCancel">Cancel</button></div>
+        <p class="tmuted lbhow"><b>Diary:</b> every film lands on its Letterboxd date with your rating as a gut call. Star stats count them; element charts stay yours. Score any of them properly later. <b>Shelf:</b> they wait there until you score them.</p>
       </div>
       <p class="lbmsg" id="lbMsg" role="status"></p>
+      <div class="lbundo" id="lbUndoRow" hidden><button type="button" class="btn small danger" id="lbUndo">Undo Letterboxd import</button><small class="tmuted" id="lbUndoInfo"></small></div>
     </details>
     <details class="setsec settings">
       <summary><b>Export to Letterboxd</b><small>A file Letterboxd can import</small></summary>
@@ -2828,6 +2836,7 @@ async function saveEntry(light) {
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+  if (light && existing && existing.imported) { body.imported = existing.imported; if (existing.lbRun) body.lbRun = existing.lbRun; } // a quick edit keeps it an import; scoring it properly makes it yours
   saving = true; $("save").disabled = true;
   try {
     const shIt = !F.editingId && F.shelfKey ? shelf.find(x => x.k === F.shelfKey) : null;
@@ -3368,7 +3377,30 @@ function ticketEl(f, no, used, collector) {
   return t;
 }
 
-const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [];
+const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [], diaryPages = [], diaryPageIdx = new Map();
+// Month pages: ‹ › step a month, « » jump a year (to the nearest month with films), the middle opens every month by year
+function monthPager(container, pages, page, go, top) {
+  if (pages.length <= 1) return;
+  const name = k => k === "none" ? "Undated" : new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long" });
+  const yr = k => k === "none" ? "" : k.slice(0, 4), cur = pages[page].k;
+  const yearJump = dir => { // dir +1 = earlier (pages run newest first)
+    const cy = yr(cur), years = [...new Set(pages.map(p => yr(p.k)).filter(Boolean))];
+    const ty = cy ? years[years.indexOf(cy) + dir] : (dir < 0 ? years[years.length - 1] : undefined); if (!ty) return -1;
+    const cm = cur === "none" ? 12 : +cur.slice(5, 7); let best = -1, bd = 99;
+    pages.forEach((p, i) => { if (yr(p.k) !== ty) return; const d = Math.abs(+p.k.slice(5, 7) - cm); if (d < bd) { bd = d; best = i; } }); return best;
+  };
+  const nav = document.createElement("nav"); nav.className = "pager mpager" + (top ? " mtop" : ""); nav.setAttribute("aria-label", top ? "Months" : "Months (bottom)");
+  const btn = (txt, to, label) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.textContent = txt; b.setAttribute("aria-label", label); b.title = label;
+    b.disabled = to < 0 || to >= pages.length || to === page; b.addEventListener("click", () => go(to)); return b; };
+  const sel = document.createElement("select"); sel.className = "field mpick"; sel.setAttribute("aria-label", "Jump to a month");
+  let grp = null, gy = null;
+  pages.forEach((p, i) => { const y = yr(p.k) || "No date";
+    if (y !== gy) { gy = y; const n = pages.filter(x => (yr(x.k) || "No date") === y).reduce((a, x) => a + x.ids.length, 0); grp = document.createElement("optgroup"); grp.label = `${y} · ${n} film${n === 1 ? "" : "s"}`; sel.appendChild(grp); }
+    const o = new Option(`${name(p.k)}${yr(p.k) ? " " + yr(p.k) : ""} · ${p.ids.length}`, String(i)); grp.appendChild(o); });
+  sel.value = String(page); sel.addEventListener("change", () => go(+sel.value));
+  nav.append(btn("«", yearJump(1), "Year earlier"), btn("‹", page + 1, "Earlier month"), sel, btn("›", page - 1, "Later month"), btn("»", yearJump(-1), "Year later"));
+  container.appendChild(nav);
+}
 // After saving: wait for the film to arrive in the diary (sync can take a moment), then show it
 function jumpToEntry(id, tries = 0) {
   const f = films.find(x => x.id === id);
@@ -3382,7 +3414,7 @@ function openInDiary(f) {
   renderDiary(); let idx = diaryRowsAll.indexOf(f.id);
   if (idx < 0 && (diaryFiltered() || $("search").value)) { // hidden by a filter or search: clear them so the film shows
     $("search").value = ""; Object.keys(diaryFilter).forEach(k => diaryFilter[k] = typeof diaryFilter[k] === "boolean" ? false : ""); renderDiary(); idx = diaryRowsAll.indexOf(f.id); }
-  if (idx >= 0) { diaryPage = Math.floor(idx / DIARY_PER); renderDiary(); }
+  if (idx >= 0) { diaryPage = diaryPageIdx.get(f.id) ?? diaryPage; renderDiary(); }
   const el = document.querySelector(`article.entry[data-id="${CSS.escape(f.id)}"]`);
   spotEntry = { id: f.id, until: Date.now() + 2500 };
   setTimeout(() => document.querySelectorAll("article.entry.spot").forEach(e => e.classList.remove("spot", "held")), 2600);
@@ -3391,8 +3423,7 @@ function openInDiary(f) {
 let spotEntry = null; // keeps the highlight if the diary redraws right after jumping
 function showStub(f) {
   diaryView = "stubs"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
-  const idx = diaryRowsAll.indexOf(f.id); if (idx >= 0) diaryPage = Math.floor(idx / DIARY_PER);
-  renderDiary();
+  renderDiary(); if (diaryPageIdx.has(f.id) && diaryPageIdx.get(f.id) !== diaryPage) { diaryPage = diaryPageIdx.get(f.id); renderDiary(); }
   const tk = document.querySelector(`.ticket[data-id="${CSS.escape(f.id)}"]`);
   if (tk) { tk.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); tk.classList.remove("spot"); void tk.offsetWidth; tk.classList.add("spot"); tk.focus({ preventScroll: true }); }
 }
@@ -3429,7 +3460,17 @@ function renderDiary() {
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
   const gRanks = genreRanks();
   diaryRowsAll = rows.map(f => f.id); const fullRows = rows;
-  const total = rows.length; diaryPage = clampPage(diaryPage, total, DIARY_PER); rows = rows.slice(diaryPage * DIARY_PER, diaryPage * DIARY_PER + DIARY_PER);
+  // newest-first with no search: one page per month that has films (undated last); otherwise pages of 20
+  const byMonth = sort === "date" && !q, mk0 = f => (f.watched || "").slice(0, 7) || "none";
+  diaryPages = [];
+  if (byMonth) rows.forEach(f => { const k = mk0(f), last = diaryPages[diaryPages.length - 1]; if (last && last.k === k) last.ids.push(f.id); else diaryPages.push({ k, ids: [f.id] }); });
+  else for (let i = 0; i < rows.length; i += DIARY_PER) diaryPages.push({ k: null, ids: rows.slice(i, i + DIARY_PER).map(f => f.id) });
+  diaryPageIdx = new Map(); diaryPages.forEach((pg, i) => pg.ids.forEach(id => diaryPageIdx.set(id, i)));
+  diaryPage = Math.max(0, Math.min(diaryPage, diaryPages.length - 1));
+  const onPage = new Set(diaryPages[diaryPage].ids), total = rows.length; rows = rows.filter(f => onPage.has(f.id));
+  const goPage = p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); };
+  const paging = () => byMonth ? monthPager(list, diaryPages, diaryPage, goPage) : pager(list, diaryPage, diaryPages.length, goPage);
+  if (byMonth && diaryPages.length > 1) monthPager(list, diaryPages, diaryPage, goPage, true);
   if (diaryView === "stubs") {
     const order = new Map(films.slice().sort(viewOrder).map((f, i) => [f.id, i + 1]));
     const coll = collectorMap(), used = new Set();
@@ -3459,7 +3500,7 @@ function renderDiary() {
         slot.append(tk, tape); grid.appendChild(slot);
       });
     }
-    pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+    paging();
     return;
   }
   rows.forEach(f => {
@@ -3467,10 +3508,11 @@ function renderDiary() {
     const el = document.createElement("article"); el.className = "entry" + (spotEntry && spotEntry.id === f.id && Date.now() < spotEntry.until ? " spot held" : ""); el.dataset.id = f.id;
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
+    if (f.imported === "letterboxd") { const bd = document.createElement("span"); bd.className = "lbbadge"; bd.textContent = "LB"; bd.title = "Imported from Letterboxd"; h.appendChild(bd); }
     const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (cleanWhere(f.where) ? " · " + WHERE_AT[f.where] : "") + (Array.isArray(f.with) && f.with.length ? " · with " + f.with.join(", ") : "");
     const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
     left.append(h, meta);
-    const pp = cleanPoster(f.poster);
+    const pp = cleanPoster(f.poster) || cleanPoster({ path: (metaOf(f) || {}).p }); // imports have no poster of their own: use TMDB's
     let leftCell = left;
     if (pp) {
       leftCell = document.createElement("div"); leftCell.className = "etop";
@@ -3573,7 +3615,7 @@ function renderDiary() {
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
     el.append(act, stb); list.appendChild(el);
   });
-  pager(list, diaryPage, Math.ceil(total / DIARY_PER), p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+  paging();
 }
 $("search").addEventListener("input", () => { diaryPage = 0; renderDiary(); });
 (function addElementSorts() {
@@ -3617,7 +3659,16 @@ document.querySelectorAll("#tasteSwitch button").forEach(b => b.addEventListener
   renderTaste();
 }));
 let tasteDirty = true;
-function renderTaste() {
+let lbInc = true; try { lbInc = localStorage.getItem("fs-lbinc") !== "0"; } catch (e) {}
+function tasteScope(fn, arg) {
+  const n = films.filter(f => f.imported === "letterboxd").length, row = $("lbIncRow");
+  if (row) { row.hidden = !n; $("lbInc").checked = lbInc; const nf = n ? latestViews(films.filter(f => f.imported === "letterboxd")).length : 0; $("lbIncN").textContent = n ? `(${nf.toLocaleString()} film${nf === 1 ? "" : "s"})` : ""; }
+  if (lbInc || !n) return fn(arg);
+  const keep = films; films = films.filter(f => f.imported !== "letterboxd");
+  try { return fn(arg); } finally { films = keep; }
+}
+function renderTaste() { return tasteScope(renderTaste0); }
+function renderTaste0() {
   renderHof();
   if ($("view-taste").hidden) { tasteDirty = true; return; } tasteDirty = false;
   // element stats use fully scored films only; star stats also count gut calls; watched-only entries count as films seen
@@ -3697,11 +3748,12 @@ function metaFromTmdb(m) {
   return { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g, y: (m.release_date || "").slice(0, 4),
     d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2),
     i: m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "", o: {}, oc: false,
-    t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, k: kw.slice(0, 8),
+    t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, p: m.poster_path || "", k: kw.slice(0, 8),
     c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)) };
 }
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
+let metaN = 0;
 async function ensureMeta() {
   if (metaBusy || !getKey() || !metaPending()) return;
   metaBusy = true;
@@ -3720,6 +3772,7 @@ async function ensureMeta() {
       const e = metaFromTmdb(m);
       try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
       META.byId[id] = e;
+      if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} }
     }
   } catch (e) { /* offline or TMDB hiccup: try again next time */ }
   finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); if (!$("view-diary").hidden) renderDiary(); }
@@ -4152,7 +4205,8 @@ function trow(container, main, sub, badge, badgeColor) {
 function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !inDiary(it, keys)); }
 
 let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0, lbPage = 0; const pgState = {};
-function renderTasteExtras(fromMeta) {
+function renderTasteExtras(fromMeta) { return tasteScope(renderTasteExtras0, fromMeta); }
+function renderTasteExtras0(fromMeta) {
   if ($("view-taste").hidden) { tasteDirty = true; return; }
   const S = SYSTEMS.scale, all = latestViews(films.filter(f => sysOf(f) === "scale")), set = all.filter(isFull), n = set.length;
   const rset = all.filter(isRated), rstars = rset.map(filmStars);
@@ -4641,19 +4695,20 @@ function lbDiaryPlan() {
   lbLikedInDiary().forEach(f => { patch(f, { liked: true }); plan.n.likes++; touched.add(rootOf(f)); });
   plan.n.films = touched.size; return plan;
 }
-async function lbApplyDiaryPlan(plan) {
-  if (!filmsCol) return;
+async function lbApplyDiaryPlan(plan, runId) {
+  const ids = []; if (!filmsCol) return ids;
   // new earlier viewings first; the earliest becomes the root and your existing entries link to it as rewatches
   for (const a of plan.adds) {
     let root = null;
     for (const v of a.views) { const ref = filmsCol.doc(), r = typeof v.rating === "number" ? v.rating : null;
       await ref.set({ system: "scale", depth: r == null ? "watched" : "gut", title: a.title, watched: v.date, marks: null, total: null, stars: r, gut: r, note: v.note || "", liked: false,
-        poster: a.poster, rewatchOf: root, rewatch: !!root, imported: "letterboxd", with: null, createdAt: Date.now(), updatedAt: Date.now() });
-      root = root || ref.id; }
+        poster: a.poster, rewatchOf: root, rewatch: !!root, imported: "letterboxd", lbRun: runId || null, with: null, createdAt: Date.now(), updatedAt: Date.now() });
+      ids.push(ref.id); root = root || ref.id; }
     a.relink.forEach(id => { const f = films.find(x => x.id === id); if (f) plan.patches.set(id, { ...(plan.patches.get(id) || {}), rewatchOf: root, rewatch: true }); });
   }
   for (const [id, p] of plan.patches) { const f = films.find(x => x.id === id); if (!f) continue; const { id: _i, ...rest } = f;
     try { await filmsCol.doc(id).set({ ...rest, ...p, updatedAt: Date.now() }); } catch (e) {} }
+  return ids;
 }
 function lbFiltered() {
   if (!lbPending) return [];
@@ -4677,10 +4732,11 @@ function renderLbPreview() {
   if (dn.rev) parts.push(`${dn.rev} review${dn.rev === 1 ? "" : "s"}`); if (dn.views) parts.push(`${dn.views} earlier viewing${dn.views === 1 ? "" : "s"}`);
   $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (ex.length ? ` Includes ${ex.join(", ")}.` : "") +
     (dn.films ? ` Updates ${dn.films} diary film${dn.films === 1 ? "" : "s"}: ${parts.join(", ")}. Your scores stay as they are.` : inD ? ` ${inD} already in your diary have nothing new.` : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
-  $("lbAdd").textContent = pick.length ? `Add ${pick.length - upd} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
+  $("lbAdd").textContent = pick.length ? `Add ${(pick.length - upd).toLocaleString()} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
   const extrasOnly = !pick.length && (dp.n.films || lbExtra.favKeys.length);
   if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist"; else if (extrasOnly) $("lbAdd").textContent = dp.n.films ? "Update my diary" : "Save my favourites";
   $("lbAdd").disabled = !pick.length && !(wn.length && $("lbWl").checked) && !extrasOnly; $("lbPreview").hidden = false;
+  $("lbDiary").hidden = !pick.length || !filmsCol; $("lbDiary").textContent = `Add ${pick.length.toLocaleString()} to diary as gut ratings`;
 }
 $("lbFile").addEventListener("change", async e => {
   const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
@@ -4709,18 +4765,126 @@ $("lbFile").addEventListener("change", async e => {
 });
 ["lbOnlyRated", "lbSince", "lbWl"].forEach(id => $(id).addEventListener("change", renderLbPreview));
 $("lbCancel").addEventListener("click", () => { lbPending = null; lbWlPending = []; renderLbPreview(); $("lbMsg").textContent = ""; });
-$("lbAdd").addEventListener("click", () => {
+let lbBusy = false;
+async function lbImport(mode) {
+  if (lbBusy) return;
   const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; const plan = lbDiaryPlan(); if (!pick.length && !wn.length && !plan.n.films && !lbExtra.favKeys.length) return;
-  const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
-  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch), liked: !!(it.liked || ex.liked), note: ex.note || it.note || "", history: it.history || ex.history || null, fav: !!(it.fav || ex.fav) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
-  lbApplyDiaryPlan(plan);
-  const cur = favorites(), favs = lbExtra.favKeys.filter(k => !cur.includes(k));
-  if (favs.length) setFavorites(cur.concat(favs).slice(0, HOF_MAX), true); // your own picks stay; Letterboxd fills free slots
-  lbPending = null; lbWlPending = []; renderLbPreview(); if (pick.length) saveShelf([...byK.values()]);
-  if (wn.length) saveWatchlist(watchlist.concat(wn));
-  const first = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
-    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "");
-  $("lbMsg").textContent = [first ? first + "." : "", plan.n.films ? `Updated ${plan.n.films} diary film${plan.n.films === 1 ? "" : "s"}.` : "", favs.length ? `Added ${Math.min(favs.length, HOF_MAX - cur.length)} favourite${favs.length === 1 ? "" : "s"} to your Hall of fame.` : ""].filter(Boolean).join(" ");
+  const toDiary = mode === "diary" && pick.length && !!filmsCol;
+  // journal everything this import changes, so Undo can put it all back
+  const run = { id: "lb" + Date.now().toString(36), at: Date.now(), added: [], patched: {}, shelfBefore: clean(shelf), wlAdded: wn.map(x => x.k), favsAdded: [], n: 0 };
+  for (const id of new Set([...plan.patches.keys(), ...plan.adds.flatMap(a => a.relink)])) { const f = films.find(x => x.id === id); if (f) run.patched[id] = clean(f); }
+  lbBusy = true; $("lbAdd").disabled = $("lbDiary").disabled = true;
+  let added = 0, updated = 0, rw = 0, undated = 0;
+  try {
+    if (toDiary) {
+      const now = Date.now(), docs = []; let seq = 0;
+      pick.forEach(it => {
+        const title = it.name + (it.year ? ` (${it.year})` : ""), poster = cleanPoster(it.poster) || null;
+        const views = [...(it.history || []), { date: it.date, rating: it.rating, note: it.note || "" }];
+        let root = null;
+        views.forEach((v, j) => {
+          const id = filmsCol.doc().id, last = j === views.length - 1, r = typeof v.rating === "number" ? v.rating : null;
+          docs.push({ id, body: { system: "scale", depth: r == null ? "watched" : "gut", title, watched: v.date || "", marks: null, total: null, stars: r, gut: r, note: String(v.note || "").slice(0, 2000),
+            liked: last && !!it.liked, poster, rewatchOf: root, rewatch: !!root || (last && views.length === 1 && !!it.rewatch), imported: "letterboxd", lbRun: run.id, with: null, where: null,
+            createdAt: now + seq++, updatedAt: now } });
+          if (root) rw++; if (!v.date) undated++;
+          root = root || id;
+        });
+      });
+      run.added = docs.map(d => d.id);
+      lbSaveRun(run); // saved before writing, so a half-finished import can still be undone
+      await bulkFilms(docs, [], (k, n) => { $("lbMsg").textContent = `Adding to your diary… ${k.toLocaleString()} of ${n.toLocaleString()}`; });
+      added = pick.length;
+      const picked = new Set(pick.map(x => x.k)); if (shelf.some(x => picked.has(x.k))) saveShelf(shelf.filter(x => !picked.has(x.k)));
+    } else if (pick.length) {
+      const byK = new Map(shelf.map(x => [x.k, x]));
+      pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch), liked: !!(it.liked || ex.liked), note: ex.note || it.note || "", history: it.history || ex.history || null, fav: !!(it.fav || ex.fav) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
+      saveShelf([...byK.values()]);
+    }
+    run.added = run.added.concat(await lbApplyDiaryPlan(plan, run.id));
+    const cur = favorites(), favs = lbExtra.favKeys.filter(k => !cur.includes(k)), room = Math.max(0, HOF_MAX - cur.length);
+    if (favs.length) { setFavorites(cur.concat(favs).slice(0, HOF_MAX), true); run.favsAdded = favs.slice(0, room); } // your own picks stay; Letterboxd fills free slots
+    if (wn.length) saveWatchlist(watchlist.concat(wn));
+    run.done = Date.now(); run.n = added; lbSaveRun(run);
+    lbPending = null; lbWlPending = []; renderLbPreview();
+    const first = (pick.length ? (toDiary ? `Added ${added.toLocaleString()} film${added === 1 ? "" : "s"} to your diary as gut ratings` + (rw || undated ? ` (${[rw ? `${rw} rewatch${rw === 1 ? "" : "es"}` : "", undated ? `${undated} undated` : ""].filter(Boolean).join(", ")})` : "")
+      : `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "")) : "") +
+      (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "");
+    $("lbMsg").textContent = [first ? first + "." : "", plan.n.films ? `Updated ${plan.n.films} diary film${plan.n.films === 1 ? "" : "s"}.` : "", run.favsAdded.length ? `Added ${run.favsAdded.length} favourite${run.favsAdded.length === 1 ? "" : "s"} to your Hall of fame.` : "", "Changed your mind? Undo is below."].filter(Boolean).join(" ");
+  } catch (e) { $("lbMsg").textContent = "The import stopped partway. Tap Undo Letterboxd import below to clear what got in, then try again."; run.done = Date.now(); lbSaveRun(run); }
+  finally { lbBusy = false; $("lbAdd").disabled = $("lbDiary").disabled = false; renderLbUndo(); }
+}
+$("lbAdd").addEventListener("click", () => lbImport("shelf"));
+$("lbDiary").addEventListener("click", () => lbImport("diary"));
+
+/* ---------- Bulk writes (Firestore batches of 400) ---------- */
+async function bulkFilms(sets, dels, onProgress) {
+  const ops = [...sets.map(x => ({ t: "s", ...x })), ...dels.map(id => ({ t: "d", id }))], n = ops.length;
+  if (!n) return;
+  if (cloud) {
+    for (let i = 0; i < n; i += 400) {
+      const b = fbDb.batch();
+      ops.slice(i, i + 400).forEach(o => { const ref = cloud.col.doc(o.id); if (o.t === "s") { const { id: _d, ...data } = clean(o.body); b.set(ref, data); } else b.delete(ref); });
+      // offline, the batch is queued on this device and syncs later; don't wait for the server
+      const c = b.commit(); if (navigator.onLine !== false) await c; else c.catch(() => {});
+      if (onProgress) onProgress(Math.min(i + 400, n), n);
+    }
+    return;
+  }
+  const map = new Map(films.map(f => [f.id, f]));
+  ops.forEach(o => { if (o.t === "s") map.set(o.id, { ...o.body, id: o.id }); else map.delete(o.id); });
+  const prev = films; films = [...map.values()];
+  try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
+  if (onProgress) onProgress(n, n); refreshAll();
+}
+
+/* ---------- Undo Letterboxd import ---------- */
+const LS_LBRUNS = "fs-lbruns";
+function lbRuns() { try { const a = JSON.parse(localStorage.getItem(LS_LBRUNS) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function lbSaveRun(run) {
+  const a = lbRuns().filter(r => r.id !== run.id).concat(run);
+  try { localStorage.setItem(LS_LBRUNS, JSON.stringify(a)); } catch (e) { // too big for this browser: keep what undo needs most
+    try { localStorage.setItem(LS_LBRUNS, JSON.stringify(a.map(r => ({ ...r, shelfBefore: null, added: [] })))); } catch (e2) {} }
+}
+let lbUndoArm = false;
+function renderLbUndo() {
+  const row = $("lbUndoRow"); if (!row) return;
+  const runs = lbRuns(), tagged = films.filter(f => f.lbRun).length;
+  row.hidden = !runs.length && !tagged;
+  if (row.hidden) return;
+  const last = runs.length ? runs[runs.length - 1] : null;
+  $("lbUndoInfo").textContent = (tagged ? `${tagged.toLocaleString()} imported diary entr${tagged === 1 ? "y" : "ies"}` : "Shelf, watchlist and favourite changes") +
+    (last ? ` · last import ${new Date(last.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "") + ". Films you've since scored properly stay.";
+}
+async function lbUndoAll() {
+  const runs = lbRuns().slice().reverse();
+  const del = films.filter(f => f.lbRun).map(f => f.id), delSet = new Set(del);
+  // diary entries the import edited go back to how they were, unless you changed them since
+  const restore = new Map();
+  runs.forEach(r => Object.entries(r.patched || {}).forEach(([id, prev]) => { const cur = films.find(f => f.id === id); if (cur && !delSet.has(id) && (cur.updatedAt || 0) <= (r.done || r.at) + 120000) restore.set(id, prev); }));
+  // anything still pointing at a removed entry gets re-linked to its earliest remaining viewing
+  const left = films.filter(f => !delSet.has(f.id)).map(f => restore.has(f.id) ? { ...restore.get(f.id), id: f.id } : f), byRoot = new Map();
+  left.forEach(f => { if (f.rewatchOf && delSet.has(f.rewatchOf)) { const a = byRoot.get(f.rewatchOf) || []; a.push(f); byRoot.set(f.rewatchOf, a); } });
+  byRoot.forEach(list => { list.sort(viewOrder); const root = list[0]; restore.set(root.id, { ...root, rewatchOf: null, rewatch: true });
+    list.slice(1).forEach(f => restore.set(f.id, { ...f, rewatchOf: root.id, rewatch: true })); });
+  $("lbMsg").textContent = `Undoing… removing ${del.length.toLocaleString()} entr${del.length === 1 ? "y" : "ies"}`;
+  await bulkFilms([...restore].map(([id, b]) => { const { id: _i, ...body } = b; return { id, body: { ...body, updatedAt: Date.now() } }; }), del,
+    (k, n) => { $("lbMsg").textContent = `Undoing… ${k.toLocaleString()} of ${n.toLocaleString()}`; });
+  // shelf: back to before the first import, plus anything you added by hand since
+  const first = lbRuns()[0];
+  if (first && Array.isArray(first.shelfBefore)) { const lastDone = Math.max(...lbRuns().map(r => r.done || r.at)), keep = new Set(first.shelfBefore.map(x => x.k));
+    saveShelf(first.shelfBefore.concat(shelf.filter(x => !keep.has(x.k) && (x.addedAt || 0) > lastDone + 1000))); }
+  const wlDrop = new Set(lbRuns().flatMap(r => r.wlAdded || [])); if (wlDrop.size) saveWatchlist(watchlist.filter(x => !wlDrop.has(x.k)));
+  const favDrop = new Set(lbRuns().flatMap(r => r.favsAdded || [])); if (favDrop.size) setFavorites(favorites().filter(k => !favDrop.has(k)), true);
+  try { localStorage.removeItem(LS_LBRUNS); } catch (e) {}
+  $("lbMsg").textContent = `Undone. Removed ${del.length.toLocaleString()} imported entr${del.length === 1 ? "y" : "ies"}` + (restore.size ? `, restored ${restore.size}` : "") + ". Your diary is back to how it was.";
+  renderLbUndo();
+}
+$("lbUndo").addEventListener("click", async () => {
+  const b = $("lbUndo");
+  if (!lbUndoArm) { lbUndoArm = true; b.textContent = "Tap again to undo the import"; setTimeout(() => { lbUndoArm = false; b.textContent = "Undo Letterboxd import"; }, 4000); return; }
+  lbUndoArm = false; b.textContent = "Undo Letterboxd import"; b.disabled = true;
+  try { await lbUndoAll(); } catch (e) { $("lbMsg").textContent = "Couldn't finish undoing. Check your connection and tap Undo again."; } finally { b.disabled = false; }
 });
 // Find a film's poster on TMDB from a title and year. Letterboxd and TMDB sometimes disagree on the
 // year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
@@ -4922,7 +5086,7 @@ renderShelf();
 const LS_FILMS = "fs-films";
 function readFilms() { try { const a = JSON.parse(localStorage.getItem(LS_FILMS) || "[]"); return Array.isArray(a) ? a.filter(f => f && typeof f.id === "string") : []; } catch (e) { return []; } }
 function persistFilms() { localStorage.setItem(LS_FILMS, JSON.stringify(films)); }
-function refreshAll() { renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); }
+function refreshAll() { renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 filmsCol = {
@@ -5124,7 +5288,7 @@ async function renderFeed() {
   const all = await Promise.all(friends.map(f => loadFriend(f.uid).then(d => ({ f, d }))));
   if (seq !== feedSeq || $("view-friends").hidden) return;
   const since = Date.now() - 30 * 86400000;
-  const items = all.flatMap(({ f, d }) => (d.films || []).filter(x => (x.createdAt || 0) >= since).map(x => ({ who: f.name || "Friend", x })))
+  const items = all.flatMap(({ f, d }) => (d.films || []).filter(x => (x.createdAt || 0) >= since && !x.imported).map(x => ({ who: f.name || "Friend", x })))
     .sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0)).slice(0, 8);
   box.replaceChildren(); panel.hidden = false; if (!frSel) renderFriendList();
   if (!items.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No new films from your friends in the last 30 days."; box.appendChild(p); return; }
@@ -5308,6 +5472,8 @@ $("bannerSignIn").addEventListener("click", () => $("signInBtn").click());
 $("bannerLater").addEventListener("click", () => { bannerDismissed = true; try { sessionStorage.setItem("fs-banner-later", "1"); } catch (e) {} $("signinBanner").hidden = true; });
 $("signOutBtn").addEventListener("click", () => { if (fbAuth) fbAuth.signOut(); syncMsg("Signed out. Your films stay saved in your account and on this device."); });
 $("resetFb").addEventListener("click", () => { try { localStorage.removeItem(LS_FB); } catch (e) {} location.reload(); });
+
+$("lbInc").addEventListener("change", () => { lbInc = $("lbInc").checked; try { localStorage.setItem("fs-lbinc", lbInc ? "1" : "0"); } catch (e) {} renderTaste(); });
 
 /* ---------- Undo toast after a delete ---------- */
 let undoRec = null, undoT = null;
