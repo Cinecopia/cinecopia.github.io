@@ -1844,7 +1844,7 @@ html.fx .eposter::before { content: ""; position: absolute; inset: 0; z-index: 2
   opacity: calc(.35 + (var(--mx, var(--tx, 0)) * var(--mx, var(--tx, 0)) + var(--my, var(--ty, 0)) * var(--my, var(--ty, 0))) * .65); }
 /* ---------- Night: glowing gold, house lights ---------- */
 /* gold things glow in the dark */
-html.night .eticket { filter: drop-shadow(0 0 9px rgba(242,193,90,.55)); }
+
 html.night .entry.big.five { box-shadow: 0 0 0 2.5px var(--edge), 5px 5px 0 2.5px var(--edge), 0 0 26px 4px rgba(242,193,90,.38) !important; }
 html.night .ticket.gold, html.night .hofbook.open .case, html.night .duohalf.a { filter: drop-shadow(0 0 12px rgba(242,193,90,.5)); }
 html.night .btn.primary, html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px rgba(242,193,90,.45), 3px 3px 0 var(--edge); }
@@ -1854,6 +1854,25 @@ html.night .btn.primary, html.night .tabs.botnav button[aria-selected="true"] .i
 .houselights.up { background: radial-gradient(circle at 50% 20%, #fff6e0, #f4e4c8 70%); transition-duration: .36s; }
 .houselights.on { opacity: 1; }
 .houselights.off { opacity: 0; transition: opacity .8s ease-out; }
+/* the gold score ticket glows softly (more at night); the wrapper carries it because the ticket's notches are a mask */
+.etkw { display: inline-flex; align-self: flex-start; filter: drop-shadow(0 0 5px rgba(223,158,14,.38)); }
+.etkw.seen { filter: none; }
+html.night .etkw:not(.seen) { filter: drop-shadow(0 0 9px rgba(242,193,90,.55)); }
+/* film grain */
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes grainjit { 0% { background-position: 0 0; } 25% { background-position: -23px 17px; } 50% { background-position: 19px -11px; } 75% { background-position: -9px -21px; } 100% { background-position: 0 0; } }
+/* 5/5 diary cards: a light grain over the whole card */
+.entry.big.five::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; background: var(--grain); background-size: 140px 140px; opacity: .2; mix-blend-mode: multiply; }
+html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter: invert(1); }
+@media (prefers-reduced-motion: no-preference) { html.fx .entry.big.five::after { animation: grainjit .55s steps(4) infinite; } }
+/* printing a ticket: grain and scratches run over the slot while it prints, then fade */
+.pwin { position: relative; }
+.printov .pwin::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 41px, rgba(255,255,255,.35) 41px 42px, transparent 42px 97px, rgba(0,0,0,.25) 97px 98px, transparent 98px 150px), var(--grain);
+  background-size: 150px 100%, 140px 140px; mix-blend-mode: overlay; }
+@media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .3s steps(3) 6; } }
+@keyframes printgrain { 0% { opacity: .95; } 60% { opacity: .8; } 100% { opacity: 0; } }
+@keyframes printjit { 0% { background-position: 0 0, 0 0; } 33% { background-position: 17px 0, -19px 13px; } 66% { background-position: -11px 0, 15px -9px; } 100% { background-position: 6px 0, -7px -17px; } }
 </style>
 
 </head>
@@ -3869,7 +3888,8 @@ function renderDiary() {
     rate.appendChild(lk);
     if (dep !== "full") { const ub = document.createElement("button"); ub.type = "button"; ub.className = "btn small escoreit"; ub.textContent = "Score it";
       ub.setAttribute("aria-label", `Score ${f.title || "this film"} element by element`); ub.addEventListener("click", () => scoreUp(f)); rate.appendChild(ub); }
-    info.append(h, meta, tk, rate);
+    const tkw = document.createElement("span"); tkw.className = "etkw" + (dep === "watched" ? " seen" : ""); tkw.appendChild(tk);
+    info.append(h, meta, tkw, rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
     if (isFav(f)) { const fv = document.createElement("span"); fv.className = "efav"; fv.textContent = "★ Hall of fame"; fv.title = "One of your favourite films on Letterboxd"; rate.appendChild(fv); }
