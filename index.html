@@ -1623,7 +1623,10 @@ article.entry.spot.held { animation: none; }
 .duoc.won em { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .duofinal { margin-top: 4px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
 .duofinal .duoc { height: 36px; }
-.duotop { margin-top: 8px; }
+.duotop, .filmfields .ftop { margin-top: 8px; }
+.filmfields .ftop .withrow { min-height: 40px; padding: 4px 6px; }
+.filmfields .ftop .wherepick button { padding: 4px 11px; font-size: 12.5px; }
+.filmfields .ftop .withhelp { font-size: 11px; }
 .duotop .wherepick button { padding: 4px 11px; font-size: 12.5px; }
 .duotop .withhelp { font-size: 11px; }
 .duonotif { margin-top: 6px; }
@@ -1839,6 +1842,16 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="daterow"><input class="field" id="watched" type="date" aria-label="Date watched">
           <button type="button" class="likebtn rwbtn" id="rwBtn" aria-pressed="false" aria-label="Rewatch: I've seen it before" title="Rewatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
           <button type="button" class="likebtn" id="likeBtn" aria-pressed="false" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></button></div>
+        <div class="withbox ftop">
+          <label class="withlab" for="withIn">Watched with</label>
+          <div class="withrow" id="withRow"><input class="within" id="withIn" type="text" placeholder="Add a name, then Enter" autocomplete="off" maxlength="40" aria-describedby="withHelp"></div>
+          <div class="withpick" id="withPick" role="group" aria-label="Pick who you watched with"></div>
+          <small class="withhelp" id="withHelp">Tap a friend, or type any name and press Enter.</small>
+        </div>
+        <div class="wherebox ftop">
+          <span class="withlab" id="whereLab">Where</span>
+          <div class="wherepick" id="wherePick" role="group" aria-labelledby="whereLab"></div>
+        </div>
         <div class="wherebox duotop" id="duoBox" hidden>
           <span class="withlab" id="duoLab">Rate together</span>
           <div class="wherepick" id="duoPick" role="group" aria-labelledby="duoLab"></div>
@@ -1861,16 +1874,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div class="rows" id="rows"></div>
     </div>
 
-    <div class="withbox">
-      <label class="withlab" for="withIn">Watched with</label>
-      <div class="withrow" id="withRow"><input class="within" id="withIn" type="text" placeholder="Add a name, then Enter" autocomplete="off" maxlength="40" aria-describedby="withHelp"></div>
-      <div class="withpick" id="withPick" role="group" aria-label="Pick who you watched with"></div>
-      <small class="withhelp" id="withHelp">Tap a friend, or type any name and press Enter.</small>
-    </div>
-    <div class="wherebox">
-      <span class="withlab" id="whereLab">Where</span>
-      <div class="wherepick" id="wherePick" role="group" aria-labelledby="whereLab"></div>
-    </div>
     <input class="field wordin" id="word" type="text" maxlength="20" autocomplete="off" placeholder="One word for it (optional)" aria-label="One word for it, printed on the ticket">
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
