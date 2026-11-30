@@ -1280,6 +1280,18 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .undotoast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 0); z-index: 30; display: flex; align-items: center; gap: 12px;
   padding: 8px 8px 8px 16px; max-width: calc(100vw - 24px); background: var(--ink); color: var(--bg, #fff); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 3px 3px 0 var(--edge); font: 500 14px var(--f-body); }
 .undotoast[hidden] { display: none; }
+.duopop { position: fixed; z-index: 40; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(440px, calc(100vw - 20px));
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 2.5px solid var(--edge); border-radius: 14px; box-shadow: 4px 4px 0 var(--edge);
+  animation: duopopin .35s cubic-bezier(.25, .8, .3, 1); }
+.duopop[hidden] { display: none; }
+.duopop img { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); flex: none; }
+.duopop-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.duopop-t small { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duopop-t b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duopop-t span { font-size: 12px; color: var(--muted); }
+.duopop-b { display: flex; flex-direction: column; gap: 6px; flex: none; }
+@keyframes duopopin { from { transform: translate(-50%, -140%); } to { transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .duopop { animation: none; } }
 .undotoast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undotoast button { flex: none; padding: 6px 14px; border-radius: 8px; border: 2px solid var(--edge); background: var(--gold); color: #2b2410; font: 700 13px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .undotoast:not([hidden]) { animation: utIn .18s ease-out; } @keyframes utIn { from { opacity: 0; transform: translate(-50%, 10px); } } }
@@ -1897,6 +1909,11 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 
 </head>
 <body>
+<div class="duopop" id="duoPop" role="alertdialog" aria-labelledby="duoPopWho" hidden>
+  <img id="duoPopImg" alt="" hidden>
+  <div class="duopop-t"><small id="duoPopWho"></small><b id="duoPopTitle"></b><span>Rate together, blind</span></div>
+  <div class="duopop-b"><button type="button" class="btn small primary" id="duoPopGo">Score it</button><button type="button" class="btn small" id="duoPopLater">Later</button></div>
+</div>
 <div class="undotoast" id="undoToast" role="status" aria-live="polite" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Undo</button></div>
 <div class="wrap">
   <div class="top">
@@ -5625,10 +5642,26 @@ async function refreshDuo() {
     duoState = st;
     st.incoming.forEach(({ fr, x, live }) => duoNotify("in:" + fr.uid + ":" + x.id, `${fr.name || "A friend"} wants to rate ${x.title || "a film"} with you`, live ? "They're scoring it now. Score it blind at the same time." : "Score it blind, then reveal your scores together."));
     st.ready.forEach(({ fr, m }) => duoNotify("rd:" + m.id, `Ready to reveal: ${m.title || "your film"}`, `You and ${fr.name || "your friend"} have both rated it.`));
-    paintNotifRow();
+    paintNotifRow(); duoPopup();
     const n = st.incoming.length + st.ready.length; $("duoCount").textContent = n ? String(n) : "";
     renderDuoPanel();
   } finally { duoBusy = false; }
+}
+// A new invite pops up wherever you are in the app: one tap opens the Rate tab on that film, scoring blind
+const duoPopped = () => { try { return JSON.parse(localStorage.getItem("fs-duo-popped") || "[]"); } catch (e) { return []; } };
+function duoPopMark(key) { try { localStorage.setItem("fs-duo-popped", JSON.stringify(duoPopped().filter(k => k !== key).concat(key).slice(-200))); } catch (e) {} }
+function duoPopup() {
+  const el = $("duoPop"); if (!el) return; const seen = new Set(duoPopped()), F = forms.scale;
+  const nx = duoState.incoming.find(({ fr, x }) => !seen.has(fr.uid + ":" + x.id) && !(F.duo && F.duo.of === x.id));
+  if (!nx) { if (!el.hidden && !duoState.incoming.some(({ fr, x }) => fr.uid + ":" + x.id === el.dataset.k)) el.hidden = true; return; }
+  if (!el.hidden) return; // one at a time
+  const { fr, x, live } = nx, key = fr.uid + ":" + x.id, pp = posterOf(x); el.dataset.k = key;
+  const im = $("duoPopImg"); if (pp && pp.path) { im.src = IMG + "w92" + pp.path; im.hidden = false; } else im.hidden = true;
+  $("duoPopWho").textContent = live ? `${fr.name || "A friend"} is scoring it now` : `${fr.name || "A friend"} wants to rate it with you`;
+  $("duoPopTitle").textContent = x.title || "A film";
+  $("duoPopGo").onclick = () => { duoPopMark(key); el.hidden = true; duoScore(x, fr); };
+  $("duoPopLater").onclick = () => { duoPopMark(key); el.hidden = true; setTimeout(duoPopup, 400); };
+  el.hidden = false;
 }
 function renderDuoPanel() {
   const panel = $("duoPanel"), box = $("duoList"); if (!panel) return; box.replaceChildren();
