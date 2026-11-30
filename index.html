@@ -1289,6 +1289,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .tk-open { flex: none; border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 99px; padding: 3px 10px; font: 700 10.5px var(--f-mono); letter-spacing: .04em; cursor: pointer; }
 .tk-open:hover { background: color-mix(in srgb, var(--tfg) 12%, transparent); }
 article.entry.spot { animation: spot 1.6s ease 1; outline: 4px solid var(--gold); outline-offset: 2px; }
+article.entry.spot.held { animation: none; }
 @media (prefers-reduced-motion: reduce) { article.entry.spot { animation: none; } }
 .tk-note:empty { display: none; }
 .tk-coll { color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 8px; letter-spacing: .08em; opacity: 1; }
@@ -2698,6 +2699,7 @@ async function saveEntry(light) {
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
     const delay = wasEdit ? 0 : printTicket(ref.id, body);
+    if (wasEdit || !document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
     setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
@@ -2729,18 +2731,19 @@ function printTicket(id, body) {
     const ov = document.createElement("div"); ov.className = "printov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     ov.setAttribute("aria-label", `Your ticket for ${f.title || "this film"}`);
     ov.innerHTML = `<div class="printbox"><div class="pslot" aria-hidden="true"><i></i></div><div class="pwin"></div>
-      <div class="pacts"><button type="button" class="btn" data-a="diary">See it in your diary</button><button type="button" class="btn primary" data-a="ok">Done</button></div></div>`;
+      <div class="pacts"><button type="button" class="btn" data-a="stub">See its stub</button><button type="button" class="btn primary" data-a="ok">Done</button></div></div>`;
     ov.querySelector(".pwin").appendChild(tk);
     const punches = [...tk.querySelectorAll(".tk-starp svg.on, .tk-starp svg.half")], still = calm();
     const PRINT = still ? 0 : 950, STEP = 190;
     punches.forEach((sv, k) => { sv.classList.add("punch"); sv.style.setProperty("--pd", (PRINT + 120 + k * STEP) + "ms"); });
     if (still) ov.classList.add("still");
     const close = () => { ov.classList.add("out"); document.removeEventListener("keydown", onKey); setTimeout(() => ov.remove(), still ? 0 : 220); };
-    const onKey = e => { if (e.key === "Escape") close(); };
+    const done = () => { close(); jumpToEntry(id); }; // closing the printout takes you to the film in your diary
+    const onKey = e => { if (e.key === "Escape") done(); };
     document.addEventListener("keydown", onKey);
-    ov.addEventListener("click", e => { if (e.target === ov) close(); });
-    ov.querySelector('[data-a="ok"]').addEventListener("click", close);
-    ov.querySelector('[data-a="diary"]').addEventListener("click", () => { close(); showView("diary"); const ff = films.find(x => x.id === id); if (ff) showStub(ff); });
+    ov.addEventListener("click", e => { if (e.target === ov) done(); });
+    ov.querySelector('[data-a="ok"]').addEventListener("click", done);
+    ov.querySelector('[data-a="stub"]').addEventListener("click", () => { close(); showView("diary"); const ff = films.find(x => x.id === id); if (ff) showStub(ff); });
     document.body.appendChild(ov); ov.querySelector('[data-a="ok"]').focus({ preventScroll: true });
     return still ? 300 : PRINT + 120 + punches.length * STEP + 250;
   } catch (e) { return 0; }
@@ -3205,6 +3208,11 @@ function ticketEl(f, no, used, collector) {
 }
 
 const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [];
+// After saving: wait for the film to arrive in the diary (sync can take a moment), then show it
+function jumpToEntry(id, tries = 0) {
+  const f = films.find(x => x.id === id);
+  if (f) openInDiary(f); else if (tries < 20) setTimeout(() => jumpToEntry(id, tries + 1), 100);
+}
 // From a stub to the film's full diary card
 function openInDiary(f) {
   document.querySelectorAll(".printov").forEach(x => x.remove());
@@ -3215,8 +3223,11 @@ function openInDiary(f) {
     $("search").value = ""; Object.keys(diaryFilter).forEach(k => diaryFilter[k] = typeof diaryFilter[k] === "boolean" ? false : ""); renderDiary(); idx = diaryRowsAll.indexOf(f.id); }
   if (idx >= 0) { diaryPage = Math.floor(idx / DIARY_PER); renderDiary(); }
   const el = document.querySelector(`article.entry[data-id="${CSS.escape(f.id)}"]`);
+  spotEntry = { id: f.id, until: Date.now() + 2500 };
+  setTimeout(() => document.querySelectorAll("article.entry.spot").forEach(e => e.classList.remove("spot", "held")), 2600);
   if (el) { el.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); el.classList.remove("spot"); void el.offsetWidth; el.classList.add("spot"); }
 }
+let spotEntry = null; // keeps the highlight if the diary redraws right after jumping
 function showStub(f) {
   diaryView = "stubs"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
   const idx = diaryRowsAll.indexOf(f.id); if (idx >= 0) diaryPage = Math.floor(idx / DIARY_PER);
@@ -3290,7 +3301,7 @@ function renderDiary() {
   }
   rows.forEach(f => {
     const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
-    const el = document.createElement("article"); el.className = "entry"; el.dataset.id = f.id;
+    const el = document.createElement("article"); el.className = "entry" + (spotEntry && spotEntry.id === f.id && Date.now() < spotEntry.until ? " spot held" : ""); el.dataset.id = f.id;
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
     const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (Array.isArray(f.with) && f.with.length ? " · with " + f.with.join(", ") : "");
