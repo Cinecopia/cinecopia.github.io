@@ -1578,6 +1578,20 @@ article.entry.spot.held { animation: none; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
 .lbinc { margin: 0 0 10px; }
+/* 5/5 films: gold frame, rainbow edge, a sash on the poster, and a shine across the score */
+.entry.big.five { position: relative; border: 3px solid var(--gold) !important; box-shadow: 0 0 0 2.5px var(--edge), 5px 5px 0 2.5px var(--edge) !important; padding-left: 30px; }
+.entry.big.five::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 15px; border-radius: 9px 0 0 9px; border-right: 2px solid var(--edge);
+  background: linear-gradient(90deg, var(--red) 0 3px, var(--orng) 3px 6px, var(--peach) 6px 9px, var(--teal) 9px 12px, var(--blue) 12px 15px); }
+.fiverib { position: absolute; z-index: 3; top: 16px; left: -32px; width: 124px; transform: rotate(-45deg); text-align: center; background: var(--gold); color: var(--onchip);
+  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge); font: 700 15px var(--f-mono); letter-spacing: .06em; padding: 3px 0; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.eticket.five { position: relative; overflow: hidden; }
+.eticket.five::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -40px; width: 22px; background: rgba(255,255,255,.7); transform: skewX(-20deg); pointer-events: none; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .eticket.five::after { animation: fiveshine 3.2s ease-in-out infinite; }
+  .entry.five .estars { animation: fiveglint 3.2s ease-in-out infinite; }
+}
+@keyframes fiveshine { 0% { left: -40px; opacity: 1; } 40% { left: 120%; opacity: 1; } 41%, 100% { left: 120%; opacity: 0; } }
+@keyframes fiveglint { 0%, 100% { filter: none; } 20% { filter: brightness(1.35) saturate(1.2); } 40% { filter: none; } }
 /* popup sheet (reviews, add to list) */
 .sheetov { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; padding: 16px; background: #0a0604b8; animation: pfade .2s ease both; }
 .sheet { position: relative; width: min(560px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 16px; background: var(--surface); color: var(--ink); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: 5px 5px 0 var(--edge); }
@@ -3593,6 +3607,8 @@ function renderDiary() {
     });
     // Big-poster layout: poster on the left, details beside it, element tiles + actions underneath
     el.classList.add("big");
+    const five = dep !== "watched" && isRated(f) && filmStars(f) === 5;
+    if (five) el.classList.add("five");
     const hero = document.createElement("div"); hero.className = "ehero";
     const pw = document.createElement("div"); pw.className = "eposter";
     if (pp) {
@@ -3601,10 +3617,11 @@ function renderDiary() {
       pw.appendChild(im);
     } else pw.classList.add("none");
     const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
+    if (five) { const rb = document.createElement("span"); rb.className = "fiverib"; rb.textContent = "5★"; rb.setAttribute("aria-hidden", "true"); pw.appendChild(rb); }
     const info = document.createElement("div"); info.className = "einfo";
     // Score printed on a ticket stub, stars underneath, gut as a tiny chip
     const starsVal = filmStars(f);
-    const tk = document.createElement("div"); tk.className = "eticket" + (dep === "watched" ? " seen" : "");
+    const tk = document.createElement("div"); tk.className = "eticket" + (dep === "watched" ? " seen" : "") + (dep !== "watched" && isRated(f) && starsVal === 5 ? " five" : "");
     const tb = document.createElement("b"); tb.textContent = dep === "watched" ? "Seen" : num(starsVal);
     const ts = document.createElement("span"); ts.textContent = dep === "watched" ? "" : "/5";
     tk.append(tb, ts); tk.setAttribute("aria-label", dep === "watched" ? "Watched, not rated" : `Rated ${num(starsVal)} out of 5`);
@@ -3658,7 +3675,6 @@ function renderDiary() {
     const stb = document.createElement("button"); stb.className = "btn estub"; stb.type = "button"; stb.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 7v10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.6 1.8"/></svg>`; stb.title = "See its ticket stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
     stb.addEventListener("click", () => showStub(f));
     act.append(edit);
-    if (f.note) { const rv = document.createElement("button"); rv.className = "btn"; rv.type = "button"; rv.textContent = "Review"; rv.addEventListener("click", () => showReview(f)); act.appendChild(rv); }
     const ladd = document.createElement("button"); ladd.className = "btn"; ladd.type = "button"; ladd.textContent = "+ List"; ladd.title = "Add to a list"; ladd.addEventListener("click", () => addToListSheet(f));
     act.append(ladd, rew, del);
     if (f.title) { const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener"; a.href = "https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/"; a.textContent = "Letterboxd ↗"; act.appendChild(a); }
