@@ -1395,28 +1395,43 @@ article.entry.spot.held { animation: none; }
 .frback { align-self: flex-start; }
 .frav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 900 17px var(--f-display); color: var(--cream); border: 2px solid var(--edge); }
 .frrowbtn .tleft { display: flex; align-items: center; gap: 10px; min-width: 0; }
-/* Hall of fame: a video-shop shelf. One poster faces out (no. 1 to start); hover or tap another and it swings open */
-.hofshelf { display: flex; align-items: flex-end; gap: 4px; height: clamp(200px, 58vw, 300px); padding: 0 4px 8px; position: relative;
-  border-bottom: 12px solid #8a5a34; border-radius: 0 0 4px 4px; box-shadow: 0 4px 0 #5e3b1f, inset 0 -2px 0 #0002; }
-.hofbook { position: relative; flex: 1 1 0; min-width: 0; height: 88%; padding: 0; border: 0; border-radius: 4px 4px 2px 2px; overflow: hidden; cursor: pointer; background: #2c2420; color: #f3e9d8;
-  transition: flex-grow .5s cubic-bezier(.3, 1.25, .45, 1), height .5s cubic-bezier(.3, 1.25, .45, 1), box-shadow .3s; box-shadow: inset -3px 0 0 #0004, inset 3px 0 0 #ffffff14; }
-.hofbook.open { flex-grow: 4.3; height: 100%; box-shadow: 3px 3px 0 var(--edge); z-index: 1; }
-.hofbook:first-child:not(.open) { height: 94%; }
-.hofbook img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .4s; }
-.hofbook:not(.open) img { filter: brightness(.55) saturate(.8); }
-.hofbook .hspine { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; max-height: calc(100% - 44px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 800 12px var(--f-display); letter-spacing: .03em; color: #fff; text-shadow: 0 1px 2px #000c; transition: opacity .25s; }
-.hofbook .hrank { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); min-width: 22px; padding: 1px 4px; border-radius: 4px; background: #e3b23c; color: #2a1512; font: 700 11px/16px var(--f-mono); font-style: normal; text-align: center; transition: all .4s; }
-.hofbook.open .hrank { left: 6px; top: 6px; bottom: auto; transform: none; font-size: 13px; line-height: 18px; }
-.hofbook .htitle { position: absolute; inset: auto 0 0 0; padding: 26px 8px 8px; font: 800 14px/1.15 var(--f-display); color: #fff; text-align: left; background: linear-gradient(transparent, #000d); opacity: 0; transition: opacity .3s .15s; }
-.hofbook.open .htitle { opacity: 1; } .hofbook.open .hspine { opacity: 0; }
-.hofbook.noimg { background: repeating-linear-gradient(135deg, #3a2e28 0 8px, #2c2420 8px 16px); }
-.hofbook.empty { background: none; border: 1.5px dashed #8a5a34; color: var(--muted); height: 70%; }
+/* Hall of fame: the collector's shelf. Gold-foil cases with engraved spines; the open one shows its poster and its disc slides out */
+.hofshelf { display: flex; align-items: flex-end; gap: 3px; height: clamp(210px, 60vw, 310px); padding: 0 4px 9px; position: relative;
+  border-bottom: 12px solid #3b2516; border-radius: 0 0 4px 4px; box-shadow: 0 4px 0 #1f130b, inset 0 -2px 0 #d8a52055; }
+.hofbook { position: relative; flex: 1 1 0; min-width: 0; height: 90%; padding: 0; border: 0; background: none; cursor: pointer; color: #3b2a08; overflow: visible;
+  transition: flex-grow .55s cubic-bezier(.3, 1.2, .45, 1), height .55s cubic-bezier(.3, 1.2, .45, 1); }
+.hofbook.open { flex-grow: 7; height: 100%; z-index: 1; }
+.hofbook:first-child:not(.open) { height: 95%; }
+.hofbook .case { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 3px; overflow: hidden; z-index: 1;
+  background: linear-gradient(160deg, #7a5a14 0%, #e9c35a 18%, #fff3c4 30%, #d8a520 46%, #8a6a1f 62%, #f6d36b 80%, #a37b22 100%);
+  box-shadow: inset 0 0 0 1px #4a3508, inset 0 0 0 3px #f6d36b88, 0 2px 0 #0006; transition: width .55s cubic-bezier(.3, 1.2, .45, 1); }
+.hofbook.open .case { width: 74%; padding: 6px 6px 20px; }
+.hofbook .case::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, #fff8 48%, transparent 60%); transform: translateX(-120%); animation: hofSheen 7s ease-in-out infinite; animation-delay: calc(var(--k, 0) * .6s); pointer-events: none; }
+@keyframes hofSheen { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.hofbook .art { position: absolute; inset: 6px 6px 20px; border: 1px solid #4a3508; border-radius: 1px; overflow: hidden; background: #1d140c; opacity: 0; transition: opacity .3s; }
+.hofbook.open .art { opacity: 1; transition-delay: .15s; }
+.hofbook .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hofbook .htitle { position: absolute; inset: auto 0 0 0; padding: 22px 7px 6px; font: 800 13px/1.15 var(--f-display); color: #fff; background: linear-gradient(transparent, #000d); }
+.hofbook.noimg .art { background: repeating-linear-gradient(135deg, #2a1f14 0 8px, #1d140c 8px 16px); }
+.hofbook .snum { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font: 700 10.5px var(--f-mono); letter-spacing: .02em; color: #3b2a08; text-shadow: 0 1px 0 #fff6; border-bottom: 1px solid #4a350866; padding-bottom: 4px; margin: 0 3px; transition: opacity .25s; }
+.hofbook .hspine { position: absolute; left: 50%; top: 30px; bottom: 12px; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 800 12px var(--f-display); letter-spacing: .04em; color: #3b2a08; text-shadow: 0 1px 0 #fff7; transition: opacity .25s; }
+.hofbook .plate { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 700 9px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #3b2a08; text-shadow: 0 1px 0 #fff7; opacity: 0; white-space: nowrap; overflow: hidden; transition: opacity .3s; }
+.hofbook.open .plate { opacity: 1; transition-delay: .2s; }
+.hofbook.open .snum, .hofbook.open .hspine { opacity: 0; }
+/* the disc: a gold picture disc that slides out to the right and turns as it goes */
+.hofbook .disc { position: absolute; z-index: 0; top: 50%; left: 0; width: 68%; aspect-ratio: 1; border-radius: 50%; transform: translate(0, -50%) rotate(0deg); opacity: 0;
+  background: radial-gradient(circle, #1a1208 0 7%, #d8a520 7.5% 9%, #f6e7b8 9.5% 15%, transparent 15.5%),
+    conic-gradient(from 30deg, #fff3c455, #d8a52099, #b5d0e666, #f6d36b88, #ffe9f066, #fff3c455),
+    var(--dart, linear-gradient(#8a6a1f, #8a6a1f)) center / cover;
+  box-shadow: inset 0 0 0 2px #e9c35a, inset 0 0 0 4px #4a3508aa, 0 2px 6px #0007; transition: transform .7s cubic-bezier(.3, 1.1, .45, 1) .1s, opacity .2s; }
+.hofbook.open .disc { opacity: 1; left: 0; transform: translate(46%, -50%) rotate(140deg); }
+.hofbook.empty { background: none; border: 1.5px dashed #b38a2e; border-radius: 3px; color: #b38a2e; height: 72%; }
 .hofbook.empty .hplus { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font: 700 18px var(--f-mono); }
-.hofbook.empty .hspine { color: var(--muted); text-shadow: none; font: 600 11px var(--f-mono); bottom: 10px; }
-.hofbook.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hofbook.empty .hspine { color: #b38a2e; text-shadow: none; font: 600 11px var(--f-mono); top: auto; bottom: 10px; }
+.hofbook.sel .case { outline: 3px solid var(--ink); outline-offset: 2px; }
 .hofshelf.still .hofbook, .hofshelf.still .hofbook * { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .hofbook, .hofbook * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hofbook, .hofbook * { transition: none !important; animation: none !important; } }
 /* (older golden-ticket layout below is no longer used) */
 .ttabs { position: sticky; top: var(--hdr-h, 0px); z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
 .ttabs button { border: 0; border-radius: 8px; padding: 9px 4px; background: none; color: var(--muted); font: 700 12.5px/1.15 var(--f-body); cursor: pointer; }
@@ -4461,16 +4476,21 @@ function renderHof() {
   const nameOf = (key, f) => f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
   for (let i = 0; i < HOF_MAX; i++) {
     const key = fv[i], f = key ? hofFilm(key) : null, name = key ? nameOf(key, f) : "", pt = parseTitle(name), no = String(i + 1).padStart(2, "0");
-    const b = document.createElement("button"); b.type = "button"; b.className = "hofbook" + (key ? "" : " empty"); b.dataset.i = i;
+    const b = document.createElement("button"); b.type = "button"; b.className = "hofbook" + (key ? "" : " empty"); b.dataset.i = i; b.style.setProperty("--k", i);
     if (!key) { b.innerHTML = `<span class="hplus" aria-hidden="true">+</span><span class="hspine">Add no. ${i + 1}</span>`; b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
       b.addEventListener("click", () => openHofPick(Math.min(i, fv.length))); }
     else {
-      const pp = hofPoster(key, f, name);
-      if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + (i === 0 ? "w342" : "w185") + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); b.appendChild(im); } else b.classList.add("noimg");
-      const r = document.createElement("i"); r.className = "hrank"; r.textContent = no;
+      // a collector's edition case: gold foil, poster inside, numbered spine; a gold disc waits behind it
+      const pp = hofPoster(key, f, name), cs = document.createElement("span"), art = document.createElement("span"); cs.className = "case"; art.className = "art";
+      if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + "w342" + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); art.appendChild(im); } else b.classList.add("noimg");
+      const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; art.appendChild(t);
+      const sn = document.createElement("span"); sn.className = "snum"; sn.textContent = String(i + 1).padStart(3, "0");
       const sp = document.createElement("span"); sp.className = "hspine"; sp.textContent = pt.q || name;
-      const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name;
-      b.append(r, sp, t);
+      const pl = document.createElement("span"); pl.className = "plate"; pl.textContent = i === 0 ? "Hall of fame · 001" : `Collection · ${String(i + 1).padStart(3, "0")}`;
+      cs.append(art, sn, sp, pl);
+      const dk = document.createElement("span"); dk.className = "disc"; dk.setAttribute("aria-hidden", "true");
+      if (pp) dk.style.setProperty("--dart", `url("${IMG}w185${pp.path}")`);
+      b.append(dk, cs);
       b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`);
       // first tap pulls a poster out; tapping the open one shows its options
       b.addEventListener("click", () => { closeHofPick(); if (hofCur !== i) { hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); return; } hofSel = hofSel === i ? -1 : i; hofOpen(i); paintHofActs(); });
