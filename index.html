@@ -1578,6 +1578,7 @@ article.entry.spot.held { animation: none; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
 .lbinc { margin: 0 0 10px; }
+.metanote { font: 500 12px var(--f-mono); margin: 2px 0 6px; }
 .eposter.pick { cursor: pointer; }
 .eposter.pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @media (hover: hover) { .eposter.pick:hover::after { content: "Change poster"; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
@@ -1845,6 +1846,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </select>
     </div>
     <div class="chips" id="diaryChips" role="group" aria-label="Filter your diary"></div>
+    <p class="tmuted metanote" id="metaNote" role="status" hidden></p>
     <div class="notice" id="diaryNotice" hidden></div>
     <div class="list" id="list"></div>
   </section>
@@ -3853,37 +3855,63 @@ function metaPaint(now) {
   const go = () => { metaPaintT = Date.now(); if (!$("view-diary").hidden) renderDiary(); else diaryDirty = true; if (!$("view-shelf").hidden && shelfSub === "lists") renderLists(); };
   const wait = 1500 - (Date.now() - metaPaintT); if (now || wait <= 0) go(); else metaPaintTimer = setTimeout(go, wait);
 }
+// Match a diary title to TMDB: exact year first, then any year, scored on title and year (Letterboxd years can be off by one).
+// Throws on network trouble so a glitch is retried later instead of being remembered as "not on TMDB".
+async function tmdbMatch(name, year) {
+  const want = normT(name), y = +year || 0, ry = r => +(r.release_date || "").slice(0, 4) || 0;
+  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2 : 0) + (r.poster_path ? 1 : 0);
+  let best = null;
+  for (const extra of y ? [{ primary_release_year: y }, {}] : [{}]) {
+    const d = await tmdb("/search/movie", { query: name, include_adult: "false", ...extra });
+    (d.results || []).slice(0, 10).forEach((r, i) => { const sc = score(r) - i * 0.01; if (!best || sc > best.sc) best = { r, sc }; });
+    if (best && best.sc >= 6) break;
+  }
+  return best && best.sc >= 2 ? best.r.id : 0; // nothing close enough: better no poster than the wrong film
+}
 async function ensureMeta() {
-  if (metaBusy || !getKey() || !metaPending()) return;
-  metaBusy = true; const tried = new Set(); let fails = 0;
-  try {
-    for (;;) {
-      if (navigator.onLine === false) break;
-      // the diary page you're looking at goes first, then everything else
-      const onPage = (!$("view-diary").hidden && diaryPages[diaryPage]) ? diaryPages[diaryPage].ids : [];
-      let f = null; for (const id of onPage) { const x = films.find(y => y.id === id); if (x && !tried.has(x.id) && metaNeeds(x)) { f = x; break; } }
-      if (!f) f = films.find(x => !tried.has(x.id) && metaNeeds(x)); if (!f) break;
-      tried.add(f.id); const mine = onPage.includes(f.id);
-      try {
-        let id = filmTmdbId(f);
-        if (!id) {
-          const t = normT(f.title), { q, year } = parseTitle(f.title || "");
-          const d = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
-          id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
-        }
-        if (!metaStale(META.byId[id])) { if (mine) metaPaint(); continue; }
-        const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
-        const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
-        const e = metaFromTmdb(m);
-        META.byId[id] = e; if (mine) metaPaint(); // poster first; crowd ratings can follow
-        try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
-        fails = 0;
-        if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} metaPaint(); }
-      } catch (err) { // one bad lookup or a rate limit shouldn't stop the rest
-        if (++fails >= 5) break; await new Promise(r => setTimeout(r, 1500 * fails));
-      }
+  if (metaBusy || !getKey()) return;
+  // one-time: retry films earlier versions gave up on (strict year match), and fetch posters for details saved before posters were kept
+  if (META.fx !== 2) { Object.keys(META.byTitle || {}).forEach(k => { if (!META.byTitle[k]) delete META.byTitle[k]; }); META.fx = 2; }
+  const needs = f => { if (metaNeeds(f)) return true; if (cleanPoster(f.poster)) return false; const m = metaOf(f); return !!m && m.p === undefined; };
+  if (!films.some(needs)) { $("metaNote").hidden = true; return; }
+  metaBusy = true; const tried = new Set(); let fails = 0, stop = false;
+  const left = () => films.filter(f => !tried.has(f.id) && needs(f)).length;
+  const note = () => { const n = left(), el = $("metaNote"); el.hidden = !n; if (n) el.textContent = `Finding posters and details… ${n.toLocaleString()} left. Keep the app open.`; };
+  const pick = () => {
+    const onPage = (!$("view-diary").hidden && diaryPages[diaryPage]) ? diaryPages[diaryPage].ids : [];
+    for (const id of onPage) { const x = films.find(y => y.id === id); if (x && !tried.has(x.id) && needs(x)) return [x, true]; }
+    const f = films.find(x => !tried.has(x.id) && needs(x)); return f ? [f, false] : [null, false];
+  };
+  const one = async (f, mine) => {
+    let id = filmTmdbId(f);
+    if (!id) { const t = normT(f.title), { q, year } = parseTitle(f.title || ""); id = await tmdbMatch(q, year); META.byTitle[t] = id; if (!id) return; }
+    const old = META.byId[id];
+    if (!metaStale(old)) { // details are current; only the poster is missing
+      if (old.p === undefined) { const m = await tmdb(`/movie/${id}`, {}); old.p = m.poster_path || ""; }
+      if (mine) metaPaint(); return;
     }
-  } finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); metaPaint(true); }
+    const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
+    const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
+    const e = metaFromTmdb(m); META.byId[id] = e; if (mine) metaPaint(); // poster first; crowd ratings can follow
+    try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
+  };
+  const worker = async () => {
+    while (!stop && navigator.onLine !== false) {
+      const [f, mine] = pick(); if (!f) break; tried.add(f.id);
+      try { await one(f, mine); fails = 0; }
+      catch (err) { tried.delete(f.id); if (err && (err.code === "nokey" || err.code === "badkey")) { stop = true; break; }
+        if (++fails >= 8) { stop = true; break; } await new Promise(r => setTimeout(r, 1200 * Math.min(fails, 5))); tried.add(f.id); }
+      if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} metaPaint(); note(); }
+    }
+  };
+  note();
+  try { await Promise.all(Array.from({ length: 4 }, worker)); }
+  finally {
+    metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); metaPaint(true);
+    const rest = films.filter(needs).length; $("metaNote").hidden = true;
+    // stopped by trouble (rate limit, flaky signal) with work left: try again in a minute
+    if (stop && rest && !$("view-diary").hidden) setTimeout(ensureMeta, 60000);
+  }
 }
 
 /* ---------- Monthly recap ---------- */
