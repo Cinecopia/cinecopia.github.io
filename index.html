@@ -1873,6 +1873,16 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 @media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .3s steps(3) 6; } }
 @keyframes printgrain { 0% { opacity: .95; } 60% { opacity: .8; } 100% { opacity: 0; } }
 @keyframes printjit { 0% { background-position: 0 0, 0 0; } 33% { background-position: 17px 0, -19px 13px; } 66% { background-position: -11px 0, 15px -9px; } 100% { background-position: 6px 0, -7px -17px; } }
+/* Grain + vignette: Wrapped slides look projected, the Hall of fame shelf looks like an old photo */
+.wr-fx, .hofshelf::after { position: absolute; pointer-events: none; z-index: 3; border-radius: inherit;
+  background: var(--grain); background-size: 140px 140px; mix-blend-mode: multiply; }
+.wr-fx { inset: 0; opacity: .3; box-shadow: inset 0 0 70px 18px rgba(26,12,9,.9); }
+.hofshelf::after { content: ""; inset: -8px -6px -12px; opacity: .7; box-shadow: inset 0 0 60px 16px rgba(26,12,9,.4); }
+html.night .hofshelf::after { mix-blend-mode: normal; background: none; opacity: 1; box-shadow: inset 0 0 60px 18px rgba(0,0,0,.55); }
+html.night .hofshelf::before { content: ""; position: absolute; inset: -8px -6px -12px; pointer-events: none; z-index: 3; background: var(--grain); background-size: 140px 140px; filter: invert(1); mix-blend-mode: screen; opacity: .1; }
+@media (prefers-reduced-motion: no-preference) {
+  html.fx .wr-fx, html.fx .hofshelf::after, html.fx .hofshelf::before { animation: grainjit .55s steps(4) infinite; }
+}
 </style>
 
 </head>
@@ -4416,6 +4426,7 @@ function paintWrapped() {
   if (s.img) { const im = new Image(); im.src = s.img; im.alt = ""; im.onerror = () => im.remove(); card.appendChild(im); }
   const b = document.createElement("div"); b.className = "wr-big" + (s.big.length > 14 ? " long" : ""); b.textContent = s.big; card.appendChild(b);
   const sub = document.createElement("div"); sub.className = "wr-sub"; sub.textContent = s.sub; card.appendChild(sub);
+  const fx = document.createElement("i"); fx.className = "wr-fx"; fx.setAttribute("aria-hidden", "true"); card.appendChild(fx);
   $("wrPrev").disabled = wrIdx === 0; $("wrNext").textContent = wrIdx === wrSlides.length - 1 ? "✓" : "›"; $("wrMsg").textContent = "";
 }
 function openWrapped() {
@@ -4448,6 +4459,9 @@ async function wrappedImage(s) {
   if (im) { g.fillStyle = "#2a1512"; g.fillRect(W / 2 - 200 + 14, y + 14, 400, 600); g.drawImage(im, W / 2 - 200, y, 400, 600); g.lineWidth = 8; g.strokeStyle = "#2a1512"; g.strokeRect(W / 2 - 200, y, 400, 600); y += 680; }
   y += lh - 30; bl.forEach((l, i) => center(l, y + i * lh, bigFont, "#c63226")); y += (bl.length - 1) * lh + 100;
   sl.forEach((l, i) => center(l, y + i * 60, subFont, "#2a1512"));
+  // old projected image: darker corners, then a pass of film grain
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .32, W / 2, H / 2, H * .72); vg.addColorStop(0, "rgba(26,12,9,0)"); vg.addColorStop(1, "rgba(26,12,9,.42)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  try { const d = g.getImageData(0, 0, W, H), px = d.data; for (let i = 0; i < px.length; i += 4) { const n = (Math.random() - .5) * 26; px[i] += n; px[i + 1] += n; px[i + 2] += n; } g.putImageData(d, 0, 0); } catch (e) {}
   try { return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/png")); } catch (e) { return null; }
 }
 $("wrShare").addEventListener("click", async () => {
