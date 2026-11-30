@@ -1668,7 +1668,7 @@ article.entry.spot.held { animation: none; }
 .metanote { font: 500 12px var(--f-mono); margin: 2px 0 6px; }
 .eposter.pick { cursor: pointer; }
 .eposter.pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-@media (hover: hover) { .eposter.pick:hover::after { content: "Change poster"; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
+@media (hover: hover) { .eposter.pick:hover::after { content: "Change poster"; position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
 /* 5/5 films: gold frame, rainbow edge, and a shine across the score */
 .entry.big.five { position: relative; border: 3px solid var(--gold) !important; box-shadow: 0 0 0 2.5px var(--edge), 5px 5px 0 2.5px var(--edge) !important; padding-left: 30px; }
 .entry.big.five::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 15px; border-radius: 9px 0 0 9px; border-right: 2px solid var(--edge);
@@ -1827,15 +1827,20 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 }
 /* motion effects */
 @keyframes flick { 0% { filter: brightness(1.35) contrast(1.1); transform: translateY(1.5px); } 18% { filter: brightness(.82); transform: translateY(-1px); } 34% { filter: brightness(1.18); transform: none; } 52% { filter: brightness(.94); } 100% { filter: none; transform: none; } }
-.view.flick { animation: flick .42s steps(6, end); }
+nav.tabs.flick { animation: flick .42s steps(6, end); }
+nav.tabs.flick button[aria-selected="true"] .ic { animation: flick .42s steps(5, end) .05s; }
 .reelspin { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 16%, var(--gold) 17% 100%); border: 1.5px solid var(--edge); position: relative; flex: none; }
 .reelspin::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 2.5px dotted var(--edge); }
 @media (prefers-reduced-motion: no-preference) { .reelspin { animation: reelspin 1.1s linear infinite; } @keyframes reelspin { to { transform: rotate(360deg); } } }
 .pk-msg .reelspin { width: 22px; height: 22px; vertical-align: -6px; }
-html.fx .eposter, html.fx #poster, html.fx .revhead img { transition: transform .25s ease-out; transform-style: preserve-3d;
-  transform: perspective(700px) rotateY(calc((var(--mx, var(--tx, 0))) * 9deg)) rotateX(calc((var(--my, var(--ty, 0))) * -9deg)); }
-html.fx .eposter::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(calc(115deg + var(--mx, var(--tx, 0)) * 25deg), transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); }
+html.fx .eposter, html.fx #poster, html.fx .revhead img { transition: transform .3s cubic-bezier(.2, .9, .3, 1.2), box-shadow .3s; transform-style: preserve-3d; will-change: transform;
+  transform: perspective(520px) rotateY(calc((var(--mx, var(--tx, 0))) * 18deg)) rotateX(calc((var(--my, var(--ty, 0))) * -18deg)) scale(var(--lift, 1));
+  box-shadow: calc(4px + var(--mx, var(--tx, 0)) * -9px) calc(4px + var(--my, var(--ty, 0)) * -9px) 0 var(--edge); }
+html.fx .eposter:hover, html.fx #poster:hover { --lift: 1.04; }
+/* a light sheen that slides across as the poster turns (::before, so ::after stays free for "Change poster") */
+html.fx .eposter::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
+  background: linear-gradient(calc(115deg + var(--mx, var(--tx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.55) 48%, rgba(255,255,255,.15) 56%, transparent 70%);
+  opacity: calc(.35 + (var(--mx, var(--tx, 0)) * var(--mx, var(--tx, 0)) + var(--my, var(--ty, 0)) * var(--my, var(--ty, 0))) * .65); }
 </style>
 
 </head>
@@ -3139,7 +3144,7 @@ function onOrient(e) {
   if (!fxAllowed() || e.beta == null) return;
   const b = e.beta, g = e.gamma; if (!tiltBase) tiltBase = { b, g };
   tiltBase.b += (b - tiltBase.b) * 0.02; tiltBase.g += (g - tiltBase.g) * 0.02; // the rest position follows you slowly
-  const cl = v => Math.max(-1, Math.min(1, v / 18)); tiltSet(cl(g - tiltBase.g), cl(b - tiltBase.b));
+  const cl = v => Math.max(-1, Math.min(1, v / 12)); tiltSet(cl(g - tiltBase.g), cl(b - tiltBase.b));
 }
 function tiltStart() {
   document.documentElement.classList.toggle("fx", fxAllowed()); if (!fxAllowed()) { tiltSet(0, 0); return; }
@@ -3164,7 +3169,7 @@ function showView(v) {
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
-  projectorFlicker($(rate ? "view-rate" : "view-" + v));
+  projectorFlicker(document.querySelector("nav.tabs.botnav") || document.querySelector("nav.tabs"));
 }
 document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
