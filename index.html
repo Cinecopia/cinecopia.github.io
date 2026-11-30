@@ -1418,6 +1418,11 @@ article.entry.spot.held { animation: none; }
 .hofres { display: flex; flex-direction: column; gap: 4px; }
 .hofopt { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--edge); background: var(--surface); color: var(--ink); font: 600 14px var(--f-body); cursor: pointer; }
 .hofopt small { font: 500 12px var(--f-mono); color: var(--muted); flex: none; }
+.hofopt.any { align-items: center; justify-content: flex-start; }
+.hofopt.any span { flex: 1; min-width: 0; }
+.hofopt img { width: 26px; height: 39px; object-fit: cover; border-radius: 3px; flex: none; }
+.hofhead { margin: 6px 2px 0; font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.hofany { display: flex; flex-direction: column; gap: 4px; }
 .setzone { margin: 18px 4px -4px; font: 700 11.5px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .setzone:first-child { margin-top: 2px; }
 .setgroup { padding-top: 4px !important; padding-bottom: 4px !important; gap: 0 !important; }
@@ -1772,7 +1777,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <p class="tmuted" id="hofLine">Your seven films of all time. Tap an empty slot to add one, or a poster to move or remove it.</p>
       <div class="hofgrid" id="hofGrid"></div>
       <div class="hofpick" id="hofPick" hidden>
-        <input class="field" id="hofSearch" type="search" placeholder="Search your diary" autocomplete="off" aria-label="Search your diary for a film to add">
+        <input class="field" id="hofSearch" type="search" placeholder="Search your diary or any film" autocomplete="off" aria-label="Search for a film to add">
         <div class="hofres" id="hofRes"></div>
         <div class="rowline"><button class="btn small" id="hofCancel" type="button">Cancel</button></div>
       </div>
@@ -4369,9 +4374,12 @@ let lbExtra = { likedKeys: new Set(), favKeys: [] };
 // Favourite films (your Hall of fame, seeded from your Letterboxd profile): their tickets join the Hall of fame
 const HOF_MAX = 7;
 function favorites() { try { const a = JSON.parse(localStorage.getItem("fs-favs") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { return []; } }
-function setFavorites(keys, sync) {
-  const a = [...new Set(keys)].slice(0, HOF_MAX); try { localStorage.setItem("fs-favs", JSON.stringify(a)); } catch (e) {} FCX = null; renderHof();
-  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ favorites: a }, { merge: true }).catch(() => {});
+function favInfo() { try { const o = JSON.parse(localStorage.getItem("fs-favinfo") || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+function setFavorites(keys, sync, addInfo) {
+  const a = [...new Set(keys)].slice(0, HOF_MAX); try { localStorage.setItem("fs-favs", JSON.stringify(a)); } catch (e) {} FCX = null;
+  const all = { ...favInfo(), ...(addInfo || {}) }, info = {}; a.forEach(k => { if (all[k]) info[k] = all[k]; }); try { localStorage.setItem("fs-favinfo", JSON.stringify(info)); } catch (e) {}
+  renderHof();
+  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ favorites: a, favInfo: info }, { merge: true }).catch(() => {});
   diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); renderShelf();
 }
 // The film behind a Hall of fame key: your latest diary entry for it, if any
@@ -4385,14 +4393,14 @@ let hofSlot = -1, hofSel = -1;
 function renderHof() {
   const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren();
   const fv = favorites(), rows = document.createElement("div"); rows.className = "hofrows";
-  const nameOf = (key, f) => f ? f.title : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
+  const fi = favInfo(), nameOf = (key, f) => f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
   for (let i = 0; i < HOF_MAX; i++) {
     const key = fv[i], f = key ? hofFilm(key) : null, name = key ? nameOf(key, f) : "", pt = parseTitle(name), no = String(i + 1).padStart(2, "0");
     const b = document.createElement("button"); b.type = "button";
     if (i === 0) {
       b.className = "hofhero" + (key ? "" : " empty") + (hofSel === 0 ? " sel" : "");
       if (!key) { b.textContent = "+"; b.setAttribute("aria-label", "Add your number one film"); }
-      else { const pp = f && (cleanPoster(f.poster) || (metaOf(f) && metaOf(f).p ? { path: metaOf(f).p } : null));
+      else { const pp = f ? (cleanPoster(f.poster) || (metaOf(f) && metaOf(f).p ? { path: metaOf(f).p } : null)) : fi[key] && fi[key].p ? { path: fi[key].p } : null;
         if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + "w342" + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); b.appendChild(im); } else b.classList.add("noimg");
         const r = document.createElement("i"); r.className = "hrank"; r.textContent = no; const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; b.append(r, t); }
       grid.appendChild(b);
@@ -4423,12 +4431,31 @@ function renderHofRes() {
   const q = normT($("hofSearch").value), box = $("hofRes"), have = new Set(favorites()); box.replaceChildren();
   const pool = latestViews(films.filter(f => sysOf(f) === "scale")).filter(f => !have.has(filmKeyOf(f.title)) && !isFav(f) && (!q || normT(f.title).includes(q)))
     .sort((a, b) => q ? (normT(a.title).startsWith(q) ? 0 : 1) - (normT(b.title).startsWith(q) ? 0 : 1) : (isRated(b) - isRated(a)) || filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0));
-  pool.slice(0, 8).forEach(f => { const b = document.createElement("button"); b.type = "button"; b.className = "hofopt";
+  if (pool.length) { const h = document.createElement("p"); h.className = "hofhead"; h.textContent = "From your diary"; box.appendChild(h); }
+  pool.slice(0, q ? 5 : 8).forEach(f => { const b = document.createElement("button"); b.type = "button"; b.className = "hofopt";
     const t = document.createElement("span"); t.textContent = f.title || "Untitled"; const st = document.createElement("small"); st.textContent = starTxt(f); b.append(t, st);
     b.addEventListener("click", () => { const a = favorites(), k = filmKeyOf(f.title); if (hofSlot >= a.length) a.push(k); else a.splice(hofSlot, 0, k); closeHofPick(); setFavorites(a.slice(0, HOF_MAX), true); });
     box.appendChild(b); });
-  if (!pool.length) { const m = document.createElement("p"); m.className = "tmuted"; m.textContent = films.length ? "No film in your diary matches that." : "Log some films first, then pick your favourites here."; box.appendChild(m); }
+  const any = document.createElement("div"); any.className = "hofany"; box.appendChild(any);
+  if (!q || q.length < 2) { if (!pool.length) { const m = document.createElement("p"); m.className = "tmuted"; m.textContent = "Type a title to search every film, not just your diary."; box.appendChild(m); } return; }
+  clearTimeout(hofTimer); const ask = $("hofSearch").value.trim(), seq = ++hofSeq;
+  hofTimer = setTimeout(async () => {
+    let d; try { d = await tmdb("/search/movie", { query: ask, include_adult: "false" }); } catch (e) { if (seq === hofSeq) any.textContent = "Couldn't search right now."; return; }
+    if (seq !== hofSeq) return;
+    const fvs = new Set(favorites()), inD = new Set(pool.map(f => filmKeyOf(f.title)));
+    const hits = (d.results || []).filter(r => r.title).map(r => { const y = (r.release_date || "").slice(0, 4); return { r, y, k: shelfKey(r.title, y) }; })
+      .filter(x => !fvs.has(x.k) && !inD.has(x.k)).slice(0, 6);
+    if (!hits.length) return;
+    const h = document.createElement("p"); h.className = "hofhead"; h.textContent = "Any film"; any.appendChild(h);
+    hits.forEach(({ r, y, k }) => { const b = document.createElement("button"); b.type = "button"; b.className = "hofopt any";
+      if (r.poster_path) { const im = new Image(); im.alt = ""; im.src = IMG + "w92" + r.poster_path; b.appendChild(im); }
+      const t = document.createElement("span"); t.textContent = r.title + (y ? ` (${y})` : ""); const sm = document.createElement("small"); sm.textContent = "Not in your diary"; b.append(t, sm);
+      b.addEventListener("click", () => { const a = favorites(); if (hofSlot >= a.length) a.push(k); else a.splice(hofSlot, 0, k); closeHofPick();
+        setFavorites(a.slice(0, HOF_MAX), true, { [k]: { t: r.title + (y ? ` (${y})` : ""), p: r.poster_path || null, id: r.id } }); });
+      any.appendChild(b); });
+  }, 300);
 }
+let hofTimer = null, hofSeq = 0;
 $("hofSearch").addEventListener("input", renderHofRes);
 $("hofCancel").addEventListener("click", () => { closeHofPick(); renderHof(); });
 const isFav = f => { const fv = favorites(); if (!fv.length) return false; const k = filmKeyOf(f.title); return fv.includes(k) || fv.includes(shelfKey(parseTitle(f.title || "").q, "")) || fv.some(x => x.split("|")[0] === k.split("|")[0] && (!x.split("|")[1] || !k.split("|")[1])); };
@@ -5095,7 +5122,8 @@ function attachCloud(user) {
   cloud.settings.get().then(d => {
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
-    const fv = d.exists && d.data().favorites; if (Array.isArray(fv) && fv.join() !== favorites().join()) setFavorites(fv, false);
+    const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
+    if (Array.isArray(fv) && (fv.join() !== favorites().join() || (fi && JSON.stringify(fi) !== JSON.stringify(favInfo())))) setFavorites(fv, false, fi && typeof fi === "object" ? fi : null);
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
     else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
   }).catch(() => {});
