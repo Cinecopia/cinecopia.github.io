@@ -1124,7 +1124,11 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .eintent b { display: inline; font: 700 12px var(--f-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--teal); margin: 0; }
 .egenre { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream); font: 700 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .rowtools { justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.rowtools #clearScores { margin-left: auto; }
+.rowtools { flex-wrap: nowrap; }
+.rowtools #clearScores { margin-left: auto; flex: none; white-space: nowrap; padding: 6px 10px; font-size: 12.5px; }
+.rowtools #modeSwitch { flex: none; }
+@media (max-width: 350px) { .rowtools { flex-wrap: wrap; } }
+.rowtools #modeSwitch button { white-space: nowrap; padding: 6px 9px; font-size: 12.5px; }
 #modeSwitch button { font-size: 12.5px; padding: 5px 10px; }
 .qrow { display: none; padding: 4px 8px 10px calc(14px + 1.8rem + 12px); }
 #rows.quick .qrow { display: block; }
@@ -1594,7 +1598,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 
     <p class="example" id="exampleNote">These marks are an example. <button type="button" id="clearEx">Clear and start fresh</button></p>
 
-    <div class="rowtools"><div class="switch" id="modeSwitch" role="group" aria-label="Scoring mode"><button type="button" data-mode="full" aria-pressed="true">Full · 20 taps</button><button type="button" data-mode="quick" aria-pressed="false">Quick · 10</button></div><button type="button" class="btn small" id="clearScores">Clear all scores</button></div>
+    <div class="rowtools"><div class="switch" id="modeSwitch" role="group" aria-label="Scoring mode"><button type="button" data-mode="full" aria-pressed="true">Full · 20 taps</button><button type="button" data-mode="quick" aria-pressed="false">Quick · 10</button></div><button type="button" class="btn small" id="clearScores" title="Clear all scores">Clear all</button></div>
     <div class="rows" id="rows"></div>
     </div>
 
@@ -2421,7 +2425,7 @@ paintMode();
 /* ---------- Clear all scores (with undo) ---------- */
 let undoMarks = null, undoTimer = null;
 const clearBtn = $("clearScores");
-function resetClearBtn() { undoMarks = null; clearTimeout(undoTimer); clearBtn.dataset.undo = ""; clearBtn.textContent = "Clear all scores"; }
+function resetClearBtn() { undoMarks = null; clearTimeout(undoTimer); clearBtn.dataset.undo = ""; clearBtn.textContent = "Clear all"; }
 clearBtn.addEventListener("click", () => {
   const F = forms[sys];
   if (undoMarks) { F.marks = undoMarks; resetClearBtn(); render(); saveDraft(); return; }
