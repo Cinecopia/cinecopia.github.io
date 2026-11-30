@@ -27,7 +27,7 @@ img { max-width: 100%; }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,600..900,100;1,9..144,600..900,100&family=Shrikhand&family=DM+Mono:wght@400;500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,600..900,100;1,9..144,600..900,100&family=Shrikhand&family=DM+Mono:wght@400;500&family=Alegreya+Sans:wght@400;500;700&family=Caveat:wght@700&display=swap">
 <style>
 /* Layout: single dark "screening room" look. Sticky tab bar; Rate view = film strip + 10 category rows + marquee result card; Diary list; Taste profile bars. */
 :root {
@@ -1021,7 +1021,8 @@ body.offline .offpill { display: inline-block; }
 .elike[aria-pressed="true"] { color: #e0457b; }
 .elike[aria-pressed="true"] svg { fill: currentColor; }
 .escoreit { flex: none; }
-.eword { display: inline-block; padding: 1px 9px 2px; border: 2px solid var(--ink); border-radius: 5px; font: italic 900 15px var(--f-display); transform: rotate(-3deg); }
+.eword { display: inline-block; padding: 0 6px; font: 700 21px/1 Caveat, "Segoe Print", cursive; color: #1b2a6b; transform: rotate(-3deg);
+  background: linear-gradient(176deg, transparent 38%, #fff36ad9 40%, #fff36ad9 86%, transparent 88%); }
 .egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
   font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
@@ -1282,7 +1283,12 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
 .tk-bc { flex: none; height: 14px; width: auto; max-width: 92px; margin-left: auto; fill: currentColor; opacity: .8; }
 .tk-bot .tk-adm { flex: 0 1 auto; }
-.tk-word { align-self: flex-start; max-width: 100%; font: italic 900 17px/1.1 var(--f-display); letter-spacing: 0; padding: 1px 8px 2px; border: 2px solid currentColor; border-radius: 5px; transform: rotate(-3deg); transform-origin: left center; margin: 4px 0 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* one-word verdict: scribbled in biro on the ticket, with a highlighter swipe behind it */
+.tk-word { align-self: flex-start; max-width: 100%; font: 700 25px/1 Caveat, "Segoe Print", "Bradley Hand", cursive; color: #1b2a6b; padding: 0 6px; margin: 2px 0 0 2px;
+  background: linear-gradient(176deg, transparent 38%, var(--hl, #fff36ad9) 40%, var(--hl, #fff36ad9) 86%, transparent 88%);
+  transform: rotate(-3deg); transform-origin: left center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket[data-ink="light"] .tk-word { color: var(--tfg); --hl: #fff36a4d; }
+.ticket.gold .tk-word { --hl: #ff9ec7c4; color: #3b1530; }
 .tk-tag.fact { font-style: normal; }
 .tk-foot { display: flex; align-items: center; gap: 8px; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; flex-shrink: 0; }
 .tk-fine { flex: 1; min-width: 0; font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3151,7 +3157,7 @@ function ticketEl(f, no, used, collector) {
   const tier = zero ? 0 : half <= 2 ? 1 : half <= 4 ? 2 : half <= 6 ? 3 : half === 7 ? 4 : half === 8 ? 5 : half === 9 ? 6 : 7;
   // only fully scored films earn a seat class and a frame; quick logs get plainer paper
   const SEAT = ga ? "General admission" : gutc ? "Gut call" : ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
-  t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier;
+  t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier; t.dataset.ink = fg === "#2a1512" || fg === "#3a2a1c" ? "dark" : "light";
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${word ? ` In one word: ${word}.` : ""} ${jk.front} Tap to flip`);
