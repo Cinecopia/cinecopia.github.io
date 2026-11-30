@@ -1218,6 +1218,15 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .withlab { font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .withrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; min-height: 44px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; cursor: text; }
 .within { flex: 1 1 120px; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; padding: 4px 2px; outline: none; }
+.withpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.withpick[hidden] { display: none; }
+.wpick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 99px; border: 1.5px dashed var(--edge); background: none; color: var(--ink); font: 500 13px var(--f-body); cursor: pointer; }
+.wpick::before { content: "+"; font: 700 14px var(--f-mono); opacity: .6; }
+.wpick.fr { border-style: solid; background: var(--surface); }
+.wpick.fr::before { content: none; }
+.wpick i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: var(--cream); font: 700 11px var(--f-mono); font-style: normal; margin-left: -4px; }
+.wpick:hover { background: var(--field); }
+.withhelp { font: 500 11.5px var(--f-mono); color: var(--muted); }
 .withrow:focus-within { outline: 3px solid var(--gold); outline-offset: 1px; }
 .wchip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border-radius: 99px; background: var(--surface-2, #0002); border: 1.5px solid var(--edge); font: 600 13px var(--f-body); color: var(--ink); }
 .wchip button { border: 0; background: none; color: inherit; font-size: 16px; line-height: 1; width: 22px; height: 22px; border-radius: 99px; cursor: pointer; opacity: .7; }
@@ -1590,8 +1599,9 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 
     <div class="withbox">
       <label class="withlab" for="withIn">Watched with</label>
-      <div class="withrow" id="withRow"><input class="within" id="withIn" type="text" placeholder="Add a name, then Enter" autocomplete="off" list="withList" maxlength="40"></div>
-      <datalist id="withList"></datalist>
+      <div class="withrow" id="withRow"><input class="within" id="withIn" type="text" placeholder="Add a name, then Enter" autocomplete="off" maxlength="40" aria-describedby="withHelp"></div>
+      <div class="withpick" id="withPick" role="group" aria-label="Pick who you watched with"></div>
+      <small class="withhelp" id="withHelp">Tap a friend, or type any name and press Enter.</small>
     </div>
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
@@ -2347,9 +2357,27 @@ function renderWith() {
   F.with.forEach((n, i) => { const c = document.createElement("span"); c.className = "wchip"; c.textContent = n;
     const x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Remove " + n); x.textContent = "×";
     x.addEventListener("click", () => { F.with.splice(i, 1); renderWith(); saveDraft(); inp.focus(); }); c.appendChild(x); row.insertBefore(c, inp); });
-  inp.placeholder = F.with.length ? "Add another…" : "Add a name, then Enter";
-  const have = new Set(F.with.map(n => n.toLowerCase())), dl = $("withList"); dl.replaceChildren();
-  companions().filter(n => !have.has(n.toLowerCase())).slice(0, 30).forEach(n => { const o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+  inp.placeholder = F.with.length ? "Add another…" : "Type a name";
+  renderWithPicks();
+}
+// Quick picks: your app friends first, then people you've watched with before. Typing filters them.
+function renderWithPicks() {
+  const F = forms[sys], box = $("withPick"); box.replaceChildren();
+  const have = new Set((F.with || []).map(n => n.toLowerCase())), q = normT($("withIn").value);
+  const frNames = (typeof friends !== "undefined" ? friends : []).map(x => cleanName(x && x.name)).filter(Boolean);
+  const frSet = new Set(frNames.map(n => n.toLowerCase()));
+  const past = companions().filter(n => !frSet.has(n.toLowerCase()));
+  const pool = [...frNames.sort((a, b) => a.localeCompare(b)).map(n => [n, true]), ...past.slice(0, 10).map(n => [n, false])]
+    .filter(([n]) => !have.has(n.toLowerCase()) && (!q || normT(n).includes(q)));
+  pool.slice(0, 16).forEach(([n, isFr]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "wpick" + (isFr ? " fr" : "");
+    b.setAttribute("aria-label", `Add ${n}` + (isFr ? " (friend)" : ""));
+    if (isFr) { const av = document.createElement("i"); av.textContent = n.slice(0, 1).toUpperCase(); av.setAttribute("aria-hidden", "true"); b.appendChild(av); }
+    b.append(n); b.addEventListener("click", () => { addWith(n); $("withIn").focus({ preventScroll: true }); });
+    box.appendChild(b);
+  });
+  box.hidden = !pool.length || (F.with || []).length >= 8;
+  $("withHelp").textContent = frNames.length ? "Tap a friend, or type any name and press Enter." : "Type any name and press Enter. Friends from the Friends tab show up here to tap.";
 }
 function addWith(v) {
   const F = forms[sys], n = cleanName(v); if (!n) return false;
@@ -2362,7 +2390,7 @@ $("withIn").addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === ",") && inp.value.trim()) { e.preventDefault(); addWith(inp.value); }
   else if (e.key === "Backspace" && !inp.value && forms[sys].with.length) { forms[sys].with.pop(); renderWith(); saveDraft(); }
 });
-$("withIn").addEventListener("input", e => { const v = $("withIn").value; if (v.includes(",")) v.split(",").forEach(addWith); else if (e.inputType === "insertReplacementText" || !e.inputType) addWith(v); });
+$("withIn").addEventListener("input", () => { const v = $("withIn").value; if (v.includes(",")) v.split(",").forEach(addWith); else renderWithPicks(); });
 $("withRow").addEventListener("click", e => { if (e.target === $("withRow")) $("withIn").focus(); });
 $("withIn").addEventListener("blur", () => { if ($("withIn").value.trim()) addWith($("withIn").value); });
 function admitLine(f) { // "Admits two · with Dana & Sam"
@@ -4474,7 +4502,7 @@ const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.sea
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); }, () => {});
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); }, () => {});
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
