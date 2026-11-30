@@ -1638,6 +1638,12 @@ article.entry.spot.held { animation: none; }
 .sheet .lpick input { width: 18px; height: 18px; accent-color: var(--teal); }
 .lnewrow { display: flex; gap: 8px; } .lnewrow .field { flex: 1; min-width: 0; }
 /* lists */
+.frhof { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.frhofc { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.frhofc img, .frhofc i { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; border: 2px solid #b8860b; background: var(--field); display: block; }
+.frhofn { position: absolute; top: 3px; left: 3px; min-width: 18px; padding: 0 4px; border-radius: 4px; background: #d8a520; color: #2b2410; font: 700 11px var(--f-mono); text-align: center; }
+.frhofc small { font: 600 10.5px/1.2 var(--f-body); color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.frlh { margin: 8px 0 0; font-family: var(--f-display); font-size: 19px; }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .lcard { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 12px; background: var(--surface); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 3px 3px 0 var(--edge); color: var(--ink); cursor: pointer; font: inherit; }
 .lcard:active { box-shadow: none; transform: translate(3px, 3px); }
@@ -4673,7 +4679,7 @@ function setFavorites(keys, sync, addInfo) {
   const all = { ...favInfo(), ...(addInfo || {}) }, info = {}; a.forEach(k => { if (all[k]) info[k] = all[k]; }); try { localStorage.setItem("fs-favinfo", JSON.stringify(info)); } catch (e) {}
   renderHof();
   if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ favorites: a, favInfo: info }, { merge: true }).catch(() => {});
-  diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); renderShelf();
+  diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); renderShelf(); if (typeof syncPublic === "function") syncPublic();
 }
 // The film behind a Hall of fame key: your latest diary entry for it, if any
 function hofFilm(key) {
@@ -5258,7 +5264,7 @@ function cleanList(l) {
 }
 function readLists() { try { const a = JSON.parse(localStorage.getItem(LS_LISTS) || "[]"); return Array.isArray(a) ? a.map(cleanList).filter(Boolean) : []; } catch (e) { return []; } }
 function saveLists(next) {
-  lists = next.map(cleanList).filter(Boolean);
+  lists = next.map(cleanList).filter(Boolean); if (typeof syncPublic === "function") syncPublic();
   try { localStorage.setItem(LS_LISTS, JSON.stringify(lists)); } catch (e) {}
   if (listsDoc) listsDoc.set({ lists: clean(lists), updatedAt: Date.now() }).catch(() => { const m = $("listMsg"); if (m) m.textContent = "Couldn't sync your lists. They're still saved on this device."; });
   renderLists();
@@ -5312,7 +5318,7 @@ function renderLists() {
     if (!l.items.length) ps.appendChild(document.createElement("i"));
     const seen = l.items.filter(it => listFilm(it, fm)).length;
     const b = document.createElement("b"); b.textContent = l.name;
-    const sm = document.createElement("small"); sm.textContent = `${l.items.length} film${l.items.length === 1 ? "" : "s"}` + (l.items.length ? ` · seen ${seen}` : "") + (l.ranked ? " · ranked" : "") + (l.src === "letterboxd" ? " · from Letterboxd" : "");
+    const sm = document.createElement("small"); sm.textContent = `${l.items.length} film${l.items.length === 1 ? "" : "s"}` + (l.items.length ? ` · seen ${seen}` : "") + (l.ranked ? " · ranked" : "") + (l.private ? " · private" : "") + (l.src === "letterboxd" ? " · from Letterboxd" : "");
     c.append(ps, b, sm);
     if (l.desc) { const d = document.createElement("p"); d.textContent = l.desc; c.appendChild(d); }
     c.addEventListener("click", () => { listSel = l.id; listPage = 0; listDelArm = false; renderLists(); $("listsPart").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
@@ -5327,18 +5333,19 @@ function renderListForm(box) {
   const nm = document.createElement("input"); nm.className = "field"; nm.maxLength = 80; nm.placeholder = "Name"; nm.setAttribute("aria-label", "List name"); nm.value = L ? L.name : (listForm.name || "");
   const ds = document.createElement("textarea"); ds.className = "field"; ds.maxLength = 2000; ds.placeholder = "Description (optional)"; ds.setAttribute("aria-label", "List description"); ds.value = L ? L.desc : "";
   const rk = document.createElement("label"); rk.className = "chk"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = L ? L.ranked : false; rk.append(cb, " Numbered (a ranking)");
+  const pv = document.createElement("label"); pv.className = "chk"; const pb = document.createElement("input"); pb.type = "checkbox"; pb.checked = L ? !!L.private : false; pv.append(pb, " Private (friends can't see it)");
   const msg = document.createElement("p"); msg.className = "lbmsg"; msg.setAttribute("role", "status");
   const bt = document.createElement("div"); bt.className = "lbbtns";
   const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn primary"; sv.textContent = L ? "Save" : "Create list";
   const cn = document.createElement("button"); cn.type = "button"; cn.className = "btn"; cn.textContent = "Cancel"; cn.addEventListener("click", () => { listForm = null; renderLists(); });
   sv.addEventListener("click", () => {
     const name = nm.value.trim(); if (!name) { msg.textContent = "Give the list a name."; nm.focus(); return; }
-    if (L) updateList(L.id, l => ({ ...l, name, desc: ds.value.trim(), ranked: cb.checked }));
-    else { const id = listId(), t = Date.now(); listSel = id; listPage = 0; lists = [{ id, name, desc: ds.value.trim(), ranked: cb.checked, items: listForm.items || [], createdAt: t, updatedAt: t }].concat(lists); }
+    if (L) updateList(L.id, l => ({ ...l, name, desc: ds.value.trim(), ranked: cb.checked, private: pb.checked }));
+    else { const id = listId(), t = Date.now(); listSel = id; listPage = 0; lists = [{ id, name, desc: ds.value.trim(), ranked: cb.checked, private: pb.checked, items: listForm.items || [], createdAt: t, updatedAt: t }].concat(lists); }
     listForm = null; saveLists(lists);
   });
   nm.addEventListener("keydown", e => { if (e.key === "Enter") sv.click(); });
-  bt.append(sv, cn); pn.append(h, nm, ds, rk, bt, msg); box.appendChild(pn); nm.focus();
+  bt.append(sv, cn); pn.append(h, nm, ds, rk, pv, bt, msg); box.appendChild(pn); nm.focus();
 }
 function renderListDetail(box, L) {
   const fm = listFilmMap();
@@ -5347,7 +5354,7 @@ function renderListDetail(box, L) {
   const top = document.createElement("div"); top.className = "panel ltop";
   const h = document.createElement("h2"); h.textContent = L.name;
   const seen = L.items.filter(it => listFilm(it, fm)).length;
-  const sub = document.createElement("p"); sub.className = "tmuted"; sub.textContent = `${L.items.length} film${L.items.length === 1 ? "" : "s"}` + (L.items.length ? ` · you've seen ${seen}` : "") + (L.src === "letterboxd" ? " · from Letterboxd" : "");
+  const sub = document.createElement("p"); sub.className = "tmuted"; sub.textContent = `${L.items.length} film${L.items.length === 1 ? "" : "s"}` + (L.items.length ? ` · you've seen ${seen}` : "") + (L.private ? " · private" : " · friends can see it") + (L.src === "letterboxd" ? " · from Letterboxd" : "");
   top.append(h, sub);
   if (L.desc) { const d = document.createElement("p"); d.className = "ldesc"; d.textContent = L.desc; top.appendChild(d); }
   const acts = document.createElement("div"); acts.className = "lbbtns";
@@ -5445,6 +5452,25 @@ function addToListSheet(f) {
   });
 }
 lists = readLists();
+
+/* ---------- What friends can see beyond the diary: Hall of fame + lists that aren't private (meta/public) ---------- */
+let publicDoc = null, pubTimer = null, pubLast = "";
+function publicData() {
+  const fi = favInfo();
+  const favs = favorites().map(k => { const f = hofFilm(k), t = f ? f.title : (fi[k] && fi[k].t) || k.split("|")[0], pp = hofPoster(k, f, t);
+    return { k, t: String(t || "").slice(0, 120), p: (pp && pp.path) || null, s: f && isRated(f) ? filmStars(f) : null }; });
+  const ls = lists.filter(l => !l.private).map(l => ({ id: l.id, name: l.name, desc: l.desc || "", ranked: !!l.ranked, src: l.src || null, updatedAt: l.updatedAt || 0,
+    items: l.items.map(it => ({ k: it.k, name: it.name, year: it.year || "", poster: cleanPoster(it.poster), note: it.note || "" })) }));
+  return { favorites: favs, lists: ls };
+}
+function syncPublic(now) {
+  clearTimeout(pubTimer);
+  pubTimer = setTimeout(() => {
+    if (!publicDoc) return; const d = publicData(), js = JSON.stringify(d); if (js === pubLast) return;
+    if (js.length > 900000) { d.lists = d.lists.map(l => ({ ...l, items: l.items.slice(0, 300) })); } // stay under Firestore's 1 MB per document
+    publicDoc.set({ ...clean(d), updatedAt: Date.now() }).then(() => { pubLast = js; }).catch(() => {});
+  }, now ? 0 : 1500);
+}
 shelf = readShelf();
 renderShelf();
 
@@ -5602,6 +5628,8 @@ async function loadFriend(uid) {
   catch (e) { out.err = frErr(e); }
   out.watch = [];
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
+  out.pub = null;
+  if (!out.err) try { const pd = await fbDb.collection("users").doc(uid).collection("meta").doc("public").get(); out.pub = pd.exists ? pd.data() : null; } catch (e) { out.pubErr = true; }
   frCache[uid] = out; return out;
 }
 function friendStats(data) {
@@ -5613,7 +5641,7 @@ function friendStats(data) {
   return { theirs, mine, both, keyOf, keyLoose, match: md == null ? null : Math.max(0, Math.min(100, Math.round(100 - md * 25))), md };
 }
 function openFriend(uid) { frSel = uid; frBothPage = 0; frDiaryPage = 0; $("frHome").hidden = true; $("frPage").hidden = false; window.scrollTo({ top: 0 }); renderFriendView(); }
-function closeFriend() { frSel = null; $("frPage").hidden = true; $("frHome").hidden = false; $("frView").replaceChildren(); window.scrollTo({ top: 0 }); renderFriends(); }
+function closeFriend() { frSel = null; frListSel = null; $("frPage").hidden = true; $("frHome").hidden = false; $("frView").replaceChildren(); window.scrollTo({ top: 0 }); renderFriends(); }
 $("frBack").addEventListener("click", closeFriend);
 function renderFriendList() {
   const list = $("frList"); list.replaceChildren();
@@ -5661,6 +5689,7 @@ async function renderFeed() {
   items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${isRewatch(x) ? "rewatched" : isRated(x) ? "rated" : "watched"} it · ${ago(x.createdAt)}`, starTxt(x), "var(--gold)"));
   if (!frSel) renderFriendList();
 }
+let frListSel = null;
 async function renderFriendView() {
   const box = $("frView"), uid = frSel; box.replaceChildren(); if (!uid) return;
   const fr = friends.find(f => f.uid === uid) || { name: "Friend" };
@@ -5690,6 +5719,48 @@ async function renderFriendView() {
     head.appendChild(m);
   }
   head.appendChild(rm);
+  // their Hall of fame and lists (from meta/public)
+  const pub = data.pub || {}, favs = Array.isArray(pub.favorites) ? pub.favorites : [], fls = Array.isArray(pub.lists) ? pub.lists : [];
+  if (favs.length) {
+    const hp = panel(`${fr.name}'s Hall of fame`); const row = document.createElement("div"); row.className = "frhof";
+    favs.slice(0, HOF_MAX).forEach((x, i) => { const c = document.createElement("div"); c.className = "frhofc"; c.title = x.t || "";
+      const pp = cleanPoster({ path: x.p }); if (pp) { const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + pp.path; im.addEventListener("error", () => im.replaceWith(document.createElement("i"))); c.appendChild(im); } else c.appendChild(document.createElement("i"));
+      const n = document.createElement("span"); n.className = "frhofn"; n.textContent = String(i + 1);
+      const t = document.createElement("small"); t.textContent = parseTitle(x.t || "").q || x.t || ""; c.append(n, t); row.appendChild(c); });
+    hp.appendChild(row);
+  }
+  if (fls.length) {
+    const lp = panel(`${fr.name}'s lists`); const sel = fls.find(l => l.id === frListSel);
+    const fm = listFilmMap();
+    if (sel) {
+      const back = document.createElement("button"); back.type = "button"; back.className = "btn small"; back.textContent = "‹ All lists"; back.addEventListener("click", () => { frListSel = null; renderFriendView(); });
+      const h = document.createElement("h3"); h.className = "frlh"; h.textContent = sel.name;
+      const items = Array.isArray(sel.items) ? sel.items : [], seen = items.filter(it => listFilm(it, fm)).length;
+      const sub = document.createElement("p"); sub.className = "tmuted"; sub.textContent = `${items.length} film${items.length === 1 ? "" : "s"}` + (items.length ? ` · you've seen ${seen}` : "");
+      lp.append(back, h, sub);
+      if (sel.desc) { const d = document.createElement("p"); d.className = "ldesc"; d.textContent = sel.desc; lp.appendChild(d); }
+      const box = document.createElement("div"); box.className = "slist"; lp.appendChild(box);
+      items.slice(0, 200).forEach((it, i) => { const film = listFilm(it, fm), r = document.createElement("div"); r.className = "srow"; const left = document.createElement("div"); left.className = "sleft";
+        if (sel.ranked) { const n = document.createElement("span"); n.className = "lrank"; n.textContent = String(i + 1); left.appendChild(n); }
+        const pp = cleanPoster(it.poster) || (film && posterOf(film)); if (pp) { const im = new Image(); im.className = "sthumb"; im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.replaceWith(Object.assign(document.createElement("i"), { className: "sthumb" }))); left.appendChild(im); } else left.appendChild(Object.assign(document.createElement("i"), { className: "sthumb" }));
+        const info = document.createElement("div"); info.className = "sinfo"; const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
+        const s2 = document.createElement("div"); s2.className = "ssub"; s2.textContent = [it.year, film ? `you: ${isRated(film) ? starTxt(film) : "watched"}` : "you haven't seen it"].filter(Boolean).join(" · ");
+        info.append(t, s2); if (it.note) { const nt = document.createElement("p"); nt.className = "lnote"; nt.textContent = it.note; info.appendChild(nt); }
+        left.appendChild(info); r.appendChild(left); box.appendChild(r); });
+      if (items.length > 200) { const m = document.createElement("p"); m.className = "tmuted"; m.textContent = `Showing the first 200 of ${items.length}.`; lp.appendChild(m); }
+    } else {
+      const grid = document.createElement("div"); grid.className = "lgrid"; lp.appendChild(grid);
+      fls.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(l => { const items = Array.isArray(l.items) ? l.items : [];
+        const c = document.createElement("button"); c.type = "button"; c.className = "lcard";
+        const ps = document.createElement("div"); ps.className = "lposters"; ps.setAttribute("aria-hidden", "true");
+        items.slice(0, 5).forEach(it => { const pp = cleanPoster(it.poster) || (listFilm(it, fm) && posterOf(listFilm(it, fm))); if (pp) { const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; ps.appendChild(im); } else ps.appendChild(document.createElement("i")); });
+        if (!items.length) ps.appendChild(document.createElement("i"));
+        const b = document.createElement("b"); b.textContent = l.name; const sm = document.createElement("small");
+        sm.textContent = `${items.length} film${items.length === 1 ? "" : "s"} · you've seen ${items.filter(it => listFilm(it, fm)).length}` + (l.ranked ? " · ranked" : "");
+        c.append(ps, b, sm); if (l.desc) { const d = document.createElement("p"); d.textContent = l.desc; c.appendChild(d); }
+        c.addEventListener("click", () => { frListSel = l.id; renderFriendView(); }); grid.appendChild(c); });
+    }
+  }
   // their diary, newest first
   const dp = panel(`${fr.name}'s diary`); const dl = document.createElement("div"); dl.className = "tlist"; dp.appendChild(dl);
   const diaryList = data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)), DPER = 10;
@@ -5774,6 +5845,7 @@ function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
   attachShelf(userDoc); attachWatchlist(userDoc); attachLists(userDoc); attachFriends(user); attachTrash(userDoc);
+  publicDoc = userDoc.collection("meta").doc("public"); pubLast = ""; setTimeout(() => syncPublic(true), 4000); // once films and lists have loaded
   const localBefore = films.slice(); let first = true;
   if (unsubFilms) unsubFilms();
   unsubFilms = cloud.col.onSnapshot({ includeMetadataChanges: true }, async snap => {
@@ -5810,7 +5882,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { syncPend = 0; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;

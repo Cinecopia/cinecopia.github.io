@@ -19,6 +19,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
     }
 
+    // Friends can see your Hall of fame and the lists you haven't made private, only while sharing is on
+    match /users/{uid}/meta/public {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
+    }
+
     // Public profile: name + whether sharing is on. Anyone signed in can look it up; only you can change it
     match /profiles/{uid} {
       allow read: if request.auth != null;
