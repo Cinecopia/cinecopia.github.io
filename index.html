@@ -4226,8 +4226,20 @@ $("gutInfoBtn").addEventListener("click", () => { const b = $("gutInfoBtn"), ope
 const LS_SHELF = "fs-shelf";
 let shelf = [], shelfDoc = null, unsubShelf = null, shelfPage = 0, lbPending = null, shelfArm = null, clearArm = false;
 function readShelf() { try { const a = JSON.parse(localStorage.getItem(LS_SHELF) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.k === "string") : []; } catch (e) { return []; } }
-function diaryKeys() { const s = new Set(); films.forEach(f => { const { q, year } = parseTitle(f.title || ""); s.add(shelfKey(q, year || "")); }); return s; }
-function inDiary(it, keys) { return keys.has(shelfKey(it.name, it.year)) || keys.has(shelfKey(it.name, "")); }
+// Is a Letterboxd/shelf film already in the diary? Names compared loosely (punctuation, accents, a leading "The"),
+// years allowed to differ by one, because Letterboxd and TMDB often disagree (festival premiere vs release).
+const looseName = n => normT(n).replace(/^(the|a|an) /, "").replace(/ /g, "");
+function diaryKeys() {
+  const s = new Set(); s.byName = new Map();
+  films.forEach(f => { const { q, year } = parseTitle(f.title || ""); s.add(shelfKey(q, year || "")); const ln = looseName(q);
+    if (!s.byName.has(ln)) s.byName.set(ln, []); s.byName.get(ln).push(+year || 0); });
+  return s;
+}
+function inDiary(it, keys) {
+  if (keys.has(shelfKey(it.name, it.year)) || keys.has(shelfKey(it.name, ""))) return true;
+  const ys = keys.byName && keys.byName.get(looseName(it.name)); if (!ys) return false;
+  const y = +it.year || 0; return ys.some(dy => !y || !dy || Math.abs(dy - y) <= 1);
+}
 function saveShelf(next) {
   shelf = next;
   try { localStorage.setItem(LS_SHELF, JSON.stringify(shelf)); } catch (e) {}
@@ -4342,7 +4354,9 @@ function lbDiaryPlan() {
   const scale = films.filter(f => sysOf(f) === "scale"), touched = new Set();
   lbPending.forEach(it => {
     const k1 = shelfKey(it.name, it.year), k2 = shelfKey(it.name, "");
-    const hit = scale.filter(f => { const k = filmKeyOf(f.title); return k === k1 || (!it.year && k.split("|")[0] === k2.split("|")[0]) || (k === k2); });
+    const ln = looseName(it.name), iy = +it.year || 0;
+    const hit = scale.filter(f => { const k = filmKeyOf(f.title); if (k === k1 || k === k2) return true; const { q, year } = parseTitle(f.title || "");
+      return looseName(q) === ln && (!iy || !+year || Math.abs(+year - iy) <= 1); });
     if (!hit.length) return;
     const views = viewsOf(rootOf(hit.sort(viewOrder)[0])), first = views[0], oldRoot = rootOf(first);
     const lb = [...(it.history || []), { date: it.date, rating: it.rating, note: it.note || "" }].filter(v => v.date);
