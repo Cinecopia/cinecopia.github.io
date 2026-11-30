@@ -2967,7 +2967,7 @@ async function saveEntry(light) {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
-    if (body.duo) { frCache = {}; setTimeout(refreshDuo, 800); }
+    if (body.duo) { if (body.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== body.duo.inv)); frCache = {}; setTimeout(refreshDuo, 800); }
     const delay = wasEdit ? 0 : printTicket(ref.id, body);
     if (wasEdit || !document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
     setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
@@ -5244,7 +5244,8 @@ const duoSame = (a, b) => filmKeyOf(a.title) === filmKeyOf(b.title) && Math.abs(
 function duoMine(friendFilm) { // my entry linked to a friend's duo entry
   if (!friendFilm || !friendFilm.duo) return null;
   if (friendFilm.duo.of) return films.find(m => m.id === friendFilm.duo.of) || null;
-  return films.find(m => m.duo && m.duo.of === friendFilm.id) || films.find(m => m.duo && !m.duo.of && duoSame(m, friendFilm)) || null; // or you both invited each other
+  return films.find(m => m.duo && m.duo.of === friendFilm.id) || (friendFilm.duo.inv && films.find(m => m.duo && m.duo.of === "inv:" + friendFilm.duo.inv))
+    || films.find(m => m.duo && !m.duo.of && duoSame(m, friendFilm)) || null; // or you both invited each other
 }
 // Rate tab: pick a friend to rate this one blind with; the invite goes out when you save
 function renderDuoPick() {
@@ -5259,9 +5260,20 @@ function renderDuoPick() {
   const withN = new Set((F.with || []).map(n => n.toLowerCase()));
   friends.slice().sort((a, b) => withN.has((b.name || "").toLowerCase()) - withN.has((a.name || "").toLowerCase()) || (a.name || "").localeCompare(b.name || "")).forEach(fr => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = fr.name || "Friend"; b.setAttribute("aria-pressed", String(!!F.duo && F.duo.with === fr.uid));
-    b.addEventListener("click", () => { if (F.duo && F.duo.with === fr.uid) { F.duo = null; F.duoOff = true; } else { F.duo = { with: fr.uid, name: (fr.name || "Friend").slice(0, 40), at: Date.now() }; F.duoOff = false; } renderDuoPick(); saveDraft(); });
+    b.addEventListener("click", () => {
+      const live = !F.editingId; // a new film: send the invite now so you can score at the same time
+      if (F.duo && F.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== F.duo.inv));
+      if (F.duo && F.duo.with === fr.uid) { F.duo = null; F.duoOff = true; }
+      else {
+        const title = ($("title").value || "").trim();
+        if (live && !title) { $("duoHelp").textContent = "Pick the film first, then the friend to invite."; $("title").focus(); return; }
+        F.duo = { with: fr.uid, name: (fr.name || "Friend").slice(0, 40), at: Date.now() }; F.duoOff = false;
+        if (live) { const id = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); F.duo.inv = id;
+          duoSetInvites(duoInvites().concat({ id, to: fr.uid, toName: F.duo.name, title, poster: cleanPoster(F.poster), watched: $("watched").value || today(), at: Date.now() })); }
+      }
+      renderDuoPick(); saveDraft(); });
     pick.appendChild(b); });
-  $("duoHelp").textContent = F.duo ? `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.` : "Pick a friend to rate this blind with them, then reveal your scores together.";
+  $("duoHelp").textContent = F.duo ? (F.duo.inv ? `${F.duo.name} is invited now: they'll see it in their Friends tab within a minute and can score at the same time. Neither of you sees the other's score until you reveal it.` : `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.`) : "Pick a friend to rate this blind with them, then reveal your scores together.";
 }
 function duoMask(list) {
   const me = myUid();
@@ -5270,8 +5282,23 @@ function duoMask(list) {
 }
 function duoTheirs(m, data) { // the friend's entry linked to my entry m
   const raw = (data && data.raw) || [], me = myUid(); if (!m.duo) return null;
+  if (m.duo.of && m.duo.of.startsWith("inv:")) { const id = m.duo.of.slice(4); return raw.find(x => x.duo && x.duo.inv === id) || null; } // they invited you before saving
   return m.duo.of ? raw.find(x => x.id === m.duo.of) || null
-    : raw.find(x => x.duo && x.duo.of === m.id) || raw.find(x => x.duo && x.duo.with === me && !x.duo.of && duoSame(x, m)) || null; // or they invited you too
+    : raw.find(x => x.duo && (x.duo.of === m.id || (m.duo.inv && x.duo.of === "inv:" + m.duo.inv))) || raw.find(x => x.duo && x.duo.with === me && !x.duo.of && duoSame(x, m)) || null; // or they invited you too
+}
+// invites you've sent from the Rate tab before saving (kept until your entry is saved, at most 3 days)
+const LS_DUOINV = "fs-duo-inv";
+function duoInvites() { try { const a = JSON.parse(localStorage.getItem(LS_DUOINV) || "[]"); return Array.isArray(a) ? a.filter(v => v && v.id && Date.now() - (v.at || 0) < 3 * 86400000) : []; } catch (e) { return []; } }
+function duoSetInvites(a) { try { localStorage.setItem(LS_DUOINV, JSON.stringify(a)); } catch (e) {} if (typeof syncPublic === "function") syncPublic(true); }
+// friends' apps look for new invites every 30 seconds while open (just the small public record, not their whole diary)
+let duoPollT = null;
+async function duoPoll() {
+  clearTimeout(duoPollT); duoPollT = setTimeout(duoPoll, 30000);
+  if (!cloud || document.hidden || !fbDb) return; let fl = []; try { fl = friends.slice(); } catch (e) { return; } if (!fl.length) return;
+  let changed = false;
+  await Promise.all(fl.map(async fr => { try { const pd = await fbDb.collection("users").doc(fr.uid).collection("meta").doc("public").get(); const pub = pd.exists ? pd.data() : null;
+    const c = frCache[fr.uid]; if (c) { if (JSON.stringify((c.pub || {}).invites || []) !== JSON.stringify((pub || {}).invites || [])) changed = true; c.pub = pub; } else changed = true; } catch (e) {} }));
+  if (changed) refreshDuo();
 }
 const duoSkipped = () => { try { return JSON.parse(localStorage.getItem("fs-duo-skip") || "[]"); } catch (e) { return []; } };
 let duoState = { incoming: [], ready: [], waiting: [] }, duoBusy = false;
@@ -5282,10 +5309,15 @@ async function refreshDuo() {
     const me = myUid(), skip = new Set(duoSkipped()), st = { incoming: [], ready: [], waiting: [] };
     const all = await Promise.all(friends.map(fr => loadFriend(fr.uid).then(d => ({ fr, d })).catch(() => ({ fr, d: null }))));
     all.forEach(({ fr, d }) => { if (!d || d.err) return;
-      (d.raw || []).forEach(x => { if (x.duo && x.duo.with === me && !x.duo.of && !duoMine(x) && !skip.has(x.id)) st.incoming.push({ fr, x, d }); }); });
+      (d.raw || []).forEach(x => { if (x.duo && x.duo.with === me && !x.duo.of && !duoMine(x) && !skip.has(x.id)) st.incoming.push({ fr, x, d }); });
+      // invites sent from the Rate tab before they saved: score at the same time
+      const invs = d.pub && Array.isArray(d.pub.invites) ? d.pub.invites : [];
+      invs.filter(v => v && v.to === me && Date.now() - (v.at || 0) < 3 * 86400000).forEach(v => {
+        const key = "inv:" + v.id; if (skip.has(key) || films.some(m => m.duo && m.duo.of === key) || (d.raw || []).some(x => x.duo && x.duo.inv === v.id)) return;
+        st.incoming.push({ fr, x: { id: key, title: v.title || "", watched: v.watched || today(), poster: cleanPoster(v.poster), duo: { with: me, inv: v.id } }, d, live: true }); }); });
     films.filter(m => m.duo && m.duo.with).forEach(m => { const w = all.find(a => a.fr.uid === m.duo.with); if (!w || !w.d) return;
       const t = duoTheirs(m, w.d);
-      if (t && !m.duo.revealed) st.ready.push({ fr: w.fr, m, t }); else if (!t && !m.duo.of) st.waiting.push({ fr: w.fr, m }); });
+      if (t && !m.duo.revealed) st.ready.push({ fr: w.fr, m, t }); else if (!t && (!m.duo.of || m.duo.of.startsWith("inv:"))) st.waiting.push({ fr: w.fr, m, live: !!m.duo.of }); });
     duoState = st;
     const n = st.incoming.length + st.ready.length; $("duoCount").textContent = n ? String(n) : "";
     renderDuoPanel();
@@ -5305,8 +5337,9 @@ function renderDuoPanel() {
     const bs = [btn("Score it blind", () => duoScore(x, fr), true)];
     if (mineNear) bs.push(btn(`Use my ${fmtDate(mineNear.watched)} entry`, () => duoLink(mineNear, x, fr)));
     bs.push(btn("Not now", () => { try { localStorage.setItem("fs-duo-skip", JSON.stringify(duoSkipped().concat(x.id).slice(-200))); } catch (e) {} refreshDuo(); }));
-    row(x.title || "Untitled", `${fr.name || "A friend"} wants to rate it with you. Their score stays hidden until you've both rated.`, bs); });
-  waiting.forEach(({ fr, m }) => row(m.title || "Untitled", `Waiting for ${fr.name || "your friend"} to rate it`, [btn("Cancel", () => duoSet(m, null))]));
+    const live = incoming.find(z => z.x === x).live;
+    row(x.title || "Untitled", live ? `${fr.name || "A friend"} is scoring it now. Score it at the same time; neither of you sees the other's score until you reveal it.` : `${fr.name || "A friend"} wants to rate it with you. Their score stays hidden until you've both rated.`, bs); });
+  waiting.forEach(({ fr, m, live }) => row(m.title || "Untitled", live ? `Waiting for ${fr.name || "your friend"} to save their score` : `Waiting for ${fr.name || "your friend"} to rate it`, live ? [] : [btn("Cancel", () => duoSet(m, null))]));
 }
 async function duoSet(m, duo) {
   const cur = films.find(x => x.id === m.id); if (!cur || !filmsCol) return; const { id: _i, ...rest } = cur;
@@ -5628,7 +5661,7 @@ function publicData() {
     return { k, t: String(t || "").slice(0, 120), p: (pp && pp.path) || null, s: f && isRated(f) ? filmStars(f) : null }; });
   const ls = lists.filter(l => !l.private).map(l => ({ id: l.id, name: l.name, desc: l.desc || "", ranked: !!l.ranked, src: l.src || null, updatedAt: l.updatedAt || 0,
     items: l.items.map(it => ({ k: it.k, name: it.name, year: it.year || "", poster: cleanPoster(it.poster), note: it.note || "" })) }));
-  return { favorites: favs, lists: ls };
+  return { favorites: favs, lists: ls, invites: duoInvites() };
 }
 function syncPublic(now) {
   clearTimeout(pubTimer);
@@ -5740,7 +5773,7 @@ const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.sea
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); }, () => {});
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); }, () => {});
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
