@@ -1021,6 +1021,7 @@ body.offline .offpill { display: inline-block; }
 .elike[aria-pressed="true"] { color: #e0457b; }
 .elike[aria-pressed="true"] svg { fill: currentColor; }
 .escoreit { flex: none; }
+.efav { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--gold); color: var(--onchip); font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
 .eword { display: inline-block; padding: 0 6px; font: 700 21px/1 Caveat, "Segoe Print", cursive; color: #1b2a6b; transform: rotate(-3deg);
   background: linear-gradient(176deg, transparent 38%, #fff36ad9 40%, #fff36ad9 86%, transparent 88%); }
 .egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
@@ -1281,6 +1282,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
   background: var(--tpat, none), var(--tbg); transition: background-color .4s; }
 .tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 12px 20px 10px; }
 .tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
+.ticket.fav .tk-top > span:first-child { font-weight: 700; letter-spacing: .06em; flex: none; }
 .tk-bc { flex: none; height: 14px; width: auto; max-width: 92px; margin-left: auto; fill: currentColor; opacity: .8; }
 .tk-bot .tk-adm { flex: 0 1 auto; }
 /* one-word verdict: scribbled in biro on the ticket, with a highlighter swipe behind it */
@@ -2701,6 +2703,17 @@ async function saveEntry(light) {
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   saving = true; $("save").disabled = true;
   try {
+    const shIt = !F.editingId && F.shelfKey ? shelf.find(x => x.k === F.shelfKey) : null;
+    if (shIt && Array.isArray(shIt.history) && shIt.history.length && !body.rewatchOf) {
+      let rootId = null;
+      for (const h of shIt.history) {
+        const hr = filmsCol.doc(), r = typeof h.rating === "number" ? h.rating : null;
+        await hr.set({ system: sys, depth: r == null ? "watched" : "gut", title, watched: h.date || body.watched, marks: null, total: null, stars: r, gut: r, note: h.note || "", liked: false,
+          poster: body.poster, rewatchOf: rootId, rewatch: !!rootId, imported: "letterboxd", with: null, createdAt: Date.now(), updatedAt: Date.now() });
+        rootId = rootId || hr.id;
+      }
+      body.rewatchOf = rootId; body.rewatch = true;
+    }
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
@@ -3025,6 +3038,8 @@ function stubFacts(f) {
   // company
   const w = Array.isArray(f.with) && f.with[0]; if (w) { const n = upto.filter(x => Array.isArray(x.with) && x.with.some(z => z.toLowerCase() === w.toLowerCase())).length;
     add("with", n >= 2 ? 6 : 3, n >= 2 ? `Your ${ordinal(n)} film with ${w}.` : `Your first logged film with ${w}.`); }
+  if (isFav(f)) add("fav", 10, "One of your all-time favourites.");
+  if (f.imported === "letterboxd" && !rated) add("imp", 2, "Logged on Letterboxd before this diary.");
   add("n", 1, `Film no. ${i + 1} in your diary.`);
   out.sort((a, b) => b.w - a.w || a.k.localeCompare(b.k)); C.cache.set(f.id, out); return out;
 }
@@ -3165,7 +3180,8 @@ function ticketEl(f, no, used, collector) {
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
-  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
+  const fav = isFav(f); if (fav) t.classList.add("fav");
+  main.innerHTML = `<div class="tk-top"><span>${fav ? "★ Hall of fame" : "Cinecopia Picture House"}</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>
     ${word ? `<div class="tk-word"></div>` : `<div class="tk-joke"></div>`}
     <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span>${scoreBarcode(f)}</div>`;
@@ -3373,6 +3389,7 @@ function renderDiary() {
     info.append(h, meta, tk, rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
+    if (isFav(f)) { const fv = document.createElement("span"); fv.className = "efav"; fv.textContent = "★ Hall of fame"; fv.title = "One of your favourite films on Letterboxd"; rate.appendChild(fv); }
     if (cleanWord(f.word)) { const wd = document.createElement("span"); wd.className = "eword"; wd.textContent = cleanWord(f.word); wd.title = "Your one-word verdict"; rate.appendChild(wd); }
     const views = viewsOf(rootOf(f));
     if (views.length <= 1 && f.rewatch) { const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = "Rewatch"; rw.title = "Seen before this diary began"; rate.appendChild(rw); }
@@ -4240,7 +4257,7 @@ async function readZip(buf) {
     if (dv.getUint32(p, true) !== 0x02014b50) break;
     const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
     const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + elen + clen;
-    if (!/\.csv$/i.test(name) || name.includes("/")) continue;   // only the top-level CSVs (skip deleted/ and orphaned/)
+    if (!/\.csv$/i.test(name) || (name.includes("/") && name.toLowerCase() !== "likes/films.csv")) continue;   // top-level CSVs plus your liked films
     const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), data = u8.slice(start, start + csize);
     if (method === 0) out[name.toLowerCase()] = dec.decode(data);
     else if (method === 8) out[name.toLowerCase()] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
@@ -4263,17 +4280,48 @@ function parseCSV(text) {
   return rows.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
 }
 function lbItemsFrom(csvs) {
-  const map = new Map();
+  const map = new Map(); lbExtra = { likedKeys: new Set(), favKeys: [] };
   const get = r => { const name = r.Name; if (!name) return null; const year = /^\d{4}$/.test(r.Year || "") ? r.Year : ""; const k = shelfKey(name, year);
     let it = map.get(k); if (!it) { it = { k, name, year, date: "", rating: null }; map.set(k, it); } return it; };
   const rating = v => { const n = parseFloat(v); return n >= 0.5 && n <= 5 ? Math.round(n * 2) / 2 : null; };
+  const yes = v => /^(yes|true|1)$/i.test(String(v || "").trim());
+  // every diary row is one viewing; the latest goes on the shelf, earlier ones become your rewatch history
   (csvs.diary || []).forEach(r => { const it = get(r); if (!it) return; const d = r["Watched Date"] || r.Date || "";
-    it.views = (it.views || 0) + 1; if (/^(yes|true|1)$/i.test(String(r.Rewatch || "").trim())) it.rewatch = true; // Letterboxd marks rewatches
-    if (d && d >= it.date) { it.date = d; const rt = rating(r.Rating); if (rt) it.rating = rt; } });
-  map.forEach(it => { if (it.views >= 2) it.rewatch = true; delete it.views; }); // logged more than once = the latest was a rewatch
+    (it.views = it.views || []).push({ date: d, rating: rating(r.Rating), rewatch: yes(r.Rewatch) }); });
+  // reviews attach to the viewing on the same date (or the latest one)
+  (csvs.reviews || []).forEach(r => { const it = get(r); const text = String(r.Review || "").trim(); if (!it || !text) return;
+    const d = r["Watched Date"] || r.Date || "", v = (it.views || []).find(x => x.date === d);
+    if (v) v.review = text; else (it.views = it.views || []).push({ date: d, rating: rating(r.Rating), rewatch: yes(r.Rewatch), review: text }); });
+  map.forEach(it => { if (!it.views) return;
+    it.views.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const last = it.views[it.views.length - 1]; it.date = last.date || it.date; if (last.rating) it.rating = last.rating; if (last.review) it.note = last.review.slice(0, 2000);
+    it.rewatch = last.rewatch || it.views.length >= 2 || it.rewatch; // logged more than once = the latest was a rewatch
+    if (it.views.length > 1) it.history = it.views.slice(0, -1).slice(-20).map(v => ({ date: v.date || "", rating: v.rating ?? null, note: v.review ? v.review.slice(0, 2000) : "" }));
+    delete it.views; });
+  // liked films (likes/films.csv)
+  (csvs.likes || []).forEach(r => { if (!r.Name) return; const year = /^\d{4}$/.test(r.Year || "") ? r.Year : ""; const k = shelfKey(r.Name, year); lbExtra.likedKeys.add(k); const it = map.get(k); if (it) it.liked = true; });
+  // the four favourites on your profile are links; match them to films through the other files
+  const uriName = new Map(); [...(csvs.watched || []), ...(csvs.ratings || []), ...(csvs.likes || []), ...(csvs.watchlist || [])].forEach(r => { const u = String(r["Letterboxd URI"] || "").trim(); if (u && r.Name) uriName.set(u.replace(/\/$/, ""), r); });
+  const favRaw = ((csvs.profile || [])[0] || {})["Favorite Films"] || "";
+  favRaw.split(/[,\s]+/).map(u => u.trim().replace(/\/$/, "")).filter(Boolean).forEach(u => { const r = uriName.get(u); if (!r) return; const year = /^\d{4}$/.test(r.Year || "") ? r.Year : "";
+    const k = shelfKey(r.Name, year); if (!lbExtra.favKeys.includes(k)) lbExtra.favKeys.push(k); const it = map.get(k); if (it) it.fav = true; });
   (csvs.ratings || []).forEach(r => { const it = get(r); if (!it) return; const rt = rating(r.Rating); if (rt) it.rating = rt; });
   (csvs.watched || []).forEach(r => { const it = get(r); if (!it) return; if (!it.date && r.Date) it.date = r.Date; });
   return [...map.values()];
+}
+let lbExtra = { likedKeys: new Set(), favKeys: [] };
+// Favourite films (from your Letterboxd profile): their tickets join the Hall of fame
+function favorites() { try { const a = JSON.parse(localStorage.getItem("fs-favs") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { return []; } }
+function setFavorites(keys, sync) {
+  const a = [...new Set(keys)].slice(0, 12); try { localStorage.setItem("fs-favs", JSON.stringify(a)); } catch (e) {} FCX = null;
+  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ favorites: a }, { merge: true }).catch(() => {});
+  diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); renderShelf();
+}
+const isFav = f => { const fv = favorites(); if (!fv.length) return false; const k = filmKeyOf(f.title); return fv.includes(k) || fv.includes(shelfKey(parseTitle(f.title || "").q, "")) || fv.some(x => x.split("|")[0] === k.split("|")[0] && (!x.split("|")[1] || !k.split("|")[1])); };
+// liked films that are already in your diary: heart their latest entry
+function lbLikedInDiary() {
+  if (!lbExtra.likedKeys.size) return [];
+  return latestViews(films.filter(f => sysOf(f) === "scale")).filter(f => !f.liked && (lbExtra.likedKeys.has(filmKeyOf(f.title)) || lbExtra.likedKeys.has(shelfKey(parseTitle(f.title || "").q, ""))));
 }
 function lbFiltered() {
   if (!lbPending) return [];
@@ -4290,10 +4338,13 @@ function renderLbPreview() {
   const wn = lbWlNew(); $("lbWlRow").hidden = !wn.length;
   $("lbWlText").textContent = `Also add ${wn.length} film${wn.length === 1 ? "" : "s"} from your Letterboxd watchlist to your watchlist`;
   const keys = diaryKeys(), inD = lbPending.filter(it => inDiary(it, keys)).length, pick = lbFiltered(), onShelf = new Set(shelf.map(x => x.k)), upd = pick.filter(x => onShelf.has(x.k)).length;
-  $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (inD ? ` ${inD} already in your diary will be skipped.` : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
+  const ex = [], nRev = lbPending.filter(x => x.note || (x.history || []).some(h => h.note)).length, nHist = lbPending.filter(x => (x.history || []).length).length, nLike = lbPending.filter(x => x.liked).length + lbLikedInDiary().length;
+  if (nLike) ex.push(`${nLike} liked`); if (nRev) ex.push(`${nRev} with reviews`); if (nHist) ex.push(`${nHist} watched more than once`); if (lbExtra.favKeys.length) ex.push(`your ${lbExtra.favKeys.length} favourite${lbExtra.favKeys.length === 1 ? "" : "s"}`);
+  $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (ex.length ? ` Includes ${ex.join(", ")}.` : "") + (inD ? ` ${inD} already in your diary will be skipped` + (lbLikedInDiary().length ? `, but ${lbLikedInDiary().length === 1 ? "the liked one gets its heart" : `the ${lbLikedInDiary().length} liked ones get their hearts`}.` : ".") : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
   $("lbAdd").textContent = pick.length ? `Add ${pick.length - upd} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
-  if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist";
-  $("lbAdd").disabled = !pick.length && !(wn.length && $("lbWl").checked); $("lbPreview").hidden = false;
+  const extrasOnly = !pick.length && (lbLikedInDiary().length || lbExtra.favKeys.length);
+  if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist"; else if (extrasOnly) $("lbAdd").textContent = "Bring in likes and favourites";
+  $("lbAdd").disabled = !pick.length && !(wn.length && $("lbWl").checked) && !extrasOnly; $("lbPreview").hidden = false;
 }
 $("lbFile").addEventListener("change", async e => {
   const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
@@ -4304,10 +4355,12 @@ $("lbFile").addEventListener("change", async e => {
       const buf = await file.arrayBuffer();
       if (/\.zip$/i.test(file.name) || new DataView(buf).getUint32(0, true) === 0x04034b50) {
         const z = await readZip(buf);
-        ["diary", "ratings", "watched", "watchlist"].forEach(n => { if (z[n + ".csv"]) csvs[n] = parseCSV(z[n + ".csv"]); });
+        ["diary", "ratings", "watched", "watchlist", "reviews", "profile"].forEach(n => { if (z[n + ".csv"]) csvs[n] = parseCSV(z[n + ".csv"]); });
+        if (z["likes/films.csv"]) csvs.likes = parseCSV(z["likes/films.csv"]);
       } else {
         const rows = parseCSV(new TextDecoder().decode(buf)), h = rows[0] || {};
-        const kind = /watchlist/i.test(file.name) ? "watchlist" : "Watched Date" in h ? "diary" : "Rating" in h ? "ratings" : "watched";
+        const kind = /watchlist/i.test(file.name) ? "watchlist" : /review/i.test(file.name) || "Review" in h ? "reviews" : /profile/i.test(file.name) || "Favorite Films" in h ? "profile"
+          : /like/i.test(file.name) ? "likes" : "Watched Date" in h ? "diary" : "Rating" in h ? "ratings" : "watched";
         csvs[kind] = (csvs[kind] || []).concat(rows);
       }
     }
@@ -4321,13 +4374,16 @@ $("lbFile").addEventListener("change", async e => {
 ["lbOnlyRated", "lbSince", "lbWl"].forEach(id => $(id).addEventListener("change", renderLbPreview));
 $("lbCancel").addEventListener("click", () => { lbPending = null; lbWlPending = []; renderLbPreview(); $("lbMsg").textContent = ""; });
 $("lbAdd").addEventListener("click", () => {
-  const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; if (!pick.length && !wn.length) return;
+  const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; if (!pick.length && !wn.length && !lbLikedInDiary().length && !lbExtra.favKeys.length) return;
   const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
-  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
+  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch), liked: !!(it.liked || ex.liked), note: ex.note || it.note || "", history: it.history || ex.history || null, fav: !!(it.fav || ex.fav) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
+  const hearts = lbLikedInDiary(); hearts.forEach(f => { const { id: _i, ...rest } = f; filmsCol && filmsCol.doc(f.id).set({ ...rest, liked: true, updatedAt: Date.now() }).catch(() => {}); });
+  const favs = lbExtra.favKeys.slice(); if (favs.length) setFavorites(favs, true);
   lbPending = null; lbWlPending = []; renderLbPreview(); if (pick.length) saveShelf([...byK.values()]);
   if (wn.length) saveWatchlist(watchlist.concat(wn));
   $("lbMsg").textContent = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
-    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "") + ".";
+    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "") + "." +
+    (hearts.length ? ` Hearted ${hearts.length} liked film${hearts.length === 1 ? "" : "s"} in your diary.` : "") + (favs.length ? ` Saved your ${favs.length} favourite${favs.length === 1 ? "" : "s"}.` : "");
 });
 // Find a film's poster on TMDB from a title and year. Letterboxd and TMDB sometimes disagree on the
 // year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
@@ -4349,7 +4405,7 @@ async function scoreFromShelf(it, btn) {
   if (busy && shelfArm !== it.k) { shelfArm = it.k; btn.textContent = "Discard edit?"; setTimeout(() => { if (shelfArm === it.k) { shelfArm = null; btn.textContent = "Score it"; } }, 4000); return; }
   shelfArm = null;
   showView("scale"); const parked = parkCurrent(); clearForm();
-  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k; F.filmKey = it.k; F.keyTitle = F.title; F.rewatch = !!it.rewatch;
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k; F.filmKey = it.k; F.keyTitle = F.title; F.rewatch = !!it.rewatch; F.liked = !!it.liked; F.note = it.note || "";
   const back = takeParked(it.k) || takeParked(filmKeyOf(F.title)); if (back) applyParked(F, back, it.k);
   loadFields(); render(); saveDraft();
   setStatus(back ? `Back to “${F.title}”. Your scoring so far is still here.` : `Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : "") + (parked ? " Your other film is waiting under Unfinished." : ""));
@@ -4378,7 +4434,7 @@ function renderShelf() {
     const info = document.createElement("div"); info.className = "sinfo";
     const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
     const sub = document.createElement("div"); sub.className = "ssub";
-    const meta = document.createElement("span"); meta.textContent = [it.year, it.date ? "watched " + fmtDate(it.date) : "", it.rewatch ? "rewatch" : ""].filter(Boolean).join(" · ");
+    const meta = document.createElement("span"); meta.textContent = [it.year, it.date ? "watched " + fmtDate(it.date) : "", it.rewatch ? ((it.history || []).length ? `watched ${(it.history || []).length + 1}×` : "rewatch") : "", it.fav ? "favourite" : "", it.liked ? "liked" : "", it.note ? "review" : ""].filter(Boolean).join(" · ");
     sub.appendChild(meta);
     if (it.rating) { const st = document.createElement("span"); st.className = "sstars"; st.innerHTML = starsHTML(it.rating); sub.appendChild(st); }
     if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
@@ -4876,6 +4932,7 @@ function attachCloud(user) {
   cloud.settings.get().then(d => {
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
+    const fv = d.exists && d.data().favorites; if (Array.isArray(fv) && fv.join() !== favorites().join()) setFavorites(fv, false);
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
     else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
   }).catch(() => {});
