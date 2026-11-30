@@ -1878,6 +1878,11 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 @media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .3s steps(3) 6; } }
 @keyframes printgrain { 0% { opacity: .95; } 60% { opacity: .8; } 100% { opacity: 0; } }
 @keyframes printjit { 0% { background-position: 0 0, 0 0; } 33% { background-position: 17px 0, -19px 13px; } 66% { background-position: -11px 0, 15px -9px; } 100% { background-position: 6px 0, -7px -17px; } }
+/* Poster colours on stubs: the tear-off end is printed in the poster's three colours, the barcode too */
+.ticket.tpal .tk-front .tk-stub { background: linear-gradient(var(--sp1) 0 34%, var(--sp2) 34% 67%, var(--sp3) 67% 100%); color: var(--sink); --tfg: var(--sink); }
+.ticket.tpal .tk-front .tk-stub::before { border-left-color: color-mix(in srgb, var(--tbg) 80%, #fff); border-left-width: 3px; }
+.ticket.tpal .tk-bc { opacity: 1; }
+.ticket.tpal .tk-bc .g0 { fill: var(--bc1); } .ticket.tpal .tk-bc .g1 { fill: var(--bc2); } .ticket.tpal .tk-bc .g2 { fill: var(--bc3); }
 /* Grain + vignette: Wrapped slides look projected */
 .wr-fx { position: absolute; pointer-events: none; z-index: 3; border-radius: inherit;
   background: var(--grain); background-size: 140px 140px; mix-blend-mode: multiply; }
@@ -3458,7 +3463,7 @@ function scoreBarcode(f) {
   const marks = Array.isArray(f.marks) ? f.marks : [], S = SYSTEMS.scale; if (!isFull(f) || marks.length !== S.items.length) return "";
   let x = 0, bars = "";
   S.groups.forEach((g, gi) => { const idx = S.items.map((it, k) => it.gi === gi ? k : -1).filter(k => k >= 0);
-    idx.forEach((k, j) => { const r = (marks[k] || 0) / S.max, w = r >= 1 ? 2.6 : r > 0 ? 1.6 : .8; bars += `<rect x="${x.toFixed(1)}" y="0" width="${w}" height="14"/>`; x += w + (j < idx.length - 1 ? 1.1 : 0); });
+    idx.forEach((k, j) => { const r = (marks[k] || 0) / S.max, w = r >= 1 ? 2.6 : r > 0 ? 1.6 : .8; bars += `<rect class="g${gi % 3}" x="${x.toFixed(1)}" y="0" width="${w}" height="14"/>`; x += w + (j < idx.length - 1 ? 1.1 : 0); });
     x += 2.8; });
   const word = m => m >= S.max ? "Hit" : m > 0 ? "Partly" : "Miss";
   return `<svg class="tk-bc" viewBox="0 0 ${(x - 2.8).toFixed(1)} 14" role="img" aria-label="Score barcode: ${S.groups.map((g, gi) => elLabel(g.name)).join(", ")}">${bars}</svg>`;
@@ -3609,8 +3614,20 @@ function palDirty() {
 }
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return toHex(...x.map((v, i) => v + (y[i] - v) * t)); };
 function setEntryPal(el, pal) { el.classList.add("pal"); el.style.setProperty("--pal1", pal[0]); el.style.setProperty("--pal2", pal[1]); el.style.setProperty("--pal3", pal[2]); }
+// Stubs keep their rating colour; the poster's colours go on the tear-off end and the score barcode
+function setTicketPal(t, pal) {
+  const bg = t.style.getPropertyValue("--tbg") || "#d8a520", fg = t.style.getPropertyValue("--tfg") || "#2a1512";
+  let end = pal.map(c => mixHex(c, bg, .22)); const avg = end.reduce((a, c) => a + lum(c), 0) / end.length;
+  // keep all three bands on one side (all dark or all light) so a single ink reads on each
+  end = end.map(c => { let x = c; for (let k = 0; k < 6 && (avg > .55 ? lum(x) < .6 : lum(x) > .45); k++) x = mixHex(x, avg > .55 ? "#fbf3e6" : "#1a0f08", .3); return x; });
+  end.forEach((c, i) => t.style.setProperty("--sp" + (i + 1), c));
+  t.style.setProperty("--sink", avg > .55 ? "#2a1512" : "#fbf3e6");
+  pal.forEach((c, i) => t.style.setProperty("--bc" + (i + 1), mixHex(c, fg, Math.abs(lum(c) - lum(bg)) < .28 ? .45 : .12)));
+  t.classList.add("tpal");
+}
 function applyPalettes() {
   document.querySelectorAll("article.entry[data-pp]").forEach(el => { const pal = palOf(el.dataset.pp); if (pal && !el.classList.contains("pal")) setEntryPal(el, pal); });
+  document.querySelectorAll(".ticket[data-pp]:not(.tpal)").forEach(t => { const pal = palOf(t.dataset.pp); if (pal) setTicketPal(t, pal); });
   if (!$("view-taste").hidden) paintYBar();
 }
 function paintYBar() {
@@ -3692,6 +3709,7 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-note").textContent = [f.duo && f.duo.revealed && f.duo.them ? `Rated blind with ${f.duo.name}: you ${starTxt(f)}, ${f.duo.name} ${num(f.duo.them.stars)}★` + (f.duo.them.agree != null ? ` · agreed on ${f.duo.them.agree} of 10` : "") : admitLine(f) ? admitLine(f).back : "", dep === "full" && typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
+  if (!gold && !zero) { const pp = posterOf(f); if (pp && pp.path) { t.dataset.pp = pp.path; const pal = palOf(pp.path); if (pal) setTicketPal(t, pal); else wantPal(pp.path); } }
   const ob = back.querySelector(".tk-open"); ob.setAttribute("aria-label", `Open ${f.title || "this film"} in the diary`); ob.tabIndex = -1;
   ob.addEventListener("click", e => { e.stopPropagation(); openInDiary(f); });
   const flip = () => { t.classList.toggle("flipped"); ob.tabIndex = t.classList.contains("flipped") ? 0 : -1; };
