@@ -4947,17 +4947,19 @@ function renderHof() {
       b.append(dk, cs);
       b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`);
       // first tap pulls a poster out; tapping the open one shows its options
-      b.addEventListener("click", () => { closeHofPick(); if (hofCur !== i) { hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); return; } hofSel = hofSel === i ? -1 : i; hofOpen(i); paintHofActs(); });
+      b.addEventListener("click", () => { closeHofPick(); if (hofCur !== i && hofHover === i) { hofCur = i; hofSel = i; hofOpen(i); paintHofActs(); return; } // already pulled out by hover: one click selects
+      if (hofCur !== i) { hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); return; } hofSel = hofSel === i ? -1 : i; hofOpen(i); paintHofActs(); });
     }
-    b.addEventListener("pointerenter", e => { if (key && e.pointerType === "mouse") hofOpen(i); });
+    b.addEventListener("pointerenter", e => { if (key && e.pointerType === "mouse") { hofHover = i; hofOpen(i); } });
     b.addEventListener("focus", () => { if (key) hofOpen(i); });
     grid.appendChild(b);
   }
-  grid.onpointerleave = e => { if (e.pointerType === "mouse") hofOpen(hofCur); };
+  grid.onpointerleave = e => { if (e.pointerType === "mouse") { hofHover = -1; hofOpen(hofCur); } };
   if (!fv[hofCur]) hofCur = 0; hofOpen(hofCur, true);
   paintHofActs();
 }
 // swing one poster face-out; the rest stand spine-on
+let hofHover = -1;
 function hofOpen(i, instant) {
   const g = $("hofGrid"); if (!g) return; const fv = favorites(); if (!fv[i]) i = 0;
   if (instant) g.classList.add("still");
