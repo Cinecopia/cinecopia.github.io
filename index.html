@@ -4323,6 +4323,48 @@ function lbLikedInDiary() {
   if (!lbExtra.likedKeys.size) return [];
   return latestViews(films.filter(f => sysOf(f) === "scale")).filter(f => !f.liked && (lbExtra.likedKeys.has(filmKeyOf(f.title)) || lbExtra.likedKeys.has(shelfKey(parseTitle(f.title || "").q, ""))));
 }
+// Films already in your diary: what a Letterboxd import can fill in without touching your scores.
+// Hearts, rewatch tags, reviews (only into empty notes) and earlier viewings (added before your first one).
+function lbDiaryPlan() {
+  const plan = { patches: new Map(), adds: [], n: { films: 0, rw: 0, rev: 0, views: 0, likes: 0 } };
+  if (!lbPending) return plan;
+  const patch = (f, p) => plan.patches.set(f.id, { ...(plan.patches.get(f.id) || {}), ...p });
+  const day = d => Date.parse((d || "") + "T00:00:00Z") / 86400000 || 0;
+  const scale = films.filter(f => sysOf(f) === "scale"), touched = new Set();
+  lbPending.forEach(it => {
+    const k1 = shelfKey(it.name, it.year), k2 = shelfKey(it.name, "");
+    const hit = scale.filter(f => { const k = filmKeyOf(f.title); return k === k1 || (!it.year && k.split("|")[0] === k2.split("|")[0]) || (k === k2); });
+    if (!hit.length) return;
+    const views = viewsOf(rootOf(hit.sort(viewOrder)[0])), first = views[0], oldRoot = rootOf(first);
+    const lb = [...(it.history || []), { date: it.date, rating: it.rating, note: it.note || "" }].filter(v => v.date);
+    // earlier viewings: Letterboxd ones from before your first entry here (2-day margin for timezones)
+    const earlier = lb.filter(v => day(v.date) < day(first.watched) - 1 && !views.some(x => x.watched === v.date)).sort((a, b) => a.date.localeCompare(b.date));
+    if (earlier.length) {
+      plan.adds.push({ title: first.title, poster: first.poster || null, views: earlier, relink: views.map(v => v.id), oldRoot });
+      plan.n.views += earlier.length; touched.add(oldRoot);
+    } else if (it.rewatch && !first.rewatch && !first.rewatchOf && views.length === 1) { patch(first, { rewatch: true }); plan.n.rw++; touched.add(oldRoot); }
+    // reviews go only into empty notes, on the viewing with the same date (or your latest one)
+    views.forEach((v, i) => { if (v.note && v.note.trim()) return;
+      const m = lb.find(x => x.note && Math.abs(day(x.date) - day(v.watched)) <= 1) || (i === views.length - 1 && lb.length && lb[lb.length - 1].note && !lb.slice(0, -1).some(x => x.note === lb[lb.length - 1].note) ? lb[lb.length - 1] : null);
+      if (m && m.note) { patch(v, { note: m.note.slice(0, 2000) }); plan.n.rev++; touched.add(oldRoot); } });
+  });
+  lbLikedInDiary().forEach(f => { patch(f, { liked: true }); plan.n.likes++; touched.add(rootOf(f)); });
+  plan.n.films = touched.size; return plan;
+}
+async function lbApplyDiaryPlan(plan) {
+  if (!filmsCol) return;
+  // new earlier viewings first; the earliest becomes the root and your existing entries link to it as rewatches
+  for (const a of plan.adds) {
+    let root = null;
+    for (const v of a.views) { const ref = filmsCol.doc(), r = typeof v.rating === "number" ? v.rating : null;
+      await ref.set({ system: "scale", depth: r == null ? "watched" : "gut", title: a.title, watched: v.date, marks: null, total: null, stars: r, gut: r, note: v.note || "", liked: false,
+        poster: a.poster, rewatchOf: root, rewatch: !!root, imported: "letterboxd", with: null, createdAt: Date.now(), updatedAt: Date.now() });
+      root = root || ref.id; }
+    a.relink.forEach(id => { const f = films.find(x => x.id === id); if (f) plan.patches.set(id, { ...(plan.patches.get(id) || {}), rewatchOf: root, rewatch: true }); });
+  }
+  for (const [id, p] of plan.patches) { const f = films.find(x => x.id === id); if (!f) continue; const { id: _i, ...rest } = f;
+    try { await filmsCol.doc(id).set({ ...rest, ...p, updatedAt: Date.now() }); } catch (e) {} }
+}
 function lbFiltered() {
   if (!lbPending) return [];
   const only = $("lbOnlyRated").checked, since = $("lbSince").value, now = new Date();
@@ -4338,12 +4380,16 @@ function renderLbPreview() {
   const wn = lbWlNew(); $("lbWlRow").hidden = !wn.length;
   $("lbWlText").textContent = `Also add ${wn.length} film${wn.length === 1 ? "" : "s"} from your Letterboxd watchlist to your watchlist`;
   const keys = diaryKeys(), inD = lbPending.filter(it => inDiary(it, keys)).length, pick = lbFiltered(), onShelf = new Set(shelf.map(x => x.k)), upd = pick.filter(x => onShelf.has(x.k)).length;
-  const ex = [], nRev = lbPending.filter(x => x.note || (x.history || []).some(h => h.note)).length, nHist = lbPending.filter(x => (x.history || []).length).length, nLike = lbPending.filter(x => x.liked).length + lbLikedInDiary().length;
+  const ex = [], nRev = lbPending.filter(x => x.note || (x.history || []).some(h => h.note)).length, nHist = lbPending.filter(x => (x.history || []).length).length, nLike = lbPending.filter(x => x.liked && !inDiary(x, keys)).length + lbLikedInDiary().length;
   if (nLike) ex.push(`${nLike} liked`); if (nRev) ex.push(`${nRev} with reviews`); if (nHist) ex.push(`${nHist} watched more than once`); if (lbExtra.favKeys.length) ex.push(`your ${lbExtra.favKeys.length} favourite${lbExtra.favKeys.length === 1 ? "" : "s"}`);
-  $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (ex.length ? ` Includes ${ex.join(", ")}.` : "") + (inD ? ` ${inD} already in your diary will be skipped` + (lbLikedInDiary().length ? `, but ${lbLikedInDiary().length === 1 ? "the liked one gets its heart" : `the ${lbLikedInDiary().length} liked ones get their hearts`}.` : ".") : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
+  const dp = lbDiaryPlan(), dn = dp.n, parts = [];
+  if (dn.likes) parts.push(`${dn.likes} heart${dn.likes === 1 ? "" : "s"}`); if (dn.rw) parts.push(`${dn.rw} rewatch tag${dn.rw === 1 ? "" : "s"}`);
+  if (dn.rev) parts.push(`${dn.rev} review${dn.rev === 1 ? "" : "s"}`); if (dn.views) parts.push(`${dn.views} earlier viewing${dn.views === 1 ? "" : "s"}`);
+  $("lbFound").textContent = `Found ${lbPending.length} film${lbPending.length === 1 ? "" : "s"} in your Letterboxd export.` + (ex.length ? ` Includes ${ex.join(", ")}.` : "") +
+    (dn.films ? ` Updates ${dn.films} diary film${dn.films === 1 ? "" : "s"}: ${parts.join(", ")}. Your scores stay as they are.` : inD ? ` ${inD} already in your diary have nothing new.` : "") + (upd ? ` ${upd} already on your shelf will be updated.` : "");
   $("lbAdd").textContent = pick.length ? `Add ${pick.length - upd} to shelf` + (upd ? ` · update ${upd}` : "") : "Nothing to add";
-  const extrasOnly = !pick.length && (lbLikedInDiary().length || lbExtra.favKeys.length);
-  if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist"; else if (extrasOnly) $("lbAdd").textContent = "Bring in likes and favourites";
+  const extrasOnly = !pick.length && (dp.n.films || lbExtra.favKeys.length);
+  if (!pick.length && wn.length) $("lbAdd").textContent = "Add watchlist"; else if (extrasOnly) $("lbAdd").textContent = dp.n.films ? "Update my diary" : "Save my favourites";
   $("lbAdd").disabled = !pick.length && !(wn.length && $("lbWl").checked) && !extrasOnly; $("lbPreview").hidden = false;
 }
 $("lbFile").addEventListener("change", async e => {
@@ -4374,16 +4420,16 @@ $("lbFile").addEventListener("change", async e => {
 ["lbOnlyRated", "lbSince", "lbWl"].forEach(id => $(id).addEventListener("change", renderLbPreview));
 $("lbCancel").addEventListener("click", () => { lbPending = null; lbWlPending = []; renderLbPreview(); $("lbMsg").textContent = ""; });
 $("lbAdd").addEventListener("click", () => {
-  const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; if (!pick.length && !wn.length && !lbLikedInDiary().length && !lbExtra.favKeys.length) return;
+  const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; const plan = lbDiaryPlan(); if (!pick.length && !wn.length && !plan.n.films && !lbExtra.favKeys.length) return;
   const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
   pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch), liked: !!(it.liked || ex.liked), note: ex.note || it.note || "", history: it.history || ex.history || null, fav: !!(it.fav || ex.fav) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
-  const hearts = lbLikedInDiary(); hearts.forEach(f => { const { id: _i, ...rest } = f; filmsCol && filmsCol.doc(f.id).set({ ...rest, liked: true, updatedAt: Date.now() }).catch(() => {}); });
+  lbApplyDiaryPlan(plan);
   const favs = lbExtra.favKeys.slice(); if (favs.length) setFavorites(favs, true);
   lbPending = null; lbWlPending = []; renderLbPreview(); if (pick.length) saveShelf([...byK.values()]);
   if (wn.length) saveWatchlist(watchlist.concat(wn));
-  $("lbMsg").textContent = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
-    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "") + "." +
-    (hearts.length ? ` Hearted ${hearts.length} liked film${hearts.length === 1 ? "" : "s"} in your diary.` : "") + (favs.length ? ` Saved your ${favs.length} favourite${favs.length === 1 ? "" : "s"}.` : "");
+  const first = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
+    (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "");
+  $("lbMsg").textContent = [first ? first + "." : "", plan.n.films ? `Updated ${plan.n.films} diary film${plan.n.films === 1 ? "" : "s"}.` : "", favs.length ? `Saved your ${favs.length} favourite${favs.length === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ");
 });
 // Find a film's poster on TMDB from a title and year. Letterboxd and TMDB sometimes disagree on the
 // year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
