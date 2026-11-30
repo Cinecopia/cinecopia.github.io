@@ -3942,12 +3942,11 @@ function renderDiary() {
     const stb = document.createElement("button"); stb.className = "btn estub"; stb.type = "button"; stb.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 7v10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.6 1.8"/></svg>`; stb.title = "See its ticket stub"; stb.setAttribute("aria-label", `Show the ticket stub for ${f.title || "this film"}`);
     stb.addEventListener("click", () => showStub(f));
     act.append(edit);
-    const ladd = document.createElement("button"); ladd.className = "btn"; ladd.type = "button"; ladd.textContent = "+ List"; ladd.title = "Add to a list"; ladd.addEventListener("click", () => addToListSheet(f));
-    act.append(ladd);
+    act.append(del);
     if (cloud && friends.length) { const du = document.createElement("button"); du.className = "btn"; du.type = "button";
       du.textContent = f.duo ? (f.duo.revealed ? `Reveal · ${f.duo.name || "friend"}` : `Together · ${f.duo.name || "friend"}`) : "Rate together";
       du.title = "Rate this film blind with a friend, then reveal your scores together"; du.addEventListener("click", () => duoSheet(f)); act.appendChild(du); }
-    const more = document.createElement("button"); more.className = "btn emore"; more.type = "button"; more.textContent = "More"; more.setAttribute("aria-label", `More for ${f.title || "this film"}: rewatch, Letterboxd, delete`);
+    const more = document.createElement("button"); more.className = "btn emore"; more.type = "button"; more.textContent = "More"; more.setAttribute("aria-label", `More for ${f.title || "this film"}: add to a list, rewatch, Letterboxd`);
     more.addEventListener("click", () => moreSheet(f)); act.append(more);
     el.append(act, stb); list.appendChild(el);
   });
@@ -5670,17 +5669,15 @@ function duoReveal(m, t, fr) {
   });
 }
 
-// The less-used actions on a diary entry: rewatch, open on Letterboxd, delete
+// The less-used actions on a diary entry: add to a list, rewatch, open on Letterboxd
 function moreSheet(f) {
   openSheet(`More for ${f.title || "this film"}`, (c, close) => {
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
     const box = document.createElement("div"); box.className = "morelist";
     const item = (label, sub, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "moreitem" + (cls ? " " + cls : ""); const t = document.createElement("b"); t.textContent = label; const s2 = document.createElement("small"); s2.textContent = sub; b.append(t, s2); b.addEventListener("click", () => fn(b, t, s2)); box.appendChild(b); return b; };
+    item("+ Add to a list", "Put it on one of your lists, or start a new one", () => { close(); addToListSheet(f); });
     item("Rewatch", "Log a new viewing; this one stays in your diary", () => { close(); startRewatch(f); });
     if (f.title) item("Open on Letterboxd ↗", "Search for it on letterboxd.com", () => { window.open("https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/", "_blank", "noopener"); close(); });
-    item("Delete", "Goes to Recently deleted in Settings for 30 days", async (b, t, s2) => {
-      if (b.dataset.arm !== "1") { b.dataset.arm = "1"; t.textContent = "Tap again to delete"; return; }
-      b.disabled = true; try { await filmsCol.doc(f.id).delete(); close(); showUndo(f); } catch (e) { b.disabled = false; t.textContent = "Couldn't delete"; } }, "danger");
     c.append(h, box);
   });
 }
@@ -5767,7 +5764,7 @@ function renderLists() {
   const nb = document.createElement("button"); nb.type = "button"; nb.className = "btn primary"; nb.textContent = "New list"; nb.addEventListener("click", () => { listForm = { id: null }; renderLists(); });
   const msg = document.createElement("p"); msg.className = "lbmsg"; msg.id = "listMsg"; msg.setAttribute("role", "status");
   top.append(h, p, nb, msg); box.appendChild(top);
-  if (!lists.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>No lists yet</strong>Make one here, add films from your diary with <b>+ List</b>, or bring your Letterboxd lists in from ⚙ Settings."; box.appendChild(e); return; }
+  if (!lists.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>No lists yet</strong>Make one here, add films from your diary with <b>More → Add to a list</b>, or bring your Letterboxd lists in from ⚙ Settings."; box.appendChild(e); return; }
   const fm = listFilmMap(), grid = document.createElement("div"); grid.className = "lgrid";
   lists.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(l => {
     const c = document.createElement("button"); c.type = "button"; c.className = "lcard"; c.setAttribute("aria-label", `Open list ${l.name}`);
@@ -5851,7 +5848,7 @@ function renderListDetail(box, L) {
   inp.addEventListener("keydown", e => { if (e.key === "Escape") sug.hidden = true; else if (e.key === "Enter") { const f = sug.querySelector("button"); if (f) { e.preventDefault(); f.click(); } } });
   fp.append(inp, sug); top.append(fp, msg);
   box.append(back, top);
-  if (!L.items.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Empty list</strong>Search above, or tap <b>+ List</b> on any film in your diary."; box.appendChild(e); return; }
+  if (!L.items.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Empty list</strong>Search above, or tap <b>More → Add to a list</b> on any film in your diary."; box.appendChild(e); return; }
   const tot = L.items.length; listPage = clampPage(listPage, tot, LIST_PER);
   const missing = [];
   L.items.slice(listPage * LIST_PER, listPage * LIST_PER + LIST_PER).forEach((it, j) => {
