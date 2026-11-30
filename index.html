@@ -795,7 +795,7 @@ h1, h2, h3, .ehead .name, .entry h3, .panel h2, .empty-state strong, .gutlabel b
 .offpill { display: none; white-space: nowrap; font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--onchip); background: var(--peach); border: 2px solid var(--edge); border-radius: 99px; padding: 2px 8px; }
 body.offline .offpill, .offpill.show { display: inline-block; }
 .offpill.ok { background: var(--teal); color: var(--cream); }
-@media (max-width: 480px) { .top { position: relative; } .offpill { position: absolute; z-index: 5; left: 50%; top: 100%; transform: translate(-50%, -30%); } }
+@media (max-width: 480px) { .offpill { position: absolute; z-index: 5; left: 50%; top: 100%; transform: translate(-50%, -30%); } }
 .themebtn { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; cursor: pointer; border-radius: 50%; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); }
 .themebtn:active { box-shadow: none; transform: translate(2px, 2px); }
 .tabs { background: var(--surface); border: 2px solid var(--edge); border-radius: 999px; padding: 3px; box-shadow: 3px 3px 0 var(--edge); }
@@ -2025,7 +2025,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <p class="tmuted" id="yStubsMsg" role="status"></p>
       </div>
       <div class="panel recap" data-tt="year">
-        <h2>Monthly recap</h2>
+        <div class="yhead"><h2 id="recapH">Monthly recap</h2><div class="switch" id="recapSwitch" role="group" aria-label="Recap by month or year"><button type="button" data-rm="month" aria-pressed="true">Monthly</button><button type="button" data-rm="year" aria-pressed="false">Yearly</button></div></div>
         <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
         <div id="recapBody" class="rcbody"></div>
         <div class="lbbtns"><button type="button" class="btn primary" id="recapShare">Share as image</button></div>
@@ -3952,7 +3952,8 @@ async function ensureMeta() {
 }
 
 /* ---------- Monthly recap ---------- */
-let recapMonth = null;
+let recapMonth = null, recapYear = null, recapMode = "month"; try { if (localStorage.getItem("fs-recapmode") === "year") recapMode = "year"; } catch (e) {}
+const recapLabel = k => k.length === 4 ? k : monthName(k);
 const monthKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 const monthName = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 const shiftMonth = (k, n) => monthKey(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1 + n, 1));
@@ -3969,17 +3970,29 @@ function recapData(k) {
     rewatches: views.filter(isRewatch).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
     gutOff: gs.length ? gs.reduce((a, f) => a + Math.abs(filmStars(f) - f.gut), 0) / gs.length : null, gutN: gs.length };
 }
+function recapKey() { return recapMode === "year" ? recapYear : recapMonth; }
 function renderRecap() {
   const all = films.filter(f => sysOf(f) === "scale"); if (!all.length) return;
-  const months = all.map(f => (f.watched || "").slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
-  const nowK = monthKey(new Date()), first = months[0] || nowK;
-  if (!recapMonth) recapMonth = months.includes(nowK) ? nowK : (months[months.length - 1] || nowK);
-  if (recapMonth < first) recapMonth = first; if (recapMonth > nowK) recapMonth = nowK;
-  $("recapMonth").textContent = monthName(recapMonth);
-  $("recapPrev").disabled = recapMonth <= first; $("recapNext").disabled = recapMonth >= nowK;
-  const R = recapData(recapMonth), body = $("recapBody"); body.replaceChildren();
+  const yr = recapMode === "year", unit = yr ? "year" : "month";
+  $("recapH").textContent = yr ? "Yearly recap" : "Monthly recap";
+  $("recapSwitch").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rm === recapMode)));
+  $("recapPrev").setAttribute("aria-label", `Previous ${unit}`); $("recapNext").setAttribute("aria-label", `Next ${unit}`);
+  if (yr) {
+    const years = [...new Set(all.map(f => (f.watched || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort(), nowY = String(new Date().getFullYear()), first = years[0] || nowY;
+    if (!recapYear) recapYear = years.includes(nowY) ? nowY : (years[years.length - 1] || nowY);
+    if (recapYear < first) recapYear = first; if (recapYear > nowY) recapYear = nowY;
+    $("recapMonth").textContent = recapYear; $("recapPrev").disabled = recapYear <= first; $("recapNext").disabled = recapYear >= nowY;
+  } else {
+    const months = all.map(f => (f.watched || "").slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
+    const nowK = monthKey(new Date()), first = months[0] || nowK;
+    if (!recapMonth) recapMonth = months.includes(nowK) ? nowK : (months[months.length - 1] || nowK);
+    if (recapMonth < first) recapMonth = first; if (recapMonth > nowK) recapMonth = nowK;
+    $("recapMonth").textContent = monthName(recapMonth);
+    $("recapPrev").disabled = recapMonth <= first; $("recapNext").disabled = recapMonth >= nowK;
+  }
+  const R = recapData(recapKey()), body = $("recapBody"); body.replaceChildren();
   $("recapShare").hidden = !R.best; $("recapMsg").textContent = "";
-  if (!R.n) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No films logged this month."; body.appendChild(p); return; }
+  if (!R.n) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = `No films logged this ${unit}.`; body.appendChild(p); return; }
   const d = R.avg - R.allAvg;
   const ys = document.createElement("div"); ys.className = "ystats";
   ys.innerHTML = `<div class="ystat"><b>${R.n}</b><span>film${R.n === 1 ? "" : "s"} watched</span></div>` +
@@ -3992,14 +4005,15 @@ function renderRecap() {
     const tx = document.createElement("div"); tx.style.minWidth = "0"; const sm = document.createElement("small"); sm.textContent = label;
     const b = document.createElement("b"); b.textContent = f.title || "Untitled"; const sp = document.createElement("span"); sp.textContent = num(filmStars(f)) + "★";
     tx.append(sm, b, sp); c.append(th, tx); row.appendChild(c); };
-  if (R.best) { card("Film of the month", R.best); if (R.worst) card("Lowest", R.worst); body.appendChild(row); }
+  if (R.best) { card(`Film of the ${unit}`, R.best); if (R.worst) card("Lowest", R.worst); body.appendChild(row); }
   if (R.top || R.gutN) { const p1 = document.createElement("p"); p1.className = "rcline";
     p1.innerHTML = (R.top ? `Strongest element: <b>${esc(R.top.nm)}</b>` + (R.low ? ` · weakest: <b>${esc(R.low.nm)}</b>` : "") : "") +
       (R.gutN ? `${R.top ? "<br>" : ""}Your gut was off by ${R.gutOff.toFixed(1)}★ on average.` : "");
     body.appendChild(p1); }
 }
-$("recapPrev").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, -1); renderRecap(); });
-$("recapNext").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, 1); renderRecap(); });
+$("recapPrev").addEventListener("click", () => { if (recapMode === "year") recapYear = String(+recapYear - 1); else recapMonth = shiftMonth(recapMonth, -1); renderRecap(); });
+$("recapNext").addEventListener("click", () => { if (recapMode === "year") recapYear = String(+recapYear + 1); else recapMonth = shiftMonth(recapMonth, 1); renderRecap(); });
+$("recapSwitch").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { recapMode = b.dataset.rm; try { localStorage.setItem("fs-recapmode", recapMode); } catch (e) {} renderRecap(); }));
 function loadImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
 async function recapImage(R) {
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
@@ -4010,11 +4024,11 @@ async function recapImage(R) {
   const txt = (t, x, y, font, col, align) => { g.font = font; g.fillStyle = col; g.textAlign = align || "left"; g.fillText(t, x, y); };
   const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
   txt("Cinecopia", 80, 118, "italic 900 76px Fraunces, Georgia, serif", C.red);
-  txt(monthName(R.k), W - 80, 112, "500 34px 'DM Mono', monospace", C.ink, "right");
+  txt(recapLabel(R.k), W - 80, 112, "500 34px 'DM Mono', monospace", C.ink, "right");
   const box = (x, y, w, h) => { g.fillStyle = C.ink; g.beginPath(); g.roundRect(x + 8, y + 8, w, h, 24); g.fill(); g.fillStyle = C.card; g.beginPath(); g.roundRect(x, y, w, h, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); };
   const stats = [[String(R.n), R.n === 1 ? "film watched" : "films watched"], [R.avg == null ? "–" : R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
   stats.forEach(([v, l], i) => { const x = 80 + i * 312; box(x, 280, 280, 190); txt(v, x + 140, 395, "900 92px Fraunces, Georgia, serif", C.red, "center"); txt(l, x + 140, 440, "500 26px 'DM Mono', monospace", C.muted, "center"); });
-  const films2 = [["FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
+  const films2 = [[R.k.length === 4 ? "FILM OF THE YEAR" : "FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
   for (let i = 0; i < films2.length; i++) {
     const [lab, f] = films2[i], y = 530 + i * 290; box(80, y, 920, 250);
     const pp = cleanPoster(f.poster), im = pp ? await loadImg(IMG + "w185" + pp.path) : null;
@@ -4034,11 +4048,11 @@ async function recapImage(R) {
   catch (e) { return null; }
 }
 $("recapShare").addEventListener("click", async () => {
-  const R = recapData(recapMonth); if (!R.best) return;
+  const R = recapData(recapKey()); if (!R.best) return;
   $("recapMsg").textContent = "Making your image…";
   const blob = await recapImage(R);
   if (!blob) { $("recapMsg").textContent = "Couldn't make the image in this browser."; return; }
-  shareImage(blob, `cinecopia-${R.k}.png`, `My ${monthName(R.k)} in film`, $("recapMsg"));
+  shareImage(blob, `cinecopia-${R.k}.png`, `My ${recapLabel(R.k)} in film`, $("recapMsg"));
 });
 
 /* ---------- Shared: share or download an image ---------- */
@@ -5362,7 +5376,9 @@ function renderListDetail(box, L) {
   const dl = document.createElement("button"); dl.type = "button"; dl.className = "btn small danger"; dl.textContent = listDelArm ? "Tap again to delete" : "Delete list";
   dl.addEventListener("click", () => { if (!listDelArm) { listDelArm = true; dl.textContent = "Tap again to delete"; setTimeout(() => { listDelArm = false; if (dl.isConnected) dl.textContent = "Delete list"; }, 3500); return; }
     listDelArm = false; listSel = null; saveLists(lists.filter(l => l.id !== L.id)); });
-  acts.append(ed, dl); top.appendChild(acts);
+  const pv = document.createElement("label"); pv.className = "chk lpriv"; const pc = document.createElement("input"); pc.type = "checkbox"; pc.checked = !!L.private;
+  pc.addEventListener("change", () => updateList(L.id, l => ({ ...l, private: pc.checked }))); pv.append(pc, " Private (friends can't see it)");
+  acts.append(ed, dl); top.append(pv, acts);
   // add a film: your diary first, then TMDB
   const fp = document.createElement("div"); fp.className = "fpick";
   const inp = document.createElement("input"); inp.className = "field"; inp.type = "search"; inp.placeholder = "Add a film…"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "Search a film to add to this list");
