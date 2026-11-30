@@ -1578,12 +1578,13 @@ article.entry.spot.held { animation: none; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
 .lbinc { margin: 0 0 10px; }
-/* 5/5 films: gold frame, rainbow edge, a sash on the poster, and a shine across the score */
+.eposter.pick { cursor: pointer; }
+.eposter.pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (hover: hover) { .eposter.pick:hover::after { content: "Change poster"; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
+/* 5/5 films: gold frame, rainbow edge, and a shine across the score */
 .entry.big.five { position: relative; border: 3px solid var(--gold) !important; box-shadow: 0 0 0 2.5px var(--edge), 5px 5px 0 2.5px var(--edge) !important; padding-left: 30px; }
 .entry.big.five::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 15px; border-radius: 9px 0 0 9px; border-right: 2px solid var(--edge);
   background: linear-gradient(90deg, var(--red) 0 3px, var(--orng) 3px 6px, var(--peach) 6px 9px, var(--teal) 9px 12px, var(--blue) 12px 15px); }
-.fiverib { position: absolute; z-index: 3; top: 16px; left: -32px; width: 124px; transform: rotate(-45deg); text-align: center; background: var(--gold); color: var(--onchip);
-  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge); font: 700 15px var(--f-mono); letter-spacing: .06em; padding: 3px 0; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
 .eticket.five { position: relative; overflow: hidden; }
 .eticket.five::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -40px; width: 22px; background: rgba(255,255,255,.7); transform: skewX(-20deg); pointer-events: none; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -3617,7 +3618,8 @@ function renderDiary() {
       pw.appendChild(im);
     } else pw.classList.add("none");
     const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
-    if (five) { const rb = document.createElement("span"); rb.className = "fiverib"; rb.textContent = "5★"; rb.setAttribute("aria-hidden", "true"); pw.appendChild(rb); }
+    pw.classList.add("pick"); pw.tabIndex = 0; pw.setAttribute("role", "button"); pw.setAttribute("aria-label", `Change the poster for ${f.title || "this film"}`); pw.title = "Change poster";
+    pw.addEventListener("click", () => changeDiaryPoster(f)); pw.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); changeDiaryPoster(f); } });
     const info = document.createElement("div"); info.className = "einfo";
     // Score printed on a ticket stub, stars underneath, gut as a tiny chip
     const starsVal = filmStars(f);
@@ -3700,6 +3702,17 @@ async function fillFormPoster(F, f) {
   if (cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId) return;
   const { q, year } = parseTitle(f.title || "");
   try { const pp = await findPoster(q, year); if (pp && F.title === (f.title || "") && !(cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId)) { F.poster = cleanPoster(F.poster) ? { ...cleanPoster(F.poster), tmdbId: pp.tmdbId } : pp; render(); saveDraft(); } } catch (e) {}
+}
+// Diary: tap a poster to pick another one from TMDB; saved on that entry
+async function changeDiaryPoster(f) {
+  let pp = posterOf(f), id = pp && pp.tmdbId;
+  if (!id) { const { q, year } = parseTitle(f.title || ""); try { const r = await findPoster(q, year); id = r && r.tmdbId; if (!pp) pp = r; } catch (e) {} }
+  if (!id) { flashToast(getKey() ? "Couldn't find this film on TMDB to pick a poster." : "Add a TMDB key in Settings to pick posters."); return; }
+  openPicker(id, async np => {
+    const cur = films.find(x => x.id === f.id); if (!cur || !filmsCol) return;
+    const { id: _i, ...rest } = cur; try { await filmsCol.doc(f.id).set({ ...rest, poster: np, updatedAt: Date.now() }); } catch (e) { flashToast("Couldn't save the poster. Try again."); return; }
+    Object.values(forms).forEach(F => { if (F.editingId === f.id) { F.poster = np; render(); saveDraft(); } }); // open in the Rate tab too
+  }, f.title || "", pp || null);
 }
 function startRewatch(f) {
   const F = forms.scale;
@@ -5820,8 +5833,9 @@ $("lbInc").addEventListener("change", () => { lbInc = $("lbInc").checked; try { 
 /* ---------- Undo toast after a delete ---------- */
 let undoRec = null, undoT = null;
 function hideUndo() { clearTimeout(undoT); undoRec = null; $("undoToast").hidden = true; }
+function flashToast(msg) { undoRec = null; $("undoTxt").textContent = msg; $("undoBtn").hidden = true; $("undoToast").hidden = false; clearTimeout(undoT); undoT = setTimeout(hideUndo, 4000); }
 function showUndo(f) {
-  undoRec = f; $("undoTxt").textContent = `Deleted “${f.title || "entry"}”`; $("undoToast").hidden = false; $("undoBtn").disabled = false;
+  undoRec = f; $("undoTxt").textContent = `Deleted “${f.title || "entry"}”`; $("undoToast").hidden = false; $("undoBtn").disabled = false; $("undoBtn").hidden = false;
   clearTimeout(undoT); undoT = setTimeout(hideUndo, 7000);
 }
 $("undoBtn").addEventListener("click", async () => {
@@ -6000,7 +6014,7 @@ $("poster").addEventListener("click", () => {
 /* ---------- Alternative poster picker ---------- */
 let pkReturnFocus = null;
 // onPick: optional; when given, the chosen poster goes there instead of the film being rated
-async function openPicker(id, onPick, subtitle) {
+async function openPicker(id, onPick, subtitle, current) {
   const grid = $("pkGrid"); grid.replaceChildren(); $("pkLangs").hidden = true; $("pkLangs").replaceChildren();
   const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Loading posters…"; grid.appendChild(m);
   $("pkSub").textContent = subtitle || $("title").value.trim();
@@ -6011,7 +6025,7 @@ async function openPicker(id, onPick, subtitle) {
       .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0) || (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 120);
     grid.replaceChildren();
     if (!list.length) { m.textContent = "No other posters on TMDB for this film."; grid.appendChild(m); return; }
-    const cur = cleanPoster(forms[sys].poster);
+    const cur = current !== undefined ? cleanPoster(current) : cleanPoster(forms[sys].poster);
     $("pkSub").textContent = `${subtitle || $("title").value.trim()} · ${list.length} poster${list.length === 1 ? "" : "s"}`;
     // group by language: English first, then textless posters, then the rest by how many there are
     let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "language" }); } catch (e) {}
