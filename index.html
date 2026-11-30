@@ -624,6 +624,9 @@ body {
 .pk-grid button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--hit); color: #133417; font: 700 12px var(--f-mono); }
 .pk-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pk-grid .lang { position: absolute; left: 4px; bottom: 4px; background: #000a; color: #fff; font: 500 10px var(--f-mono); padding: 1px 4px; text-transform: uppercase; }
+.pk-lang { grid-column: 1 / -1; margin: 10px 0 0; display: flex; align-items: baseline; gap: 8px; font: 700 12px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #eee1d0; }
+.pk-lang:first-child { margin-top: 0; }
+.pk-lang small { font: 500 11px var(--f-mono); letter-spacing: 0; opacity: .6; }
 .pk-msg { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; grid-column: 1 / -1; }
 
 /* Safari fix: don't rely on aspect-ratio on <button>; size the image itself */
@@ -4805,20 +4808,29 @@ async function openPicker(id) {
   try {
     const data = await tmdb(`/movie/${encodeURIComponent(id)}/images`, {});
     const list = (data.posters || []).filter(p => cleanPoster({ path: p.file_path }))
-      .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0) || (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 80);
+      .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0) || (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 120);
     grid.replaceChildren();
     if (!list.length) { m.textContent = "No other posters on TMDB for this film."; grid.appendChild(m); return; }
     const cur = cleanPoster(forms[sys].poster);
     $("pkSub").textContent = `${$("title").value.trim()} · ${list.length} poster${list.length === 1 ? "" : "s"}`;
-    list.forEach(p => {
+    // group by language: English first, then textless posters, then the rest by how many there are
+    let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "language" }); } catch (e) {}
+    const langName = c => c === "en" ? "English" : c === "xx" ? "No text" : (dn && (() => { try { return dn.of(c); } catch (e) { return null; } })()) || c.toUpperCase();
+    const groups = new Map(); list.forEach(p => { const c = p.iso_639_1 || "xx"; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(p); });
+    const order = [...groups.keys()].sort((a, b) => (b === "en") - (a === "en") || (b === "xx") - (a === "xx") || groups.get(b).length - groups.get(a).length || langName(a).localeCompare(langName(b)));
+    order.forEach(c => {
+      const h = document.createElement("h3"); h.className = "pk-lang"; h.textContent = langName(c);
+      const n = document.createElement("small"); n.textContent = String(groups.get(c).length); h.appendChild(n); grid.appendChild(h);
+      groups.get(c).forEach(addPoster);
+    });
+    function addPoster(p) {
       const b = document.createElement("button"); b.type = "button";
       b.setAttribute("aria-pressed", String(!!cur && cur.path === p.file_path));
       b.setAttribute("aria-label", "Poster" + (p.iso_639_1 ? " (" + p.iso_639_1 + ")" : ""));
       const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + p.file_path; b.appendChild(im);
-      if (p.iso_639_1) { const l = document.createElement("span"); l.className = "lang"; l.textContent = String(p.iso_639_1).slice(0, 3); b.appendChild(l); }
       b.addEventListener("click", () => { forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); });
       grid.appendChild(b);
-    });
+    }
   } catch (err) {
     grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
   }
