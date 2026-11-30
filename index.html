@@ -3509,7 +3509,7 @@ function renderDiary() {
   diaryPageIdx = new Map(); diaryPages.forEach((pg, i) => pg.ids.forEach(id => diaryPageIdx.set(id, i)));
   diaryPage = Math.max(0, Math.min(diaryPage, diaryPages.length - 1));
   const onPage = new Set(diaryPages[diaryPage].ids), total = rows.length; rows = rows.filter(f => onPage.has(f.id));
-  const goPage = p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); };
+  const goPage = p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); ensureMeta(); };
   const paging = () => byMonth ? monthPager(list, diaryPages, diaryPage, goPage) : pager(list, diaryPage, diaryPages.length, goPage);
   if (byMonth && diaryPages.length > 1) monthPager(list, diaryPages, diaryPage, goPage, true);
   if (diaryView === "stubs") {
@@ -3797,29 +3797,45 @@ function metaFromTmdb(m) {
 }
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
-let metaN = 0;
+let metaN = 0, metaPaintT = 0, metaPaintTimer = null;
+const metaNeeds = f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); };
+// repaint while it works (at most every 1.5s), so posters show up as they arrive
+function metaPaint(now) {
+  clearTimeout(metaPaintTimer);
+  const go = () => { metaPaintT = Date.now(); if (!$("view-diary").hidden) renderDiary(); else diaryDirty = true; if (!$("view-shelf").hidden && shelfSub === "lists") renderLists(); };
+  const wait = 1500 - (Date.now() - metaPaintT); if (now || wait <= 0) go(); else metaPaintTimer = setTimeout(go, wait);
+}
 async function ensureMeta() {
   if (metaBusy || !getKey() || !metaPending()) return;
-  metaBusy = true;
+  metaBusy = true; const tried = new Set(); let fails = 0;
   try {
-    for (const f of films) {
-      let id = filmTmdbId(f);
-      if (!id) {
-        const t = normT(f.title); if (t in META.byTitle) continue;
-        const { q, year } = parseTitle(f.title || "");
-        const d = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
-        id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
+    for (;;) {
+      if (navigator.onLine === false) break;
+      // the diary page you're looking at goes first, then everything else
+      const onPage = (!$("view-diary").hidden && diaryPages[diaryPage]) ? diaryPages[diaryPage].ids : [];
+      let f = null; for (const id of onPage) { const x = films.find(y => y.id === id); if (x && !tried.has(x.id) && metaNeeds(x)) { f = x; break; } }
+      if (!f) f = films.find(x => !tried.has(x.id) && metaNeeds(x)); if (!f) break;
+      tried.add(f.id); const mine = onPage.includes(f.id);
+      try {
+        let id = filmTmdbId(f);
+        if (!id) {
+          const t = normT(f.title), { q, year } = parseTitle(f.title || "");
+          const d = await tmdb("/search/movie", { query: q, include_adult: "false", primary_release_year: year || undefined });
+          id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[t] = id; if (!id) continue;
+        }
+        if (!metaStale(META.byId[id])) { if (mine) metaPaint(); continue; }
+        const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
+        const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
+        const e = metaFromTmdb(m);
+        META.byId[id] = e; if (mine) metaPaint(); // poster first; crowd ratings can follow
+        try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
+        fails = 0;
+        if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} metaPaint(); }
+      } catch (err) { // one bad lookup or a rate limit shouldn't stop the rest
+        if (++fails >= 5) break; await new Promise(r => setTimeout(r, 1500 * fails));
       }
-      if (!metaStale(META.byId[id])) continue;
-      const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
-      const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
-      const e = metaFromTmdb(m);
-      try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
-      META.byId[id] = e;
-      if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} }
     }
-  } catch (e) { /* offline or TMDB hiccup: try again next time */ }
-  finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); if (!$("view-diary").hidden) renderDiary(); }
+  } finally { metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); metaPaint(true); }
 }
 
 /* ---------- Monthly recap ---------- */
