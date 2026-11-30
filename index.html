@@ -1396,6 +1396,13 @@ article.entry.spot.held { animation: none; }
 .frav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 900 17px var(--f-display); color: var(--cream); border: 2px solid var(--edge); }
 .frrowbtn .tleft { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* Hall of fame: no. 1 as a hero poster, 2 to 7 as a countdown of golden tickets beside it */
+.ttabs { position: sticky; top: var(--hdr-h, 0px); z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
+.ttabs button { border: 0; border-radius: 8px; padding: 9px 4px; background: none; color: var(--muted); font: 700 12.5px/1.15 var(--f-body); cursor: pointer; }
+.ttabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+#view-taste[data-tt="overview"] [data-tt]:not([data-tt="overview"]),
+#view-taste[data-tt="elements"] [data-tt]:not([data-tt="elements"]),
+#view-taste[data-tt="people"] [data-tt]:not([data-tt="people"]),
+#view-taste[data-tt="year"] [data-tt]:not([data-tt="year"]) { display: none !important; }
 .hofgrid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr); gap: 10px; align-items: stretch; }
 .hofhero { position: relative; aspect-ratio: 2 / 3; width: 100%; align-self: start; border-radius: 8px; border: 2.5px solid var(--edge); box-shadow: 3px 3px 0 var(--edge); background: var(--field); padding: 0; overflow: hidden; cursor: pointer; color: inherit; }
 .hofhero img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1404,9 +1411,11 @@ article.entry.spot.held { animation: none; }
 .hofhero.noimg .htitle { inset: 0; display: flex; align-items: flex-end; color: var(--ink); background: none; font-size: 16px; }
 .hofhero.empty { border-style: dashed; box-shadow: none; display: grid; place-items: center; color: var(--muted); font: 700 28px var(--f-mono); }
 .hofrows { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.hofrow { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; padding: 0 10px; border-radius: 6px; border: 0; background: #e3b23c; color: #2a1512; cursor: pointer; text-align: left; position: relative;
+.hofrow { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 38px; padding: 2px 10px; border-radius: 6px; border: 0; background: #e3b23c; color: #2a1512; cursor: pointer; text-align: left; position: relative;
   -webkit-mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
 .hofrow b { font: 700 13px var(--f-mono); flex: none; }
+.hofrow .th { flex: none; width: 22px; height: 33px; border-radius: 3px; overflow: hidden; background: #2a151233; }
+.hofrow .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hofrow .t { flex: 1; min-width: 0; font: 700 13px/1.15 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hofrow .y { flex: none; font: 500 11px var(--f-mono); border-left: 1.5px dashed #2a151299; padding-left: 7px; }
 .hofrow:nth-child(n+3) { opacity: .93; } .hofrow:nth-child(n+5) { opacity: .86; }
@@ -1772,7 +1781,13 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 
   <!-- TASTE -->
   <section class="view" id="view-taste" hidden>
-    <div class="panel hof" id="hofPanel">
+    <div class="ttabs" id="tasteTabs" role="tablist" aria-label="Taste sections">
+      <button type="button" role="tab" data-ttb="overview">Overview</button>
+      <button type="button" role="tab" data-ttb="elements">Elements</button>
+      <button type="button" role="tab" data-ttb="people">Genres &amp; people</button>
+      <button type="button" role="tab" data-ttb="year">Your year</button>
+    </div>
+    <div class="panel hof" id="hofPanel" data-tt="overview">
       <h2>Hall of fame</h2>
       <p class="tmuted" id="hofLine">Your seven films of all time. Tap an empty slot to add one, or a poster to move or remove it.</p>
       <div class="hofgrid" id="hofGrid"></div>
@@ -1785,33 +1800,33 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     </div>
     <div id="tasteEmpty" class="empty-state"><strong>No taste profile yet</strong>Save a few films to your diary and this fills in.</div>
     <div id="tasteBody" hidden style="display:flex;flex-direction:column;gap:14px">
-      <p class="statinfo" id="driftNote" hidden></p>
-      <div class="stats">
+      <p class="statinfo" id="driftNote" data-tt="overview" hidden></p>
+      <div class="stats" data-tt="overview">
         <div class="stat"><div class="k">Films</div><div class="v" id="stCount">0</div></div>
                 <div class="stat"><div class="k">Average rating</div><div class="v" id="stStars">–</div></div>
         <div class="stat"><div class="k kpeek">Gut vs final <button type="button" class="peek" id="gutInfoBtn" aria-expanded="false" aria-controls="gutInfo" aria-label="What does Gut vs final mean?">i</button></div><div class="v" id="stGut">–</div><div class="vsub" id="stGutSub"></div></div>
       </div>
-      <p class="statinfo" id="gutInfo" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
-      <p class="tmuted depthline" id="depthLine" hidden></p>
-      <div class="panel recap">
+      <p class="statinfo" id="gutInfo" data-tt="overview" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
+      <p class="tmuted depthline" id="depthLine" data-tt="overview" hidden></p>
+      <div class="panel recap" data-tt="overview">
         <h2>Monthly recap</h2>
         <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
         <div id="recapBody" class="rcbody"></div>
         <div class="lbbtns"><button type="button" class="btn primary" id="recapShare">Share as image</button></div>
         <p class="tmuted" id="recapMsg" role="status"></p>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="elements">
         <h2>Category averages</h2>
         <p id="tasteLine"></p>
         <div id="bars" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="overview">
         <h2>Star spread</h2>
         <p>How your Letterboxd ratings are distributed.</p>
         <div class="dist" id="dist"></div>
         <div class="distx"><span>0</span><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="elements">
         <h2>Compare two films</h2>
         <p>Pick any two films from your diary to see where each one won.</p>
         <div class="cmpicks">
@@ -1820,54 +1835,54 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         </div>
         <div id="cmpOut" class="subpart"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="elements">
         <h2>Your taste fingerprint</h2>
         <p>The shape of what you value. Each point is your average on one element. Search a film to lay it over your average; clear the box to go back.</p>
         <div class="fpick"><input class="field" id="fingerFilm" type="search" placeholder="Search a film to compare…" autocomplete="off" spellcheck="false" aria-label="Search a film to compare" aria-autocomplete="list" aria-controls="fingerSug"><div class="fsug" id="fingerSug" role="listbox" hidden></div></div>
         <div id="fingerChart" class="chartwrap"></div>
         <div class="legend" id="fingerLegend"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="elements">
         <h2>What drives your rating</h2>
         <p id="driversLine"></p>
         <div id="driversBars" class="barlist"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="overview">
         <h2>Gut vs head</h2>
         <p id="gutLine"></p>
         <div id="gutChart" class="chartwrap"></div>
         <p class="tmuted" id="gutCount"></p>
         <div id="gutSurprises" class="tlist"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="elements">
         <h2>Element leaderboard</h2>
         <p>Pick an element to see your best films at it. Films that tie are ordered by their overall rating.</p>
         <select class="field" id="lbElem" aria-label="Element"></select>
         <div id="champs" class="tlist"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="people">
         <h2>You vs the crowd</h2>
         <p id="crowdLine"></p>
         <div id="crowdList" class="tlist"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="people">
         <h2>Best in each genre</h2>
         <p>Your top film in every genre, so each one is only up against its own kind.</p>
         <div id="genreLeaders" class="champs"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="people">
         <h2>Directors, genres &amp; decades</h2>
         <p id="peopleLine"></p>
         <h3 class="sub">Directors</h3><div id="dirBars" class="barlist"></div>
         <h3 class="sub">Genres</h3><div id="genreBars" class="barlist"></div>
         <h3 class="sub">Decades</h3><div id="decadeBars" class="barlist"></div>
       </div>
-      <div class="panel" id="withPanel" hidden>
+      <div class="panel" id="withPanel" hidden data-tt="people">
         <h2>Who you watch with</h2>
         <p id="withLine"></p>
         <div id="withList2" class="tlist"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="year">
         <h2>Your year in film</h2>
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
@@ -1875,7 +1890,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button><button type="button" class="btn" id="yStubsBtn" hidden>Your year in stubs</button></div>
         <p class="tmuted" id="yStubsMsg" role="status"></p>
       </div>
-      <div class="panel">
+      <div class="panel" data-tt="year">
         <h2>Element trends</h2>
         <p id="trendLine"></p>
         <div id="trendList" class="tlist"></div>
@@ -3878,6 +3893,22 @@ $("yStubsBtn").addEventListener("click", async () => {
   if (!blob) { $("yStubsMsg").textContent = "Couldn't make the image in this browser."; return; }
   shareImage(blob, `cinecopia-${y}-stubs.png`, `My ${y} in ticket stubs`, $("yStubsMsg"));
 });
+/* ---------- Taste sub-tabs: one topic at a time instead of a long scroll ---------- */
+function tasteTab() { try { const t = localStorage.getItem("fs-ttab"); return ["overview", "elements", "people", "year"].includes(t) ? t : "overview"; } catch (e) { return "overview"; } }
+function paintTasteTab() {
+  const t = tasteTab(), v = $("view-taste");
+  v.dataset.tt = t;
+  $("tasteTabs").querySelectorAll("button").forEach(b => { const on = b.dataset.ttb === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+}
+$("tasteTabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  try { localStorage.setItem("fs-ttab", b.dataset.ttb); } catch (e) {} paintTasteTab(); window.scrollTo({ top: 0 });
+}));
+$("tasteTabs").addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const bs = [...$("tasteTabs").querySelectorAll("button")], i = bs.findIndex(b => b.dataset.ttb === tasteTab());
+  const n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.click(); n.focus(); });
+paintTasteTab();
+// the Taste sub-tabs stick just under the header
+const setHdrH = () => { const t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--hdr-h", (t.offsetHeight + 6) + "px"); };
+setHdrH(); addEventListener("resize", setHdrH);
 /* ---------- Who you watch with ---------- */
 function renderWithStats() {
   const tagged = films.filter(f => Array.isArray(f.with) && f.with.length), panel = $("withPanel");
@@ -4389,7 +4420,18 @@ function hofFilm(key) {
     return looseName(q) === ln && (!+y || !+year || Math.abs(+year - +y) <= 1); });
   return m.sort(viewOrder).pop() || null;
 }
-let hofSlot = -1, hofSel = -1;
+let hofSlot = -1, hofSel = -1; const hofLooked = new Set();
+// A Hall of fame poster: from the diary entry, then saved info, otherwise look it up once on TMDB and remember it
+function hofPoster(key, f, name) {
+  const fi = favInfo()[key];
+  const pp = (f && cleanPoster(f.poster)) || (f && metaOf(f) && metaOf(f).p ? { path: metaOf(f).p } : null) || (fi && fi.p ? { path: fi.p } : null);
+  if (pp) return pp;
+  if (!hofLooked.has(key)) { hofLooked.add(key); const pt = parseTitle(name || key.split("|")[0]);
+    findPoster(pt.q || name, pt.year || key.split("|")[1]).then(r => { if (!r || !favorites().includes(key)) return;
+      if (r.title && looseName(parseTitle(r.title).q) !== looseName(pt.q || name)) return; // only trust an exact title match
+      setFavorites(favorites(), true, { [key]: { ...(favInfo()[key] || {}), t: (favInfo()[key] || {}).t || (f ? f.title : r.title || name), p: r.path, id: r.tmdbId } }); }).catch(() => {}); }
+  return null;
+}
 function renderHof() {
   const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren();
   const fv = favorites(), rows = document.createElement("div"); rows.className = "hofrows";
@@ -4400,14 +4442,16 @@ function renderHof() {
     if (i === 0) {
       b.className = "hofhero" + (key ? "" : " empty") + (hofSel === 0 ? " sel" : "");
       if (!key) { b.textContent = "+"; b.setAttribute("aria-label", "Add your number one film"); }
-      else { const pp = f ? (cleanPoster(f.poster) || (metaOf(f) && metaOf(f).p ? { path: metaOf(f).p } : null)) : fi[key] && fi[key].p ? { path: fi[key].p } : null;
+      else { const pp = hofPoster(key, f, name);
         if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + "w342" + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); b.appendChild(im); } else b.classList.add("noimg");
         const r = document.createElement("i"); r.className = "hrank"; r.textContent = no; const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; b.append(r, t); }
       grid.appendChild(b);
     } else {
       b.className = "hofrow" + (key ? "" : " empty") + (hofSel === i ? " sel" : "");
-      const nb = document.createElement("b"); nb.textContent = no; const t = document.createElement("span"); t.className = "t"; t.textContent = key ? (pt.q || name) : "Add a film";
-      b.append(nb, t); if (key && pt.year) { const y = document.createElement("span"); y.className = "y"; y.textContent = pt.year; b.appendChild(y); }
+      const nb = document.createElement("b"); nb.textContent = no; b.appendChild(nb);
+      if (key) { const pp = hofPoster(key, f, name); const th = document.createElement("span"); th.className = "th";
+        if (pp) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.remove()); th.appendChild(im); } b.appendChild(th); } const t = document.createElement("span"); t.className = "t"; t.textContent = key ? (pt.q || name) : "Add a film";
+      b.append(t); if (key && pt.year) { const y = document.createElement("span"); y.className = "y"; y.textContent = pt.year; b.appendChild(y); }
       rows.appendChild(b);
     }
     if (!key) b.addEventListener("click", () => openHofPick(Math.min(i, fv.length)));
@@ -4587,7 +4631,9 @@ async function findPoster(name, year) {
     (d.results || []).filter(r => r.poster_path).forEach(r => { const sc = score(r); if (!best || sc > best.sc) best = { r, sc }; });
     if (best && best.sc >= 4) break; // exact title found: good enough
   }
-  return best ? cleanPoster({ path: best.r.poster_path, tmdbId: best.r.id }) : null;
+  const out = best ? cleanPoster({ path: best.r.poster_path, tmdbId: best.r.id }) : null;
+  if (out) Object.defineProperty(out, "title", { value: best.r.title + (best.r.release_date ? ` (${best.r.release_date.slice(0, 4)})` : ""), enumerable: false }); // not saved with the poster
+  return out;
 }
 async function scoreFromShelf(it, btn) {
   if (forms.scale.shelfKey === it.k) { showView("scale"); return; }
