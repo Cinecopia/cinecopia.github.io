@@ -1557,6 +1557,9 @@ article.entry.spot.held { animation: none; }
 .tk-starp .on .o, .tk-starp .half .o { stroke-dasharray: none; }
 .tk-starp .p { fill: var(--bg); stroke: #00000040; stroke-width: 1; filter: drop-shadow(0 1px 0 #ffffff55); }
 .ticket.gold .tk-starp .o { stroke: #7a520899; }
+.yhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.yhead h2 { margin: 0; }
+.ypick { width: auto; min-width: 0; padding: 6px 10px; font: 600 15px var(--f-body); }
 .ystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ystat { background: var(--field); border: 2px solid var(--edge); border-radius: 10px; padding: 10px 12px; text-align: center; }
 .ystat b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: var(--head); }
@@ -2004,7 +2007,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div id="withList2" class="tlist"></div>
       </div>
       <div class="panel" data-tt="year">
-        <h2>Your year in film</h2>
+        <div class="yhead"><h2>Your year in film</h2><select class="field ypick" id="yearPick" aria-label="Pick a year"></select></div>
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
         <p class="tmuted" id="yNote"></p>
@@ -4107,10 +4110,7 @@ function renderDrift() {
 }
 
 /* ---------- Year in stubs: every ticket of the year as one mosaic image ---------- */
-function stubsYear() {
-  const y = new Date().getFullYear(), has = yy => films.some(f => (f.watched || "").startsWith(String(yy)));
-  return has(y) ? String(y) : has(y - 1) ? String(y - 1) : null;
-}
+function stubsYear() { const y = shownYear(); return films.some(f => (f.watched || "").startsWith(y)) ? y : null; }
 async function yearStubsImage(y) {
   const list = films.filter(f => (f.watched || "").startsWith(y)).sort((a, b) => (a.watched || "").localeCompare(b.watched || "") || (a.createdAt || 0) - (b.createdAt || 0));
   const N = list.length; if (!N) return null;
@@ -4198,10 +4198,12 @@ function renderWithStats() {
 }
 /* ---------- Wrapped ---------- */
 let wrSlides = [], wrIdx = 0, wrYear = null;
+// Calendar years (Jan–Dec) you have films in, newest first; the Year tab shows the one you pick
+let yearPickV = null; try { yearPickV = localStorage.getItem("fs-ypick"); } catch (e) {}
+function yearChoices() { return [...new Set(films.filter(f => sysOf(f) === "scale").map(f => (f.watched || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse(); }
+function shownYear() { const ys = yearChoices(), cy = String(new Date().getFullYear()); if (yearPickV && ys.includes(yearPickV)) return yearPickV; return ys.includes(cy) ? cy : ys[0] || cy; }
 function wrappedYear() {
-  const all = films.filter(f => sysOf(f) === "scale"), y = String(new Date().getFullYear());
-  if (all.filter(f => (f.watched || "").startsWith(y)).length >= 3) return y;
-  const py = String(new Date().getFullYear() - 1); return all.filter(f => (f.watched || "").startsWith(py)).length >= 3 ? py : null;
+  const y = shownYear(); return films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)).length >= 3 ? y : null;
 }
 function buildWrapped(y) {
   const views = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)), uniq = latestViews(views), S = SYSTEMS.scale;
@@ -4242,6 +4244,7 @@ function openWrapped() {
 }
 function closeWrapped() { $("wrapped").hidden = true; document.body.style.overflow = ""; }
 $("wrapBtn").addEventListener("click", openWrapped);
+$("yearPick").addEventListener("change", () => { yearPickV = $("yearPick").value; try { localStorage.setItem("fs-ypick", yearPickV); } catch (e) {} renderTaste(); });
 $("wrClose").addEventListener("click", closeWrapped);
 $("wrPrev").addEventListener("click", () => { if (wrIdx > 0) { wrIdx--; paintWrapped(); } });
 $("wrNext").addEventListener("click", () => { if (wrIdx < wrSlides.length - 1) { wrIdx++; paintWrapped(); } else closeWrapped(); });
@@ -4496,8 +4499,9 @@ function renderTasteExtras0(fromMeta) {
   // 7 · Year in film
   const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: isRated(f) ? filmStars(f) : 0 })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
     .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
-  const now = new Date(), months = [];
-  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
+  const yr = shownYear(), months = [];
+  const yp = $("yearPick"), ys = yearChoices(); yp.replaceChildren(); (ys.length ? ys : [yr]).forEach(y => yp.appendChild(new Option(y, y))); yp.value = yr; yp.hidden = ys.length < 2;
+  for (let k = 0; k < 12; k++) { const d = new Date(+yr, k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
   logs.forEach(x => { const m = months.find(mm => mm.key === x.d.slice(0, 7)); if (m) { m.c++; if (x.r) { m.s += x.r; m.rc++; } } });
   const ym = $("yMonths"); ym.replaceChildren(); const mmax = Math.max(1, ...months.map(m => m.c));
   months.forEach(m => {
@@ -4507,15 +4511,15 @@ function renderTasteExtras0(fromMeta) {
     const lb = document.createElement("span"); lb.className = "m"; lb.textContent = m.lab;
     col.append(nn, b, lb); ym.appendChild(col);
   });
-  const yr = String(now.getFullYear()), thisYear = logs.filter(x => x.d.startsWith(yr)).length;
+  const thisYear = logs.filter(x => x.d.startsWith(yr)).length;
   const busiest = months.reduce((a, m) => m.c >= a.c ? m : a, months[0]);
   const wk = d => Math.floor((Date.parse(d + "T00:00:00Z") / 86400000 + 3) / 7);
-  const weeks = [...new Set(logs.map(x => wk(x.d)))].sort((a, b) => a - b); let best = 0, run = 0;
+  const weeks = [...new Set(logs.filter(x => x.d.startsWith(yr)).map(x => wk(x.d)))].sort((a, b) => a - b); let best = 0, run = 0;
   weeks.forEach((w, i) => { run = i && w === weeks[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
   $("yStats").innerHTML = `<div class="ystat"><b>${thisYear}</b><span>films in ${yr}</span></div>` +
     `<div class="ystat"><b>${busiest.c ? esc(busiest.short) : "–"}</b><span title="${busiest.c ? esc(busiest.full) : ""}">busiest month${busiest.c ? ` (${busiest.c})` : ""}</span></div>` +
     `<div class="ystat"><b>${best}</b><span>week${best === 1 ? "" : "s"} in a row</span></div>`;
-  $("yNote").textContent = "The last 12 months, by when you watched." + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
+  $("yNote").textContent = `January to December ${yr}, by when you watched.` + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
 
   renderRecap(); renderTrends(set); renderDrift(); renderCompare(); renderWithStats();
   const wy = wrappedYear(); $("wrapBtn").hidden = !wy; if (wy) $("wrapBtn").textContent = `Play your ${wy} Wrapped`;
