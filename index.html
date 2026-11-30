@@ -3471,12 +3471,21 @@ function collectorMap() {
 
 /* ---------- Poster colours: three main colours per poster, read on this device and kept ---------- */
 const LS_PAL = "fs-pal"; let PAL = {}; try { PAL = JSON.parse(localStorage.getItem(LS_PAL) || "{}") || {}; } catch (e) { PAL = {}; }
+Object.keys(PAL).forEach(k => { if (!Array.isArray(PAL[k])) delete PAL[k]; }); // older versions remembered failures for good: try those again
+const palFail = new Map(); // path -> { n: tries, at: last try } (this session only)
 const palOf = path => (path && Array.isArray(PAL[path])) ? PAL[path] : null;
 let palQ = [], palBusy = 0, palTimer = null, palSaveT = null;
-function wantPal(path) { if (!path || PAL[path] !== undefined || palQ.includes(path)) return; palQ.push(path); palPump(); }
+function wantPal(path) {
+  if (!path || Array.isArray(PAL[path]) || palQ.includes(path)) return;
+  const f = palFail.get(path); if (f && (f.n >= 3 || Date.now() - f.at < 8000 * f.n)) return; // a few spaced-out retries, then wait for the next visit
+  palQ.push(path); palPump();
+}
 function palPump() {
   while (palBusy < 3 && palQ.length) { const p = palQ.shift(); palBusy++;
-    palExtract(p).then(c => { PAL[p] = c || 0; palDirty(); }).finally(() => { palBusy--; palPump(); }); }
+    palExtract(p).then(c => {
+      if (c) { PAL[p] = c; palFail.delete(p); palDirty(); }
+      else { const f = palFail.get(p) || { n: 0 }; palFail.set(p, { n: f.n + 1, at: Date.now() }); if (f.n + 1 < 3) setTimeout(() => wantPal(p), 8000 * (f.n + 1) + 50); }
+    }).finally(() => { palBusy--; palPump(); }); }
 }
 const toHex = (r, g, b) => "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
 function palExtract(path) {
@@ -3484,7 +3493,7 @@ function palExtract(path) {
     if (navigator.onLine === false) return res(null);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { try {
-      const W = 24, H = 36, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+      const W = 24, H = 36, c = document.createElement("canvas"); if (!im.naturalWidth) return res(null); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
       const d = g.getImageData(0, 0, W, H).data, bins = new Map();
       for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], k = (r >> 5) << 6 | (gg >> 5) << 3 | (b >> 5); const e = bins.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += r; e.g += gg; e.b += b; bins.set(k, e); }
       const cols = [...bins.values()].map(e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return { r, g: gg, b, n: e.n, sat: mx ? (mx - mn) / mx : 0, l: (0.299 * r + 0.587 * gg + 0.114 * b) / 255 }; })
