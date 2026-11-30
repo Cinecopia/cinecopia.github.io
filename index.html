@@ -1042,12 +1042,14 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .radar .rg { fill: none; stroke: var(--muted); stroke-opacity: .35; stroke-width: 1; }
 .radar .ra { fill: var(--gold); fill-opacity: .35; stroke: var(--gold); stroke-width: 2.5; stroke-linejoin: round; }
 .radar .rf { fill: var(--teal); fill-opacity: .25; stroke: var(--teal); stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+.radar .rb { fill: var(--red); fill-opacity: .18; stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 2 4; stroke-linecap: round; stroke-linejoin: round; }
 .radar .rl { font-family: var(--f-mono); font-size: 10.5px; fill: var(--ink); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-family: var(--f-mono); font-size: 12px; color: var(--ink); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
 .legend .la { background: var(--gold); }
 .legend .lf { background: var(--teal); }
+.legend .lb2 { background: var(--red); }
 #fingerFilm { width: 100%; padding: 10px 12px; }
 .fpick { position: relative; }
 .fsug { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); background: var(--surface); border: 2.5px solid var(--edge); border-radius: 12px; box-shadow: var(--pop); max-height: 320px; overflow-y: auto; }
@@ -1943,18 +1945,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </div>
       <p class="statinfo" id="gutInfo" data-tt="overview" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
       <p class="tmuted depthline" id="depthLine" data-tt="overview" hidden></p>
-      <div class="panel recap" data-tt="overview">
-        <h2>Monthly recap</h2>
-        <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
-        <div id="recapBody" class="rcbody"></div>
-        <div class="lbbtns"><button type="button" class="btn primary" id="recapShare">Share as image</button></div>
-        <p class="tmuted" id="recapMsg" role="status"></p>
-      </div>
-      <div class="panel" data-tt="elements">
-        <h2>Category averages</h2>
-        <p id="tasteLine"></p>
-        <div id="bars" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
       <div class="panel" data-tt="overview">
         <h2>Star spread</h2>
         <p>How your Letterboxd ratings are distributed.</p>
@@ -1962,18 +1952,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="distx"><span>0</span><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div>
       </div>
       <div class="panel" data-tt="elements">
-        <h2>Compare two films</h2>
-        <p>Pick any two films from your diary to see where each one won.</p>
-        <div class="cmpicks">
-          <div class="fpick"><input class="field" id="cmpA" type="search" placeholder="First film…" autocomplete="off" spellcheck="false" aria-label="First film to compare"><div class="fsug" id="cmpASug" role="listbox" hidden></div></div>
-          <div class="fpick"><input class="field" id="cmpB" type="search" placeholder="Second film…" autocomplete="off" spellcheck="false" aria-label="Second film to compare"><div class="fsug" id="cmpBSug" role="listbox" hidden></div></div>
-        </div>
-        <div id="cmpOut" class="subpart"></div>
-      </div>
-      <div class="panel" data-tt="elements">
         <h2>Your taste fingerprint</h2>
-        <p>The shape of what you value. Each point is your average on one element. Search a film to lay it over your average; clear the box to go back.</p>
+        <p id="tasteLine"></p>
+        <p class="tmuted">Each point is your average on one element. Lay one or two fully scored films over it to compare; clear a box to remove it.</p>
         <div class="fpick"><input class="field" id="fingerFilm" type="search" placeholder="Search a film to compare…" autocomplete="off" spellcheck="false" aria-label="Search a film to compare" aria-autocomplete="list" aria-controls="fingerSug"><div class="fsug" id="fingerSug" role="listbox" hidden></div></div>
+        <div class="fpick"><input class="field" id="fingerFilm2" type="search" placeholder="…and another film (optional)" autocomplete="off" spellcheck="false" aria-label="Second film to compare" aria-autocomplete="list" aria-controls="fingerSug2"><div class="fsug" id="fingerSug2" role="listbox" hidden></div></div>
         <div id="fingerChart" class="chartwrap"></div>
         <div class="legend" id="fingerLegend"></div>
       </div>
@@ -2025,10 +2008,12 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button><button type="button" class="btn" id="yStubsBtn" hidden>Your year in stubs</button></div>
         <p class="tmuted" id="yStubsMsg" role="status"></p>
       </div>
-      <div class="panel" data-tt="year">
-        <h2>Element trends</h2>
-        <p id="trendLine"></p>
-        <div id="trendList" class="tlist"></div>
+      <div class="panel recap" data-tt="year">
+        <h2>Monthly recap</h2>
+        <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
+        <div id="recapBody" class="rcbody"></div>
+        <div class="lbbtns"><button type="button" class="btn primary" id="recapShare">Share as image</button></div>
+        <p class="tmuted" id="recapMsg" role="status"></p>
       </div>
     </div>
   </section>
@@ -3794,21 +3779,12 @@ function renderTaste0() {
     $("stGutSub").textContent = Math.abs(dg) < 0.05 ? "gut matches" : dg < 0 ? "gut runs lower" : "gut runs higher"; }
   else { $("stGut").textContent = "–"; $("stGutSub").textContent = "no gut ratings yet"; }
   const sums = S.groups.map(() => 0);
-  if (!n) { $("tasteLine").textContent = "Score a film element by element to see what wins you over."; $("bars").replaceChildren(); }
+  if (!n) { $("tasteLine").textContent = "Score a film element by element to see what wins you over."; }
   else {
   set.forEach(f => groupTotals(S, Array.isArray(f.marks) ? f.marks : []).forEach((v, gi) => sums[gi] += v));
   const cats = S.groups.map((g, gi) => ({ c: g.name, v: sums[gi] / n / (g.subs.length * S.max) }));
   const sorted = cats.slice().sort((a, b) => b.v - a.v);
   $("tasteLine").textContent = `Films usually win you over on ${sorted[0].c.toLowerCase()}. You're toughest on ${sorted[sorted.length - 1].c.toLowerCase()}.`;
-  const bars = $("bars"); bars.replaceChildren();
-  sorted.forEach(({ c, v }) => {
-    const r = document.createElement("div"); r.className = "bar";
-    const l = document.createElement("span"); l.textContent = c;
-    const t = document.createElement("div"); t.className = "track";
-    const fl = document.createElement("div"); fl.className = "fill"; fl.style.width = (v * 100).toFixed(1) + "%"; t.appendChild(fl);
-    const val = document.createElement("span"); val.className = "val"; val.textContent = v.toFixed(2);
-    r.append(l, t, val); bars.appendChild(r);
-  });
   }
   const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => filmStars(f) === k / 2).length);
   const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
@@ -4076,66 +4052,7 @@ function filmSearch(input, box, onPick, onClear) {
 }
 
 /* ---------- Compare two films ---------- */
-let cmpA = null, cmpB = null;
-filmSearch($("cmpA"), $("cmpASug"), f => { cmpA = f.id; renderCompare(); }, () => { cmpA = null; renderCompare(); });
-filmSearch($("cmpB"), $("cmpBSug"), f => { cmpB = f.id; renderCompare(); }, () => { cmpB = null; renderCompare(); });
-function renderCompare() {
-  const out = $("cmpOut"); out.replaceChildren();
-  const A = films.find(f => f.id === cmpA), B = films.find(f => f.id === cmpB);
-  if (!A || !B) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = A || B ? "Now pick the other one." : ""; if (p.textContent) out.appendChild(p); return; }
-  const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name)), ra = elRatios(A), rb = elRatios(B);
-  const ch = document.createElement("div"); ch.className = "chartwrap"; ch.innerHTML = radarSVG(names, [{ cls: "ra", vals: ra }, { cls: "rf", vals: rb }]); out.appendChild(ch);
-  const lg = document.createElement("div"); lg.className = "legend"; lg.innerHTML = `<span><i class="la"></i>${esc(A.title || "Untitled")} · ${num(filmStars(A))}★</span><span><i class="lf"></i>${esc(B.title || "Untitled")} · ${num(filmStars(B))}★</span>`; out.appendChild(lg);
-  const list = document.createElement("div");
-  const hd = document.createElement("div"); hd.className = "cmhead";
-  const hs = (cls, t) => { const sp = document.createElement("span"); sp.className = cls; sp.textContent = t; sp.title = t; return sp; };
-  const he = document.createElement("span"); he.style.textAlign = "left"; he.textContent = "Element";
-  hd.append(he, hs("ca", A.title || "Untitled"), document.createElement("span"), hs("cb", B.title || "Untitled")); list.appendChild(hd);
-  let aw = 0, bw = 0;
-  names.forEach((nm, gi) => {
-    const r = document.createElement("div"); r.className = "cmrow"; const d = ra[gi] - rb[gi]; if (d > 0) aw++; if (d < 0) bw++;
-    const pie = (v, side, won) => { const w = document.createElement("span"); w.className = "pw " + side + (won ? " won" : "");
-      const p = document.createElement("span"); p.className = "eg-pie"; p.style.setProperty("--p", (v * 360).toFixed(1) + "deg"); p.style.setProperty("--c", PIECOL[ratioClass(v)]); p.setAttribute("role", "img");
-      p.setAttribute("aria-label", `${side === "a" ? A.title : B.title}: ${num(v * 5)} stars on ${nm}${won ? ", wins" : ""}`); w.appendChild(p); return w; };
-    const n = document.createElement("span"); n.textContent = nm;
-    const mid = document.createElement("em"); mid.className = "win"; mid.textContent = d === 0 ? "=" : "";
-    r.append(n, pie(ra[gi], "a", d > 0), mid, pie(rb[gi], "b", d < 0)); list.appendChild(r);
-  });
-  out.appendChild(list);
-  const sum = document.createElement("p"); sum.className = "rcline";
-  sum.innerHTML = aw === bw ? `They split the elements evenly (${aw} each).` : `<b>${esc((aw > bw ? A : B).title || "Untitled")}</b> wins ${Math.max(aw, bw)} of 10 elements` + (Math.min(aw, bw) ? `, ${esc((aw > bw ? B : A).title || "Untitled")} wins ${Math.min(aw, bw)}` : "") + (10 - aw - bw ? `, ${10 - aw - bw} tied` : "") + ".";
-  out.appendChild(sum);
-}
-
-/* ---------- Element trends + drift ---------- */
-function renderTrends(set) {
-  const S = SYSTEMS.scale, now = new Date(), keys = []; for (let k = 11; k >= 0; k--) keys.push(monthKey(new Date(now.getFullYear(), now.getMonth() - k, 1)));
-  const inWin = set.filter(f => keys.includes((f.watched || "").slice(0, 7)));
-  const list = $("trendList"); list.replaceChildren();
-  const months = keys.filter(k => inWin.some(f => f.watched.startsWith(k)));
-  if (inWin.length < 6 || months.length < 3) { $("trendLine").textContent = "Rate at least 6 films across 3 different months in the past year and you'll see which elements you're getting tougher or softer on."; return; }
-  const recentK = months.slice(-3), earlierK = months.slice(0, -3).length ? months.slice(0, -3) : months.slice(0, 1);
-  const avgIn = (ks, gi) => { const fs = inWin.filter(f => ks.some(k => f.watched.startsWith(k))); return fs.length ? fs.reduce((a, f) => a + elRatios(f)[gi], 0) / fs.length : null; };
-  const rows = S.groups.map((g, gi) => {
-    const pts = keys.map(k => avgIn([k], gi)), e = avgIn(earlierK, gi), r = avgIn(recentK, gi);
-    return { nm: elLabel(g.name), pts, d: e == null || r == null ? 0 : r - e };
-  }).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-  const big = rows.filter(x => Math.abs(x.d) >= 0.1);
-  $("trendLine").textContent = big.length ? `Lately you're ${big[0].d < 0 ? "tougher" : "softer"} on ${big[0].nm} than you used to be.` + (big[1] ? ` ${big[1].nm} is ${big[1].d < 0 ? "dropping" : "rising"} too.` : "") : "Your standards have stayed steady across the year.";
-  rows.forEach(x => {
-    const r = document.createElement("div"); r.className = "trow";
-    const left = document.createElement("div"); left.className = "tleft";
-    const W = 120, H = 30, pts = x.pts.map((v, i) => v == null ? null : [4 + i * (W - 8) / 11, H - 4 - v * (H - 8)]);
-    let d = "", pen = false; pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); pen = true; });
-    const dots = pts.filter(Boolean).map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2"/>`).join("");
-    const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", `0 0 ${W} ${H}`); sv.setAttribute("class", "spark"); sv.setAttribute("aria-hidden", "true"); sv.innerHTML = `<path d="${d}"/>${dots}`;
-    const b = document.createElement("b"); b.textContent = x.nm; left.append(b, sv); r.appendChild(left);
-    const t = document.createElement("span"); t.className = "tdiff";
-    t.textContent = Math.abs(x.d) < 0.1 ? "steady" : (x.d > 0 ? "↑ softer" : "↓ tougher"); t.style.background = Math.abs(x.d) < 0.1 ? "var(--tile)" : x.d > 0 ? "var(--hit)" : "var(--orange)";
-    t.title = `Recent months vs earlier: ${x.d >= 0 ? "+" : "−"}${Math.abs(x.d).toFixed(2)} of 1`;
-    r.appendChild(t); list.appendChild(r);
-  });
-}
+/* ---------- Score drift ---------- */
 function renderDrift() {
   const all = films.filter(f => sysOf(f) === "scale" && isRated(f) && /^\d{4}-\d{2}-\d{2}$/.test(f.watched || "")), note = $("driftNote");
   const cut = new Date(); cut.setDate(cut.getDate() - 90); const ck = cut.toISOString().slice(0, 10);
@@ -4397,9 +4314,11 @@ function renderTasteExtras0(fromMeta) {
   const avg = names.map((_, gi) => n ? ratios.reduce((a, r) => a + r[gi], 0) / n : 0);
   const pick = set.find(f => f.id === fingerPick); if (!pick) fingerPick = null;
   const fin = $("fingerFilm"); if (document.activeElement !== fin) fin.value = pick ? (pick.title || "Untitled") : "";
-  const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) });
+  const pick2 = set.find(f => f.id === fingerPick2); if (!pick2) fingerPick2 = null;
+  const fin2 = $("fingerFilm2"); if (document.activeElement !== fin2) fin2.value = pick2 ? (pick2.title || "Untitled") : "";
+  const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) }); if (pick2) series.push({ cls: "rb", vals: elRatios(pick2) });
   $("fingerChart").innerHTML = n ? radarSVG(names, series) : `<p class="tmuted">Score a film element by element and your fingerprint appears here.</p>`;
-  $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")}</span>` : "");
+  $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")} · ${num(filmStars(pick))}★</span>` : "") + (pick2 ? `<span><i class="lb2"></i>${esc(pick2.title || "Untitled")} · ${num(filmStars(pick2))}★</span>` : "");
 
   // 2 · Drivers
   const db = $("driversBars"); db.replaceChildren();
@@ -4561,13 +4480,14 @@ function renderTasteExtras0(fromMeta) {
     `<div class="ystat"><b>${best}</b><span>week${best === 1 ? "" : "s"} in a row</span></div>`;
   $("yNote").textContent = `January to December ${yr}, by when you watched.` + (shelfOnly.length ? " Includes your Letterboxd shelf." : "");
 
-  renderRecap(); renderTrends(set); renderDrift(); renderCompare(); renderWithStats();
+  renderRecap(); renderDrift(); renderWithStats();
   const wy = wrappedYear(); $("wrapBtn").hidden = !wy; if (wy) $("wrapBtn").textContent = `Play your ${wy} Wrapped`;
   const sy = stubsYear(); $("yStubsBtn").hidden = !sy; if (sy) $("yStubsBtn").textContent = `Share ${sy} in stubs`;
   if (!fromMeta) ensureMeta();
 }
 /* Fingerprint: search your films instead of one huge dropdown */
-let fingerPick = null;
+let fingerPick = null, fingerPick2 = null;
+filmSearch($("fingerFilm2"), $("fingerSug2"), f => { fingerPick2 = f.id; renderTasteExtras(true); }, () => { fingerPick2 = null; renderTasteExtras(true); });
 function hideFingerSug() { const b = $("fingerSug"); b.hidden = true; b.replaceChildren(); }
 function showFingerSug() {
   const q = normT($("fingerFilm").value), box = $("fingerSug"); box.replaceChildren();
