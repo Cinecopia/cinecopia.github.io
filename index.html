@@ -6155,12 +6155,14 @@ async function startSync() {
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
 /* ---------- Friends ---------- */
-let diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
+let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
 const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.searchParams.get("friend"); if (f) { u.searchParams.delete("friend"); history.replaceState(null, "", u.toString()); sessionStorage.setItem("fs-invite", f); } return sessionStorage.getItem("fs-invite"); } catch (e) { return null; } })();
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); }, () => {});
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); },
+    e => { friendsErr = (e && (e.code || e.message)) || "unknown"; renderFriends(); setTimeout(() => { if (cloud && cloud.uid === user.uid) { friendsErr = null; attachFriends(user); } }, 15000); }); // say so, and try again
+  friendsErr = null;
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
@@ -6233,7 +6235,8 @@ function closeFriend() { frSel = null; frListSel = null; $("frPage").hidden = tr
 $("frBack").addEventListener("click", closeFriend);
 function renderFriendList() {
   const list = $("frList"); list.replaceChildren();
-  if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
+  if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted";
+    p.textContent = friendsErr ? `Couldn't load your friends on this device (${friendsErr}). Trying again in a few seconds; reloading the page also helps.` : "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
   const sorted = friends.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   const PER = 10; frListPage = clampPage(frListPage, sorted.length, PER);
   sorted.slice(frListPage * PER, frListPage * PER + PER).forEach(f => {
