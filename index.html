@@ -2021,8 +2021,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
         <p class="tmuted" id="yNote"></p>
-        <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button><button type="button" class="btn" id="yStubsBtn" hidden>Your year in stubs</button></div>
-        <p class="tmuted" id="yStubsMsg" role="status"></p>
+        <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button></div>
       </div>
       <div class="panel recap" data-tt="year">
         <div class="yhead"><h2 id="recapH">Monthly recap</h2><div class="switch" id="recapSwitch" role="group" aria-label="Recap by month or year"><button type="button" data-rm="month" aria-pressed="true">Monthly</button><button type="button" data-rm="year" aria-pressed="false">Yearly</button></div></div>
@@ -3960,13 +3959,15 @@ const shiftMonth = (k, n) => monthKey(new Date(+k.slice(0, 4), +k.slice(5, 7) - 
 function recapData(k) {
   const all = films.filter(f => sysOf(f) === "scale"), views = all.filter(f => (f.watched || "").startsWith(k));
   if (!views.length) return { k, n: 0 };
-  const S = SYSTEMS.scale, rv = views.filter(isRated), fv = views.filter(isFull), rall = all.filter(isRated);
+  // a year's recap is about new films: rewatches are counted, but not picked as film of the year or averaged in
+  const fresh = k.length === 4 ? views.filter(f => !isRewatch(f)) : views;
+  const S = SYSTEMS.scale, rv = fresh.filter(isRated), fv = fresh.filter(isFull), rall = all.filter(isRated);
   const avg = rv.length ? rv.reduce((a, f) => a + filmStars(f), 0) / rv.length : null;
   const allAvg = rall.length ? rall.reduce((a, f) => a + filmStars(f), 0) / rall.length : 0;
   const byScore = rv.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a));
   const el = fv.length ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fv.reduce((a, f) => a + elRatios(f)[gi], 0) / fv.length })).sort((a, b) => b.v - a.v) : [];
   const gs = fv.filter(f => typeof f.gut === "number");
-  return { k, n: views.length, avg, allAvg, best: byScore[0] || null, worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
+  return { k, n: fresh.length, avg, allAvg, best: byScore[0] || null, worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
     rewatches: views.filter(isRewatch).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
     gutOff: gs.length ? gs.reduce((a, f) => a + Math.abs(filmStars(f) - f.gut), 0) / gs.length : null, gutN: gs.length };
 }
@@ -3992,10 +3993,10 @@ function renderRecap() {
   }
   const R = recapData(recapKey()), body = $("recapBody"); body.replaceChildren();
   $("recapShare").hidden = !R.best; $("recapMsg").textContent = "";
-  if (!R.n) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = `No films logged this ${unit}.`; body.appendChild(p); return; }
+  if (!R.n && !R.rewatches) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = `No films logged this ${unit}.`; body.appendChild(p); return; }
   const d = R.avg - R.allAvg;
   const ys = document.createElement("div"); ys.className = "ystats";
-  ys.innerHTML = `<div class="ystat"><b>${R.n}</b><span>film${R.n === 1 ? "" : "s"} watched</span></div>` +
+  ys.innerHTML = `<div class="ystat"><b>${R.n}</b><span>${yr ? "new " : ""}film${R.n === 1 ? "" : "s"}${yr ? "" : " watched"}</span></div>` +
     `<div class="ystat"><b>${R.avg == null ? "–" : R.avg.toFixed(1) + "★"}</b><span>${R.avg == null ? "none rated" : Math.abs(d) < 0.05 ? "your usual" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "★ vs usual"}</span></div>` +
     `<div class="ystat"><b>${R.rewatches}</b><span>rewatch${R.rewatches === 1 ? "" : "es"}</span></div>`;
   body.appendChild(ys);
@@ -4026,7 +4027,7 @@ async function recapImage(R) {
   txt("Cinecopia", 80, 118, "italic 900 76px Fraunces, Georgia, serif", C.red);
   txt(recapLabel(R.k), W - 80, 112, "500 34px 'DM Mono', monospace", C.ink, "right");
   const box = (x, y, w, h) => { g.fillStyle = C.ink; g.beginPath(); g.roundRect(x + 8, y + 8, w, h, 24); g.fill(); g.fillStyle = C.card; g.beginPath(); g.roundRect(x, y, w, h, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); };
-  const stats = [[String(R.n), R.n === 1 ? "film watched" : "films watched"], [R.avg == null ? "–" : R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
+  const stats = [[String(R.n), R.k.length === 4 ? (R.n === 1 ? "new film" : "new films") : R.n === 1 ? "film watched" : "films watched"], [R.avg == null ? "–" : R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
   stats.forEach(([v, l], i) => { const x = 80 + i * 312; box(x, 280, 280, 190); txt(v, x + 140, 395, "900 92px Fraunces, Georgia, serif", C.red, "center"); txt(l, x + 140, 440, "500 26px 'DM Mono', monospace", C.muted, "center"); });
   const films2 = [[R.k.length === 4 ? "FILM OF THE YEAR" : "FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
   for (let i = 0; i < films2.length; i++) {
@@ -4098,58 +4099,6 @@ function renderDrift() {
     (d > 0 ? "Maybe you've had a great run of films, or maybe 4★ is getting easier to earn. Worth a look at your recent Hits." : "Maybe it's been a weak stretch, or you've gotten stricter. Worth a look at your recent Misses.");
 }
 
-/* ---------- Year in stubs: every ticket of the year as one mosaic image ---------- */
-function stubsYear() { const y = shownYear(); return films.some(f => (f.watched || "").startsWith(y)) ? y : null; }
-async function yearStubsImage(y) {
-  const list = films.filter(f => (f.watched || "").startsWith(y)).sort((a, b) => (a.watched || "").localeCompare(b.watched || "") || (a.createdAt || 0) - (b.createdAt || 0));
-  const N = list.length; if (!N) return null;
-  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-  try { await document.fonts.ready; } catch (e) {}
-  const BG = "#1c100d", CREAM = "#eee1d0", MUTED = "#c4a088";
-  g.fillStyle = BG; g.fillRect(0, 0, W, H);
-  ["#c63226", "#c65211", "#d9a37f", "#3e97ad", "#0474a4"].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, 150 + i * 10, W, 10); g.fillRect(0, H - 70 + i * 10, W, 10); });
-  const txt = (t, x, y2, font, col, align) => { g.font = font; g.fillStyle = col; g.textAlign = align || "left"; g.fillText(t, x, y2); };
-  const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
-  txt("Cinecopia", 70, 112, "italic 900 70px Fraunces, Georgia, serif", "#f5591e");
-  txt(`${y} in stubs`, W - 70, 106, "500 34px 'DM Mono', monospace", CREAM, "right");
-  const RL = list.filter(isRated), RN = Math.max(1, RL.length);
-  const avg = RL.reduce((a, f) => a + filmStars(f), 0) / RN, fire = RL.filter(f => filmStars(f) >= 3.5).length / RN, ice = RL.filter(f => filmStars(f) <= 2).length / RN;
-  const verdict = fire >= .5 ? "A year on fire" : ice >= .4 ? "A cold year" : fire > ice + .15 ? "Running hot" : ice > fire + .15 ? "Running cool" : "Lukewarm, honestly";
-  txt(verdict, 70, 262, "italic 900 54px Fraunces, Georgia, serif", CREAM);
-  txt(RL.length ? `${N} film${N === 1 ? "" : "s"} · avg ${avg.toFixed(1)}★ · ${Math.round(fire * 100)}% at 3.5★ or hotter` : `${N} film${N === 1 ? "" : "s"} watched`, 70, 306, "500 26px 'DM Mono', monospace", MUTED);
-  // grid: biggest stubs that fit the area, ticket-shaped (about 1.55 : 1)
-  const AX = 70, AY = 350, AW = W - 140, AH = 790, R = 1.55;
-  let best = { w: 0 };
-  for (let cols = 1; cols <= N; cols++) { const w = AW / cols, rows = Math.ceil(N / cols); if (rows * (w / R) <= AH && w > best.w) best = { w, cols, rows }; }
-  if (!best.w) { const cols = Math.ceil(Math.sqrt(N * R * AW / AH)); best = { w: AW / cols, cols, rows: Math.ceil(N / cols) }; }
-  const cw = best.w, ch = cw / R, gap = Math.max(2, cw * .08), sw = cw - gap, sh = ch - gap, ox = AX + (AW - best.cols * cw) / 2 + gap / 2;
-  list.forEach((f, i) => {
-    const x = ox + (i % best.cols) * cw, y2 = AY + Math.floor(i / best.cols) * ch + gap / 2, st = filmStars(f), half = Math.round(st * 2), seen = !isRated(f), zero = !seen && st === 0, gold = !seen && st === 5;
-    const col = seen ? "#e4d6ba" : zero ? "#161616" : gold ? "#d8a520" : RATING_COLS[Math.max(1, Math.min(9, half))];
-    if (gold) { const gr = g.createLinearGradient(x, y2, x + sw, y2 + sh); gr.addColorStop(0, "#f6d36b"); gr.addColorStop(.5, "#fff0b8"); gr.addColorStop(1, "#d8a520"); g.fillStyle = gr; } else g.fillStyle = col;
-    g.beginPath(); g.roundRect(x, y2, sw, sh, Math.min(10, sw * .08)); g.fill();
-    if (zero) { g.strokeStyle = "#5a5a5a"; g.lineWidth = Math.max(1, sw * .015); g.stroke(); }
-    const nr = Math.max(1.5, sh * .1); g.fillStyle = BG; g.beginPath(); g.arc(x, y2 + sh / 2, nr, 0, 7); g.arc(x + sw, y2 + sh / 2, nr, 0, 7); g.fill();
-    const ink = seen ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(col) > .55 ? "#2a1512" : "#fbf3e6";
-    if (sw >= 40) { g.strokeStyle = ink + "66"; g.lineWidth = Math.max(1, sw * .012); g.setLineDash([Math.max(2, sh * .06), Math.max(2, sh * .06)]); g.beginPath(); g.moveTo(x + sw * .76, y2 + sh * .14); g.lineTo(x + sw * .76, y2 + sh * .86); g.stroke(); g.setLineDash([]); }
-    if (sw >= 120) { const fs = Math.min(26, sw * .1); txt(fit(f.title || "Untitled", `900 ${fs}px Fraunces, Georgia, serif`, sw * .64), x + sw * .07, y2 + sh * .42, `900 ${fs}px Fraunces, Georgia, serif`, ink);
-      txt(seen ? "✓" : num(st) + "★", x + sw * .88, y2 + sh * .36, `700 ${Math.min(22, sw * .085)}px 'DM Mono', monospace`, ink, "center");
-      txt(fmtDate(f.watched), x + sw * .07, y2 + sh * .72, `500 ${Math.min(16, sw * .06)}px 'DM Mono', monospace`, ink + "bb"); }
-  });
-  // legend: 0 to 5 stars
-  const LY = 1180, keys = [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], kw = (W - 140) / keys.length;
-  keys.forEach((k, i) => { const h2 = Math.round(k * 2), x = 70 + i * kw; g.fillStyle = k === 0 ? "#161616" : k === 5 ? "#e3b23c" : RATING_COLS[h2]; g.beginPath(); g.roundRect(x + 3, LY, kw - 6, 34, 6); g.fill();
-    if (k === 0) { g.strokeStyle = "#5a5a5a"; g.lineWidth = 2; g.stroke(); }
-    txt(num(k), x + kw / 2, LY + 66, "500 22px 'DM Mono', monospace", MUTED, "center"); });
-  try { return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/png")); } catch (e) { return null; }
-}
-$("yStubsBtn").addEventListener("click", async () => {
-  const y = stubsYear(); if (!y) return;
-  $("yStubsMsg").textContent = "Making your image…";
-  const blob = await yearStubsImage(y);
-  if (!blob) { $("yStubsMsg").textContent = "Couldn't make the image in this browser."; return; }
-  shareImage(blob, `cinecopia-${y}-stubs.png`, `My ${y} in ticket stubs`, $("yStubsMsg"));
-});
 /* ---------- Taste sub-tabs: one topic at a time instead of a long scroll ---------- */
 function tasteTab() { try { const t = localStorage.getItem("fs-ttab"); return ["overview", "elements", "people", "year"].includes(t) ? t : "overview"; } catch (e) { return "overview"; } }
 function paintTasteTab() {
@@ -4199,7 +4148,7 @@ function buildWrapped(y) {
   const sl = []; const poster = f => { const pp = f && cleanPoster(f.poster); return pp ? IMG + "w342" + pp.path : null; };
   sl.push({ k: `Your ${y} in film`, big: String(views.length), sub: `film${views.length === 1 ? "" : "s"} watched` + (views.length !== uniq.length ? `, ${views.length - uniq.length} of them rewatches` : "") + "." });
   const ru = uniq.filter(isRated), fu = uniq.filter(isFull);
-  const best = ru.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0];
+  const best = ru.filter(f => !isRewatch(f)).sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0]; // a new film, not a rewatch
   if (best) sl.push({ k: "Film of the year", big: best.title || "Untitled", sub: `${num(filmStars(best))}★` + (best.note ? ` · “${best.note.slice(0, 80)}${best.note.length > 80 ? "…" : ""}”` : ""), img: poster(best) });
   const gc = new Map(); ru.forEach(f => { const g = genreOf(f); if (g) { const e = gc.get(g) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); gc.set(g, e); } });
   const topG = [...gc].sort((a, b) => b[1].c - a[1].c)[0];
@@ -4514,7 +4463,7 @@ function renderTasteExtras0(fromMeta) {
 
   renderRecap(); renderDrift(); renderWithStats();
   const wy = wrappedYear(); $("wrapBtn").hidden = !wy; if (wy) $("wrapBtn").textContent = `Play your ${wy} Wrapped`;
-  const sy = stubsYear(); $("yStubsBtn").hidden = !sy; if (sy) $("yStubsBtn").textContent = `Share ${sy} in stubs`;
+
   if (!fromMeta) ensureMeta();
 }
 /* Fingerprint: search your films instead of one huge dropdown */
