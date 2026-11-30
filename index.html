@@ -3572,7 +3572,7 @@ function renderDiary() {
     const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (cleanWhere(f.where) ? " · " + WHERE_AT[f.where] : "") + (Array.isArray(f.with) && f.with.length ? " · with " + f.with.join(", ") : "");
     const pill = document.createElement("span"); pill.className = "sys-pill"; pill.textContent = S.name;
     left.append(h, meta);
-    const pp = cleanPoster(f.poster) || cleanPoster({ path: (metaOf(f) || {}).p }); // imports have no poster of their own: use TMDB's
+    const pp = posterOf(f); // imports have no poster of their own: use TMDB's
     let leftCell = left;
     if (pp) {
       leftCell = document.createElement("div"); leftCell.className = "etop";
@@ -3689,11 +3689,23 @@ $("search").addEventListener("input", () => { diaryPage = 0; renderDiary(); });
   sel.appendChild(og);
 })();
 $("sort").addEventListener("change", () => { diaryPage = 0; renderDiary(); });
+// A film's poster: its own, else the one TMDB gave the diary (imports), with the TMDB id so the poster picker works
+function posterOf(f) {
+  const own = cleanPoster(f.poster); if (own && own.tmdbId) return own;
+  const id = filmTmdbId(f), m = id ? META.byId[id] : null;
+  return own ? { ...own, tmdbId: own.tmdbId || id || null } : (m && m.p ? cleanPoster({ path: m.p, tmdbId: id }) : null);
+}
+// Still nothing (TMDB not looked up yet): find it now and drop it into the form if you're still on that film
+async function fillFormPoster(F, f) {
+  if (cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId) return;
+  const { q, year } = parseTitle(f.title || "");
+  try { const pp = await findPoster(q, year); if (pp && F.title === (f.title || "") && !(cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId)) { F.poster = cleanPoster(F.poster) ? { ...cleanPoster(F.poster), tmdbId: pp.tmdbId } : pp; render(); saveDraft(); } } catch (e) {}
+}
 function startRewatch(f) {
   const F = forms.scale;
   showView("scale"); parkCurrent(); clearForm();
-  F.title = f.title || ""; F.poster = cleanPoster(f.poster); F.rewatchOf = rootOf(f); F.watched = today();
-  loadFields(); render(); saveDraft();
+  F.title = f.title || ""; F.poster = posterOf(f); F.rewatchOf = rootOf(f); F.watched = today();
+  loadFields(); render(); saveDraft(); fillFormPoster(F, f);
   setStatus(`Rewatching “${F.title}”. Score it fresh; your earlier entry stays in the diary.`);
 }
 function loadForEdit(f) {
@@ -3701,14 +3713,14 @@ function loadForEdit(f) {
   const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
   F.editingId = f.id; F.example = false;
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
-  F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = cleanPoster(f.poster);
+  F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = posterOf(f);
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
   F.where = cleanWhere(f.where);
   F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.word = cleanWord(f.word); F.rewatch = !!f.rewatch;
   if (sys !== k) { stashFields(); sys = k; }
-  showView(k);
+  showView(k); fillFormPoster(F, f);
 }
 // Upgrade a quick entry to a full score: same entry, same date, the scoring opens
 function scoreUp(f) {
@@ -5200,7 +5212,7 @@ function openSheet(label, build) {
 function showReview(f) {
   openSheet(`Review of ${f.title || "this film"}`, (c, close) => {
     const hd = document.createElement("div"); hd.className = "revhead";
-    const pp = cleanPoster(f.poster) || cleanPoster({ path: (metaOf(f) || {}).p });
+    const pp = posterOf(f);
     if (pp) { const im = new Image(); im.alt = ""; im.src = IMG + "w154" + pp.path; im.addEventListener("error", () => im.remove()); hd.appendChild(im); }
     const tx = document.createElement("div"), h = document.createElement("h3"); h.textContent = f.title || "Untitled";
     const sm = document.createElement("small"); sm.textContent = [fmtDate(f.watched), isRated(f) ? starTxt(f) : "", isRewatch(f) ? "rewatch" : ""].filter(Boolean).join(" · ");
