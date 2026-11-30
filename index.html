@@ -6163,6 +6163,13 @@ function attachFriends(user) {
   unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); },
     e => { friendsErr = (e && (e.code || e.message)) || "unknown"; renderFriends(); setTimeout(() => { if (cloud && cloud.uid === user.uid) { friendsErr = null; attachFriends(user); } }, 15000); }); // say so, and try again
   friendsErr = null;
+  // Check the list against the server once: one device could be showing an old cached copy, or hold friends the server
+  // never got. Server has none but this device does: put them back. Otherwise the server's list wins.
+  setTimeout(() => { if (!friendsDoc) return; const fd = friendsDoc;
+    fd.get({ source: "server" }).then(sd => { if (fd !== friendsDoc) return; const srv = sd.exists && Array.isArray(sd.data().list) ? sd.data().list : [];
+      if (!srv.length && friends.length) fd.set({ list: clean(friends), updatedAt: Date.now() }).catch(() => {});
+      else if (JSON.stringify(srv.map(f => f.uid).sort()) !== JSON.stringify(friends.map(f => f.uid).sort())) { friends = srv; diaryHadFriends = friends.length > 0; renderFriends(); renderWithPicks(); renderDuoPick(); diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); }
+    }).catch(e => { if (!friends.length) { friendsErr = (e && (e.code || e.message)) || "offline"; renderFriends(); } }); }, 2500);
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
