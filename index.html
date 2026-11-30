@@ -1623,6 +1623,8 @@ article.entry.spot.held { animation: none; }
 .duoc.won em { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .duofinal { margin-top: 4px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
 .duofinal .duoc { height: 36px; }
+.duogut { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--gold) 18%, transparent); font-size: 13.5px; }
+.duogut .btn { margin-top: 6px; }
 .duoend { display: flex; flex-direction: column; gap: 10px; }
 .duoend[hidden] { display: none; }
 .duoticket { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; filter: drop-shadow(3px 3px 0 var(--edge)); }
@@ -5255,7 +5257,7 @@ function renderDuoPick() {
   const pick = $("duoPick"); pick.replaceChildren();
   if (F.duo && (F.duo.of || F.duo.revealed)) {
     const b = document.createElement("button"); b.type = "button"; b.disabled = true; b.setAttribute("aria-pressed", "true"); b.textContent = F.duo.name || "Friend"; pick.appendChild(b);
-    $("duoHelp").textContent = F.duo.revealed ? `Revealed with ${F.duo.name}.` : `Blind with ${F.duo.name}: they invited you. You'll reveal it together after you save.`; return;
+    $("duoHelp").textContent = F.duo.revealed ? `Revealed with ${F.duo.name}.` : `Blind with ${F.duo.name}: they invited you. You'll reveal it together after you save. Score all 10 elements for the element-by-element reveal.`; return;
   }
   const withN = new Set((F.with || []).map(n => n.toLowerCase()));
   friends.slice().sort((a, b) => withN.has((b.name || "").toLowerCase()) - withN.has((a.name || "").toLowerCase()) || (a.name || "").localeCompare(b.name || "")).forEach(fr => {
@@ -5273,7 +5275,8 @@ function renderDuoPick() {
       }
       renderDuoPick(); saveDraft(); });
     pick.appendChild(b); });
-  $("duoHelp").textContent = F.duo ? (F.duo.inv ? `${F.duo.name} is invited now: they'll see it in their Friends tab within a minute and can score at the same time. Neither of you sees the other's score until you reveal it.` : `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.`) : "Pick a friend to rate this blind with them, then reveal your scores together.";
+  const gutTip = F.duo ? " Score all 10 elements for the element-by-element reveal; a gut-only log reveals stars only." : "";
+  $("duoHelp").textContent = (F.duo ? (F.duo.inv ? `${F.duo.name} is invited now: they'll see it in their Friends tab within a minute and can score at the same time. Neither of you sees the other's score until you reveal it.` : `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.`) : "Pick a friend to rate this blind with them, then reveal your scores together.") + gutTip;
 }
 function duoMask(list) {
   const me = myUid();
@@ -5385,12 +5388,21 @@ async function duoLink(mine, x, fr) { await duoSet(mine, { with: fr.uid, of: x.i
 function duoReveal(m, t, fr) {
   const S = SYSTEMS.scale, name = fr.name || m.duo.name || "Friend", els = isFull(m) && isFull(t), ra = els ? elRatios(m) : [], rb = els ? elRatios(t) : [];
   const steps = (els ? S.groups.length : 0) + 1; let shown = 0;
-  const agree = els ? S.groups.filter((_, gi) => Math.abs(ra[gi] - rb[gi]) < 0.01).length : null;
+  // Quick (10 taps) gives each element full, half or nothing; Full can land on ¼ and ¾. If either of you scored Quick, a quarter apart counts as agreeing.
+  const quickLike = f => { const mk = Array.isArray(f.marks) ? f.marks : [], by = S.groups.map(() => []); S.items.forEach((it, i) => by[it.gi].push(mk[i])); return by.every(v => v.every(x => x === v[0])); };
+  const qm = els && quickLike(m), qt = els && quickLike(t), tol = qm || qt ? 0.26 : 0.01;
+  const agree = els ? S.groups.filter((_, gi) => Math.abs(ra[gi] - rb[gi]) < tol).length : null;
   const split = els ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), d: Math.abs(ra[gi] - rb[gi]) })).sort((a, b) => b.d - a.d)[0] : null;
   const bestOf = r => els ? elLabel(S.groups[r.indexOf(Math.max(...r))].name) : "";
   openSheet(`Reveal ${m.title || ""} with ${name}`, (c, close) => {
     const h = document.createElement("h3"); h.textContent = m.title || "Untitled";
     const sub = document.createElement("p"); sub.className = "tmuted"; sub.style.margin = "0"; sub.textContent = `You and ${name}, rated blind`;
+    // one of you only logged a gut rating: say so, and offer to score it properly so the full reveal can be replayed
+    let gutNote = null;
+    if (!els) { gutNote = document.createElement("p"); gutNote.className = "duogut";
+      const who = !isFull(m) && !isFull(t) ? "You both logged gut ratings" : !isFull(m) ? "You logged a gut rating" : `${name} logged a gut rating`;
+      gutNote.textContent = `${who}, so this reveal compares stars only.` + (!isFull(m) ? " Score it properly and you can replay it element by element" + (isFull(t) ? "." : ` once ${name} does too.`) : ` If ${name} scores it properly, you can replay it element by element.`);
+      if (!isFull(m)) { const sc = document.createElement("button"); sc.type = "button"; sc.className = "btn small"; sc.textContent = "Score it properly"; sc.addEventListener("click", () => { close(); scoreUp(m); }); gutNote.appendChild(document.createElement("br")); gutNote.appendChild(sc); } }
     const grid = document.createElement("div"); grid.className = "duogrid";
     const hd = document.createElement("div"); hd.className = "duor duoh"; hd.innerHTML = `<span></span><span>You</span><span></span>`; hd.lastChild.textContent = name; grid.appendChild(hd);
     const cells = [];
@@ -5405,12 +5417,13 @@ function duoReveal(m, t, fr) {
     const bt = document.createElement("div"); bt.className = "lbbtns";
     const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = els ? "Flip next" : "Reveal";
     const allb = document.createElement("button"); allb.type = "button"; allb.className = "btn"; allb.textContent = "Show all";
-    const flip = () => { if (shown >= steps) return; const [r, a, b, d] = cells[shown++]; a.classList.add("on"); b.classList.add("on"); if (d > 0) a.classList.add("won"); if (d < 0) b.classList.add("won"); if (Math.abs(d) < 0.01) r.classList.add("same");
+    const flip = () => { if (shown >= steps) return; const isFinal = shown === steps - 1, [r, a, b, d] = cells[shown++], t2 = isFinal ? 0.01 : tol;
+      a.classList.add("on"); b.classList.add("on"); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
       if (shown >= steps) finish(); else next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
     const finish = async () => {
       next.hidden = allb.hidden = true; end.hidden = false;
       const line = document.createElement("p"); line.className = "rcline";
-      line.textContent = els ? `You agreed on ${agree} of 10` + (split && split.d > 0 ? ` · biggest split: ${split.nm}` : "") + "." : (filmStars(m) === filmStars(t) ? "Same stars." : `${num(Math.abs(filmStars(m) - filmStars(t)))}★ apart.`);
+      line.textContent = els ? `You agreed on ${agree} of 10` + (split && split.d >= tol ? ` · biggest split: ${split.nm}` : "") + "." + (qm !== qt ? ` ${qm ? "You" : name} scored in Quick mode, so a quarter apart counts as agreeing.` : "") : (filmStars(m) === filmStars(t) ? "Same stars." : `${num(Math.abs(filmStars(m) - filmStars(t)))}★ apart.`);
       const tk = document.createElement("div"); tk.className = "duoticket";
       const half = (cls, who, f, best) => { const d = document.createElement("div"); d.className = "duohalf " + cls; const a = document.createElement("small"); a.textContent = who; const b = document.createElement("b"); b.textContent = starTxt(f);
         const e = document.createElement("small"); e.textContent = best ? `Best: ${best}` : ""; d.append(a, b, e); return d; };
@@ -5421,7 +5434,7 @@ function duoReveal(m, t, fr) {
     };
     next.addEventListener("click", flip); allb.addEventListener("click", () => { while (shown < steps) flip(); });
     const done = document.createElement("button"); done.type = "button"; done.className = "btn"; done.textContent = "Close"; done.addEventListener("click", close);
-    bt.append(next, allb, done); c.append(h, sub, grid, end, bt); next.focus();
+    bt.append(next, allb, done); c.append(h, sub); if (gutNote) c.appendChild(gutNote); c.append(grid, end, bt); next.focus();
   });
 }
 
