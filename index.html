@@ -3152,14 +3152,15 @@ function stubPattern(m, title, col) { const name = motifFor(m || {}, title); ret
 // Collector's detail for each viewing: milestones first, then firsts of the year / month, then "your Nth film of YEAR"
 const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 function collectorMap() {
-  const out = new Map(), seenY = {}, seenM = {}, seenRoot = new Set();
+  const out = new Map(), seenY = {}, seenM = {}, seenRoot = new Map();
   films.filter(f => sysOf(f) === "scale").sort(viewOrder).forEach((f, i) => {
     const n = i + 1, y = (f.watched || "").slice(0, 4), mk = (f.watched || "").slice(0, 7);
     const yn = (seenY[y] = (seenY[y] || 0) + 1), firstM = !seenM[mk]; seenM[mk] = 1;
     const mon = /^\d{4}-\d{2}$/.test(mk) ? new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long" }) : "";
-    const rw = seenRoot.has(rootOf(f)); seenRoot.add(rootOf(f));
+    // how many times this particular film has been watched before (0 = first time)
+    const prior = seenRoot.get(rootOf(f)) || 0; seenRoot.set(rootOf(f), prior + 1);
     out.set(f.id, n === 1 ? "Your very first film" : n % 100 === 0 ? `Milestone: your ${ordinal(n)} film` : n % 25 === 0 ? `Your ${ordinal(n)} film logged`
-      : yn === 1 && y ? `First film of ${y}` : firstM && mon ? `First film of ${mon}` : rw ? `Rewatch, your ${ordinal(n)} viewing` : y ? `Your ${ordinal(yn)} film of ${y}` : `Your ${ordinal(n)} film`);
+      : yn === 1 && y ? `First film of ${y}` : firstM && mon ? `First film of ${mon}` : prior ? `Your ${ordinal(prior)} rewatch of this film` : f.rewatch ? "A rewatch" : y ? `Your ${ordinal(yn)} film of ${y}` : `Your ${ordinal(n)} film`);
   });
   return out;
 }
