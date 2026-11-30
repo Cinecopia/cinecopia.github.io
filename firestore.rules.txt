@@ -25,6 +25,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/profiles/$(uid)).data.shared == true;
     }
 
+    // Adding a friend tells them, so you appear in their list too: you may write (or remove) only your own note in their friendOf
+    match /users/{uid}/friendOf/{fid} {
+      allow create, update: if request.auth != null && request.auth.uid == fid && fid != uid
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if request.auth != null && request.auth.uid == fid;
+    }
+
     // Public profile: name + whether sharing is on. Anyone signed in can look it up; only you can change it
     match /profiles/{uid} {
       allow read: if request.auth != null;

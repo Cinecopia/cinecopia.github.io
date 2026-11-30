@@ -6155,12 +6155,15 @@ async function startSync() {
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
 /* ---------- Friends ---------- */
-let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
+const friendOfSent = new Set(); let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
 const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.searchParams.get("friend"); if (f) { u.searchParams.delete("friend"); history.replaceState(null, "", u.toString()); sessionStorage.setItem("fs-invite", f); } return sessionStorage.getItem("fs-invite"); } catch (e) { return null; } })();
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); },
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000);
+    // make every friendship two-way: let each friend know you added them (once per session; older adds never reached them)
+    friends.forEach(f => { if (friendOfSent.has(f.uid)) return; friendOfSent.add(f.uid);
+      fbDb.collection("users").doc(f.uid).collection("friendOf").doc(user.uid).set({ name: ((myProfile && myProfile.name) || user.displayName || "Friend").slice(0, 40), at: Date.now() }).catch(() => {}); }); },
     e => { friendsErr = (e && (e.code || e.message)) || "unknown"; renderFriends(); setTimeout(() => { if (cloud && cloud.uid === user.uid) { friendsErr = null; attachFriends(user); } }, 15000); }); // say so, and try again
   friendsErr = null;
   // Check the list against the server once: one device could be showing an old cached copy, or hold friends the server
