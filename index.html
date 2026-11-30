@@ -1276,7 +1276,12 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
   background: var(--tpat, none), var(--tbg); transition: background-color .4s; }
 .tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 12px 20px 10px; }
 .tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
-.tk-fine { font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; }
+.tk-foot { display: flex; align-items: center; gap: 8px; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; flex-shrink: 0; }
+.tk-fine { flex: 1; min-width: 0; font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-open { flex: none; border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 99px; padding: 3px 10px; font: 700 10.5px var(--f-mono); letter-spacing: .04em; cursor: pointer; }
+.tk-open:hover { background: color-mix(in srgb, var(--tfg) 12%, transparent); }
+article.entry.spot { animation: spot 1.6s ease 1; outline: 4px solid var(--gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { article.entry.spot { animation: none; } }
 .tk-note:empty { display: none; }
 .tk-coll { color: inherit; border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 8px; letter-spacing: .08em; opacity: 1; }
 .tk-back > * { flex-shrink: 0; }
@@ -3185,19 +3190,33 @@ function ticketEl(f, no, used, collector) {
     m.r ? `Proof you sat through all ${m.r} minutes.` : `Proof you sat through all of it.`,
     `Row ${row}, seat ${seat}: yours forever.`, `Admits one viewer and one strong opinion.`];
   back.innerHTML = `<div class="tk-bhead"><span class="tk-coll"></span><span>No. ${String(no).padStart(5, "0")}</span></div>
-    <div class="tk-tag"></div>${dep === "full" ? `<div class="tk-pies">${pies}</div>` : `<div class="tk-unscored"><b>${ga ? "Watched, not rated" : `Gut call · ${st === 0 ? "no stars" : num(st) + "★"}`}</b><span>Not scored yet. Use Score it in your diary to upgrade this ticket.</span></div>`}<div class="tk-note"></div><div class="tk-fine"></div>`;
+    <div class="tk-tag"></div>${dep === "full" ? `<div class="tk-pies">${pies}</div>` : `<div class="tk-unscored"><b>${ga ? "Watched, not rated" : `Gut call · ${st === 0 ? "no stars" : num(st) + "★"}`}</b><span>Not scored yet. Use Score it in your diary to upgrade this ticket.</span></div>`}<div class="tk-note"></div><div class="tk-foot"><div class="tk-fine"></div><button type="button" class="tk-open">Open in diary ›</button></div>`;
   back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
   back.querySelector(".tk-fine").textContent = FINE[hashOf(f.id + "fine") % FINE.length];
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-note").textContent = [admitLine(f) ? admitLine(f).back : "", dep === "full" && typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
-  const flip = () => t.classList.toggle("flipped");
+  const ob = back.querySelector(".tk-open"); ob.setAttribute("aria-label", `Open ${f.title || "this film"} in the diary`); ob.tabIndex = -1;
+  ob.addEventListener("click", e => { e.stopPropagation(); openInDiary(f); });
+  const flip = () => { t.classList.toggle("flipped"); ob.tabIndex = t.classList.contains("flipped") ? 0 : -1; };
   t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
   return t;
 }
 
 const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [];
+// From a stub to the film's full diary card
+function openInDiary(f) {
+  document.querySelectorAll(".printov").forEach(x => x.remove());
+  if ($("view-diary").hidden) showView("diary");
+  diaryView = "list"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
+  renderDiary(); let idx = diaryRowsAll.indexOf(f.id);
+  if (idx < 0 && (diaryFiltered() || $("search").value)) { // hidden by a filter or search: clear them so the film shows
+    $("search").value = ""; Object.keys(diaryFilter).forEach(k => diaryFilter[k] = typeof diaryFilter[k] === "boolean" ? false : ""); renderDiary(); idx = diaryRowsAll.indexOf(f.id); }
+  if (idx >= 0) { diaryPage = Math.floor(idx / DIARY_PER); renderDiary(); }
+  const el = document.querySelector(`article.entry[data-id="${CSS.escape(f.id)}"]`);
+  if (el) { el.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); el.classList.remove("spot"); void el.offsetWidth; el.classList.add("spot"); }
+}
 function showStub(f) {
   diaryView = "stubs"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
   const idx = diaryRowsAll.indexOf(f.id); if (idx >= 0) diaryPage = Math.floor(idx / DIARY_PER);
@@ -3271,7 +3290,7 @@ function renderDiary() {
   }
   rows.forEach(f => {
     const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
-    const el = document.createElement("article"); el.className = "entry";
+    const el = document.createElement("article"); el.className = "entry"; el.dataset.id = f.id;
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
     const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmtDate(f.watched) + (Array.isArray(f.with) && f.with.length ? " · with " + f.with.join(", ") : "");
