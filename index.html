@@ -1825,6 +1825,17 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   .entry .eact .btn { padding: 6px 9px; font-size: 12.5px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .entry .eact .emore { margin-left: auto; flex: none; }
 }
+/* motion effects */
+@keyframes flick { 0% { filter: brightness(1.35) contrast(1.1); transform: translateY(1.5px); } 18% { filter: brightness(.82); transform: translateY(-1px); } 34% { filter: brightness(1.18); transform: none; } 52% { filter: brightness(.94); } 100% { filter: none; transform: none; } }
+.view.flick { animation: flick .42s steps(6, end); }
+.reelspin { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 16%, var(--gold) 17% 100%); border: 1.5px solid var(--edge); position: relative; flex: none; }
+.reelspin::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 2.5px dotted var(--edge); }
+@media (prefers-reduced-motion: no-preference) { .reelspin { animation: reelspin 1.1s linear infinite; } @keyframes reelspin { to { transform: rotate(360deg); } } }
+.pk-msg .reelspin { width: 22px; height: 22px; vertical-align: -6px; }
+html.fx .eposter, html.fx #poster, html.fx .revhead img { transition: transform .25s ease-out; transform-style: preserve-3d;
+  transform: perspective(700px) rotateY(calc((var(--mx, var(--tx, 0))) * 9deg)) rotateX(calc((var(--my, var(--ty, 0))) * -9deg)); }
+html.fx .eposter::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(calc(115deg + var(--mx, var(--tx, 0)) * 25deg), transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); }
 </style>
 
 </head>
@@ -2209,6 +2220,12 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <button type="button" data-depth="quick" aria-pressed="false">Quick log first</button>
       </div>
       <p class="tmuted" id="depthDesc"></p>
+    </div>
+    <div class="panel settings">
+      <h2>Motion effects</h2>
+      <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
+      <label class="chk"><input type="checkbox" id="fxOn"> Motion effects on</label>
+      <p class="tmuted" id="fxMsg" role="status"></p>
     </div>
     <h3 class="setzone">Import &amp; export</h3>
     <div class="panel settings setgroup">
@@ -3110,6 +3127,31 @@ function zeroStarMoment(title) {
 }
 
 /* ---------- Tabs ---------- */
+/* ---------- Motion effects: projector flicker on tab switch, poster tilt ---------- */
+let fxOn = true; try { fxOn = localStorage.getItem("fs-fx") !== "0"; } catch (e) {}
+const fxAllowed = () => fxOn && !calm();
+function projectorFlicker(el) { if (!el || !fxAllowed()) return; el.classList.remove("flick"); void el.offsetWidth; el.classList.add("flick"); setTimeout(() => el.classList.remove("flick"), 450); }
+const REEL = `<i class="reelspin" aria-hidden="true"></i>`;
+// tilt: phones follow how you hold them (relative to a slowly drifting rest position); mice follow the pointer over each poster
+let tiltBase = null, tiltRaf = 0, tiltOn = false;
+function tiltSet(x, y) { cancelAnimationFrame(tiltRaf); tiltRaf = requestAnimationFrame(() => { document.documentElement.style.setProperty("--tx", x.toFixed(3)); document.documentElement.style.setProperty("--ty", y.toFixed(3)); }); }
+function onOrient(e) {
+  if (!fxAllowed() || e.beta == null) return;
+  const b = e.beta, g = e.gamma; if (!tiltBase) tiltBase = { b, g };
+  tiltBase.b += (b - tiltBase.b) * 0.02; tiltBase.g += (g - tiltBase.g) * 0.02; // the rest position follows you slowly
+  const cl = v => Math.max(-1, Math.min(1, v / 18)); tiltSet(cl(g - tiltBase.g), cl(b - tiltBase.b));
+}
+function tiltStart() {
+  document.documentElement.classList.toggle("fx", fxAllowed()); if (!fxAllowed()) { tiltSet(0, 0); return; }
+  // listen everywhere; Android sends movement right away, iPhone only after you allow it from the Settings switch
+  if (!tiltOn && "DeviceOrientationEvent" in window) { window.addEventListener("deviceorientation", onOrient); tiltOn = true; }
+}
+// desktop: tilt the poster under the mouse
+document.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (!p) return;
+  const r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+}, { passive: true });
+document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
 function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends";
@@ -3122,6 +3164,7 @@ function showView(v) {
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
+  projectorFlicker($(rate ? "view-rate" : "view-" + v));
 }
 document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -3659,7 +3702,7 @@ function renderDiary() {
   const list = $("list"); list.replaceChildren();
   const notice = $("diaryNotice");
   if (dbState === "off") { notice.hidden = false; notice.textContent = "The diary isn't available in this view. Open the page signed in to save films."; return; }
-  if (dbState === "loading") { notice.hidden = false; notice.textContent = "Loading your diary…"; return; }
+  if (dbState === "loading") { notice.hidden = false; notice.innerHTML = REEL + "Loading your diary…"; return; }
   if (dbState === "slow") { notice.hidden = false; notice.textContent = "Can't reach your diary yet. It will appear when the connection comes back."; }
   else if (dbState === "error") { notice.hidden = false; notice.textContent = "Your diary stopped syncing. Reload the page to reconnect."; }
   else notice.hidden = true;
@@ -4067,7 +4110,7 @@ async function ensureMeta() {
   if (!films.some(needs)) { $("metaNote").hidden = true; return; }
   metaBusy = true; const tried = new Set(); let fails = 0, stop = false;
   const left = () => films.filter(f => !tried.has(f.id) && needs(f)).length;
-  const note = () => { const n = left(), el = $("metaNote"); el.hidden = !n; if (n) el.textContent = `Finding posters and details… ${n.toLocaleString()} left. Keep the app open.`; };
+  const note = () => { const n = left(), el = $("metaNote"); el.hidden = !n; if (n) el.innerHTML = REEL + `Finding posters and details… ${n.toLocaleString()} left. Keep the app open.`; };
   const pick = () => {
     const onPage = (!$("view-diary").hidden && diaryPages[diaryPage]) ? diaryPages[diaryPage].ids : [];
     for (const id of onPage) { const x = films.find(y => y.id === id); if (x && !tried.has(x.id) && needs(x)) return [x, true]; }
@@ -6055,7 +6098,7 @@ let frListSel = null;
 async function renderFriendView() {
   const box = $("frView"), uid = frSel; box.replaceChildren(); if (!uid) return;
   const fr = friends.find(f => f.uid === uid) || { name: "Friend" };
-  const wait = document.createElement("p"); wait.className = "tmuted"; wait.textContent = `Loading ${fr.name}'s diary…`; box.appendChild(wait);
+  const wait = document.createElement("p"); wait.className = "tmuted"; wait.innerHTML = REEL; wait.append(`Loading ${fr.name}'s diary…`); box.appendChild(wait);
   const data = await loadFriend(uid); if (frSel !== uid || $("view-friends").hidden) return;
   const statsAll = friendStats(data);
   box.replaceChildren();
@@ -6463,7 +6506,7 @@ let pkArgs = null;
 async function openPicker(id, onPick, subtitle, current) {
   pkArgs = { id, onPick, subtitle, current }; $("pkTitle").textContent = "Choose a poster"; $("pkRefilm").hidden = false; $("pkFind").hidden = true; $("pkGrid").hidden = false;
   const grid = $("pkGrid"); grid.replaceChildren(); $("pkLangs").hidden = true; $("pkLangs").replaceChildren();
-  const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Loading posters…"; grid.appendChild(m);
+  const m = document.createElement("div"); m.className = "pk-msg"; m.innerHTML = REEL + "Loading posters…"; grid.appendChild(m);
   $("pkSub").textContent = subtitle || $("title").value.trim();
   pkReturnFocus = document.activeElement; $("picker").hidden = false; document.body.style.overflow = "hidden"; $("pkClose").focus();
   try {
@@ -6515,6 +6558,17 @@ async function openPicker(id, onPick, subtitle, current) {
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
 $("pkClose").addEventListener("click", closePicker);
+$("fxOn").checked = fxOn;
+$("fxOn").addEventListener("change", async () => {
+  fxOn = $("fxOn").checked; try { localStorage.setItem("fs-fx", fxOn ? "1" : "0"); } catch (e) {}
+  $("fxMsg").textContent = calm() && fxOn ? "Your device asks for reduced motion, so effects stay off." : "";
+  // iPhone and iPad need your OK before a page can read how you hold the phone
+  if (fxOn && "DeviceOrientationEvent" in window && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try { if (await DeviceOrientationEvent.requestPermission() !== "granted") $("fxMsg").textContent = "Tilt needs motion access; the flicker still works."; } catch (e) {}
+  }
+  tiltStart();
+});
+tiltStart();
 $("duoNotifBtn").addEventListener("click", async () => {
   if (!canNotify()) return; try { await Notification.requestPermission(); } catch (e) {}
   // invites you already know about shouldn't all ping at once
@@ -6532,7 +6586,7 @@ $("pkRefilm").addEventListener("click", () => {
   let seq = 0, tm = null;
   const run = async () => {
     const q = inp.value.trim(), my = ++seq; res.replaceChildren(); if (q.length < 2) return;
-    const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Searching…"; res.appendChild(m);
+    const m = document.createElement("div"); m.className = "pk-msg"; m.innerHTML = REEL + "Searching…"; res.appendChild(m);
     let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = "Couldn't search TMDB right now."; return; }
     if (my !== seq) return; res.replaceChildren();
     const list = (d.results || []).slice(0, 12); if (!list.length) { m.textContent = "No films found."; res.appendChild(m); return; }
