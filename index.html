@@ -1313,6 +1313,8 @@ article.entry.spot.held { animation: none; }
 .tk-top { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; font: 500 9.5px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
 .tk-title { font-family: var(--f-display); font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 22px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tk-meta { font: 500 11px var(--f-mono); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-prev { font: 500 9.5px var(--f-mono); letter-spacing: .02em; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -2px; }
+.ticket.hasprev .tk-joke { -webkit-line-clamp: 1; }
 .tk-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tk-stars { --star-on: var(--tfg); --star-off: color-mix(in srgb, var(--tfg) 30%, transparent); font-size: 15px; }
 .tk-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 18px 16px 18px 6px; position: relative; }
@@ -1323,6 +1325,7 @@ article.entry.spot.held { animation: none; }
 .tk-stamp { position: absolute; top: 40%; right: 96px; transform: rotate(-14deg); font: 700 15px var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--tfg);
   border: 2.5px solid currentColor; border-radius: 6px; padding: 1px 8px; opacity: .75; pointer-events: none; }
 .tk-stamp.void { color: #ef8b80; right: auto; left: 40%; top: 34%; font-size: 22px; }
+.tk-stamp:not(.void) { top: auto; bottom: 50px; right: 98px; transform: rotate(-10deg); font-size: 13px; }
 .ticket.void .tk-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .ticket.gold .tk-face { --tbg: #d8a520; color: #3b2a05;
   background-image: linear-gradient(115deg, #b98516 0%, #f6dc7a 22%, #c9921c 40%, #fbe9a6 55%, #b98516 72%, #f1cf62 90%); background-size: 260% 100%; animation: foil 5s linear infinite; }
@@ -3179,13 +3182,18 @@ function ticketEl(f, no, used, collector) {
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
+  // earlier viewings, in small print under the date
+  const pv = viewsOf(rootOf(f)), pvi = pv.findIndex(v => v.id === f.id), before = pvi > 0 ? pv.slice(0, pvi).filter(v => v.watched) : [];
+  const sd = d => new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const prevDates = before.length ? "Before: " + before.slice(-2).map(v => sd(v.watched)).join(" · ") + (before.length > 2 ? ` +${before.length - 2}` : "") : "";
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
   const fav = isFav(f); if (fav) t.classList.add("fav");
   main.innerHTML = `<div class="tk-top"><span>${fav ? "★ Hall of fame" : "Cinecopia Picture House"}</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
-    <div class="tk-title"></div><div class="tk-meta"></div>
+    <div class="tk-title"></div><div class="tk-meta"></div>${prevDates ? `<div class="tk-prev"></div>` : ""}
     ${word ? `<div class="tk-word"></div>` : `<div class="tk-joke"></div>`}
     <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span>${scoreBarcode(f)}</div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
+  if (prevDates) { const pe = main.querySelector(".tk-prev"); pe.textContent = prevDates; pe.title = "Every viewing: " + before.map(v => sd(v.watched)).join(", "); t.classList.add("hasprev"); }
   // with a one-word verdict, the word takes the front and the best fact moves to the back
   const frontJoke = word ? "" : jk.front, backJoke = word ? jk.front : jk.back;
   if (word) main.querySelector(".tk-word").textContent = word; else main.querySelector(".tk-joke").textContent = frontJoke;
