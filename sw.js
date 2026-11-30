@@ -1,6 +1,6 @@
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v7";
+const VERSION = "cinecopia-v8";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png"];
 const MAX_POSTERS = 600;
@@ -53,4 +53,14 @@ self.addEventListener("fetch", e => {
   // Posters: keep the most recent ones for offline browsing
   if (url.hostname === "image.tmdb.org") { if (req.mode === "cors") return; e.respondWith(cacheFirst(req, POSTERS, MAX_POSTERS)); return; }
   // Everything else (Firebase sync, TMDB and OMDb lookups) goes straight to the network
+});
+
+// Rate together notifications: tapping one opens (or focuses) Cinecopia on the Friends tab
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./?tab=friends", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope) && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });

@@ -1623,6 +1623,10 @@ article.entry.spot.held { animation: none; }
 .duoc.won em { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .duofinal { margin-top: 4px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
 .duofinal .duoc { height: 36px; }
+.duotop { margin-top: 8px; }
+.duotop .wherepick button { padding: 4px 11px; font-size: 12.5px; }
+.duotop .withhelp { font-size: 11px; }
+.duonotif { margin-top: 6px; }
 .duogut { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--gold) 18%, transparent); font-size: 13.5px; }
 .duogut .btn { margin-top: 6px; }
 .duoend { display: flex; flex-direction: column; gap: 10px; }
@@ -1835,6 +1839,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="daterow"><input class="field" id="watched" type="date" aria-label="Date watched">
           <button type="button" class="likebtn rwbtn" id="rwBtn" aria-pressed="false" aria-label="Rewatch: I've seen it before" title="Rewatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
           <button type="button" class="likebtn" id="likeBtn" aria-pressed="false" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></button></div>
+        <div class="wherebox duotop" id="duoBox" hidden>
+          <span class="withlab" id="duoLab">Rate together</span>
+          <div class="wherepick" id="duoPick" role="group" aria-labelledby="duoLab"></div>
+          <small class="withhelp" id="duoHelp"></small>
+        </div>
       </div>
     </div>
 
@@ -1861,11 +1870,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div class="wherebox">
       <span class="withlab" id="whereLab">Where</span>
       <div class="wherepick" id="wherePick" role="group" aria-labelledby="whereLab"></div>
-    </div>
-    <div class="wherebox" id="duoBox" hidden>
-      <span class="withlab" id="duoLab">Rate together</span>
-      <div class="wherepick" id="duoPick" role="group" aria-labelledby="duoLab"></div>
-      <small class="withhelp" id="duoHelp"></small>
     </div>
     <input class="field wordin" id="word" type="text" maxlength="20" autocomplete="off" placeholder="One word for it (optional)" aria-label="One word for it, printed on the ticket">
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
@@ -2118,6 +2122,10 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="panel duopanel" id="duoPanel" hidden>
           <h2>Rate together</h2>
           <div id="duoList" class="tlist"></div>
+        </div>
+        <div class="panel duonotif" id="duoNotifRow" hidden>
+          <p class="tmuted" style="margin:0 0 8px" id="duoNotifText">Get a notification on this device when a friend invites you to rate together.</p>
+          <button type="button" class="btn small" id="duoNotifBtn">Turn on notifications</button>
         </div>
         <div class="panel">
           <h2>Your friends</h2>
@@ -5296,12 +5304,29 @@ function duoSetInvites(a) { try { localStorage.setItem(LS_DUOINV, JSON.stringify
 // friends' apps look for new invites every 30 seconds while open (just the small public record, not their whole diary)
 let duoPollT = null;
 async function duoPoll() {
-  clearTimeout(duoPollT); duoPollT = setTimeout(duoPoll, 30000);
-  if (!cloud || document.hidden || !fbDb) return; let fl = []; try { fl = friends.slice(); } catch (e) { return; } if (!fl.length) return;
+  clearTimeout(duoPollT); duoPollT = setTimeout(duoPoll, document.hidden ? 60000 : 30000);
+  if (!cloud || !fbDb) return; let fl = []; try { fl = friends.slice(); } catch (e) { return; } if (!fl.length) return;
   let changed = false;
   await Promise.all(fl.map(async fr => { try { const pd = await fbDb.collection("users").doc(fr.uid).collection("meta").doc("public").get(); const pub = pd.exists ? pd.data() : null;
     const c = frCache[fr.uid]; if (c) { if (JSON.stringify((c.pub || {}).invites || []) !== JSON.stringify((pub || {}).invites || [])) changed = true; c.pub = pub; } else changed = true; } catch (e) {} }));
   if (changed) refreshDuo();
+}
+// Notifications on this device for new invites and ready reveals (shown while the app is open or in the background)
+const canNotify = () => "Notification" in window && "serviceWorker" in navigator;
+function paintNotifRow() {
+  const row = $("duoNotifRow"); if (!row) return; let n = 0; try { n = friends.length; } catch (e) {}
+  if (!canNotify() || !cloud || !n) { row.hidden = true; return; }
+  const p = Notification.permission; row.hidden = p === "granted";
+  $("duoNotifText").textContent = p === "denied" ? "Notifications are blocked for Cinecopia. Turn them on in your browser's site settings to hear about Rate together invites." : "Get a notification on this device when a friend invites you to rate together, or when a reveal is ready.";
+  $("duoNotifBtn").hidden = p === "denied";
+}
+async function duoNotify(key, title, body) {
+  if (!canNotify() || Notification.permission !== "granted") return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("fs-duo-notified") || "[]"); } catch (e) {}
+  if (seen.includes(key)) return; seen = seen.concat(key).slice(-300); try { localStorage.setItem("fs-duo-notified", JSON.stringify(seen)); } catch (e) {}
+  if (!document.hidden && !$("view-friends").hidden) return; // you're already looking at it
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) throw 0; await reg.showNotification(title, { body, tag: key, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./?tab=friends" } }); }
+  catch (e) { try { const n = new Notification(title, { body, tag: key, icon: "icon-192.png" }); n.onclick = () => { window.focus(); showView("friends"); n.close(); }; } catch (e2) {} }
 }
 const duoSkipped = () => { try { return JSON.parse(localStorage.getItem("fs-duo-skip") || "[]"); } catch (e) { return []; } };
 let duoState = { incoming: [], ready: [], waiting: [] }, duoBusy = false;
@@ -5322,6 +5347,9 @@ async function refreshDuo() {
       const t = duoTheirs(m, w.d);
       if (t && !m.duo.revealed) st.ready.push({ fr: w.fr, m, t }); else if (!t && (!m.duo.of || m.duo.of.startsWith("inv:"))) st.waiting.push({ fr: w.fr, m, live: !!m.duo.of }); });
     duoState = st;
+    st.incoming.forEach(({ fr, x, live }) => duoNotify("in:" + fr.uid + ":" + x.id, `${fr.name || "A friend"} wants to rate ${x.title || "a film"} with you`, live ? "They're scoring it now. Score it blind at the same time." : "Score it blind, then reveal your scores together."));
+    st.ready.forEach(({ fr, m }) => duoNotify("rd:" + m.id, `Ready to reveal: ${m.title || "your film"}`, `You and ${fr.name || "your friend"} have both rated it.`));
+    paintNotifRow();
     const n = st.incoming.length + st.ready.length; $("duoCount").textContent = n ? String(n) : "";
     renderDuoPanel();
   } finally { duoBusy = false; }
@@ -5877,6 +5905,7 @@ function renderFriendList() {
   });
   pager(list, frListPage, Math.ceil(sorted.length / PER), p => { frListPage = p; renderFriendList(); });
 }
+try { if (new URLSearchParams(location.search).get("tab") === "friends") setTimeout(() => { showView("friends"); history.replaceState(null, "", location.pathname); }, 300); } catch (e) {}
 function renderFriends() {
   if ($("view-friends").hidden) return;
   const on = !!cloud; $("frSignedOut").hidden = on; $("frBody").hidden = !on; if (!on) return;
@@ -5886,7 +5915,7 @@ function renderFriends() {
   $("frHome").hidden = !!frSel; $("frPage").hidden = !frSel;
   if (frSel) { renderFriendView(); return; }
   renderFriendList();
-  renderFeed(); refreshDuo();
+  renderFeed(); refreshDuo(); paintNotifRow();
 }
 const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? `${d} days ago` : d < 14 ? "last week" : `${Math.floor(d / 7)} weeks ago`; };
 let feedSeq = 0;
@@ -6367,6 +6396,12 @@ async function openPicker(id, onPick, subtitle, current) {
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
 $("pkClose").addEventListener("click", closePicker);
+$("duoNotifBtn").addEventListener("click", async () => {
+  if (!canNotify()) return; try { await Notification.requestPermission(); } catch (e) {}
+  // invites you already know about shouldn't all ping at once
+  try { const seen = duoState.incoming.map(({ fr, x }) => "in:" + fr.uid + ":" + x.id).concat(duoState.ready.map(({ m }) => "rd:" + m.id)); localStorage.setItem("fs-duo-notified", JSON.stringify(seen)); } catch (e) {}
+  paintNotifRow(); if (Notification.permission === "granted") flashToast("Notifications are on for this device.");
+});
 // "Wrong film?": search TMDB for the title and switch the picker (and, once you pick, the entry) to the right film
 $("pkRefilm").addEventListener("click", () => {
   if (!pkArgs) return; const a = pkArgs, grid = $("pkFind"); grid.replaceChildren(); grid.hidden = false; $("pkGrid").hidden = true; $("pkLangs").hidden = true; $("pkRefilm").hidden = true;
