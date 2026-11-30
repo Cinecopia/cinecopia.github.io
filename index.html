@@ -1285,8 +1285,10 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .frprivacy[open] { display: flex; flex-direction: column; gap: 8px; }
 .frprivacy[open] summary { margin-bottom: 4px; }
 .gutstars { align-items: center; }
-.gzero { width: 30px; height: 30px; margin-right: 4px; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface); color: var(--muted); font: 700 14px var(--f-mono); cursor: pointer; box-shadow: 2px 2px 0 var(--edge); padding: 0; }
-.gzero[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.gzero { width: 34px; height: 40px; margin-right: 2px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 3px; opacity: .55; border-radius: 8px; transition: opacity .15s, color .15s; }
+.gzero svg { width: 100%; height: 100%; display: block; }
+.gzero:hover { opacity: .9; }
+.gzero[aria-pressed="true"] { opacity: 1; color: var(--red, #c63226); }
 
 /* rating punches */
 .tk-rate { display: inline-flex; align-items: center; gap: 7px; }
@@ -2247,7 +2249,8 @@ clearBtn.addEventListener("click", () => {
 
 /* ---------- Gut rating ---------- */
 const gutEl = $("gutStars");
-{ const z = document.createElement("button"); z.type = "button"; z.className = "gzero"; z.id = "gut-0"; z.textContent = "0"; z.setAttribute("aria-label", "0 stars");
+{ const z = document.createElement("button"); z.type = "button"; z.className = "gzero"; z.id = "gut-0"; z.setAttribute("aria-label", "No stars"); z.title = "No stars";
+  z.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6 6.6.7-5 4.4 1.4 6.5L12 16.9l-5.8 3.3 1.4-6.5-5-4.4 6.6-.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 20.5L20.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
   z.addEventListener("click", () => { const F = forms[sys]; F.gut = F.gut === 0 ? null : 0; render(); saveDraft(); }); gutEl.appendChild(z); }
 for (let i = 1; i <= 5; i++) {
   const st = document.createElement("div"); st.className = "gstar"; st.textContent = "★";
@@ -2264,7 +2267,7 @@ function renderGut() {
   const g = forms[sys].gut;
   gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = g == null ? "" : g >= i ? "full" : g === i - 0.5 ? "half" : ""; });
   gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
-  $("gutVal").textContent = g == null ? "" : num(g) + "★";
+  $("gutVal").textContent = g == null ? "" : g === 0 ? "No stars" : num(g) + "★";
 }
 
 /* ---------- Verdict: gut vs scale + rank ---------- */
