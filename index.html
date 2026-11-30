@@ -1280,7 +1280,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .undotoast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 0); z-index: 30; display: flex; align-items: center; gap: 12px;
   padding: 8px 8px 8px 16px; max-width: calc(100vw - 24px); background: var(--ink); color: var(--bg, #fff); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 3px 3px 0 var(--edge); font: 500 14px var(--f-body); }
 .undotoast[hidden] { display: none; }
-.duopop { position: fixed; z-index: 40; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(440px, calc(100vw - 20px));
+.duopop { position: fixed; z-index: 90; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(440px, calc(100vw - 20px));
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 2.5px solid var(--edge); border-radius: 14px; box-shadow: 4px 4px 0 var(--edge);
   animation: duopopin .35s cubic-bezier(.25, .8, .3, 1); }
 .duopop[hidden] { display: none; }
@@ -1911,7 +1911,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 <body>
 <div class="duopop" id="duoPop" role="alertdialog" aria-labelledby="duoPopWho" hidden>
   <img id="duoPopImg" alt="" hidden>
-  <div class="duopop-t"><small id="duoPopWho"></small><b id="duoPopTitle"></b><span>Rate together, blind</span></div>
+  <div class="duopop-t"><small id="duoPopWho"></small><b id="duoPopTitle"></b><span id="duoPopSub"></span></div>
   <div class="duopop-b"><button type="button" class="btn small primary" id="duoPopGo">Score it</button><button type="button" class="btn small" id="duoPopLater">Later</button></div>
 </div>
 <div class="undotoast" id="undoToast" role="status" aria-live="polite" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Undo</button></div>
@@ -5596,12 +5596,17 @@ function duoInvites() { try { const a = JSON.parse(localStorage.getItem(LS_DUOIN
 function duoSetInvites(a) { try { localStorage.setItem(LS_DUOINV, JSON.stringify(a)); } catch (e) {} if (typeof syncPublic === "function") syncPublic(true); }
 // friends' apps look for new invites every 30 seconds while open (just the small public record, not their whole diary)
 let duoPollT = null;
+const duoSig = {};
 async function duoPoll() {
-  clearTimeout(duoPollT); duoPollT = setTimeout(duoPoll, document.hidden ? 60000 : 30000);
+  const busy = !!(forms.scale.duo || duoInvites().length || (duoState.waiting || []).length || (duoState.incoming || []).length);
+  clearTimeout(duoPollT); duoPollT = setTimeout(duoPoll, document.hidden ? 60000 : busy ? 12000 : 30000);
   if (!cloud || !fbDb) return; let fl = []; try { fl = friends.slice(); } catch (e) { return; } if (!fl.length) return;
   let changed = false;
   await Promise.all(fl.map(async fr => { try { const pd = await fbDb.collection("users").doc(fr.uid).collection("meta").doc("public").get(); const pub = pd.exists ? pd.data() : null;
-    const c = frCache[fr.uid]; if (c) { if (JSON.stringify((c.pub || {}).invites || []) !== JSON.stringify((pub || {}).invites || [])) changed = true; c.pub = pub; } else changed = true; } catch (e) {} }));
+    const c = frCache[fr.uid]; if (c) { if (JSON.stringify((c.pub || {}).invites || []) !== JSON.stringify((pub || {}).invites || [])) changed = true; c.pub = pub; } else changed = true;
+    // their entries rated with you: a new or changed one means they finished scoring
+    if (busy || (duoState.ready || []).length) { const q = await fbDb.collection("users").doc(fr.uid).collection("films").where("duo.with", "==", myUid()).get();
+      const sig = q.docs.map(d => d.id + ":" + (d.data().updatedAt || 0)).sort().join(","); if (duoSig[fr.uid] !== undefined && duoSig[fr.uid] !== sig) { changed = true; delete frCache[fr.uid]; } duoSig[fr.uid] = sig; } } catch (e) {} }));
   if (changed) refreshDuo();
 }
 // Notifications on this device for new invites and ready reveals (shown while the app is open or in the background)
@@ -5636,31 +5641,39 @@ async function refreshDuo() {
       invs.filter(v => v && v.to === me && Date.now() - (v.at || 0) < 3 * 86400000).forEach(v => {
         const key = "inv:" + v.id; if (skip.has(key) || films.some(m => m.duo && m.duo.of === key) || (d.raw || []).some(x => x.duo && x.duo.inv === v.id)) return;
         st.incoming.push({ fr, x: { id: key, title: v.title || "", watched: v.watched || today(), poster: cleanPoster(v.poster), duo: { with: me, inv: v.id } }, d, live: true }); }); });
+    // they finished while you're still scoring: their saved entry points at your invite, or at theirs that you're scoring now
+    st.fin = []; const myInv = new Set(duoInvites().map(v => "inv:" + v.id)), F = forms.scale;
+    all.forEach(({ fr, d }) => { if (!d || d.err) return; (d.raw || []).forEach(x => { if (!x.duo || x.duo.with !== me) return;
+      if (x.duo.of && myInv.has(x.duo.of)) st.fin.push({ fr, x });
+      else if (F.duo && F.duo.with === fr.uid && F.duo.of && (F.duo.of === x.id || (x.duo.inv && F.duo.of === "inv:" + x.duo.inv))) st.fin.push({ fr, x }); }); });
     films.filter(m => m.duo && m.duo.with).forEach(m => { const w = all.find(a => a.fr.uid === m.duo.with); if (!w || !w.d) return;
       const t = duoTheirs(m, w.d);
       if (t && !m.duo.revealed) st.ready.push({ fr: w.fr, m, t }); else if (!t && (!m.duo.of || m.duo.of.startsWith("inv:"))) st.waiting.push({ fr: w.fr, m, live: !!m.duo.of }); });
     duoState = st;
     st.incoming.forEach(({ fr, x, live }) => duoNotify("in:" + fr.uid + ":" + x.id, `${fr.name || "A friend"} wants to rate ${x.title || "a film"} with you`, live ? "They're scoring it now. Score it blind at the same time." : "Score it blind, then reveal your scores together."));
+    st.fin.forEach(({ fr, x }) => duoNotify("fin:" + x.id, `${fr.name || "Your friend"} finished rating ${x.title || "your film"}`, "Save your score and you can reveal them together."));
     st.ready.forEach(({ fr, m }) => duoNotify("rd:" + m.id, `Ready to reveal: ${m.title || "your film"}`, `You and ${fr.name || "your friend"} have both rated it.`));
     paintNotifRow(); duoPopup();
     const n = st.incoming.length + st.ready.length; $("duoCount").textContent = n ? String(n) : "";
     renderDuoPanel();
   } finally { duoBusy = false; }
 }
-// A new invite pops up wherever you are in the app: one tap opens the Rate tab on that film, scoring blind
+// Rate together pops up wherever you are in the app: a new invite, your friend finished scoring, ready to reveal
 const duoPopped = () => { try { return JSON.parse(localStorage.getItem("fs-duo-popped") || "[]"); } catch (e) { return []; } };
 function duoPopMark(key) { try { localStorage.setItem("fs-duo-popped", JSON.stringify(duoPopped().filter(k => k !== key).concat(key).slice(-200))); } catch (e) {} }
 function duoPopup() {
-  const el = $("duoPop"); if (!el) return; const seen = new Set(duoPopped()), F = forms.scale;
-  const nx = duoState.incoming.find(({ fr, x }) => !seen.has(fr.uid + ":" + x.id) && !(F.duo && F.duo.of === x.id));
-  if (!nx) { if (!el.hidden && !duoState.incoming.some(({ fr, x }) => fr.uid + ":" + x.id === el.dataset.k)) el.hidden = true; return; }
+  const el = $("duoPop"); if (!el) return; const seen = new Set(duoPopped()), F = forms.scale, items = [];
+  (duoState.ready || []).forEach(({ fr, m, t }) => items.push({ key: "rd:" + m.id, poster: posterOf(m), who: `You and ${fr.name || "your friend"} have both rated it`, title: m.title, sub: "Ready to reveal", go: "Reveal", run: () => duoReveal(m, t, fr) }));
+  (duoState.fin || []).forEach(({ fr, x }) => items.push({ key: "fin:" + x.id, poster: posterOf(x), who: `${fr.name || "Your friend"} finished rating`, title: x.title, sub: "Save yours and you can reveal together", go: "Back to it", run: () => showView("scale") }));
+  (duoState.incoming || []).filter(({ x }) => !(F.duo && F.duo.of === x.id)).forEach(({ fr, x, live }) => items.push({ key: fr.uid + ":" + x.id, poster: posterOf(x), who: live ? `${fr.name || "A friend"} is scoring it now` : `${fr.name || "A friend"} wants to rate it with you`, title: x.title, sub: "Rate together, blind", go: "Score it", run: () => duoScore(x, fr) }));
+  const nx = items.find(it => !seen.has(it.key));
+  if (!nx) { if (!el.hidden && !items.some(it => it.key === el.dataset.k)) el.hidden = true; return; }
   if (!el.hidden) return; // one at a time
-  const { fr, x, live } = nx, key = fr.uid + ":" + x.id, pp = posterOf(x); el.dataset.k = key;
-  const im = $("duoPopImg"); if (pp && pp.path) { im.src = IMG + "w92" + pp.path; im.hidden = false; } else im.hidden = true;
-  $("duoPopWho").textContent = live ? `${fr.name || "A friend"} is scoring it now` : `${fr.name || "A friend"} wants to rate it with you`;
-  $("duoPopTitle").textContent = x.title || "A film";
-  $("duoPopGo").onclick = () => { duoPopMark(key); el.hidden = true; duoScore(x, fr); };
-  $("duoPopLater").onclick = () => { duoPopMark(key); el.hidden = true; setTimeout(duoPopup, 400); };
+  el.dataset.k = nx.key;
+  const im = $("duoPopImg"); if (nx.poster && nx.poster.path) { im.src = IMG + "w92" + nx.poster.path; im.hidden = false; } else im.hidden = true;
+  $("duoPopWho").textContent = nx.who; $("duoPopTitle").textContent = nx.title || "A film"; $("duoPopSub").textContent = nx.sub; $("duoPopGo").textContent = nx.go;
+  $("duoPopGo").onclick = () => { duoPopMark(nx.key); el.hidden = true; nx.run(); };
+  $("duoPopLater").onclick = () => { duoPopMark(nx.key); el.hidden = true; setTimeout(duoPopup, 400); };
   el.hidden = false;
 }
 function renderDuoPanel() {
