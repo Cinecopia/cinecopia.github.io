@@ -4001,7 +4001,7 @@ function renderRecap() {
     `<div class="ystat"><b>${R.rewatches}</b><span>rewatch${R.rewatches === 1 ? "" : "es"}</span></div>`;
   body.appendChild(ys);
   const row = document.createElement("div"); row.className = "rcrow";
-  const card = (label, f) => { const c = document.createElement("div"); c.className = "rcfilm"; const pp = cleanPoster(f.poster);
+  const card = (label, f) => { const c = document.createElement("div"); c.className = "rcfilm"; const pp = posterOf(f);
     const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
     const tx = document.createElement("div"); tx.style.minWidth = "0"; const sm = document.createElement("small"); sm.textContent = label;
     const b = document.createElement("b"); b.textContent = f.title || "Untitled"; const sp = document.createElement("span"); sp.textContent = num(filmStars(f)) + "★";
@@ -4032,7 +4032,7 @@ async function recapImage(R) {
   const films2 = [[R.k.length === 4 ? "FILM OF THE YEAR" : "FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
   for (let i = 0; i < films2.length; i++) {
     const [lab, f] = films2[i], y = 530 + i * 290; box(80, y, 920, 250);
-    const pp = cleanPoster(f.poster), im = pp ? await loadImg(IMG + "w185" + pp.path) : null;
+    const pp = posterOf(f), im = pp ? await loadImg(IMG + "w185" + pp.path) : null;
     g.fillStyle = "#e6d2b8"; g.fillRect(110, y + 25, 133, 200);
     if (im) g.drawImage(im, 110, y + 25, 133, 200);
     g.lineWidth = 4; g.strokeStyle = C.ink; g.strokeRect(110, y + 25, 133, 200);
@@ -4145,7 +4145,7 @@ function wrappedYear() {
 }
 function buildWrapped(y) {
   const views = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)), uniq = latestViews(views), S = SYSTEMS.scale;
-  const sl = []; const poster = f => { const pp = f && cleanPoster(f.poster); return pp ? IMG + "w342" + pp.path : null; };
+  const sl = []; const poster = f => { const pp = f && posterOf(f); return pp ? IMG + "w342" + pp.path : null; };
   sl.push({ k: `Your ${y} in film`, big: String(views.length), sub: `film${views.length === 1 ? "" : "s"} watched` + (views.length !== uniq.length ? `, ${views.length - uniq.length} of them rewatches` : "") + "." });
   const ru = uniq.filter(isRated), fu = uniq.filter(isFull);
   const best = ru.filter(f => !isRewatch(f)).sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0]; // a new film, not a rewatch
@@ -4403,7 +4403,7 @@ function renderTasteExtras0(fromMeta) {
   if (!gList.length) gLead.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : getKey() ? "No genre info yet." : "Genres come from TMDB."}</p>`;
   gList.forEach(([g, list]) => {
     const best = list.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0], avgG = list.reduce((a, f) => a + filmStars(f), 0) / list.length;
-    const row = document.createElement("div"); row.className = "champ"; const pp = cleanPoster(best.poster);
+    const row = document.createElement("div"); row.className = "champ"; const pp = posterOf(best);
     const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
     const tx = document.createElement("div"); tx.style.minWidth = "0";
     const sm = document.createElement("small"); sm.textContent = `${g} · ${list.length} film${list.length === 1 ? "" : "s"}`;
@@ -5246,7 +5246,7 @@ function attachLists(userDoc) {
 function detachLists() { if (unsubLists) { unsubLists(); unsubLists = null; } listsDoc = null; }
 function lbListsNew() { const have = new Set(lists.map(l => l.url || "").filter(Boolean)), names = new Set(lists.map(l => normT(l.name)));
   return lbListsPending.filter(L => !(L.url && have.has(L.url)) && !names.has(normT(L.name))); }
-function itemFromFilm(f) { const { q, year } = parseTitle(f.title || ""); return { k: shelfKey(q, year || ""), name: q, year: year || "", poster: cleanPoster(f.poster) || null }; }
+function itemFromFilm(f) { const { q, year } = parseTitle(f.title || ""); return { k: shelfKey(q, year || ""), name: q, year: year || "", poster: posterOf(f) || null }; }
 function listFilmMap() {
   const m = new Map();
   latestViews(films.filter(f => sysOf(f) === "scale")).forEach(f => { const { q, year } = parseTitle(f.title || ""), ln = looseName(q);
@@ -5951,7 +5951,7 @@ $("lbxBtn").addEventListener("click", () => {
   const q = v => { v = String(v == null ? "" : v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const rows = [["Title", "Year", "Rating", "WatchedDate", "Rewatch", "Review", "tmdbID"]];
   list.forEach(f => {
-    const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = cleanPoster(f.poster), S = SYSTEMS.scale;
+    const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = posterOf(f), S = SYSTEMS.scale;
     const notes = Array.isArray(f.elNotes) ? S.groups.map((g, gi) => f.elNotes[gi] ? `${elLabel(g.name)}: ${f.elNotes[gi]}` : "").filter(Boolean) : [];
     const review = [f.note || "", notes.join("\n")].filter(Boolean).join("\n\n");
     rows.push([title, year || (m && m.y) || "", filmStars(f) > 0 ? num(filmStars(f)) : "", f.watched || "", isRewatch(f) ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
