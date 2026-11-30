@@ -4424,6 +4424,7 @@ let hofSlot = -1, hofSel = -1; const hofLooked = new Set();
 // A Hall of fame poster: from the diary entry, then saved info, otherwise look it up once on TMDB and remember it
 function hofPoster(key, f, name) {
   const fi = favInfo()[key];
+  if (fi && fi.custom && fi.p) return { path: fi.p };
   const pp = (f && cleanPoster(f.poster)) || (f && metaOf(f) && metaOf(f).p ? { path: metaOf(f).p } : null) || (fi && fi.p ? { path: fi.p } : null);
   if (pp) return pp;
   if (!hofLooked.has(key)) { hofLooked.add(key); const pt = parseTitle(name || key.split("|")[0]);
@@ -4464,6 +4465,13 @@ function renderHof() {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
     const move = d => { const a = favorites(), j = hofSel + d; if (j < 0 || j >= a.length) return; [a[hofSel], a[j]] = [a[j], a[hofSel]]; hofSel = j; setFavorites(a, true); };
     mk("← Move", () => move(-1), hofSel === 0); mk("Move →", () => move(1), hofSel >= fv.length - 1);
+    mk("Change poster", async () => {
+      const info = favInfo()[key] || {}, name = f ? f.title : info.t || key;
+      let id = (f && filmTmdbId(f)) || info.id;
+      if (!id) { const pt = parseTitle(name); const r = await findPoster(pt.q || name, pt.year || key.split("|")[1]); id = r && r.tmdbId; }
+      if (!id) { $("hofLine").textContent = "Couldn't find this film on TMDB to pick a poster."; return; }
+      openPicker(id, pp => setFavorites(favorites(), true, { [key]: { ...(favInfo()[key] || {}), t: (favInfo()[key] || {}).t || name, p: pp.path, id: pp.tmdbId, custom: true } }), name);
+    });
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
@@ -5372,10 +5380,11 @@ $("poster").addEventListener("click", () => {
 
 /* ---------- Alternative poster picker ---------- */
 let pkReturnFocus = null;
-async function openPicker(id) {
+// onPick: optional; when given, the chosen poster goes there instead of the film being rated
+async function openPicker(id, onPick, subtitle) {
   const grid = $("pkGrid"); grid.replaceChildren(); $("pkLangs").hidden = true; $("pkLangs").replaceChildren();
   const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Loading posters…"; grid.appendChild(m);
-  $("pkSub").textContent = $("title").value.trim();
+  $("pkSub").textContent = subtitle || $("title").value.trim();
   pkReturnFocus = document.activeElement; $("picker").hidden = false; document.body.style.overflow = "hidden"; $("pkClose").focus();
   try {
     const data = await tmdb(`/movie/${encodeURIComponent(id)}/images`, {});
@@ -5384,7 +5393,7 @@ async function openPicker(id) {
     grid.replaceChildren();
     if (!list.length) { m.textContent = "No other posters on TMDB for this film."; grid.appendChild(m); return; }
     const cur = cleanPoster(forms[sys].poster);
-    $("pkSub").textContent = `${$("title").value.trim()} · ${list.length} poster${list.length === 1 ? "" : "s"}`;
+    $("pkSub").textContent = `${subtitle || $("title").value.trim()} · ${list.length} poster${list.length === 1 ? "" : "s"}`;
     // group by language: English first, then textless posters, then the rest by how many there are
     let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "language" }); } catch (e) {}
     const langName = c => c === "en" ? "English" : c === "xx" ? "No text" : (dn && (() => { try { return dn.of(c); } catch (e) { return null; } })()) || c.toUpperCase();
@@ -5417,7 +5426,7 @@ async function openPicker(id) {
       b.setAttribute("aria-pressed", String(!!cur && cur.path === p.file_path));
       b.setAttribute("aria-label", "Poster" + (p.iso_639_1 ? " (" + p.iso_639_1 + ")" : ""));
       const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + p.file_path; b.appendChild(im);
-      b.addEventListener("click", () => { forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); });
+      b.addEventListener("click", () => { if (onPick) { closePicker(); onPick({ path: p.file_path, tmdbId: Number(id) }); return; } forms[sys].poster = { path: p.file_path, tmdbId: Number(id) }; closePicker(); render(); saveDraft(); });
       grid.appendChild(b);
     }
   } catch (err) {
