@@ -1021,6 +1021,7 @@ body.offline .offpill { display: inline-block; }
 .elike[aria-pressed="true"] { color: #e0457b; }
 .elike[aria-pressed="true"] svg { fill: currentColor; }
 .escoreit { flex: none; }
+.eword { display: inline-block; padding: 1px 9px 2px; border: 2px solid var(--ink); border-radius: 5px; font: italic 900 15px var(--f-display); transform: rotate(-3deg); }
 .egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
   font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
@@ -1206,6 +1207,9 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 #diarySwitch { align-self: flex-start; }
 .daterow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .daterow .field { flex: 1; min-width: 0; }
+.rwbtn[aria-pressed="true"] { color: var(--surface) !important; background: var(--teal); }
+.rwbtn svg { fill: none !important; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wordin { font: italic 700 16px var(--f-display); }
 .likebtn { width: 46px; height: 46px; padding: 9px; border: 2px solid var(--edge); background: var(--field); color: var(--muted); cursor: pointer; border-radius: 12px; flex: none; }
 .likebtn svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
 .likebtn[aria-pressed="true"] { color: #e0457b; }
@@ -1276,6 +1280,10 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
   background: var(--tpat, none), var(--tbg); transition: background-color .4s; }
 .tk-back { transform: rotateX(180deg); display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 12px 20px 10px; }
 .tk-bhead { display: flex; justify-content: space-between; gap: 8px; font: 700 9px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
+.tk-bc { flex: none; height: 14px; width: auto; max-width: 92px; margin-left: auto; fill: currentColor; opacity: .8; }
+.tk-bot .tk-adm { flex: 0 1 auto; }
+.tk-word { align-self: flex-start; max-width: 100%; font: italic 900 26px/1.05 var(--f-display); letter-spacing: -.01em; padding: 2px 10px 3px; border: 2.5px solid currentColor; border-radius: 6px; transform: rotate(-3deg); transform-origin: left center; margin: 2px 0 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-tag.fact { font-style: normal; }
 .tk-foot { display: flex; align-items: center; gap: 8px; border-top: 1.5px dashed color-mix(in srgb, var(--tfg) 40%, transparent); padding-top: 5px; flex-shrink: 0; }
 .tk-fine { flex: 1; min-width: 0; font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-open { flex: none; border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 99px; padding: 3px 10px; font: 700 10.5px var(--f-mono); letter-spacing: .04em; cursor: pointer; }
@@ -1601,6 +1609,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <input class="field" id="title" type="text" placeholder="Film title" autocomplete="off" aria-label="Film title" aria-autocomplete="list" aria-controls="suggest">
         <div class="suggest" id="suggest" role="listbox" hidden></div>
         <div class="daterow"><input class="field" id="watched" type="date" aria-label="Date watched">
+          <button type="button" class="likebtn rwbtn" id="rwBtn" aria-pressed="false" aria-label="Rewatch: I've seen it before" title="Rewatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
           <button type="button" class="likebtn" id="likeBtn" aria-pressed="false" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></button></div>
       </div>
     </div>
@@ -1625,6 +1634,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <div class="withpick" id="withPick" role="group" aria-label="Pick who you watched with"></div>
       <small class="withhelp" id="withHelp">Tap a friend, or type any name and press Enter.</small>
     </div>
+    <input class="field wordin" id="word" type="text" maxlength="20" autocomplete="off" placeholder="One word for it (optional)" aria-label="One word for it, printed on the ticket">
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
       <div class="qbtns"><button class="btn primary" id="logBtn" type="button">Log it</button><button class="btn" id="scoreOpen" type="button">Score it properly</button></div>
@@ -2144,7 +2154,7 @@ for (const s of Object.values(SYSTEMS)) {
 }
 
 const forms = {};
-for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null, filmKey: null, keyTitle: null };
+for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null, filmKey: null, keyTitle: null, word: "", rewatch: false };
 let sys = "scale";
 let films = [], filmsCol = null, dbState = "loading", tasteSys = "scale";
 
@@ -2345,6 +2355,7 @@ function render() {
   document.querySelector(".marquee").hidden = !open; document.querySelector(".pxrow").hidden = !open;
   $("logLight").hidden = !open || !none || dbState === "off";
   $("likeBtn").setAttribute("aria-pressed", String(!!F.liked));
+  $("rwBtn").setAttribute("aria-pressed", String(!!(F.rewatch || F.rewatchOf)));
   $("gutHint").textContent = open ? "Before you score: how many stars does it feel like?" : "How many stars does it feel like? Skip it to log as just watched.";
   $("logBtn").textContent = F.editingId ? "Update entry" : "Log it";
   $("logHint").textContent = (F.gut == null ? "Logs it as watched, with no rating." : `Logs it with your gut rating: ${F.gut === 0 ? "no stars" : num(F.gut) + "★"}.`) + (F.liked ? " Marked as liked." : "");
@@ -2365,9 +2376,10 @@ function render() {
   if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
 }
 
-function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; }
-function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; hideSuggest(); renderWith(); }
+function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; F.word = $("word").value; }
+function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; $("word").value = F.word || ""; hideSuggest(); renderWith(); }
 /* ---------- Watched with ---------- */
+const cleanWord = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 20);
 const cleanName = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 40);
 function companions() { // everyone you've watched with, most frequent first, plus friends
   const c = new Map(); films.forEach(f => (Array.isArray(f.with) ? f.with : []).forEach(n => { const k = n.toLowerCase(); const e = c.get(k) || { n, c: 0 }; e.c++; c.set(k, e); }));
@@ -2541,9 +2553,9 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch, word: k === sys ? $("word").value : (F.word || ""),
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
-    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    const empty = !d.title.trim() && !d.note.trim() && !d.word.trim() && !d.with.length && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
   }, 300);
 }
@@ -2559,6 +2571,7 @@ function loadDrafts() {
       F.gut = typeof d.gut === "number" ? d.gut : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
+      F.word = cleanWord(d.word); F.rewatch = !!d.rewatch;
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
       F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
@@ -2608,7 +2621,7 @@ function parkCurrent() {
   const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
   const m = readParked();
   m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(),
-    elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, at: Date.now() };
+    elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, word: F.word || "", rewatch: !!F.rewatch, at: Date.now() };
   writeParked(m); return true;
 }
 function takeParked(key) { if (!key) return null; const m = readParked(), d = m[key]; if (!d) return null; delete m[key]; writeParked(m); return d; }
@@ -2620,6 +2633,7 @@ function applyParked(F, d, key) {
   F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open;
   F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
   F.shelfKey = F.shelfKey || d.shelfKey || null; F.wlKey = F.wlKey || d.wlKey || null; F.rewatchOf = F.rewatchOf || d.rewatchOf || null;
+  F.word = F.word || cleanWord(d.word); F.rewatch = F.rewatch || !!d.rewatch;
   F.filmKey = key; F.keyTitle = F.title || d.title;
 }
 const parkedProgress = d => (Array.isArray(d.marks) ? d.marks.filter(x => x != null).length : 0);
@@ -2650,7 +2664,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.word = ""; F.rewatch = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2670,9 +2684,10 @@ async function saveEntry(light) {
   const gutV = typeof F.gut === "number" ? F.gut : null;
   const body = light ? { system: sys, depth: gutV == null ? "watched" : "gut", title, watched: $("watched").value || today(), marks: null, total: null, stars: gutV,
     note: $("note").value.trim(), gut: gutV, liked: !!F.liked, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: null, elNotes: null,
+    word: cleanWord($("word").value) || null, rewatch: !!(F.rewatch || F.rewatchOf),
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
-  : { system: sys, depth: "full", liked: !!F.liked, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
+  : { system: sys, depth: "full", liked: !!F.liked, word: cleanWord($("word").value) || null, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
@@ -2692,6 +2707,15 @@ $("save").addEventListener("click", () => saveEntry(false));
 $("logLight").addEventListener("click", () => saveEntry(true));
 $("logBtn").addEventListener("click", () => saveEntry(true));
 $("scoreOpen").addEventListener("click", () => { forms[sys].open = true; render(); saveDraft(); requestAnimationFrame(() => $("strip").scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); });
+// Rewatch toggle: links to the earlier viewing when the film is already in your diary
+function diaryMatch(title) { const k = filmKeyOf(title); if (!k) return null; return latestViews(films.filter(f => sysOf(f) === "scale" && filmKeyOf(f.title) === k)).sort(viewOrder).pop() || null; }
+$("rwBtn").addEventListener("click", () => {
+  const F = forms[sys];
+  if (F.rewatch || F.rewatchOf) { F.rewatch = false; if (!F.editingId) F.rewatchOf = null; }
+  else { F.rewatch = true; const mt = !F.editingId && diaryMatch($("title").value); if (mt) F.rewatchOf = rootOf(mt); }
+  render(); saveDraft();
+});
+$("word").addEventListener("input", () => saveDraft());
 $("likeBtn").addEventListener("click", () => { const F = forms[sys]; F.liked = !F.liked; render(); saveDraft();
   if (F.liked && !calm()) { const b = $("likeBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
 
@@ -2815,7 +2839,7 @@ function renderDiaryChips() {
   if (genres.length || DF.genre) chip("genre", "Genre", genres);
   const dirs = count(films.flatMap(f => (metaOf(f) || {}).d || [])).slice(0, 40).map(([d, c]) => [d, `${d} (${c})`]);
   if (dirs.length || DF.dir) chip("dir", "Director", dirs);
-  if (films.some(f => f.rewatchOf)) {
+  if (films.some(isRewatch)) {
     const t = document.createElement("button"); t.type = "button"; t.className = "chip" + (DF.rw ? " on" : ""); t.textContent = "Rewatched";
     t.setAttribute("aria-pressed", String(DF.rw)); t.addEventListener("click", () => { DF.rw = !DF.rw; diaryPage = 0; renderDiary(); });
     box.appendChild(t);
@@ -2941,101 +2965,75 @@ function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").f
 document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => { diaryView = b.dataset.dv; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch(); renderDiary(); }));
 paintDiarySwitch();
 const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-const SNACK = { "Horror": "popcorn, thrown at the screen", "Comedy": "popcorn, through the nose", "Science Fiction": "freeze-dried space popcorn", "Drama": "popcorn and a box of tissues",
-  "Romance": "one large popcorn, two straws", "Action": "popcorn, but it explodes", "Animation": "whatever the kids didn't finish", "Crime": "popcorn with no fingerprints",
-  "Thriller": "popcorn you forgot to eat", "Documentary": "popcorn, fact-checked", "Fantasy": "enchanted popcorn", "War": "rations", "Western": "beans, obviously",
-  "Music": "popcorn, chewed in rhythm", "Mystery": "the popcorn did it", "Family": "the family bucket", "History": "period-accurate popcorn", "Adventure": "trail mix" };
-const pickBy = (arr, h) => arr.length ? arr[h % arr.length] : "";
-// Stub one-liners: lots of small templates, each fed with this film's own details
-// (characters, tags, tagline, director, runtime, year, your scores, your note, when you watched).
-const EL_BEST = {
-  "Plot": ["You saw the twist coming. No you didn't.", "Tight plot. Tighter than the cupholders.", "Every thread tied off. The usher was impressed."],
-  "Attraction": ["Hooked by minute five. The popcorn went untouched.", "You forgot your phone existed. A medical miracle."],
-  "Theme": ["You left the cinema with thoughts. Dangerous.", "Came for {k1}, left with a worldview."],
-  "Acting": ["{c1} deserves a raise and a nap.", "{c1} acted the socks off everyone in Aud {aud}."],
-  "Dialogue": ["You'll be quoting {c1} for weeks. Apologies to your friends.", "Every line landed. Someone in Row {row} said “ooh” out loud."],
-  "Cinematography": ["Every frame a phone wallpaper.", "Pause anywhere: it's a painting. Please don't pause in a cinema."],
-  "Editing": ["Not a wasted minute. Unlike the trailers before it.", "Cut so clean the editor deserves a cape."],
-  "Soundtrack": ["You left humming. Row {row} did not appreciate it.", "The score is now your shower playlist."],
-  "Directing": ["{d} knew exactly what they were doing.", "{d} had a plan. It worked."],
-  "It": ["Living in your head rent-free since {mon}.", "Lightning in a bucket of popcorn."]
-};
-const EL_WORST = {
-  "Plot": ["Plot holes big enough to drive {k1} through.", "The plot took a bathroom break and never came back."],
-  "Attraction": ["Your phone was more gripping around minute 40.", "You counted the exit signs. There were four."],
-  "Theme": ["Deep as a puddle of spilled soda.", "It was about something. Probably {k1}."],
-  "Acting": ["{c1} was there. Technically.", "{c1} acted like they had a bus to catch."],
-  "Dialogue": ["Someone should have proofread {c1}'s lines.", "Every line explained what you'd just seen. Twice."],
-  "Cinematography": ["Lit like a dentist's waiting room.", "Shot entirely on a potato, artistically."],
-  "Editing": ["Could've lost 20 minutes. You know which 20.", "The scene that never ended. It's still going."],
-  "Soundtrack": ["The score kept telling you how to feel. Loudly.", "You can't remember a single note. Neither can the composer."],
-  "Directing": ["Who was steering this ship? Not {d}, apparently.", "Three different films in a trench coat."],
-  "It": ["Forgotten by the time the credits rolled.", "Perfectly watchable. Perfectly forgettable."]
-};
-const GENRE_GAG = {
-  "Horror": ["{c1} should never have gone into the basement.", "Screams heard from Aud {aud}. Some of them yours."],
-  "Romance": ["{c1}, just call them back.", "Will {c1} and {c2} end up together? Your {st}★ knows."],
-  "Science Fiction": ["{c1} needs better space insurance.", "Physics consulted. Physics declined to comment."],
-  "Crime": ["{c1} has the right to remain silent. You gave {st}★.", "No fingerprints were left on this ticket."],
-  "Comedy": ["Laughs per minute: classified.", "{c1} committed to the bit. So did you."],
-  "Action": ["{c1}'s chiropractor sends their regards.", "Explosions: plenty. Seatbelts: none."],
-  "Drama": ["{c1} needs a hug and a long weekend.", "Tissues used: undisclosed."],
-  "Animation": ["{c1} would make an excellent plush toy.", "Drawn by hand, judged by heart."],
-  "Fantasy": ["{c1} skipped the prophecy's fine print.", "Dragons, magic, {st}★. In that order."],
-  "Thriller": ["{c1} trusts nobody. You trusted {d}.", "Nails bitten: all of them."],
-  "War": ["{c1} deserved a better war.", "History repeated. You watched it anyway."],
-  "Western": ["{c1} rode off. You stayed for the credits.", "This town's not big enough for {c1} and {c2}."],
-  "Mystery": ["{c1} did it. Probably. Maybe.", "You had three theories. All wrong."],
-  "Family": ["{c1}, please tidy your room.", "Approved by the whole sofa."],
-  "Music": ["{c1} hit every note. The popcorn kept time.", "You tapped your foot so hard Row {row} filed a complaint."],
-  "Adventure": ["{c1} packed light. You packed snacks.", "Map not included. Neither was a bathroom break."],
-  "History": ["{c1} made it into the history books. And your diary.", "Based on a true story, mostly."],
-  "Documentary": ["You now know more about {k1} than anyone at the party.", "Facts checked. Feelings checked too."]
-};
-const STAR_GAG = { 5: ["The projectionist is still crying.", "This ticket is now a family heirloom."], 4.5: ["Half a star off perfect. It knows what it did."],
-  4: ["A solid four. Like a good sandwich."], 3.5: ["Good, not great. Like a seat with a slight wobble."], 3: ["Perfectly fine. Like an airport sandwich."],
-  2.5: ["Half good, half nap."], 2: ["Two stars. One for each armrest."], 1.5: ["You stayed till the end. That's on you."], 1: ["One star, for the air conditioning."],
-  0.5: ["Half a star, for showing up."], 0: ["Refund requested. Refund denied.", "The popcorn was the best performance."] };
-const WEEKDAY_GAG = ["A Sunday-night {g}. Monday never stood a chance.", "A Monday {g}. Brave.", "A Tuesday screening. Cheap tickets, big feelings.", "Midweek {g}, no regrets.", "Thursday: practically the weekend.", "Friday night, {g} night.", "Saturday matinee energy."];
-function stubJokes(f, m, used) {
-  const st = filmStars(f), g = m.g && m.g[0], h = hashOf(f.id + "jk");
-  const c1 = m.c && m.c[0], c2 = m.c && m.c[1], k1 = m.k && m.k[0], k2 = m.k && m.k[1], k3 = m.k && m.k[2], d = m.d && m.d[0];
-  const full = isFull(f), rated = isRated(f);
-  const S = SYSTEMS[sysOf(f)], rr = elRatios(f), els = S.groups.map((x, gi) => ({ n: x.name.includes("It") ? "It" : x.name, v: rr[gi] })).sort((a, b) => b.v - a.v);
-  const wd = f.watched ? new Date(f.watched + "T12:00:00") : null, hh = hashOf(f.id);
-  const vars = { c1, c2, k1, k2, k3, d, st: num(st), aud: 1 + ((hh >>> 13) % 9), row: "ABCDEFGHJKLMNP"[(hh >>> 4) % 14], g: (g || "film").toLowerCase(),
-    mon: wd ? wd.toLocaleDateString(undefined, { month: "long" }) : "then" };
-  const fill = t => { let ok = true; const out = t.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; if (v == null || v === "") ok = false; return v; }); return ok ? out : null; };
-  const C = []; const add = (id, list) => [].concat(list).forEach((t, i) => { const v = fill(t); if (v) C.push([id + i, v]); });
-  if (full && els[0].v > els[9].v) { add("best-" + els[0].n, EL_BEST[els[0].n] || []); if (els[9].v < 0.75) add("worst-" + els[9].n, EL_WORST[els[9].n] || []); }
-  if (g) add("genre-" + g, GENRE_GAG[g] || []);
-  if (rated) add("stars", STAR_GAG[st] || []);
-  else add("seen", ["Seen it. No further comment at this time.", "Attendance confirmed. Verdict pending.", "You were there. That's what counts."]);
-  if (c1 && !rated) add("char", ["{c1} is still waiting for your verdict."]);
-  else if (c1) add("char", st >= 4 ? ["{c1} thanks you for the {st}★.", "{c1} has framed your review."] : st <= 2 ? ["{c1} would like a word about your {st}★.", "{c1} is drafting an appeal."] : ["{c1} has seen your {st}★ and chose to rise above it."]);
-  if (c2) add("seat", ["Seated beside you: {c2}. Please don't talk during the film.", "Lost property: one item belonging to {c2}. Ask at the box office."]);
-  if (k1 && k2) add("kw", ["Today's special: {k1}, with a side of {k2}.", "Warning: contains {k1}, {k2} and " + (st >= 3.5 ? "zero regrets." : "some regrets."), "If {k1} and {k2} had a film, it'd look like this."]);
-  if (k3) add("kw3", ["Ingredients: {k1}, {k2}, {k3}. Shake well."]);
-  if (m.t && rated) add("tag", [`Poster said “${m.t.length > 55 ? m.t.slice(0, 53) + "…" : m.t}” You said {st}★.`]);
-  if (d && !rated) add("dir", ["Directed by {d}. Watched by you. Judged… later."]);
-  else if (d) add("dir", st >= 4 ? ["{d} left a note: “Thanks for the {st}★.”"] : st <= 2 ? ["{d} has read your review. {d} is fine. Totally fine."] : ["Directed by {d}. Judged by you."]);
-  if (m.r) { if (m.r >= 150) add("long", [`${m.r} minutes. Your bladder deserves its own star.`, `${m.r} minutes, or about ${Math.round(m.r / 22)} sitcom episodes.`]);
-    else if (m.r <= 92) add("short", [`Only ${m.r} minutes. In and out, like a heist.`]);
-    else add("mid", [`${m.r} minutes, roughly ${Math.round(m.r * 1.6)} handfuls of popcorn.`]); }
-  if (+m.y && +m.y < 1990) add("old", rated ? [`Made ${new Date().getFullYear() - m.y} years ago. Still holding up at {st}★.`, `Printed in ${m.y}. Smells faintly of VHS.`] : [`Printed in ${m.y}. Smells faintly of VHS.`]);
-  if (depthOf(f) === "gut") add("gutcall", ["Rated on instinct. No calculators were harmed.", "Pure gut. The elements will never know.", "A gut call: {st}★, no paperwork."]);
-  if (full && typeof f.gut === "number") { const dg = st - f.gut;
-    add("gut", dg >= 1 ? [`Your gut said ${num(f.gut)}★. Your head overruled it.`, "It grew on you. Like a nice mould."] : dg <= -1 ? [`Gut said ${num(f.gut)}★. Reality said {st}★. Ouch.`, "The trailer lied to you."] : ["Gut and head agreed. Frame this ticket."]); }
-  if (f.note) add("note", [`Overheard in the lobby: “${f.note.length > 50 ? f.note.slice(0, 48) + "…" : f.note}”`]);
-  if (Array.isArray(f.elNotes)) { const i = f.elNotes.findIndex(x => x); if (i >= 0) add("elnote", [`Scribbled on the back: “${f.elNotes[i].slice(0, 46)}”`]); }
-  if (wd && !isNaN(wd)) add("day", [WEEKDAY_GAG[wd.getDay()]]);
-  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) add("rw", [isRated(v[i - 1]) && rated ? `Back for seconds: ${num(filmStars(v[i - 1]))}★ → {st}★.` : "Back for seconds.", `Visit number ${i + 1}. The usher knows your name now.`]); }
-  // pick the front line: rotate by film, skip kinds already used on this page
-  let front = null; for (let k = 0; k < C.length; k++) { const c = C[(h + k) % C.length], kind = c[0].replace(/\d+$/, ""); if (!used || !used.has(kind)) { front = c; break; } }
-  front = front || C[h % Math.max(1, C.length)];
-  if (used && front) used.add(front[0].replace(/\d+$/, ""));
-  const rest = C.filter(c => c !== front && c[0].replace(/\d+$/, "") !== (front && front[0].replace(/\d+$/, "")));
-  return { front: front ? front[1] : "Admit one. Enjoy the show.", back: rest.length ? rest[(h >>> 3) % rest.length][1] : "", snack: `Snack pairing: ${SNACK[g] || "a large popcorn, no notes"}.` };
+// What the stub says: facts only your diary knows, never templates. Each comes with a weight;
+// the strongest one goes on the front, the next on the back. Kinds don't repeat on one page.
+const isRewatch = f => !!(f.rewatchOf || f.rewatch);
+let FCX = null;
+function factCtx() {
+  const sig = films.length + ":" + films.reduce((a, f) => Math.max(a, f.updatedAt || 0), 0) + ":" + Object.keys(META.byId || {}).length;
+  if (FCX && FCX.sig === sig) return FCX;
+  const chron = films.filter(f => sysOf(f) === "scale").slice().sort(viewOrder);
+  FCX = { sig, chron, pos: new Map(chron.map((f, i) => [f.id, i])), cache: new Map() }; return FCX;
+}
+function stubFacts(f) {
+  const C = factCtx(); if (C.cache.has(f.id)) return C.cache.get(f.id);
+  const { chron } = C, i = C.pos.has(f.id) ? C.pos.get(f.id) : chron.length, upto = chron.slice(0, i + 1).concat(C.pos.has(f.id) ? [] : [f]), before = chron.slice(0, i);
+  const m = metaOf(f) || {}, rated = isRated(f), full = isFull(f), st = filmStars(f), yr = (f.watched || "").slice(0, 4), out = [];
+  const add = (k, w, t) => out.push({ k, w, t });
+  const mon = d => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "";
+  // rewatches
+  const views = viewsOf(rootOf(f)), vi = views.findIndex(v => v.id === f.id);
+  if (vi > 0) { const prev = views[vi - 1]; add("rw", 9, `Watch no. ${vi + 1}. Last time: ${starTxt(prev)}${prev.watched ? `, ${mon(prev.watched)}` : ""}.`); }
+  else if (f.rewatch) add("rw", 5, "Seen before this diary began.");
+  // director
+  const d = (m.d || [])[0];
+  if (d) { const roots = new Set(upto.filter(x => ((metaOf(x) || {}).d || []).includes(d)).map(rootOf)), n = roots.size;
+    if (n >= 2) add("dir", 8, `Your ${ordinal(n)} ${d} film.`); else add("dir", 3, `Your first ${d} film.`); }
+  // place in its genre
+  const g = (m.g || [])[0];
+  if (g && rated) { const gl = latestViews(chron.filter(x => isRated(x) && genreOf(x) === g)); if (!gl.some(x => rootOf(x) === rootOf(f))) gl.push(f);
+    if (gl.length >= 3) { const tot = x => Number(x.total) || filmStars(x) * 2, rank = 1 + gl.filter(x => rootOf(x) !== rootOf(f) && (filmStars(x) > st || (filmStars(x) === st && tot(x) > tot(f)))).length, gn = g.toLowerCase();
+      if (rank === 1) add("genre", 9, `Your best ${gn} film.`); else if (rank === gl.length) add("genre", 7, `Last of your ${gl.length} ${gn} films.`); else if (rank <= 3) add("genre", 6, `No. ${rank} of your ${gl.length} ${gn} films.`); } }
+  // age
+  const yOf = x => +((metaOf(x) || {}).y) || +parseTitle(x.title || "").year || 0, y = yOf(f);
+  if (y && chron.length >= 5) { const ys = chron.map(yOf).filter(Boolean), dec = Math.floor(y / 10) * 10;
+    if (y === Math.min(...ys)) add("old", 7, `The oldest film in your diary (${y}).`);
+    else if (before.length >= 5 && !before.some(x => Math.floor(yOf(x) / 10) * 10 === dec)) add("dec", 6, `Your first film from the ${dec}s.`); }
+  // length within the year
+  if (m.r && yr) { const ys = chron.filter(x => (x.watched || "").startsWith(yr) && (metaOf(x) || {}).r); if (ys.length >= 5) { const rs = ys.map(x => metaOf(x).r);
+    if (m.r === Math.max(...rs)) add("len", 6, `Your longest film of ${yr}: ${m.r} minutes.`); else if (m.r === Math.min(...rs)) add("len", 5, `Your shortest film of ${yr}: ${m.r} minutes.`); } }
+  // same day
+  const sd = chron.filter(x => f.watched && x.watched === f.watched); if (sd.length >= 2) { const k = sd.findIndex(x => x.id === f.id) + 1; add("day", 5, k === 1 ? `First of ${sd.length} films you watched that day.` : `Film ${k} of ${sd.length} that day.`); }
+  // top marks this year
+  if (rated && yr && st >= 4.5) { const sy = chron.filter(x => isRated(x) && (x.watched || "").startsWith(yr) && filmStars(x) === st), k = sy.findIndex(x => x.id === f.id) + 1;
+    if (k >= 1) add("stars", st === 5 ? 8 : 6, k === 1 ? `Your first ${num(st)}★ of ${yr}.` : `Your ${ordinal(k)} ${num(st)}★ of ${yr}.`); }
+  // gut vs scale
+  if (full && typeof f.gut === "number") { const dg = st - f.gut; if (dg === 0) add("gut", 5, "Your gut called it exactly."); else if (Math.abs(dg) >= 1.5) add("gut", 7, `Scored ${num(Math.abs(dg))}★ ${dg > 0 ? "above" : "below"} your gut.`); }
+  // rare full marks on an element
+  if (full) { const S = SYSTEMS.scale, rr = elRatios(f), fl = latestViews(chron.filter(isFull)).filter(x => rootOf(x) !== rootOf(f)).concat([f]);
+    let best = null; S.groups.forEach((gr, gi) => { if (rr[gi] < 1) return; const n = fl.filter(x => elRatios(x)[gi] >= 1).length || 1; if (n <= 3 && (!best || n < best.n)) best = { n, nm: elLabel(gr.name) }; });
+    if (best && fl.length >= 6) add("el", 8, best.n === 1 ? `The only film with full marks on ${best.nm}.` : `One of ${best.n} films with full marks on ${best.nm}.`); }
+  // company
+  const w = Array.isArray(f.with) && f.with[0]; if (w) { const n = upto.filter(x => Array.isArray(x.with) && x.with.some(z => z.toLowerCase() === w.toLowerCase())).length;
+    add("with", n >= 2 ? 6 : 3, n >= 2 ? `Your ${ordinal(n)} film with ${w}.` : `Your first logged film with ${w}.`); }
+  add("n", 1, `Film no. ${i + 1} in your diary.`);
+  out.sort((a, b) => b.w - a.w || a.k.localeCompare(b.k)); C.cache.set(f.id, out); return out;
+}
+function pickFacts(f, used) {
+  const all = stubFacts(f), front = all.find(x => !used || !used.has(x.k)) || all[0];
+  if (used && front) used.add(front.k);
+  const back = all.find(x => x !== front && x.k !== "n") || null;
+  return { front: front ? front.t : "", back: back ? back.t : "" };
+}
+// The barcode is your score: one bar per mark, two per element. Thick = Hit, medium = Partly, hairline = Miss.
+function scoreBarcode(f) {
+  const marks = Array.isArray(f.marks) ? f.marks : [], S = SYSTEMS.scale; if (!isFull(f) || marks.length !== S.items.length) return "";
+  let x = 0, bars = "";
+  S.groups.forEach((g, gi) => { const idx = S.items.map((it, k) => it.gi === gi ? k : -1).filter(k => k >= 0);
+    idx.forEach((k, j) => { const r = (marks[k] || 0) / S.max, w = r >= 1 ? 2.6 : r > 0 ? 1.6 : .8; bars += `<rect x="${x.toFixed(1)}" y="0" width="${w}" height="14"/>`; x += w + (j < idx.length - 1 ? 1.1 : 0); });
+    x += 2.8; });
+  const word = m => m >= S.max ? "Hit" : m > 0 ? "Partly" : "Miss";
+  return `<svg class="tk-bc" viewBox="0 0 ${(x - 2.8).toFixed(1)} 14" role="img" aria-label="Score barcode: ${S.groups.map((g, gi) => elLabel(g.name)).join(", ")}">${bars}</svg>`;
 }
 // Stub look = your rating: dull grey-blue for flops warming up to vivid fire orange (gold at 5★, black VOID at 0★),
 // the usher punches one hole per star, and better films get a finer frame and a better seat class.
@@ -3141,10 +3139,10 @@ function collectorMap() {
 
 function ticketEl(f, no, used, collector) {
   const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
-  const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
+  const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
   const half = Math.round(st * 2), bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
   const fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
-  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
+  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), word = cleanWord(f.word), jk = pickFacts(f, word ? null : used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   // ticket class: the better the film, the finer the frame and the seat
   const tier = zero ? 0 : half <= 2 ? 1 : half <= 4 ? 2 : half <= 6 ? 3 : half === 7 ? 4 : half === 8 ? 5 : half === 9 ? 6 : 7;
@@ -3153,18 +3151,19 @@ function ticketEl(f, no, used, collector) {
   t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
-  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
+  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${word ? ` In one word: ${word}.` : ""} ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
   main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>
-    <div class="tk-joke"></div>
-    <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span></div>`;
+    ${word ? `<div class="tk-word"></div>` : `<div class="tk-joke"></div>`}
+    <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span>${scoreBarcode(f)}</div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
-  let frontJoke = jk.front, backJoke = jk.back;
-  main.querySelector(".tk-joke").textContent = frontJoke;
+  // with a one-word verdict, the word takes the front and the best fact moves to the back
+  const frontJoke = word ? "" : jk.front, backJoke = word ? jk.front : jk.back;
+  if (word) main.querySelector(".tk-word").textContent = word; else main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const adm = admitLine(f); main.querySelector(".tk-adm").textContent = adm ? adm.front : "";
   const stub = document.createElement("div"); stub.className = "tk-stub";
@@ -3194,6 +3193,7 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
   back.querySelector(".tk-fine").textContent = FINE[hashOf(f.id + "fine") % FINE.length];
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
+  back.querySelector(".tk-tag").classList.add("fact");
   back.querySelector(".tk-note").textContent = [admitLine(f) ? admitLine(f).back : "", dep === "full" && typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
@@ -3243,7 +3243,7 @@ function renderDiary() {
     && (!DF.stars || filmStars(f) >= +DF.stars)
     && (!DF.genre || ((metaOf(f) || {}).g || []).includes(DF.genre))
     && (!DF.dir || ((metaOf(f) || {}).d || []).includes(DF.dir))
-    && (!DF.rw || viewsOf(rootOf(f)).length > 1));
+    && (!DF.rw || isRewatch(f) || viewsOf(rootOf(f)).length > 1));
   const elSort = sort.startsWith("el:") ? +sort.slice(3) : -1;
   const elVal = f => { const S2 = SYSTEMS[sysOf(f)], g = S2.groups[elSort]; if (!g) return -1; return groupTotals(S2, Array.isArray(f.marks) ? f.marks : [])[elSort] / (g.subs.length * S2.max); };
   if (elSort >= 0) rows.sort((a, b) => elVal(b) - elVal(a) || b.total - a.total || (b.watched || "").localeCompare(a.watched || ""));
@@ -3356,7 +3356,9 @@ function renderDiary() {
     info.append(h, meta, tk, rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
+    if (cleanWord(f.word)) { const wd = document.createElement("span"); wd.className = "eword"; wd.textContent = cleanWord(f.word); wd.title = "Your one-word verdict"; rate.appendChild(wd); }
     const views = viewsOf(rootOf(f));
+    if (views.length <= 1 && f.rewatch) { const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = "Rewatch"; rw.title = "Seen before this diary began"; rate.appendChild(rw); }
     if (views.length > 1) {
       const idx = views.findIndex(v => v.id === f.id), prev = idx > 0 ? views[idx - 1] : null;
       const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = idx > 0 ? `Rewatch #${idx}` : "First watch";
@@ -3421,7 +3423,7 @@ function loadForEdit(f) {
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.word = cleanWord(f.word); F.rewatch = !!f.rewatch;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -3561,7 +3563,7 @@ function recapData(k) {
   const el = fv.length ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fv.reduce((a, f) => a + elRatios(f)[gi], 0) / fv.length })).sort((a, b) => b.v - a.v) : [];
   const gs = fv.filter(f => typeof f.gut === "number");
   return { k, n: views.length, avg, allAvg, best: byScore[0] || null, worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
-    rewatches: views.filter(f => f.rewatchOf).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
+    rewatches: views.filter(isRewatch).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
     gutOff: gs.length ? gs.reduce((a, f) => a + Math.abs(filmStars(f) - f.gut), 0) / gs.length : null, gutN: gs.length };
 }
 function renderRecap() {
@@ -4249,7 +4251,9 @@ function lbItemsFrom(csvs) {
     let it = map.get(k); if (!it) { it = { k, name, year, date: "", rating: null }; map.set(k, it); } return it; };
   const rating = v => { const n = parseFloat(v); return n >= 0.5 && n <= 5 ? Math.round(n * 2) / 2 : null; };
   (csvs.diary || []).forEach(r => { const it = get(r); if (!it) return; const d = r["Watched Date"] || r.Date || "";
+    it.views = (it.views || 0) + 1; if (/^(yes|true|1)$/i.test(String(r.Rewatch || "").trim())) it.rewatch = true; // Letterboxd marks rewatches
     if (d && d >= it.date) { it.date = d; const rt = rating(r.Rating); if (rt) it.rating = rt; } });
+  map.forEach(it => { if (it.views >= 2) it.rewatch = true; delete it.views; }); // logged more than once = the latest was a rewatch
   (csvs.ratings || []).forEach(r => { const it = get(r); if (!it) return; const rt = rating(r.Rating); if (rt) it.rating = rt; });
   (csvs.watched || []).forEach(r => { const it = get(r); if (!it) return; if (!it.date && r.Date) it.date = r.Date; });
   return [...map.values()];
@@ -4302,7 +4306,7 @@ $("lbCancel").addEventListener("click", () => { lbPending = null; lbWlPending = 
 $("lbAdd").addEventListener("click", () => {
   const pick = lbFiltered(), wn = $("lbWl").checked ? lbWlNew() : []; if (!pick.length && !wn.length) return;
   const byK = new Map(shelf.map(x => [x.k, x])); let added = 0, updated = 0;
-  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
+  pick.forEach(it => { const ex = byK.get(it.k); if (ex) { byK.set(it.k, { ...ex, date: it.date || ex.date, rating: it.rating ?? ex.rating, rewatch: !!(it.rewatch || ex.rewatch) }); updated++; } else { byK.set(it.k, { ...it, addedAt: Date.now() }); added++; } });
   lbPending = null; lbWlPending = []; renderLbPreview(); if (pick.length) saveShelf([...byK.values()]);
   if (wn.length) saveWatchlist(watchlist.concat(wn));
   $("lbMsg").textContent = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
@@ -4328,7 +4332,7 @@ async function scoreFromShelf(it, btn) {
   if (busy && shelfArm !== it.k) { shelfArm = it.k; btn.textContent = "Discard edit?"; setTimeout(() => { if (shelfArm === it.k) { shelfArm = null; btn.textContent = "Score it"; } }, 4000); return; }
   shelfArm = null;
   showView("scale"); const parked = parkCurrent(); clearForm();
-  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k; F.filmKey = it.k; F.keyTitle = F.title;
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k; F.filmKey = it.k; F.keyTitle = F.title; F.rewatch = !!it.rewatch;
   const back = takeParked(it.k) || takeParked(filmKeyOf(F.title)); if (back) applyParked(F, back, it.k);
   loadFields(); render(); saveDraft();
   setStatus(back ? `Back to “${F.title}”. Your scoring so far is still here.` : `Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : "") + (parked ? " Your other film is waiting under Unfinished." : ""));
@@ -4357,7 +4361,7 @@ function renderShelf() {
     const info = document.createElement("div"); info.className = "sinfo";
     const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
     const sub = document.createElement("div"); sub.className = "ssub";
-    const meta = document.createElement("span"); meta.textContent = [it.year, it.date ? "watched " + fmtDate(it.date) : ""].filter(Boolean).join(" · ");
+    const meta = document.createElement("span"); meta.textContent = [it.year, it.date ? "watched " + fmtDate(it.date) : "", it.rewatch ? "rewatch" : ""].filter(Boolean).join(" · ");
     sub.appendChild(meta);
     if (it.rating) { const st = document.createElement("span"); st.className = "sstars"; st.innerHTML = starsHTML(it.rating); sub.appendChild(st); }
     if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
@@ -4712,7 +4716,7 @@ async function renderFeed() {
     .sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0)).slice(0, 8);
   box.replaceChildren(); panel.hidden = false; if (!frSel) renderFriendList();
   if (!items.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No new films from your friends in the last 30 days."; box.appendChild(p); return; }
-  items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${x.rewatchOf ? "rewatched" : isRated(x) ? "rated" : "watched"} it · ${ago(x.createdAt)}`, starTxt(x), "var(--gold)"));
+  items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${isRewatch(x) ? "rewatched" : isRated(x) ? "rated" : "watched"} it · ${ago(x.createdAt)}`, starTxt(x), "var(--gold)"));
   if (!frSel) renderFriendList();
 }
 async function renderFriendView() {
@@ -4748,7 +4752,7 @@ async function renderFriendView() {
   const dp = panel(`${fr.name}'s diary`); const dl = document.createElement("div"); dl.className = "tlist"; dp.appendChild(dl);
   const diaryList = data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)), DPER = 10;
   frDiaryPage = clampPage(frDiaryPage, diaryList.length, DPER);
-  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), f.rewatchOf ? "rewatch" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), starTxt(f), "var(--gold)"));
+  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), isRewatch(f) ? "rewatch" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), starTxt(f), "var(--gold)"));
   pager(dp, frDiaryPage, Math.ceil(diaryList.length / DPER), p => { frDiaryPage = p; renderFriendView(); });
   // fingerprints side by side
   const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name));
@@ -4803,7 +4807,7 @@ async function renderFriendView() {
   const myKeys = new Set(mine.flatMap(f => [keyOf(f), keyLoose(f)]));
   theirs.filter(isRated).sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a)).slice(0, 5).forEach(f => trow(fl, f.title || "Untitled", fmtDate(f.watched) + (myKeys.has(keyOf(f)) || myKeys.has(keyLoose(f)) ? " · you've rated it" : ""), num(filmStars(f)) + "★", "var(--gold)"));
   const rec = panel("Recently watched"); const rl = document.createElement("div"); rl.className = "tlist"; rec.appendChild(rl);
-  data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)).slice(0, 5).forEach(f => trow(rl, f.title || "Untitled", fmtDate(f.watched) + (f.rewatchOf ? " · rewatch" : ""), starTxt(f), "var(--gold)"));
+  data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)).slice(0, 5).forEach(f => trow(rl, f.title || "Untitled", fmtDate(f.watched) + (isRewatch(f) ? " · rewatch" : ""), starTxt(f), "var(--gold)"));
   [...fl.children, ...rl.children].forEach((row, i) => {
     const title = row.querySelector("b").textContent, { q, year } = parseTitle(title), k = shelfKey(q, year || "");
     if (myKeys.has(k) || myKeys.has(normT(q)) || watchlist.some(w => w.k === k)) return;
@@ -4950,7 +4954,7 @@ $("lbxBtn").addEventListener("click", () => {
     const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = cleanPoster(f.poster), S = SYSTEMS.scale;
     const notes = Array.isArray(f.elNotes) ? S.groups.map((g, gi) => f.elNotes[gi] ? `${elLabel(g.name)}: ${f.elNotes[gi]}` : "").filter(Boolean) : [];
     const review = [f.note || "", notes.join("\n")].filter(Boolean).join("\n\n");
-    rows.push([title, year || (m && m.y) || "", filmStars(f) > 0 ? num(filmStars(f)) : "", f.watched || "", f.rewatchOf ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
+    rows.push([title, year || (m && m.y) || "", filmStars(f) > 0 ? num(filmStars(f)) : "", f.watched || "", isRewatch(f) ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
   });
   const csv = rows.map(r => r.map(q).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })), a = document.createElement("a");
@@ -5160,8 +5164,12 @@ async function searchTitle(t) {
         }
         F.title = newTitle; $("title").value = F.title; F.poster = pp;
         let back = null; if (sys === "scale" && !F.editingId) { back = takeParked(newKey); if (back) applyParked(F, back, newKey); F.filmKey = newKey; F.keyTitle = newTitle; }
+        const seenBefore = sys === "scale" && !F.editingId && !F.rewatchOf && diaryMatch(newTitle);
+        if (seenBefore) { F.rewatchOf = rootOf(seenBefore); F.rewatch = true; }
         hideSuggest(); loadFields(); render(); saveDraft();
-        if (back) setStatus(`Back to “${newTitle}”. Your scoring so far is still here.`); else if (parked) setStatus("Your other film is waiting under Unfinished.");
+        if (back) setStatus(`Back to “${newTitle}”. Your scoring so far is still here.`);
+        else if (seenBefore) setStatus(`Already in your diary (${starTxt(seenBefore)}), so this is logged as a rewatch. Tap ↻ to undo.`);
+        else if (parked) setStatus("Your other film is waiting under Unfinished.");
       });
       box.appendChild(b);
     });
