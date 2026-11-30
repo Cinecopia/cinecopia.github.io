@@ -4183,6 +4183,20 @@ $("lbAdd").addEventListener("click", () => {
   $("lbMsg").textContent = (pick.length ? `Added ${added} film${added === 1 ? "" : "s"} to your shelf` + (updated ? `, updated ${updated}` : "") : "") +
     (wn.length ? `${pick.length ? " and " : "Added "}${wn.length} to your watchlist` : "") + ".";
 });
+// Find a film's poster on TMDB from a title and year. Letterboxd and TMDB sometimes disagree on the
+// year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
+async function findPoster(name, year) {
+  const want = normT(name), y = +year || 0, ry = r => +(r.release_date || "").slice(0, 4) || 0;
+  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 2 : y && Math.abs(ry(r) - y) === 1 ? 1 : 0);
+  let best = null;
+  for (const extra of y ? [{ primary_release_year: y }, {}] : [{}]) {
+    let d; try { d = await tmdb("/search/movie", { query: name, include_adult: "false", ...extra }); }
+    catch (e) { if (e && (e.code === "nokey" || e.code === "badkey")) return null; continue; }
+    (d.results || []).filter(r => r.poster_path).forEach(r => { const sc = score(r); if (!best || sc > best.sc) best = { r, sc }; });
+    if (best && best.sc >= 4) break; // exact title found: good enough
+  }
+  return best ? cleanPoster({ path: best.r.poster_path, tmdbId: best.r.id }) : null;
+}
 async function scoreFromShelf(it, btn) {
   if (forms.scale.shelfKey === it.k) { showView("scale"); return; }
   const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
@@ -4193,9 +4207,8 @@ async function scoreFromShelf(it, btn) {
   loadFields(); render(); saveDraft();
   setStatus(`Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : ""));
   try {
-    const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined });
-    const r = (d.results || [])[0];
-    if (r && forms.scale.shelfKey === it.k && !forms.scale.poster) { forms.scale.poster = cleanPoster({ path: r.poster_path, tmdbId: r.id }); render(); saveDraft(); }
+    const pp = await findPoster(it.name, it.year);
+    if (pp && forms.scale.shelfKey === it.k && !forms.scale.poster) { forms.scale.poster = pp; render(); saveDraft(); }
   } catch (e) {}
 }
 function renderShelf() {
@@ -4317,8 +4330,7 @@ async function scoreFromWatchlist(it, btn) {
   loadFields(); render(); saveDraft();
   setStatus(`Scoring “${F.title}” from your watchlist. Give it a gut rating first.`);
   if (!F.poster) try {
-    const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined });
-    const r = (d.results || [])[0]; if (r && forms.scale.wlKey === it.k && !forms.scale.poster) { forms.scale.poster = cleanPoster({ path: r.poster_path, tmdbId: r.id }); render(); saveDraft(); }
+    const pp = await findPoster(it.name, it.year); if (pp && forms.scale.wlKey === it.k && !forms.scale.poster) { forms.scale.poster = pp; render(); saveDraft(); }
   } catch (e) {}
 }
 let wlTimer = null, wlSeq = 0;
