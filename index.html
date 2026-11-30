@@ -1436,7 +1436,7 @@ article.entry.spot.held { animation: none; }
 .frav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 900 17px var(--f-display); color: var(--cream); border: 2px solid var(--edge); }
 .frrowbtn .tleft { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* Hall of fame: the collector's shelf. Gold-foil cases with engraved spines; the open one shows its poster and its disc slides out */
-.hofshelf { display: flex; align-items: flex-end; gap: 3px; height: clamp(232px, 64vw, 330px); padding: 16px 10px 12px; position: relative;
+.hofshelf { --shelfH: clamp(232px, 64vw, 330px); display: flex; align-items: flex-end; gap: 3px; height: var(--shelfH); padding: 16px 10px 12px; position: relative;
   /* the display cabinet: walnut case, gold trim, dark lined back, a shelf plank, a glint on the glass */
   border: 7px solid #3b2516; border-bottom-width: 10px; border-radius: 12px;
   background: linear-gradient(#2e1d10, #1a0f08);
@@ -1445,12 +1445,12 @@ article.entry.spot.held { animation: none; }
   background: linear-gradient(112deg, transparent 52%, rgba(255,255,255,.09) 57%, rgba(255,255,255,.03) 63%, transparent 64%, transparent 70%, rgba(255,255,255,.05) 72%, transparent 76%); }
 .hofbook { position: relative; flex: 1 1 0; min-width: 0; height: 90%; padding: 0; border: 0; background: none; cursor: pointer; color: #3b2a08; overflow: visible;
   transition: flex-grow .55s cubic-bezier(.3, 1.2, .45, 1), height .55s cubic-bezier(.3, 1.2, .45, 1); }
-.hofbook.open { flex-grow: 7; height: 100%; z-index: 1; }
+.hofbook.open { flex-grow: 12; height: 100%; z-index: 1; }
 .hofbook:first-child:not(.open) { height: 95%; }
 .hofbook .case { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 3px; overflow: hidden; z-index: 1;
   background: linear-gradient(160deg, #7a5a14 0%, #e9c35a 18%, #fff3c4 30%, #d8a520 46%, #8a6a1f 62%, #f6d36b 80%, #a37b22 100%);
   box-shadow: inset 0 0 0 1px #4a3508, inset 0 0 0 3px #f6d36b88, 0 2px 0 #0006; transition: width .55s cubic-bezier(.3, 1.2, .45, 1); }
-.hofbook.open .case { width: 60%; padding: 6px 6px 20px; }
+.hofbook.open .case { width: min(100%, calc((var(--shelfH) - 71px) * .667 + 12px)); /* poster area at a true 2:3 */ padding: 6px 6px 20px; }
 .hofbook .case::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, #fff8 48%, transparent 60%); transform: translateX(-120%); animation: hofSheen 7s ease-in-out infinite; animation-delay: calc(var(--k, 0) * .6s); pointer-events: none; }
 @keyframes hofSheen { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 .hofbook .art { position: absolute; inset: 6px 6px 20px; border: 1px solid #4a3508; border-radius: 1px; overflow: hidden; background: #1d140c; opacity: 0; transition: opacity .3s; }
@@ -2080,7 +2080,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     </div>
     <div class="panel hof" id="hofPanel" data-tt="overview">
       <h2>Hall of fame</h2>
-      <p class="tmuted" id="hofLine">Your seven films of all time. Tap an empty slot to add one, or a poster to move or remove it.</p>
+      <p class="tmuted" id="hofLine">Your six films of all time. Tap an empty slot to add one, or a poster to move or remove it.</p>
       <div class="hofgrid" id="hofGrid"></div>
       <div class="hofpick" id="hofPick" hidden>
         <input class="field" id="hofSearch" type="search" placeholder="Search your diary or any film" autocomplete="off" aria-label="Search for a film to add">
@@ -4891,7 +4891,7 @@ function lbItemsFrom(csvs) {
 }
 let lbExtra = { likedKeys: new Set(), favKeys: [] };
 // Favourite films (your Hall of fame, seeded from your Letterboxd profile): their tickets join the Hall of fame
-const HOF_MAX = 7;
+const HOF_MAX = 6;
 function favorites() { try { const a = JSON.parse(localStorage.getItem("fs-favs") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { return []; } }
 function favInfo() { try { const o = JSON.parse(localStorage.getItem("fs-favinfo") || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
 function setFavorites(keys, sync, addInfo) {
@@ -4986,7 +4986,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Hover or tap a poster to pull it out; tap it again for options${n < HOF_MAX ? ", or tap an empty slot to add one" : ""}.` : "Your seven films of all time. Tap a slot to add one from your diary.";
+  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Hover or tap a poster to pull it out; tap it again for options${n < HOF_MAX ? ", or tap an empty slot to add one" : ""}.` : "Your six films of all time. Tap a slot to add one from your diary.";
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
