@@ -1577,6 +1577,7 @@ article.entry.spot.held { animation: none; }
 .lbsince select { padding: 6px 10px; width: auto; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
+.lbinc { margin: 0 0 10px; }
 /* popup sheet (reviews, add to list) */
 .sheetov { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; padding: 16px; background: #0a0604b8; animation: pfade .2s ease both; }
 .sheet { position: relative; width: min(560px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 16px; background: var(--surface); color: var(--ink); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: 5px 5px 0 var(--edge); }
@@ -1900,6 +1901,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </div>
       <div class="hofact" id="hofAct" hidden></div>
     </div>
+    <label class="chk lbinc" id="lbIncRow" data-tt="overview" hidden><input type="checkbox" id="lbInc" checked> Include Letterboxd history <small class="tmuted" id="lbIncN"></small></label>
     <div id="tasteEmpty" class="empty-state"><strong>No taste profile yet</strong>Save a few films to your diary and this fills in.</div>
     <div id="tasteBody" hidden style="display:flex;flex-direction:column;gap:14px">
       <p class="statinfo" id="driftNote" data-tt="overview" hidden></p>
@@ -1909,7 +1911,6 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="stat"><div class="k kpeek">Gut vs final <button type="button" class="peek" id="gutInfoBtn" aria-expanded="false" aria-controls="gutInfo" aria-label="What does Gut vs final mean?">i</button></div><div class="v" id="stGut">–</div><div class="vsub" id="stGutSub"></div></div>
       </div>
       <p class="statinfo" id="gutInfo" data-tt="overview" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
-      <label class="chk lbinc" id="lbIncRow" data-tt="overview" hidden><input type="checkbox" id="lbInc" checked> Include Letterboxd history <small class="tmuted" id="lbIncN"></small></label>
       <p class="tmuted depthline" id="depthLine" data-tt="overview" hidden></p>
       <div class="panel recap" data-tt="overview">
         <h2>Monthly recap</h2>
@@ -3418,6 +3419,7 @@ function ticketEl(f, no, used, collector) {
   return t;
 }
 
+let diaryPageKey = null, diaryPageLast = 0; try { diaryPageKey = localStorage.getItem("fs-dpage") || null; } catch (e) {}
 const DIARY_PER = 20; let diaryPage = 0, diaryDirty = true, diaryRowsAll = [], diaryPages = [], diaryPageIdx = new Map();
 // Month pages: ‹ › step a month, « » jump a year (to the nearest month with films), the middle opens every month by year
 function monthPager(container, pages, page, go, top) {
@@ -3507,7 +3509,10 @@ function renderDiary() {
   if (byMonth) rows.forEach(f => { const k = mk0(f), last = diaryPages[diaryPages.length - 1]; if (last && last.k === k) last.ids.push(f.id); else diaryPages.push({ k, ids: [f.id] }); });
   else for (let i = 0; i < rows.length; i += DIARY_PER) diaryPages.push({ k: null, ids: rows.slice(i, i + DIARY_PER).map(f => f.id) });
   diaryPageIdx = new Map(); diaryPages.forEach((pg, i) => pg.ids.forEach(id => diaryPageIdx.set(id, i)));
-  diaryPage = Math.max(0, Math.min(diaryPage, diaryPages.length - 1));
+  // stay on the same month across reloads and syncs; a deliberate page change (diaryPage moved) wins
+  if (byMonth && diaryPage === diaryPageLast && diaryPageKey) { const ki = diaryPages.findIndex(pg => pg.k === diaryPageKey); if (ki >= 0) diaryPage = ki; }
+  diaryPage = Math.max(0, Math.min(diaryPage, diaryPages.length - 1)); diaryPageLast = diaryPage;
+  if (byMonth) { diaryPageKey = diaryPages[diaryPage].k; try { localStorage.setItem("fs-dpage", diaryPageKey); } catch (e) {} }
   const onPage = new Set(diaryPages[diaryPage].ids), total = rows.length; rows = rows.filter(f => onPage.has(f.id));
   const goPage = p => { diaryPage = p; renderDiary(); $("view-diary").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); ensureMeta(); };
   const paging = () => byMonth ? monthPager(list, diaryPages, diaryPage, goPage) : pager(list, diaryPage, diaryPages.length, goPage);
@@ -3704,12 +3709,14 @@ document.querySelectorAll("#tasteSwitch button").forEach(b => b.addEventListener
 }));
 let tasteDirty = true;
 let lbInc = true; try { lbInc = localStorage.getItem("fs-lbinc") !== "0"; } catch (e) {}
+let tasteInner = false;
 function tasteScope(fn, arg) {
+  if (tasteInner) return fn(arg); // already inside a Taste redraw: films are filtered as needed
   const n = films.filter(f => f.imported === "letterboxd").length, row = $("lbIncRow");
   if (row) { row.hidden = !n; $("lbInc").checked = lbInc; const nf = n ? latestViews(films.filter(f => f.imported === "letterboxd")).length : 0; $("lbIncN").textContent = n ? `(${nf.toLocaleString()} film${nf === 1 ? "" : "s"})` : ""; }
   if (lbInc || !n) return fn(arg);
-  const keep = films; films = films.filter(f => f.imported !== "letterboxd");
-  try { return fn(arg); } finally { films = keep; }
+  const keep = films; films = films.filter(f => f.imported !== "letterboxd"); tasteInner = true;
+  try { return fn(arg); } finally { films = keep; tasteInner = false; }
 }
 function renderTaste() { return tasteScope(renderTaste0); }
 function renderTaste0() {
