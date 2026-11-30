@@ -1421,7 +1421,7 @@ article.entry.spot.held { animation: none; }
 .hofbook .case { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 3px; overflow: hidden; z-index: 1;
   background: linear-gradient(160deg, #7a5a14 0%, #e9c35a 18%, #fff3c4 30%, #d8a520 46%, #8a6a1f 62%, #f6d36b 80%, #a37b22 100%);
   box-shadow: inset 0 0 0 1px #4a3508, inset 0 0 0 3px #f6d36b88, 0 2px 0 #0006; transition: width .55s cubic-bezier(.3, 1.2, .45, 1); }
-.hofbook.open .case { width: 74%; padding: 6px 6px 20px; }
+.hofbook.open .case { width: 60%; padding: 6px 6px 20px; }
 .hofbook .case::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, #fff8 48%, transparent 60%); transform: translateX(-120%); animation: hofSheen 7s ease-in-out infinite; animation-delay: calc(var(--k, 0) * .6s); pointer-events: none; }
 @keyframes hofSheen { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 .hofbook .art { position: absolute; inset: 6px 6px 20px; border: 1px solid #4a3508; border-radius: 1px; overflow: hidden; background: #1d140c; opacity: 0; transition: opacity .3s; }
@@ -1432,16 +1432,23 @@ article.entry.spot.held { animation: none; }
 .hofbook .snum { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font: 700 10.5px var(--f-mono); letter-spacing: .02em; color: #3b2a08; text-shadow: 0 1px 0 #fff6; border-bottom: 1px solid #4a350866; padding-bottom: 4px; margin: 0 3px; transition: opacity .25s; }
 .hofbook .hspine { position: absolute; left: 50%; top: 30px; bottom: 12px; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 800 12px var(--f-display); letter-spacing: .04em; color: #3b2a08; text-shadow: 0 1px 0 #fff7; transition: opacity .25s; }
-.hofbook .plate { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 700 9px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #3b2a08; text-shadow: 0 1px 0 #fff7; opacity: 0; white-space: nowrap; overflow: hidden; transition: opacity .3s; }
+.hofbook .plate { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 700 9px var(--f-mono); letter-spacing: .04em; text-overflow: ellipsis; text-transform: uppercase; color: #3b2a08; text-shadow: 0 1px 0 #fff7; opacity: 0; white-space: nowrap; overflow: hidden; transition: opacity .3s; }
 .hofbook.open .plate { opacity: 1; transition-delay: .2s; }
 .hofbook.open .snum, .hofbook.open .hspine { opacity: 0; }
-/* the disc: a gold picture disc that slides out to the right and turns as it goes */
-.hofbook .disc { position: absolute; z-index: 0; top: 50%; left: 0; width: 68%; aspect-ratio: 1; border-radius: 50%; transform: translate(0, -50%) rotate(0deg); opacity: 0;
-  background: radial-gradient(circle, #1a1208 0 7%, #d8a520 7.5% 9%, #f6e7b8 9.5% 15%, transparent 15.5%),
-    conic-gradient(from 30deg, #fff3c455, #d8a52099, #b5d0e666, #f6d36b88, #ffe9f066, #fff3c455),
-    var(--dart, linear-gradient(#8a6a1f, #8a6a1f)) center / cover;
-  box-shadow: inset 0 0 0 2px #e9c35a, inset 0 0 0 4px #4a3508aa, 0 2px 6px #0007; transition: transform .7s cubic-bezier(.3, 1.1, .45, 1) .1s, opacity .2s; }
-.hofbook.open .disc { opacity: 1; left: 0; transform: translate(46%, -50%) rotate(140deg); }
+/* the disc: a vinyl record with a printed label; it slides out to the right and spins, the label stays readable */
+.hofbook .disc { position: absolute; z-index: 0; top: 50%; left: 0; width: 64%; aspect-ratio: 1; border-radius: 50%; transform: translate(0, -50%) rotate(0deg); opacity: 0; container-type: inline-size;
+  background: conic-gradient(from 20deg, #ffffff00 0 8%, #ffffff1f 12%, #ffffff00 18% 52%, #ffffff17 58%, #ffffff00 64%),
+    repeating-radial-gradient(circle, #17110c 0 1.6px, #261c14 1.6px 2.4px, #17110c 2.4px 3.6px), #17110c;
+  box-shadow: inset 0 0 0 2px #2c2219, 0 2px 6px #0007; transition: transform .7s cubic-bezier(.3, 1.1, .45, 1) .1s, opacity .2s; }
+.hofbook .dlab { position: absolute; inset: 29%; border-radius: 50%; background: var(--lab, #c63226); box-shadow: 0 0 0 1.5px #0008, inset 0 0 0 1px #fff3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #f8efe2; overflow: hidden; padding: 0 6%;
+  transition: transform .7s cubic-bezier(.3, 1.1, .45, 1) .1s; }
+.hofbook .dlab b { font: italic 800 7.2cqw/1.05 var(--f-display); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hofbook .dlab small { font: 600 3.3cqw/1.2 var(--f-mono); letter-spacing: 0; text-transform: uppercase; opacity: .92; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hofbook .dlab i { width: 4.5cqw; height: 4.5cqw; border-radius: 50%; background: #17110c; margin: 2.5cqw 0; flex: none; }
+.hofbook .dlab .side { color: #f6d27a; }
+.hofbook.open .dlab { transform: rotate(-140deg); }
+.hofbook.open .disc { opacity: 1; left: 0; transform: translate(66%, -50%) rotate(140deg); }
 .hofbook.empty { background: none; border: 1.5px dashed #b38a2e; border-radius: 3px; color: #b38a2e; height: 72%; }
 .hofbook.empty .hplus { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font: 700 18px var(--f-mono); }
 .hofbook.empty .hspine { color: #b38a2e; text-shadow: none; font: 600 11px var(--f-mono); top: auto; bottom: 10px; }
@@ -4739,10 +4746,15 @@ function renderHof() {
       const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; art.appendChild(t);
       const sn = document.createElement("span"); sn.className = "snum"; sn.textContent = String(i + 1).padStart(3, "0");
       const sp = document.createElement("span"); sp.className = "hspine"; sp.textContent = pt.q || name;
-      const pl = document.createElement("span"); pl.className = "plate"; pl.textContent = i === 0 ? "Hall of fame · 001" : `Collection · ${String(i + 1).padStart(3, "0")}`;
+      const pl = document.createElement("span"); pl.className = "plate"; pl.textContent = i === 0 ? "Hall of fame" : `No. ${String(i + 1).padStart(3, "0")}`;
       cs.append(art, sn, sp, pl);
+      // vinyl with a printed label: title, director and year, its number in the collection
       const dk = document.createElement("span"); dk.className = "disc"; dk.setAttribute("aria-hidden", "true");
-      if (pp) dk.style.setProperty("--dart", `url("${IMG}w185${pp.path}")`);
+      const lab = document.createElement("span"); lab.className = "dlab"; lab.style.setProperty("--lab", ["#c63226", "#c65211", "#0474a4", "#3e97ad", "#b8860b", "#8a3b2c", "#5b6b2e"][i % 7]);
+      const dir = ((f && metaOf(f)) || {}).d, yr = pt.year || ((f && metaOf(f)) || {}).y || "";
+      const lb = document.createElement("b"), l1 = document.createElement("small"), hole = document.createElement("i"), l2 = document.createElement("small");
+      lb.textContent = pt.q || name; l1.textContent = (dir && dir[0]) || ""; l2.className = "side"; l2.textContent = [yr, `No. ${String(i + 1).padStart(3, "0")}`].filter(Boolean).join(" · ");
+      lab.append(lb, l1, hole, l2); dk.appendChild(lab);
       b.append(dk, cs);
       b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`);
       // first tap pulls a poster out; tapping the open one shows its options
