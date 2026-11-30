@@ -3208,6 +3208,14 @@ function tiltStart() {
   // listen everywhere; Android sends movement right away, iPhone only after you allow it from the Settings switch
   if (!tiltOn && "DeviceOrientationEvent" in window) { window.addEventListener("deviceorientation", onOrient); tiltOn = true; }
 }
+// iPhone/iPad: motion needs your OK, and Safari only asks after a tap. Ask on your first tap in the app
+// (unless you said no before); before this, tilt only worked after flipping the Motion effects switch
+function askTilt() {
+  if (!fxAllowed() || !("DeviceOrientationEvent" in window) || typeof DeviceOrientationEvent.requestPermission !== "function") return;
+  try { if (localStorage.getItem("fs-tiltask") === "denied") return; } catch (e) {}
+  DeviceOrientationEvent.requestPermission().then(r => { try { localStorage.setItem("fs-tiltask", r); } catch (e) {} if (r === "granted") tiltStart(); }).catch(() => {});
+}
+document.addEventListener("click", askTilt, { once: true, capture: true });
 // desktop: tilt the poster under the mouse
 document.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (!p) return;
@@ -6003,7 +6011,15 @@ renderShelf();
 const LS_FILMS = "fs-films";
 function readFilms() { try { const a = JSON.parse(localStorage.getItem(LS_FILMS) || "[]"); return Array.isArray(a) ? a.filter(f => f && typeof f.id === "string") : []; } catch (e) { return []; } }
 function persistFilms() { localStorage.setItem(LS_FILMS, JSON.stringify(films)); }
-function refreshAll() { renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+const seenFilmIds = new Set();
+function dropGoneEdits() {
+  films.forEach(f => seenFilmIds.add(f.id)); const has = id => films.some(f => f.id === id);
+  Object.entries(forms).forEach(([k, F]) => { let ch = false;
+    if (F.editingId && seenFilmIds.has(F.editingId) && !has(F.editingId)) { F.editingId = null; F.duo = null; F.duoOff = false; ch = true; }
+    if (F.rewatchOf && seenFilmIds.has(F.rewatchOf) && !has(F.rewatchOf)) { const mt = diaryMatch(F.title); F.rewatchOf = mt ? rootOf(mt) : null; F.rewatch = !!mt; ch = true; }
+    if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
+}
+function refreshAll() { try { dropGoneEdits(); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 filmsCol = {
@@ -6686,7 +6702,7 @@ $("fxOn").addEventListener("change", async () => {
   $("fxMsg").textContent = calm() && fxOn ? "Your device asks for reduced motion, so effects stay off." : "";
   // iPhone and iPad need your OK before a page can read how you hold the phone
   if (fxOn && "DeviceOrientationEvent" in window && typeof DeviceOrientationEvent.requestPermission === "function") {
-    try { if (await DeviceOrientationEvent.requestPermission() !== "granted") $("fxMsg").textContent = "Tilt needs motion access; the flicker still works."; } catch (e) {}
+    try { const r = await DeviceOrientationEvent.requestPermission(); try { localStorage.setItem("fs-tiltask", r); } catch (e) {} if (r !== "granted") $("fxMsg").textContent = "Tilt needs motion access: allow it for this site in Safari's settings. The flicker still works."; } catch (e) {}
   }
   tiltStart();
 });
