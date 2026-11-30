@@ -3868,6 +3868,29 @@ function metaPaint(now) {
 }
 // Match a diary title to TMDB: exact year first, then any year, scored on title and year (Letterboxd years can be off by one).
 // Throws on network trouble so a glitch is retried later instead of being remembered as "not on TMDB".
+// Imported titles carry Letterboxd's year (first screening, often a festival). Once TMDB has matched the film and its
+// release year is one off, use TMDB's year in the title; the Letterboxd year stays on the entry (lbYear).
+let lbYearBusy = false;
+async function lbFixYears() {
+  if (lbYearBusy || !filmsCol) return;
+  const fixes = [];
+  films.forEach(f => {
+    if (f.imported !== "letterboxd") return;
+    const { q, year } = parseTitle(f.title || ""), m = metaOf(f), ty = m && +m.y;
+    if (!year || !ty || Math.abs(ty - +year) !== 1) return;
+    fixes.push({ f, q, from: year, to: String(ty), id: filmTmdbId(f) });
+  });
+  if (!fixes.length) return;
+  lbYearBusy = true;
+  try {
+    fixes.forEach(x => { META.byTitle[normT(`${x.q} (${x.to})`)] = x.id; }); // keep the TMDB match under the new title
+    try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
+    await bulkFilms(fixes.map(x => { const { id: _i, ...rest } = x.f; return { id: x.f.id, body: { ...rest, title: `${x.q} (${x.to})`, lbYear: x.f.lbYear || x.from } }; }), []);
+    // lists that hold these films follow the new year
+    const mv = new Map(fixes.map(x => [shelfKey(x.q, x.from), { k: shelfKey(x.q, x.to), year: x.to }]));
+    if (lists.some(l => l.items.some(it => mv.has(it.k)))) saveLists(lists.map(l => ({ ...l, items: l.items.map(it => mv.has(it.k) && !l.items.some(o => o.k === mv.get(it.k).k) ? { ...it, ...mv.get(it.k) } : it) })));
+  } catch (e) {} finally { lbYearBusy = false; }
+}
 // Letterboxd dates films by first screening (festivals), TMDB by release, so years are often one apart:
 // compare same-name films from both searches and let how well-known a film is outweigh a one-year gap.
 async function tmdbMatch(name, year) {
@@ -3925,6 +3948,7 @@ async function ensureMeta() {
   finally {
     metaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {} renderTasteExtras(true); metaPaint(true);
     const rest = films.filter(needs).length; $("metaNote").hidden = true;
+    lbFixYears();
     // stopped by trouble (rate limit, flaky signal) with work left: try again in a minute
     if (stop && rest && !$("view-diary").hidden) setTimeout(ensureMeta, 60000);
   }
@@ -5324,7 +5348,8 @@ function listFilmMap() {
     m.set(shelfKey(q, year || ""), f); if (!m.has("~" + ln + "|" + (year || ""))) m.set("~" + ln + "|" + (year || ""), f); if (!m.has("~" + ln)) m.set("~" + ln, f); });
   return m;
 }
-const listFilm = (it, m) => m.get(it.k) || m.get("~" + looseName(it.name) + "|" + (it.year || "")) || (!it.year ? m.get("~" + looseName(it.name)) : null) || null;
+const listFilm = (it, m) => { const ln = "~" + looseName(it.name) + "|", y = +it.year || 0;
+  return m.get(it.k) || m.get(ln + (it.year || "")) || (y ? m.get(ln + (y + 1)) || m.get(ln + (y - 1)) : m.get("~" + looseName(it.name))) || null; };
 const itemPoster = (it, film) => cleanPoster(it.poster) || (film && (cleanPoster(film.poster) || cleanPoster({ path: (metaOf(film) || {}).p }))) || null;
 function updateList(id, fn) { saveLists(lists.map(l => l.id === id ? { ...fn(l), updatedAt: Date.now() } : l)); }
 
