@@ -3886,8 +3886,8 @@ async function lbFixYears() {
 // compare same-name films from both searches and let how well-known a film is outweigh a one-year gap.
 async function tmdbMatch(name, year) {
   const want = normT(name), y = +year || 0, ry = r => +(r.release_date || "").slice(0, 4) || 0;
-  const pop = r => Math.min(4, Math.log10((r.vote_count || 0) + 1)) * 0.9;
-  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2 : 0) + (r.poster_path ? 1 : 0) + pop(r);
+  const pop = r => Math.min(5, Math.log10((r.vote_count || 0) + 1));
+  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2.5 : 0) + (r.poster_path ? 1 : 0) + pop(r);
   const seen = new Map();
   for (const extra of y ? [{ primary_release_year: y }, {}] : [{}]) {
     const d = await tmdb("/search/movie", { query: name, include_adult: "false", ...extra });
@@ -3899,9 +3899,9 @@ async function tmdbMatch(name, year) {
 async function ensureMeta() {
   if (metaBusy || !getKey()) return;
   // one-time: retry films earlier versions gave up on (strict year match), and fetch posters for details saved before posters were kept
-  if (META.fx !== 2 && META.fx !== 3) { Object.keys(META.byTitle || {}).forEach(k => { if (!META.byTitle[k]) delete META.byTitle[k]; }); META.fx = 2; }
+  if (META.fx !== 2 && META.fx !== 3 && META.fx !== 4) { Object.keys(META.byTitle || {}).forEach(k => { if (!META.byTitle[k]) delete META.byTitle[k]; }); META.fx = 2; }
   // one-time: re-match imported films with the smarter matching (earlier lookups could pick a same-name film from the wrong year)
-  if (META.fx === 2) { films.forEach(f => { if (f.imported === "letterboxd" && !(cleanPoster(f.poster) && cleanPoster(f.poster).tmdbId)) delete META.byTitle[normT(f.title)]; }); META.fx = 3; }
+  if (META.fx === 2 || META.fx === 3) { films.forEach(f => { if (f.imported === "letterboxd" && !(cleanPoster(f.poster) && cleanPoster(f.poster).tmdbId)) delete META.byTitle[normT(f.title)]; }); META.fx = 4; }
   const needs = f => { if (metaNeeds(f)) return true; if (cleanPoster(f.poster)) return false; const m = metaOf(f); return !!m && m.p === undefined; };
   if (!films.some(needs)) { $("metaNote").hidden = true; return; }
   metaBusy = true; const tried = new Set(); let fails = 0, stop = false;
@@ -5031,8 +5031,8 @@ $("lbUndo").addEventListener("click", async () => {
 // year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
 async function findPoster(name, year) {
   const want = normT(name), y = +year || 0, ry = r => +(r.release_date || "").slice(0, 4) || 0;
-  const pop = r => Math.min(4, Math.log10((r.vote_count || 0) + 1)) * 0.9; // same-name films: the well-known one wins
-  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2 : 0) + pop(r);
+  const pop = r => Math.min(5, Math.log10((r.vote_count || 0) + 1)); // same-name films: the well-known one wins
+  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2.5 : 0) + pop(r);
   const seen = new Map();
   for (const extra of y ? [{ primary_release_year: y }, {}] : [{}]) {
     let d; try { d = await tmdb("/search/movie", { query: name, include_adult: "false", ...extra }); }
