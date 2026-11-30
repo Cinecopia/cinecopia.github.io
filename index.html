@@ -1395,7 +1395,29 @@ article.entry.spot.held { animation: none; }
 .frback { align-self: flex-start; }
 .frav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 900 17px var(--f-display); color: var(--cream); border: 2px solid var(--edge); }
 .frrowbtn .tleft { display: flex; align-items: center; gap: 10px; min-width: 0; }
-/* Hall of fame: no. 1 as a hero poster, 2 to 7 as a countdown of golden tickets beside it */
+/* Hall of fame: a video-shop shelf. One poster faces out (no. 1 to start); hover or tap another and it swings open */
+.hofshelf { display: flex; align-items: flex-end; gap: 4px; height: clamp(200px, 58vw, 300px); padding: 0 4px 8px; position: relative;
+  border-bottom: 12px solid #8a5a34; border-radius: 0 0 4px 4px; box-shadow: 0 4px 0 #5e3b1f, inset 0 -2px 0 #0002; }
+.hofbook { position: relative; flex: 1 1 0; min-width: 0; height: 88%; padding: 0; border: 0; border-radius: 4px 4px 2px 2px; overflow: hidden; cursor: pointer; background: #2c2420; color: #f3e9d8;
+  transition: flex-grow .5s cubic-bezier(.3, 1.25, .45, 1), height .5s cubic-bezier(.3, 1.25, .45, 1), box-shadow .3s; box-shadow: inset -3px 0 0 #0004, inset 3px 0 0 #ffffff14; }
+.hofbook.open { flex-grow: 4.3; height: 100%; box-shadow: 3px 3px 0 var(--edge); z-index: 1; }
+.hofbook:first-child:not(.open) { height: 94%; }
+.hofbook img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .4s; }
+.hofbook:not(.open) img { filter: brightness(.55) saturate(.8); }
+.hofbook .hspine { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; max-height: calc(100% - 44px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 800 12px var(--f-display); letter-spacing: .03em; color: #fff; text-shadow: 0 1px 2px #000c; transition: opacity .25s; }
+.hofbook .hrank { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); min-width: 22px; padding: 1px 4px; border-radius: 4px; background: #e3b23c; color: #2a1512; font: 700 11px/16px var(--f-mono); font-style: normal; text-align: center; transition: all .4s; }
+.hofbook.open .hrank { left: 6px; top: 6px; bottom: auto; transform: none; font-size: 13px; line-height: 18px; }
+.hofbook .htitle { position: absolute; inset: auto 0 0 0; padding: 26px 8px 8px; font: 800 14px/1.15 var(--f-display); color: #fff; text-align: left; background: linear-gradient(transparent, #000d); opacity: 0; transition: opacity .3s .15s; }
+.hofbook.open .htitle { opacity: 1; } .hofbook.open .hspine { opacity: 0; }
+.hofbook.noimg { background: repeating-linear-gradient(135deg, #3a2e28 0 8px, #2c2420 8px 16px); }
+.hofbook.empty { background: none; border: 1.5px dashed #8a5a34; color: var(--muted); height: 70%; }
+.hofbook.empty .hplus { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font: 700 18px var(--f-mono); }
+.hofbook.empty .hspine { color: var(--muted); text-shadow: none; font: 600 11px var(--f-mono); bottom: 10px; }
+.hofbook.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hofshelf.still .hofbook, .hofshelf.still .hofbook * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .hofbook, .hofbook * { transition: none !important; } }
+/* (older golden-ticket layout below is no longer used) */
 .ttabs { position: sticky; top: var(--hdr-h, 0px); z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
 .ttabs button { border: 0; border-radius: 8px; padding: 9px 4px; background: none; color: var(--muted); font: 700 12.5px/1.15 var(--f-body); cursor: pointer; }
 .ttabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
@@ -4420,7 +4442,7 @@ function hofFilm(key) {
     return looseName(q) === ln && (!+y || !+year || Math.abs(+year - +y) <= 1); });
   return m.sort(viewOrder).pop() || null;
 }
-let hofSlot = -1, hofSel = -1; const hofLooked = new Set();
+let hofSlot = -1, hofSel = -1, hofCur = 0; const hofLooked = new Set();
 // A Hall of fame poster: from the diary entry, then saved info, otherwise look it up once on TMDB and remember it
 function hofPoster(key, f, name) {
   const fi = favInfo()[key];
@@ -4434,36 +4456,47 @@ function hofPoster(key, f, name) {
   return null;
 }
 function renderHof() {
-  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren();
-  const fv = favorites(), rows = document.createElement("div"); rows.className = "hofrows";
-  const fi = favInfo(), nameOf = (key, f) => f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
+  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hofshelf";
+  const fv = favorites(), fi = favInfo();
+  const nameOf = (key, f) => f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
   for (let i = 0; i < HOF_MAX; i++) {
     const key = fv[i], f = key ? hofFilm(key) : null, name = key ? nameOf(key, f) : "", pt = parseTitle(name), no = String(i + 1).padStart(2, "0");
-    const b = document.createElement("button"); b.type = "button";
-    if (i === 0) {
-      b.className = "hofhero" + (key ? "" : " empty") + (hofSel === 0 ? " sel" : "");
-      if (!key) { b.textContent = "+"; b.setAttribute("aria-label", "Add your number one film"); }
-      else { const pp = hofPoster(key, f, name);
-        if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + "w342" + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); b.appendChild(im); } else b.classList.add("noimg");
-        const r = document.createElement("i"); r.className = "hrank"; r.textContent = no; const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; b.append(r, t); }
-      grid.appendChild(b);
-    } else {
-      b.className = "hofrow" + (key ? "" : " empty") + (hofSel === i ? " sel" : "");
-      const nb = document.createElement("b"); nb.textContent = no; b.appendChild(nb);
-      if (key) { const pp = hofPoster(key, f, name); const th = document.createElement("span"); th.className = "th";
-        if (pp) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.remove()); th.appendChild(im); } b.appendChild(th); } const t = document.createElement("span"); t.className = "t"; t.textContent = key ? (pt.q || name) : "Add a film";
-      b.append(t); if (key && pt.year) { const y = document.createElement("span"); y.className = "y"; y.textContent = pt.year; b.appendChild(y); }
-      rows.appendChild(b);
+    const b = document.createElement("button"); b.type = "button"; b.className = "hofbook" + (key ? "" : " empty"); b.dataset.i = i;
+    if (!key) { b.innerHTML = `<span class="hplus" aria-hidden="true">+</span><span class="hspine">Add no. ${i + 1}</span>`; b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
+      b.addEventListener("click", () => openHofPick(Math.min(i, fv.length))); }
+    else {
+      const pp = hofPoster(key, f, name);
+      if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + (i === 0 ? "w342" : "w185") + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); b.appendChild(im); } else b.classList.add("noimg");
+      const r = document.createElement("i"); r.className = "hrank"; r.textContent = no;
+      const sp = document.createElement("span"); sp.className = "hspine"; sp.textContent = pt.q || name;
+      const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name;
+      b.append(r, sp, t);
+      b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`);
+      // first tap pulls a poster out; tapping the open one shows its options
+      b.addEventListener("click", () => { closeHofPick(); if (hofCur !== i) { hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); return; } hofSel = hofSel === i ? -1 : i; hofOpen(i); paintHofActs(); });
     }
-    if (!key) b.addEventListener("click", () => openHofPick(Math.min(i, fv.length)));
-    else { b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`); b.addEventListener("click", () => { hofSel = hofSel === i ? -1 : i; closeHofPick(); renderHof(); }); }
+    b.addEventListener("pointerenter", e => { if (key && e.pointerType === "mouse") hofOpen(i); });
+    b.addEventListener("focus", () => { if (key) hofOpen(i); });
+    grid.appendChild(b);
   }
-  grid.appendChild(rows);
-  // actions for the selected poster
+  grid.onpointerleave = e => { if (e.pointerType === "mouse") hofOpen(hofCur); };
+  if (!fv[hofCur]) hofCur = 0; hofOpen(hofCur, true);
+  paintHofActs();
+}
+// swing one poster face-out; the rest stand spine-on
+function hofOpen(i, instant) {
+  const g = $("hofGrid"); if (!g) return; const fv = favorites(); if (!fv[i]) i = 0;
+  if (instant) g.classList.add("still");
+  g.querySelectorAll(".hofbook").forEach(b => { const k = +b.dataset.i; b.classList.toggle("open", k === i && !!fv[k]); b.classList.toggle("sel", k === hofSel); });
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("still")));
+}
+function paintHofActs() {
+  const fv = favorites();
   const act = $("hofAct"); act.replaceChildren(); act.hidden = hofSel < 0 || !fv[hofSel];
+  $("hofGrid").querySelectorAll(".hofbook").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
   if (!act.hidden) {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
-    const move = d => { const a = favorites(), j = hofSel + d; if (j < 0 || j >= a.length) return; [a[hofSel], a[j]] = [a[j], a[hofSel]]; hofSel = j; setFavorites(a, true); };
+    const move = d => { const a = favorites(), j = hofSel + d; if (j < 0 || j >= a.length) return; [a[hofSel], a[j]] = [a[j], a[hofSel]]; hofSel = j; hofCur = j; setFavorites(a, true); };
     mk("← Move", () => move(-1), hofSel === 0); mk("Move →", () => move(1), hofSel >= fv.length - 1);
     mk("Change poster", async () => {
       const info = favInfo()[key] || {}, name = f ? f.title : info.t || key;
@@ -4475,7 +4508,7 @@ function renderHof() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Tap a poster to move or remove it${n < HOF_MAX ? ", or an empty slot to add one" : ""}.` : "Your seven films of all time. Tap a slot to add one from your diary.";
+  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Hover or tap a poster to pull it out; tap it again for options${n < HOF_MAX ? ", or tap an empty slot to add one" : ""}.` : "Your seven films of all time. Tap a slot to add one from your diary.";
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
