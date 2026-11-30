@@ -615,6 +615,16 @@ body {
   padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .pk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .pk-head h2 { margin: 0; font-family: var(--f-display); font-weight: 800; letter-spacing: .05em; color: var(--lav); font-size: 18px; }
+.pk-btns { display: flex; gap: 8px; align-items: center; flex: none; }
+.pk-find { flex: 1; overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto; }
+.pk-find[hidden], .pk-grid[hidden] { display: none; }
+.pk-findin { display: flex; flex-direction: column; gap: 10px; }
+.pk-films { display: flex; flex-direction: column; gap: 6px; }
+.pk-film { display: flex; align-items: center; gap: 12px; width: 100%; line-height: 1.3; padding: 8px 10px; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); border-radius: 10px; cursor: pointer; font: inherit; box-shadow: none; }
+.pk-film.cur { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.pk-film img, .pk-film i { width: 40px; height: 60px; object-fit: cover; border-radius: 4px; flex: none; background: var(--field); display: block; }
+.pk-film b { display: block; font-family: var(--f-display); font-size: 16px; }
+.pk-film small { font: 500 12px var(--f-mono); color: var(--muted); }
 .pk-head small { display: block; font-family: var(--f-mono); color: var(--muted); font-size: 12px; }
 .pk-grid { flex: 1; overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; align-content: start; padding: 4px; }
@@ -2038,10 +2048,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" hidden>
     <div class="pk-head">
       <div><h2 id="pkTitle">Choose a poster</h2><small id="pkSub"></small></div>
-      <button type="button" class="btn" id="pkClose">Close</button>
+      <div class="pk-btns"><button type="button" class="btn small" id="pkRefilm" title="Pick a different film with this name">Wrong film?</button><button type="button" class="btn" id="pkClose">Close</button></div>
     </div>
     <div class="pk-langs" id="pkLangs" role="group" aria-label="Poster language" hidden></div>
     <div class="pk-grid" id="pkGrid"></div>
+    <div class="pk-find" id="pkFind" hidden></div>
   </div>
 
   <!-- FRIENDS -->
@@ -3713,6 +3724,7 @@ async function changeDiaryPoster(f) {
     const cur = films.find(x => x.id === f.id); if (!cur || !filmsCol) return;
     const { id: _i, ...rest } = cur; try { await filmsCol.doc(f.id).set({ ...rest, poster: np, updatedAt: Date.now() }); } catch (e) { flashToast("Couldn't save the poster. Try again."); return; }
     Object.values(forms).forEach(F => { if (F.editingId === f.id) { F.poster = np; render(); saveDraft(); } }); // open in the Rate tab too
+    if (!META.byId[np.tmdbId]) setTimeout(ensureMeta, 300); // a different film: fetch its genres, director, year
   }, f.title || "", pp || null);
 }
 function startRewatch(f) {
@@ -5019,14 +5031,15 @@ $("lbUndo").addEventListener("click", async () => {
 // year by one (festival vs release), and the top hit can lack a poster, so try a few ways.
 async function findPoster(name, year) {
   const want = normT(name), y = +year || 0, ry = r => +(r.release_date || "").slice(0, 4) || 0;
-  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 2 : y && Math.abs(ry(r) - y) === 1 ? 1 : 0);
-  let best = null;
+  const pop = r => Math.min(4, Math.log10((r.vote_count || 0) + 1)) * 0.9; // same-name films: the well-known one wins
+  const score = r => (normT(r.title) === want || normT(r.original_title) === want ? 4 : 0) + (y && ry(r) === y ? 3 : y && Math.abs(ry(r) - y) === 1 ? 2 : 0) + pop(r);
+  const seen = new Map();
   for (const extra of y ? [{ primary_release_year: y }, {}] : [{}]) {
     let d; try { d = await tmdb("/search/movie", { query: name, include_adult: "false", ...extra }); }
     catch (e) { if (e && (e.code === "nokey" || e.code === "badkey")) return null; continue; }
-    (d.results || []).filter(r => r.poster_path).forEach(r => { const sc = score(r); if (!best || sc > best.sc) best = { r, sc }; });
-    if (best && best.sc >= 4) break; // exact title found: good enough
+    (d.results || []).filter(r => r.poster_path).slice(0, 10).forEach((r, i) => { const sc = score(r) - i * 0.01; if (!seen.has(r.id) || seen.get(r.id).sc < sc) seen.set(r.id, { r, sc }); });
   }
+  const best = [...seen.values()].sort((a, b) => b.sc - a.sc)[0];
   const out = best ? cleanPoster({ path: best.r.poster_path, tmdbId: best.r.id }) : null;
   if (out) Object.defineProperty(out, "title", { value: best.r.title + (best.r.release_date ? ` (${best.r.release_date.slice(0, 4)})` : ""), enumerable: false }); // not saved with the poster
   return out;
@@ -6012,7 +6025,9 @@ $("poster").addEventListener("click", () => {
 /* ---------- Alternative poster picker ---------- */
 let pkReturnFocus = null;
 // onPick: optional; when given, the chosen poster goes there instead of the film being rated
+let pkArgs = null;
 async function openPicker(id, onPick, subtitle, current) {
+  pkArgs = { id, onPick, subtitle, current }; $("pkTitle").textContent = "Choose a poster"; $("pkRefilm").hidden = false; $("pkFind").hidden = true; $("pkGrid").hidden = false;
   const grid = $("pkGrid"); grid.replaceChildren(); $("pkLangs").hidden = true; $("pkLangs").replaceChildren();
   const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Loading posters…"; grid.appendChild(m);
   $("pkSub").textContent = subtitle || $("title").value.trim();
@@ -6066,6 +6081,35 @@ async function openPicker(id, onPick, subtitle, current) {
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
 $("pkClose").addEventListener("click", closePicker);
+// "Wrong film?": search TMDB for the title and switch the picker (and, once you pick, the entry) to the right film
+$("pkRefilm").addEventListener("click", () => {
+  if (!pkArgs) return; const a = pkArgs, grid = $("pkFind"); grid.replaceChildren(); grid.hidden = false; $("pkGrid").hidden = true; $("pkLangs").hidden = true; $("pkRefilm").hidden = true;
+  $("pkTitle").textContent = "Which film is it?"; $("pkSub").textContent = "Pick the right one, then its poster";
+  const box = document.createElement("div"); box.className = "pk-findin";
+  const inp = document.createElement("input"); inp.className = "field"; inp.type = "search"; inp.setAttribute("aria-label", "Search TMDB for the film");
+  inp.value = parseTitle(a.subtitle || $("title").value || "").q || "";
+  const res = document.createElement("div"); res.className = "pk-films"; box.append(inp, res); grid.appendChild(box);
+  let seq = 0, tm = null;
+  const run = async () => {
+    const q = inp.value.trim(), my = ++seq; res.replaceChildren(); if (q.length < 2) return;
+    const m = document.createElement("div"); m.className = "pk-msg"; m.textContent = "Searching…"; res.appendChild(m);
+    let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = "Couldn't search TMDB right now."; return; }
+    if (my !== seq) return; res.replaceChildren();
+    const list = (d.results || []).slice(0, 12); if (!list.length) { m.textContent = "No films found."; res.appendChild(m); return; }
+    list.forEach(r => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "pk-film" + (Number(r.id) === Number(a.id) ? " cur" : "");
+      if (r.poster_path) { const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + r.poster_path; b.appendChild(im); } else b.appendChild(document.createElement("i"));
+      const tx = document.createElement("span"), t = document.createElement("b"), sm = document.createElement("small");
+      t.textContent = r.title || r.original_title || "Untitled";
+      sm.textContent = [(r.release_date || "").slice(0, 4) || "no date", r.vote_count ? `${r.vote_count.toLocaleString()} rating${r.vote_count === 1 ? "" : "s"}` : "no ratings", Number(r.id) === Number(a.id) ? "current" : ""].filter(Boolean).join(" · ");
+      tx.append(t, sm); b.appendChild(tx);
+      b.addEventListener("click", () => openPicker(r.id, a.onPick, a.subtitle, Number(r.id) === Number(a.id) ? a.current : null));
+      res.appendChild(b);
+    });
+  };
+  inp.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(run, 350); }); inp.addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(tm); run(); } });
+  run(); inp.focus();
+});
 $("picker").addEventListener("click", e => { if (e.target === $("picker")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
 // × on the poster: clear the film so you can type another. Started scoring is set aside under Unfinished.
