@@ -1213,6 +1213,17 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .likebtn.pop { animation: heartPop .4s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes heartPop { 40% { transform: scale(1.35); } }
 #scoreSec[hidden], .marquee[hidden], .pxrow[hidden] { display: none !important; }
+.parked { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+.parked[hidden] { display: none; }
+.parkedlab { flex: none; font: 700 11px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.parkedlist { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px 4px 4px 2px; }
+.parkedlist::-webkit-scrollbar { display: none; }
+.pchip { flex: none; display: inline-flex; align-items: center; border: 2px solid var(--edge); border-radius: 99px; background: var(--surface); box-shadow: 2px 2px 0 var(--edge); max-width: 230px; }
+.pchip .pgo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; border: 0; background: none; color: var(--ink); cursor: pointer; padding: 3px 4px 3px 4px; font: 600 13px var(--f-body); }
+.pchip .pgo img { width: 22px; height: 33px; object-fit: cover; border-radius: 4px; flex: none; }
+.pchip .pgo .pt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pchip .pgo small { flex: none; font: 500 11px var(--f-mono); color: var(--muted); }
+.pchip .pdrop { border: 0; background: none; color: var(--muted); font-size: 17px; line-height: 1; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex: none; }
 .quickbox { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2.5px solid var(--edge); border-radius: 14px; background: var(--surface); box-shadow: 4px 4px 0 var(--edge); }
 .quickbox[hidden] { display: none; }
 .qbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1571,6 +1582,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       </div>
     </div>
     <p class="sysnote" id="sysnote"></p>
+    <div class="parked" id="parkedRow" hidden><span class="parkedlab">Unfinished</span><div class="parkedlist" id="parkedList"></div></div>
     <div class="editing" id="editingBar" hidden>Editing a diary entry <button type="button" id="cancelEdit">Cancel</button></div>
     <div class="editing shelfbar" id="rewatchBar" hidden><span id="rewatchText"></span> <button type="button" id="cancelRewatch">Cancel rewatch</button></div>
     <div class="editing shelfbar" id="shelfBar" hidden><span>Scoring from your shelf. It stays there until you save.</span> <button type="button" id="putBack">Put back on shelf</button></div>
@@ -2127,7 +2139,7 @@ for (const s of Object.values(SYSTEMS)) {
 }
 
 const forms = {};
-for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null };
+for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null, filmKey: null, keyTitle: null };
 let sys = "scale";
 let films = [], filmsCol = null, dbState = "loading", tasteSys = "scale";
 
@@ -2331,6 +2343,7 @@ function render() {
   $("gutHint").textContent = open ? "Before you score: how many stars does it feel like?" : "How many stars does it feel like? Skip it to log as just watched.";
   $("logBtn").textContent = F.editingId ? "Update entry" : "Log it";
   $("logHint").textContent = (F.gut == null ? "Logs it as watched, with no rating." : `Logs it with your gut rating: ${F.gut === 0 ? "no stars" : num(F.gut) + "★"}.`) + (F.liked ? " Marked as liked." : "");
+  renderParked();
   $("save").hidden = dbState === "off";
   $("save").textContent = F.editingId ? "Update entry" : "Save to diary";
   $("editingBar").hidden = !F.editingId;
@@ -2523,7 +2536,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], liked: !!F.liked, open: F.open ?? null,
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -2540,6 +2553,7 @@ function loadDrafts() {
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
       F.gut = typeof d.gut === "number" ? d.gut : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
+      F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
       F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
@@ -2570,10 +2584,68 @@ $("copy").addEventListener("click", () => {
   const fallback = () => { box.value = text; box.hidden = false; box.select(); setStatus("Select and copy the text below."); };
   try { navigator.clipboard.writeText(text).then(() => setStatus("Copied. Paste it into your Letterboxd review."), fallback); } catch (e) { fallback(); }
 });
+/* ---------- Unfinished films: half-scored films wait here until you come back ---------- */
+const LS_PARKED = "fs-parked";
+const filmKeyOf = t => { const { q, year } = parseTitle(String(t || "").trim()); return q.trim() ? shelfKey(q, year || "") : ""; };
+function readParked() { try { const m = JSON.parse(localStorage.getItem(LS_PARKED) || "{}"); return m && typeof m === "object" ? m : {}; } catch (e) { return {}; } }
+function writeParked(m) {
+  const keys = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)); keys.slice(30).forEach(k => delete m[k]); // keep the 30 most recent
+  try { localStorage.setItem(LS_PARKED, JSON.stringify(m)); } catch (e) {}
+}
+const hasProgress = F => F.marks.some(m => m != null) || F.gut != null || (F.elNotes || []).some(x => x && x.trim());
+// Put the film on the form aside, if it has any scoring and isn't an edit of a saved entry
+function parkCurrent() {
+  if (sys !== "scale") return false;
+  const F = forms.scale; stashFields();
+  if (F.editingId || !hasProgress(F)) return false;
+  // a shelf film arrives with its Letterboxd rating as the gut, so only real scoring counts there
+  if (F.shelfKey && !F.marks.some(m => m != null) && !(F.elNotes || []).some(x => x && x.trim())) return false;
+  const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
+  const m = readParked();
+  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(),
+    elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, at: Date.now() };
+  writeParked(m); return true;
+}
+function takeParked(key) { if (!key) return null; const m = readParked(), d = m[key]; if (!d) return null; delete m[key]; writeParked(m); return d; }
+function dropParked(key) { if (!key) return; const m = readParked(); if (m[key]) { delete m[key]; writeParked(m); } }
+function applyParked(F, d, key) {
+  const n = SYSTEMS.scale.items.length;
+  if (Array.isArray(d.marks) && d.marks.length === n) F.marks = d.marks.map(x => typeof x === "number" ? x : null);
+  F.gut = typeof d.gut === "number" ? d.gut : F.gut; F.liked = !!d.liked || F.liked; F.note = d.note || F.note || ""; F.with = Array.isArray(d.with) && d.with.length ? d.with.slice() : F.with;
+  F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open;
+  F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
+  F.shelfKey = F.shelfKey || d.shelfKey || null; F.wlKey = F.wlKey || d.wlKey || null; F.rewatchOf = F.rewatchOf || d.rewatchOf || null;
+  F.filmKey = key; F.keyTitle = F.title || d.title;
+}
+const parkedProgress = d => (Array.isArray(d.marks) ? d.marks.filter(x => x != null).length : 0);
+function renderParked() {
+  const m = readParked(), cur = forms.scale.filmKey || filmKeyOf(forms.scale.title), row = $("parkedRow"), list = $("parkedList"); list.replaceChildren();
+  const keys = Object.keys(m).filter(k => k !== cur).sort((a, b) => (m[b].at || 0) - (m[a].at || 0));
+  row.hidden = !keys.length || sys !== "scale"; if (!keys.length) return;
+  keys.slice(0, 8).forEach(k => {
+    const d = m[k], c = document.createElement("span"); c.className = "pchip";
+    const b = document.createElement("button"); b.type = "button"; b.className = "pgo";
+    const pp = cleanPoster(d.poster); if (pp) { const im = new Image(); im.alt = ""; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.remove()); b.appendChild(im); }
+    const t = document.createElement("span"); t.className = "pt"; t.textContent = d.title || "Untitled";
+    const n = parkedProgress(d), sm = document.createElement("small"); sm.textContent = n ? `${n}/${SYSTEMS.scale.items.length}` : "gut only";
+    b.append(t, sm); b.setAttribute("aria-label", `Continue scoring ${d.title || "this film"}, ${n} of ${SYSTEMS.scale.items.length} marks done`);
+    b.addEventListener("click", () => resumeParked(k));
+    const x = document.createElement("button"); x.type = "button"; x.className = "pdrop"; x.textContent = "×"; x.setAttribute("aria-label", `Discard unfinished scoring for ${d.title || "this film"}`);
+    x.addEventListener("click", () => { dropParked(k); renderParked(); renderShelf(); renderWatchlist(); });
+    c.append(b, x); list.appendChild(c);
+  });
+}
+function resumeParked(key) {
+  const d = readParked()[key]; if (!d) return;
+  showView("scale"); const F = forms.scale; const parked = parkCurrent();
+  clearForm(); takeParked(key); F.title = d.title || ""; applyParked(F, d, key);
+  loadFields(); render(); saveDraft(); renderParked();
+  setStatus(`Back to “${F.title}”.` + (parked ? " The other film is waiting under Unfinished." : ""));
+}
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.liked = false; F.open = null; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2603,7 +2675,7 @@ async function saveEntry(light) {
   saving = true; $("save").disabled = true;
   try {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
-    const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
+    const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
     const delay = wasEdit ? 0 : printTicket(ref.id, body);
     setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
@@ -3315,13 +3387,14 @@ $("search").addEventListener("input", () => { diaryPage = 0; renderDiary(); });
 })();
 $("sort").addEventListener("change", () => { diaryPage = 0; renderDiary(); });
 function startRewatch(f) {
-  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
-  showView("scale"); if (busy) stashFields(); clearForm();
+  const F = forms.scale;
+  showView("scale"); parkCurrent(); clearForm();
   F.title = f.title || ""; F.poster = cleanPoster(f.poster); F.rewatchOf = rootOf(f); F.watched = today();
   loadFields(); render(); saveDraft();
   setStatus(`Rewatching “${F.title}”. Score it fresh; your earlier entry stays in the diary.`);
 }
 function loadForEdit(f) {
+  if (sys === "scale" && !forms.scale.editingId) parkCurrent();
   const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
   F.editingId = f.id; F.example = false;
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
@@ -3329,7 +3402,7 @@ function loadForEdit(f) {
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
 }
@@ -4232,13 +4305,14 @@ async function findPoster(name, year) {
 }
 async function scoreFromShelf(it, btn) {
   if (forms.scale.shelfKey === it.k) { showView("scale"); return; }
-  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
-  if (busy && shelfArm !== it.k) { shelfArm = it.k; btn.textContent = "Replace current?"; setTimeout(() => { if (shelfArm === it.k) { shelfArm = null; btn.textContent = "Score it"; } }, 4000); return; }
+  const F = forms.scale, busy = !!F.editingId && hasProgress(F);
+  if (busy && shelfArm !== it.k) { shelfArm = it.k; btn.textContent = "Discard edit?"; setTimeout(() => { if (shelfArm === it.k) { shelfArm = null; btn.textContent = "Score it"; } }, 4000); return; }
   shelfArm = null;
-  showView("scale"); clearForm();
-  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k;
+  showView("scale"); const parked = parkCurrent(); clearForm();
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = it.date || today(); F.gut = it.rating ?? null; F.shelfKey = it.k; F.filmKey = it.k; F.keyTitle = F.title;
+  const back = takeParked(it.k) || takeParked(filmKeyOf(F.title)); if (back) applyParked(F, back, it.k);
   loadFields(); render(); saveDraft();
-  setStatus(`Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : ""));
+  setStatus(back ? `Back to “${F.title}”. Your scoring so far is still here.` : `Scoring “${F.title}” from your shelf.` + (it.rating ? ` Your Letterboxd ${num(it.rating)}★ is the gut rating.` : "") + (parked ? " Your other film is waiting under Unfinished." : ""));
   try {
     const pp = await findPoster(it.name, it.year);
     if (pp && forms.scale.shelfKey === it.k && !forms.scale.poster) { forms.scale.poster = pp; render(); saveDraft(); }
@@ -4270,7 +4344,7 @@ function renderShelf() {
     if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
     info.append(t, sub);
     const act = document.createElement("div"); act.className = "sact";
-    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now ? "Continue" : "Score it";
+    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now || readParked()[it.k] ? "Continue" : "Score it";
     go.addEventListener("click", () => scoreFromShelf(it, go));
     const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from shelf`);
     x.addEventListener("click", () => { if (now) clearForm(); saveShelf(shelf.filter(s => s.k !== it.k)); });
@@ -4346,7 +4420,7 @@ function renderWatchlist() {
     const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
     info.append(t, sub); left.append(info);
     const act = document.createElement("div"); act.className = "sact";
-    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now ? "Continue" : "Watched it";
+    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now || readParked()[it.k] ? "Continue" : "Watched it";
     go.addEventListener("click", () => scoreFromWatchlist(it, go));
     const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from watchlist`);
     x.addEventListener("click", () => { if (now) clearForm(); saveWatchlist(watchlist.filter(w => w.k !== it.k)); });
@@ -4356,12 +4430,13 @@ function renderWatchlist() {
 }
 async function scoreFromWatchlist(it, btn) {
   if (forms.scale.wlKey === it.k) { showView("scale"); return; }
-  const F = forms.scale, busy = F.marks.some(m => m != null) || ($("title").value || "").trim();
-  if (busy && wlArm !== it.k) { wlArm = it.k; btn.textContent = "Replace current?"; setTimeout(() => { if (wlArm === it.k) { wlArm = null; btn.textContent = "Watched it"; } }, 4000); return; }
-  wlArm = null; showView("scale"); clearForm();
-  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = today(); F.wlKey = it.k; F.poster = cleanPoster(it.poster);
+  const F = forms.scale, busy = !!F.editingId && hasProgress(F);
+  if (busy && wlArm !== it.k) { wlArm = it.k; btn.textContent = "Discard edit?"; setTimeout(() => { if (wlArm === it.k) { wlArm = null; btn.textContent = "Watched it"; } }, 4000); return; }
+  wlArm = null; showView("scale"); const parked = parkCurrent(); clearForm();
+  F.title = it.name + (it.year ? ` (${it.year})` : ""); F.watched = today(); F.wlKey = it.k; F.poster = cleanPoster(it.poster); F.filmKey = it.k; F.keyTitle = F.title;
+  const back = takeParked(it.k) || takeParked(filmKeyOf(F.title)); if (back) applyParked(F, back, it.k);
   loadFields(); render(); saveDraft();
-  setStatus(`Scoring “${F.title}” from your watchlist. Give it a gut rating first.`);
+  setStatus(back ? `Back to “${F.title}”. Your scoring so far is still here.` : `Scoring “${F.title}” from your watchlist. Give it a gut rating first.` + (parked ? " Your other film is waiting under Unfinished." : ""));
   if (!F.poster) try {
     const pp = await findPoster(it.name, it.year); if (pp && forms.scale.wlKey === it.k && !forms.scale.poster) { forms.scale.poster = pp; render(); saveDraft(); }
   } catch (e) {}
@@ -5051,9 +5126,16 @@ async function searchTitle(t) {
       const sm = document.createElement("small"); sm.textContent = ys || "Year unknown";
       txt.append(tb, sm); b.appendChild(txt);
       b.addEventListener("click", () => {
-        const F = forms[sys];
-        F.title = tb.textContent + (ys ? ` (${ys})` : ""); $("title").value = F.title;
-        F.poster = pp; hideSuggest(); render(); saveDraft();
+        const F = forms[sys], newTitle = tb.textContent + (ys ? ` (${ys})` : ""), newKey = filmKeyOf(newTitle);
+        // switching from one identified film to another: set the first one aside, bring back the new one if it was started
+        let parked = false;
+        if (sys === "scale" && F.filmKey && F.filmKey !== newKey && !F.editingId && hasProgress(F)) {
+          parked = parkCurrent(); const keepDate = $("watched").value; clearForm(); F.watched = keepDate;
+        }
+        F.title = newTitle; $("title").value = F.title; F.poster = pp;
+        let back = null; if (sys === "scale" && !F.editingId) { back = takeParked(newKey); if (back) applyParked(F, back, newKey); F.filmKey = newKey; F.keyTitle = newTitle; }
+        hideSuggest(); loadFields(); render(); saveDraft();
+        if (back) setStatus(`Back to “${newTitle}”. Your scoring so far is still here.`); else if (parked) setStatus("Your other film is waiting under Unfinished.");
       });
       box.appendChild(b);
     });
