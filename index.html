@@ -1878,19 +1878,11 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 @media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .3s steps(3) 6; } }
 @keyframes printgrain { 0% { opacity: .95; } 60% { opacity: .8; } 100% { opacity: 0; } }
 @keyframes printjit { 0% { background-position: 0 0, 0 0; } 33% { background-position: 17px 0, -19px 13px; } 66% { background-position: -11px 0, 15px -9px; } 100% { background-position: 6px 0, -7px -17px; } }
-/* Hologram strip: a silver foil band just before the perforation. The poster is printed into the foil:
-   faint when the stub sits still, clearer (with the rainbow sliding) as it tilts under your mouse or phone */
-.tk-holo { position: absolute; top: 0; bottom: 0; right: 100px; width: 20px; z-index: 1; pointer-events: none; overflow: hidden;
-  --tl: max(var(--mx, var(--tx, 0)), calc(var(--mx, var(--tx, 0)) * -1));
-  background: linear-gradient(90deg, #ffffff66, transparent 30% 70%, #00000022), linear-gradient(#e4e8ec, #b9c1c9 40%, #eef1f4 60%, #aeb6bf);
-  box-shadow: inset 1px 0 0 #ffffff99, inset -1px 0 0 #00000033; }
-.tk-holo::before { content: ""; position: absolute; inset: 0; background: var(--hp) center / cover; filter: grayscale(.35) contrast(1.15);
-  mix-blend-mode: multiply; opacity: calc(.32 + var(--tl) * .55); }
-.tk-holo::after { content: ""; position: absolute; inset: -40% 0; mix-blend-mode: color-dodge; opacity: .55;
-  background: linear-gradient(calc(160deg + var(--mx, var(--tx, 0)) * 50deg), #ff7ac8 0%, #ffd36b 18%, #7dffb0 34%, #6fd3ff 50%, #b48cff 66%, #ff7ac8 84%, #ffd36b 100%);
-  transform: translateY(calc(var(--my, var(--ty, 0)) * 18%)); }
-.ticket.holo .tk-main { padding-right: 32px !important; }
-@media (prefers-reduced-motion: no-preference) { html.fx .tk-holo::before, html.fx .tk-holo::after { transition: opacity .25s, transform .25s; } }
+/* Ink-printed poster: halftone dots of the poster in the stub's own ink colour (mask made per poster on this device) */
+.tk-ht { position: absolute; top: 0; bottom: 0; right: 88px; width: 62%; z-index: 1; pointer-events: none; background: var(--tfg); opacity: 0; transition: opacity .6s;
+  -webkit-mask: var(--ht) right center / auto 100% no-repeat; mask: var(--ht) right center / auto 100% no-repeat; }
+.tk-ht.on { opacity: .2; }
+.ticket.gold .tk-ht.on { opacity: .16; }
 /* Poster colours on stubs: the score barcode is printed in the poster's colours */
 .ticket.tpal .tk-bc { opacity: 1; }
 .ticket.tpal .tk-bc .g0 { fill: var(--bc1); } .ticket.tpal .tk-bc .g1 { fill: var(--bc2); } .ticket.tpal .tk-bc .g2 { fill: var(--bc3); }
@@ -3218,10 +3210,10 @@ function tiltStart() {
 }
 // desktop: tilt the poster under the mouse
 document.addEventListener("pointermove", e => {
-  if (e.pointerType !== "mouse" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img, .ticket.holo"); if (!p) return;
+  if (e.pointerType !== "mouse" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (!p) return;
   const r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
 }, { passive: true });
-document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img, .ticket.holo"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
+document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
 function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends";
@@ -3648,6 +3640,32 @@ function paintYBar() {
   bar.setAttribute("aria-label", `A colour strip of the ${list.length} films you watched in ${yr}, in order`);
 }
 
+// Halftone of a poster as a mask: one dot per cell, bigger where the poster is darker, fading out to the left
+const HT = new Map(); // path -> data URL, or a promise while it's being made
+function halftone(path) {
+  if (HT.has(path)) return Promise.resolve(HT.get(path));
+  const pr = new Promise(res => {
+    if (navigator.onLine === false) return res(null);
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { try {
+      const CW = 30, CH = 45, cell = 7, sc = document.createElement("canvas"); sc.width = CW; sc.height = CH; const sg = sc.getContext("2d", { willReadFrequently: true }); sg.drawImage(im, 0, 0, CW, CH);
+      const d = sg.getImageData(0, 0, CW, CH).data, c = document.createElement("canvas"); c.width = CW * cell; c.height = CH * cell; const g = c.getContext("2d"); g.fillStyle = "#000";
+      let lo = 1, hi = 0; const L = []; for (let i = 0; i < d.length; i += 4) { const l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255; L.push(l); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+      const span = Math.max(.2, hi - lo);
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const dark = 1 - (L[y * CW + x] - lo) / span, fade = Math.min(1, Math.max(0, (x / CW - .05) / .45)), r = cell * .62 * Math.sqrt(dark) * fade;
+        if (r > .5) { g.beginPath(); g.arc(x * cell + cell / 2 + (y % 2 ? cell / 2 : 0), y * cell + cell / 2, r, 0, Math.PI * 2); g.fill(); } }
+      res(c.toDataURL("image/png"));
+    } catch (e) { res(null); } };
+    im.onerror = () => res(null);
+    im.src = IMG + "w92" + path + "?pal";
+  }).then(u => { if (u) HT.set(path, u); else HT.delete(path); return u; });
+  HT.set(path, pr); return pr;
+}
+function halftoneInto(el, path) {
+  const v = HT.get(path); if (typeof v === "string") { el.style.setProperty("--ht", `url("${v}")`); el.classList.add("on"); return; }
+  halftone(path).then(u => { if (u && el.isConnected) { el.style.setProperty("--ht", `url("${u}")`); requestAnimationFrame(() => el.classList.add("on")); } });
+}
 function ticketEl(f, no, used, collector) {
   const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
   const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
@@ -3696,8 +3714,8 @@ function ticketEl(f, no, used, collector) {
   stub.innerHTML = (ga ? `<span class="tk-admit" aria-hidden="true">Admit one</span>`
     : `<span class="tk-starp${gutc ? " hand" : ""}" role="img" aria-label="Rated ${num(st)} out of 5${gutc ? " on gut feeling" : ""}">${[1, 2, 3, 4, 5].map(starP).join("")}</span>`) + `<span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
   front.append(main, stub);
-  // hologram security strip: silver foil with a rainbow sheen; the film's poster shows in it as the stub tilts
-  const hpp = !zero && posterOf(f); if (hpp && hpp.path) { const hs = document.createElement("span"); hs.className = "tk-holo"; hs.setAttribute("aria-hidden", "true"); hs.style.setProperty("--hp", `url("${IMG}w185${hpp.path}")`); front.appendChild(hs); t.classList.add("holo"); }
+  // the poster, printed into the stub in its own ink as halftone dots (like newsprint), fading out towards the text
+  const hpp = !zero && posterOf(f); if (hpp && hpp.path) { const hs = document.createElement("span"); hs.className = "tk-ht"; hs.setAttribute("aria-hidden", "true"); hs.dataset.pp = hpp.path; front.insertBefore(hs, front.firstChild); halftoneInto(hs, hpp.path); }
   if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
   const back = document.createElement("div"); back.className = "tk-face tk-back";
