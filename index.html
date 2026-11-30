@@ -6073,12 +6073,12 @@ async function startSync() {
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
 /* ---------- Friends ---------- */
-let friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
+let diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
 const inviteFromUrl = (() => { try { const u = new URL(location.href), f = u.searchParams.get("friend"); if (f) { u.searchParams.delete("friend"); history.replaceState(null, "", u.toString()); sessionStorage.setItem("fs-invite", f); } return sessionStorage.getItem("fs-invite"); } catch (e) { return null; } })();
 function attachFriends(user) {
   friendsDoc = fbDb.collection("users").doc(user.uid).collection("meta").doc("friends");
   if (unsubFriends) unsubFriends();
-  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); }, () => {});
+  unsubFriends = friendsDoc.onSnapshot(d => { friends = d.exists && Array.isArray(d.data().list) ? d.data().list : []; const hadF = diaryHadFriends; diaryHadFriends = friends.length > 0; if (hadF !== diaryHadFriends) { diaryDirty = true; if (!$("view-diary").hidden) renderDiary(); } /* Rate together buttons need friends */ renderFriends(); renderWithPicks(); renderDuoPick(); setTimeout(refreshDuo, 1500); if (!duoPollT) duoPollT = setTimeout(duoPoll, 5000); }, () => {});
   // Sharing is on by default: a new profile starts shared, and older ones are switched on once
   const flag = "fs-share-default-" + user.uid;
   fbDb.collection("profiles").doc(user.uid).get().then(d => {
