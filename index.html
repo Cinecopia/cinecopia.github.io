@@ -945,6 +945,19 @@ body.offline .offpill { display: inline-block; }
 .s5 { display: inline-flex; gap: 2px; }
 .s5 .s { color: var(--star-off); }
 .s5 .s[data-f="full"] { color: var(--star-on); }
+#stars.reveal .s { display: inline-block; }
+#stars.reveal .s.wait { opacity: 0; transform: scale(.2); }
+#stars.reveal .s.pop { animation: starPop .45s cubic-bezier(.3, 1.7, .5, 1) both; }
+@keyframes starPop { 0% { opacity: 0; transform: scale(.2) rotate(-35deg); } 60% { opacity: 1; transform: scale(1.3) rotate(6deg); } 100% { transform: none; } }
+.score.counting { animation: tick .17s steps(1) infinite; }
+@keyframes tick { 50% { opacity: .85; } }
+.marquee .screen { position: relative; }
+.calledit { position: absolute; right: 10px; top: 8px; z-index: 3; padding: 5px 10px 4px; border: 2.5px solid var(--red, #c63226); border-radius: 6px; color: var(--red, #c63226);
+  font: 900 13px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; transform: rotate(-9deg); background: color-mix(in srgb, var(--surface) 70%, transparent);
+  animation: stampIn .35s cubic-bezier(.2, 1.5, .4, 1) both, stampOut .5s ease 2.7s forwards; pointer-events: none; }
+@keyframes stampIn { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } }
+@keyframes stampOut { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .calledit { animation: stampOut .5s ease 2.7s forwards; } }
 .s5 .s[data-f="half"] { color: transparent; background: linear-gradient(90deg, var(--star-on) 50%, var(--star-off) 50%); -webkit-background-clip: text; background-clip: text; }
 #stars { --star-on: var(--gold); --star-off: #5a3428; }
 .estars { --star-on: var(--orng); --star-off: var(--starempty); }
@@ -1268,6 +1281,22 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .whres b { font: 900 26px/1.1 var(--f-display); font-variation-settings: "SOFT" 100; color: #eee1d0; max-width: 90vw; animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes popIn { from { transform: scale(.4); opacity: 0; } }
 .whres .lbbtns { justify-content: center; }
+.printov { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0a0604b8; animation: pfade .2s ease both; }
+.printov.out { animation: pfade .2s ease reverse both; }
+@keyframes pfade { from { opacity: 0; } }
+.printbox { width: min(380px, 100%); display: flex; flex-direction: column; align-items: stretch; }
+.pslot { position: relative; z-index: 2; height: 22px; margin: 0 -10px; border-radius: 11px; background: linear-gradient(#3a2a22, #120b08); border: 2px solid #000; box-shadow: 0 6px 10px -4px #000c, inset 0 1px 0 #ffffff22; }
+.pslot i { position: absolute; left: 14px; right: 14px; top: 9px; height: 3px; border-radius: 2px; background: #000; box-shadow: 0 0 8px 1px #f9862f88; animation: slotGlow 1s ease 1 both; }
+@keyframes slotGlow { 0%, 80% { box-shadow: 0 0 10px 2px #f9862fcc; } 100% { box-shadow: 0 0 4px 0 #f9862f44; } }
+.pwin { overflow: hidden; margin-top: -11px; padding: 0 2px 10px; }
+.pwin .ticket { width: 100%; animation: printOut .95s cubic-bezier(.25, .9, .35, 1) both; }
+@keyframes printOut { 0% { transform: translateY(-102%); } 30% { transform: translateY(-70%); } 38% { transform: translateY(-66%); } 70% { transform: translateY(-8%); } 85% { transform: translateY(3px); } 100% { transform: none; } }
+.pwin .tk-starp svg.punch .p { transform-box: fill-box; transform-origin: center; animation: punch .3s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--pd); }
+@keyframes punch { 0% { opacity: 0; transform: scale(1.9); } 55% { opacity: 1; transform: scale(.82); } 100% { transform: none; } }
+.pwin .tk-starp svg.punch { animation: punchJolt .2s ease both; animation-delay: var(--pd); }
+@keyframes punchJolt { 40% { transform: translateY(1.5px); } }
+.pacts { display: flex; gap: 10px; justify-content: center; margin-top: 6px; animation: pfade .3s ease 1s both; }
+.printov.still *, .printov.still { animation: none !important; }
 .ticket.spot { animation: spot 1.6s ease 1; }
 @keyframes spot { 0%, 100% { transform: none; } 15% { transform: scale(1.05) rotate(-1.5deg); } 30% { transform: scale(1.03) rotate(1deg); } 45% { transform: scale(1.04) rotate(-.5deg); } 60% { transform: none; } }
 .ticket.spot .tk-face { outline: 4px solid var(--gold); outline-offset: 0; }
@@ -1389,7 +1418,14 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .ehead { align-items: center; }
 .ehead .etot { line-height: 0; }
 .spie { display: inline-flex; gap: 2px; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: var(--edge); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); }
-.spie i { flex: 1; background: linear-gradient(to top, var(--c) calc(var(--f) * 100%), var(--field) 0); }
+@property --pf { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --pc { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.spie i { flex: 1; background: linear-gradient(to top, var(--pc) calc(var(--pf) * 100%), var(--field) 0); transition: --pf .5s cubic-bezier(.34, 1.45, .55, 1), --pc .25s; }
+.spie i.z { animation: zIn .35s ease-out; }
+@keyframes zIn { from { opacity: .2; transform: scaleY(.3); transform-origin: bottom; } }
+#rows .seg button.picked { animation: segPop .28s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes segPop { 0% { transform: scale(.9); } 55% { transform: scale(1.07); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .spie i { transition: none; } .spie i.z, #rows .seg button.picked { animation: none; } }
 .spie i.z { background: repeating-linear-gradient(135deg, var(--field) 0 4px, color-mix(in srgb, var(--miss) 55%, var(--field)) 4px 6px); }
 #rows .seg button { position: relative; overflow: visible; }
 #rows .qseg button[aria-pressed="true"][data-level="0"] { background: var(--miss); color: var(--onchip); }
@@ -2028,7 +2064,8 @@ function segFor(S, i) {
     b.type = "button"; b.dataset.i = i; b.dataset.v = String(o.v); b.dataset.level = String(oi); b.id = `${sys}-c${i}-${oi}`;
     b.innerHTML = sys === "scale" ? `${o.label}<span class="pbadge" aria-hidden="true"></span>` : `${o.label}<span class="pt">${o.pt}</span>`;
     b.addEventListener("click", () => {
-      const F = forms[sys]; F.marks[i] = F.marks[i] === o.v ? null : o.v; F.example = false; render(); saveDraft();
+      const F = forms[sys]; F.marks[i] = F.marks[i] === o.v ? null : o.v; F.example = false; markTouch = true; render(); saveDraft();
+      if (F.marks[i] != null) { b.classList.remove("picked"); void b.offsetWidth; b.classList.add("picked"); }
     });
     seg.appendChild(b);
   });
@@ -2099,7 +2136,8 @@ function buildRows() {
         b.addEventListener("click", () => {
           const F = forms[sys], idx = S.items.map((it, k) => it.gi === gi ? k : -1).filter(k => k >= 0);
           const same = idx.every(k => F.marks[k] === v);
-          idx.forEach(k => F.marks[k] = same ? null : v); F.example = false; render(); saveDraft();
+          idx.forEach(k => F.marks[k] = same ? null : v); F.example = false; markTouch = true; render(); saveDraft();
+          if (!same) { b.classList.remove("picked"); void b.offsetWidth; b.classList.add("picked"); }
         });
         qs.appendChild(b);
       });
@@ -2116,6 +2154,7 @@ function buildRows() {
   }
 }
 
+let markTouch = false; const lastLeft = {};
 function render() {
   const S = SYSTEMS[sys], F = forms[sys];
   document.querySelectorAll("#rows .seg button").forEach(b => {
@@ -2144,8 +2183,11 @@ function render() {
     const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0);
     const word = m => m == null ? "not rated" : m >= S.max ? "Hit" : m > 0 ? "Partly" : "Miss";
     e.setAttribute("role", "img"); e.setAttribute("aria-label", g.subs.map((sb, k) => `${sb.label}: ${word(F.marks[idx[k]])}`).join(", "));
-    e.innerHTML = `<span class="spie">${idx.map(i => { const m = F.marks[i]; const f = m == null ? 0 : m / S.max;
-      return `<i style="--f:${f};--c:var(${m == null ? "--field" : f >= 1 ? "--hit" : f > 0 ? "--part" : "--miss"})"${m === 0 ? ' class="z"' : ""}></i>`; }).join("")}</span>`;
+    // update the pie wedges in place so they can animate (fill up like a glass)
+    let pie = e.querySelector(".spie");
+    if (!pie || pie.children.length !== idx.length) { e.innerHTML = `<span class="spie">${idx.map(() => "<i></i>").join("")}</span>`; pie = e.querySelector(".spie"); }
+    idx.forEach((i, k) => { const m = F.marks[i], f = m == null ? 0 : m / S.max, w = pie.children[k];
+      w.style.setProperty("--pf", f); w.style.setProperty("--pc", `var(${m == null ? "--field" : f >= 1 ? "--hit" : f > 0 ? "--part" : "--miss"})`); w.classList.toggle("z", m === 0); });
   });
   const left = F.marks.filter(m => m == null).length;
   const total = F.marks.reduce((a, m) => a + (m || 0), 0);
@@ -2154,6 +2196,8 @@ function render() {
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
   const { exact, rounded } = toStars(total), st = starString(rounded);
   $("stars").innerHTML = left === F.marks.length ? starsHTML(0) : starsHTML(rounded);
+  const doReveal = markTouch && !left && lastLeft[sys] > 0; markTouch = false; lastLeft[sys] = left;
+  if (doReveal) revealStars(rounded, F.gut);
   $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
     : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
@@ -2246,6 +2290,32 @@ clearBtn.addEventListener("click", () => {
   clearBtn.dataset.undo = "1"; clearBtn.textContent = "Undo clear";
   undoTimer = setTimeout(resetClearBtn, 6000);
 });
+
+/* ---------- The reveal: when the last element is scored ---------- */
+let revealTimers = [];
+function revealStars(r, gut) {
+  revealTimers.forEach(clearTimeout); revealTimers = [];
+  const box = $("stars"), sc = $("score"), screen = document.querySelector(".marquee .screen");
+  screen.querySelectorAll(".calledit").forEach(x => x.remove());
+  const called = typeof gut === "number" && gut === r;
+  const stamp = () => { if (!called) return; const c = document.createElement("div"); c.className = "calledit"; c.textContent = "Called it"; c.setAttribute("role", "status");
+    c.title = "Your gut feeling matched the final score"; screen.appendChild(c); revealTimers.push(setTimeout(() => c.remove(), 3200)); };
+  if (calm()) { stamp(); return; }
+  const stars = [...box.querySelectorAll(".s")], lit = stars.filter(x => x.dataset.f !== "empty"), STEP = 170, HALF_PAUSE = 260;
+  let t = 120;
+  box.classList.add("reveal");
+  stars.forEach(x => x.classList.add("wait"));
+  stars.filter(x => x.dataset.f === "empty").forEach(x => x.classList.remove("wait"));
+  const shown = [0];
+  lit.forEach((x, k) => {
+    if (x.dataset.f === "half") t += HALF_PAUSE; // a beat before the last half star
+    const at = t; revealTimers.push(setTimeout(() => { x.classList.remove("wait"); x.classList.add("pop");
+      const v = Math.min(r, k + (x.dataset.f === "half" ? .5 : 1)); sc.innerHTML = `${num(v)}<small>/5</small>`; }, at));
+    t += STEP;
+  });
+  sc.innerHTML = `0<small>/5</small>`; sc.classList.add("counting");
+  revealTimers.push(setTimeout(() => { sc.innerHTML = `${num(r)}<small>/5</small>`; sc.classList.remove("counting"); box.classList.remove("reveal"); stars.forEach(x => x.classList.remove("pop", "wait")); stamp(); }, t + 380));
+}
 
 /* ---------- Gut rating ---------- */
 const gutEl = $("gutStars");
@@ -2426,11 +2496,39 @@ $("save").addEventListener("click", async () => {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
-    if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title);
+    const delay = wasEdit ? 0 : printTicket(ref.id, body);
+    setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
 });
+
+/* ---------- Ticket printing: the stub slides out of a slot, then the stars get punched ---------- */
+function printTicket(id, body) {
+  try {
+    document.querySelectorAll(".printov").forEach(x => x.remove());
+    const f = films.find(x => x.id === id) || { ...body, id };
+    const order = (films.some(x => x.id === id) ? films.slice() : films.concat([f])).sort(viewOrder).findIndex(x => x.id === id) + 1;
+    const tk = ticketEl(f, order, new Set(), collectorMap().get(id));
+    const ov = document.createElement("div"); ov.className = "printov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", `Your ticket for ${f.title || "this film"}`);
+    ov.innerHTML = `<div class="printbox"><div class="pslot" aria-hidden="true"><i></i></div><div class="pwin"></div>
+      <div class="pacts"><button type="button" class="btn" data-a="diary">See it in your diary</button><button type="button" class="btn primary" data-a="ok">Done</button></div></div>`;
+    ov.querySelector(".pwin").appendChild(tk);
+    const punches = [...tk.querySelectorAll(".tk-starp svg.on, .tk-starp svg.half")], still = calm();
+    const PRINT = still ? 0 : 950, STEP = 190;
+    punches.forEach((sv, k) => { sv.classList.add("punch"); sv.style.setProperty("--pd", (PRINT + 120 + k * STEP) + "ms"); });
+    if (still) ov.classList.add("still");
+    const close = () => { ov.classList.add("out"); document.removeEventListener("keydown", onKey); setTimeout(() => ov.remove(), still ? 0 : 220); };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    ov.addEventListener("click", e => { if (e.target === ov) close(); });
+    ov.querySelector('[data-a="ok"]').addEventListener("click", close);
+    ov.querySelector('[data-a="diary"]').addEventListener("click", () => { close(); showView("diary"); const ff = films.find(x => x.id === id); if (ff) showStub(ff); });
+    document.body.appendChild(ov); ov.querySelector('[data-a="ok"]').focus({ preventScroll: true });
+    return still ? 300 : PRINT + 120 + punches.length * STEP + 250;
+  } catch (e) { return 0; }
+}
 
 /* ---------- Five-star moment (and its sad twin) ---------- */
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
