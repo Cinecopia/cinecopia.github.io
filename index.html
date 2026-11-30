@@ -1611,6 +1611,14 @@ article.entry.spot.held { animation: none; }
 .lbbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lbhow { font-size: 12.5px; margin: 6px 0 0; }
 .lbinc { margin: 0 0 10px; }
+/* poster colours */
+.entry.big.pal:not(.five) { position: relative; padding-left: 27px; }
+.entry.big.pal:not(.five)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 13px; border-radius: 10px 0 0 10px; border-right: 2px solid var(--edge);
+  background: linear-gradient(90deg, var(--pal3) 0 4.33px, var(--pal2) 4.33px 8.66px, var(--pal1) 8.66px 13px); }
+.ybarh { margin: 12px 0 6px; font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ybar { display: flex; height: 46px; border: 2.5px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 3px 3px 0 var(--edge); background: var(--field); }
+.ybar[hidden] { display: none; }
+.ybar i { flex: 1 1 0; min-width: 1px; background: var(--line); opacity: .9; }
 /* rate together */
 .morelist { display: flex; flex-direction: column; }
 .moreitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 6px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
@@ -2091,6 +2099,8 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <div class="yhead"><h2>Your year in film</h2><select class="field ypick" id="yearPick" aria-label="Pick a year"></select></div>
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
+        <p class="ybarh" id="yBarH" hidden></p>
+        <div class="ybar" id="yBar" role="img" hidden></div>
         <p class="tmuted" id="yNote"></p>
         <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button></div>
       </div>
@@ -3459,11 +3469,73 @@ function collectorMap() {
   return out;
 }
 
+/* ---------- Poster colours: three main colours per poster, read on this device and kept ---------- */
+const LS_PAL = "fs-pal"; let PAL = {}; try { PAL = JSON.parse(localStorage.getItem(LS_PAL) || "{}") || {}; } catch (e) { PAL = {}; }
+const palOf = path => (path && Array.isArray(PAL[path])) ? PAL[path] : null;
+let palQ = [], palBusy = 0, palTimer = null, palSaveT = null;
+function wantPal(path) { if (!path || PAL[path] !== undefined || palQ.includes(path)) return; palQ.push(path); palPump(); }
+function palPump() {
+  while (palBusy < 3 && palQ.length) { const p = palQ.shift(); palBusy++;
+    palExtract(p).then(c => { PAL[p] = c || 0; palDirty(); }).finally(() => { palBusy--; palPump(); }); }
+}
+const toHex = (r, g, b) => "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+function palExtract(path) {
+  return new Promise(res => {
+    if (navigator.onLine === false) return res(null);
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { try {
+      const W = 24, H = 36, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data, bins = new Map();
+      for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], k = (r >> 5) << 6 | (gg >> 5) << 3 | (b >> 5); const e = bins.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += r; e.g += gg; e.b += b; bins.set(k, e); }
+      const cols = [...bins.values()].map(e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return { r, g: gg, b, n: e.n, sat: mx ? (mx - mn) / mx : 0, l: (0.299 * r + 0.587 * gg + 0.114 * b) / 255 }; })
+        .map(x => ({ ...x, w: x.n * (0.35 + x.sat) * (x.l < 0.06 || x.l > 0.96 ? 0.3 : 1) })).sort((a, b) => b.w - a.w);
+      const out = []; for (const x of cols) { if (out.every(o => Math.hypot(o.r - x.r, o.g - x.g, o.b - x.b) > 60)) out.push(x); if (out.length === 3) break; }
+      while (out.length && out.length < 3) out.push(out[out.length - 1]);
+      res(out.length ? out.map(x => toHex(x.r, x.g, x.b)) : null);
+    } catch (e) { res(null); } };
+    im.onerror = () => res(null);
+    im.src = IMG + "w92" + path + "?pal";
+  });
+}
+function palDirty() {
+  clearTimeout(palTimer); palTimer = setTimeout(applyPalettes, 250);
+  clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 2000);
+}
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return toHex(...x.map((v, i) => v + (y[i] - v) * t)); };
+// a poster colour turned into ticket paper: a little cream mixed in so it reads as printed card
+const paperOf = c => mixHex(c, "#f3e6cf", 0.22);
+function setEntryPal(el, pal) { el.classList.add("pal"); el.style.setProperty("--pal1", pal[0]); el.style.setProperty("--pal2", pal[1]); el.style.setProperty("--pal3", pal[2]); }
+function setTicketPal(t, pal, m, title) {
+  const bg = paperOf(pal[0]), fg = lum(bg) > 0.5 ? "#2a1512" : "#fbf3e6";
+  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg); t.dataset.ink = fg === "#2a1512" ? "dark" : "light";
+  t.style.setProperty("--tpat", stubPattern(m || {}, title, fg + "24"));
+}
+function applyPalettes() {
+  document.querySelectorAll("article.entry[data-pp]").forEach(el => { const pal = palOf(el.dataset.pp); if (pal && !el.classList.contains("pal")) setEntryPal(el, pal); });
+  document.querySelectorAll(".ticket[data-pp]").forEach(t => { if (t.classList.contains("gold") || t.classList.contains("void") || t.dataset.palDone) return; const pal = palOf(t.dataset.pp); if (!pal) return;
+    const f = films.find(x => x.id === t.dataset.id); setTicketPal(t, pal, f ? metaOf(f) : {}, f ? f.title : ""); t.dataset.palDone = "1"; });
+  if (!$("view-taste").hidden) paintYBar();
+}
+function paintYBar() {
+  const bar = $("yBar"); if (!bar) return; const yr = shownYear();
+  const list = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(yr)).sort(viewOrder);
+  bar.replaceChildren(); bar.hidden = list.length < 2; $("yBarH").hidden = bar.hidden; if (bar.hidden) return;
+  let missing = 0;
+  list.forEach(f => { const pp = posterOf(f), pal = pp && palOf(pp.path), i = document.createElement("i");
+    if (pal) i.style.background = pal[0]; else { missing++; if (pp) wantPal(pp.path); }
+    i.title = `${f.title || "Untitled"} · ${fmtDate(f.watched)}`; bar.appendChild(i); });
+  $("yBarH").textContent = `Your ${yr} in colour` + (missing ? ` · reading ${missing} poster${missing === 1 ? "" : "s"}…` : "");
+  bar.setAttribute("aria-label", `A colour strip of the ${list.length} films you watched in ${yr}, in order`);
+}
+
 function ticketEl(f, no, used, collector) {
   const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
   const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
-  const half = Math.round(st * 2), bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
-  const fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
+  const half = Math.round(st * 2); let bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
+  let fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
+  // printed on paper the colour of its poster (gold 5★ and black 0★ tickets keep their own)
+  const tpp = posterOf(f), tpal = tpp && palOf(tpp.path);
+  if (tpal && !gold && !zero) { bg = paperOf(tpal[0]); fg = lum(bg) > 0.5 ? "#2a1512" : "#fbf3e6"; } else if (tpp && !gold && !zero) wantPal(tpp.path);
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), word = cleanWord(f.word), jk = pickFacts(f, word ? null : used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   // ticket class: the better the film, the finer the frame and the seat
@@ -3471,7 +3543,7 @@ function ticketEl(f, no, used, collector) {
   // only fully scored films earn a seat class and a frame; quick logs get plainer paper
   const SEAT = ga ? "General admission" : gutc ? "Gut call" : ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
   t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier; t.dataset.ink = fg === "#2a1512" || fg === "#3a2a1c" ? "dark" : "light";
-  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
+  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg); if (tpp) t.dataset.pp = tpp.path; if (tpal) t.dataset.palDone = "1";
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${word ? ` In one word: ${word}.` : ""} ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
@@ -3708,6 +3780,7 @@ function renderDiary() {
     el.classList.add("big");
     const five = dep !== "watched" && isRated(f) && filmStars(f) === 5;
     if (five) el.classList.add("five");
+    { const epp = posterOf(f); if (epp) { el.dataset.pp = epp.path; const ep = palOf(epp.path); if (ep) setEntryPal(el, ep); else wantPal(epp.path); } }
     const hero = document.createElement("div"); hero.className = "ehero";
     const pw = document.createElement("div"); pw.className = "eposter";
     if (pp) {
@@ -4524,7 +4597,7 @@ function renderTasteExtras0(fromMeta) {
   // 7 · Year in film
   const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: isRated(f) ? filmStars(f) : 0 })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
     .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
-  const yr = shownYear(), months = [];
+  const yr = shownYear(), months = []; setTimeout(paintYBar, 0);
   const yp = $("yearPick"), ys = yearChoices(); yp.replaceChildren(); (ys.length ? ys : [yr]).forEach(y => yp.appendChild(new Option(y, y))); yp.value = yr; yp.hidden = ys.length < 2;
   for (let k = 0; k < 12; k++) { const d = new Date(+yr, k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
   logs.forEach(x => { const m = months.find(mm => mm.key === x.d.slice(0, 7)); if (m) { m.c++; if (x.r) { m.s += x.r; m.rc++; } } });
