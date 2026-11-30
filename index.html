@@ -2481,48 +2481,6 @@ function renderVerdict(total, left) {
   const wrap = document.createElement("div"); wrap.className = "near";
   near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(Number(f.stars) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
   const l = line(["Closest scores: "]); l.appendChild(wrap);
-  renderH2H(box, others, total);
-}
-
-/* ---------- Head-to-head sanity check ---------- */
-function renderH2H(box, others, total) {
-  const F = forms[sys], myStars = toStars(total).rounded;
-  const cands = others.slice().sort((a, c) => (filmStars(a) === myStars ? 0 : 1) - (filmStars(c) === myStars ? 0 : 1) || Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || ""));
-  if (!cands.length) return;
-  let vs = F.h2h && cands.find(f => f.id === F.h2h.vs);
-  if (!vs) { F.h2h = null; vs = cands[(F.h2hIdx || 0) % cands.length]; }
-  const wrap = document.createElement("div"); wrap.className = "h2h";
-  const q = document.createElement("div"); q.className = "vline";
-  q.append("Head to head: is it better or worse than ");
-  const bt = document.createElement("b"); bt.textContent = vs.title || "Untitled"; q.append(bt, ` (${num(filmStars(vs))}★)?`);
-  wrap.appendChild(q);
-  const btns = document.createElement("div"); btns.className = "h2hbtns";
-  [["better", "Better"], ["same", "About the same"], ["worse", "Worse"]].forEach(([k, lbl]) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.textContent = lbl;
-    b.setAttribute("aria-pressed", String(!!F.h2h && F.h2h.pick === k));
-    b.addEventListener("click", () => { F.h2h = { vs: vs.id, vsTitle: vs.title || "", pick: k }; render(); saveDraft(); });
-    btns.appendChild(b);
-  });
-  if (cands.length > 1) { const a = document.createElement("button"); a.type = "button"; a.className = "h2hnext"; a.textContent = "Ask another";
-    a.addEventListener("click", () => { F.h2h = null; F.h2hIdx = ((F.h2hIdx || 0) + 1) % cands.length; render(); saveDraft(); }); btns.appendChild(a); }
-  wrap.appendChild(btns);
-  if (F.h2h) {
-    const d = total - vs.total, pick = F.h2h.pick;
-    const mine = groupTotals(SYSTEMS[sys], F.marks).map((v, gi) => v / (SYSTEMS[sys].groups[gi].subs.length * SYSTEMS[sys].max)), theirs = elRatios(vs);
-    const names = SYSTEMS[sys].groups.map(g => elLabel(g.name));
-    const diffs = names.map((nm, gi) => ({ nm, d: mine[gi] - theirs[gi] }));
-    const list = arr => arr.length > 1 ? arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1] : arr[0];
-    const theyWin = diffs.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 2).map(x => x.nm);
-    const iWin = diffs.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 2).map(x => x.nm);
-    const ok = pick === "better" ? d > 0 : pick === "worse" ? d < 0 : Math.abs(d) <= 0.5;
-    const r = document.createElement("div"); r.className = "vline h2hres" + (ok ? " ok" : "");
-    if (ok) r.textContent = "✓ That matches your scores.";
-    else if (pick === "better") r.textContent = `Your scores put it ${d === 0 ? "level with" : "below"} ${vs.title}.` + (theyWin.length ? ` That one scored higher on ${list(theyWin)}. Worth a second look?` : "");
-    else if (pick === "worse") r.textContent = `Your scores put it ${d === 0 ? "level with" : "above"} ${vs.title}.` + (iWin.length ? ` You scored this one higher on ${list(iWin)}. Too generous there?` : "");
-    else r.textContent = `They're ${num(Math.abs(d) / 2)}★ apart on your scores. ` + (d > 0 && iWin.length ? `This one pulls ahead on ${list(iWin)}.` : theyWin.length ? `${vs.title} pulls ahead on ${list(theyWin)}.` : "");
-    wrap.appendChild(r);
-  }
-  box.appendChild(wrap);
 }
 
 /* ---------- Draft auto-save (this browser only) ---------- */
