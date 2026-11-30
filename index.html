@@ -1594,7 +1594,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div class="film">
       <div class="posterwrap">
         <button type="button" class="poster" id="poster" aria-label="Poster"></button>
-        <button type="button" class="pclear" id="posterClear" aria-label="Remove poster" hidden>×</button>
+        <button type="button" class="pclear" id="posterClear" aria-label="Clear this film to enter another" title="Clear this film" hidden>×</button>
         <span class="ptip" id="posterTip" hidden>Tap for other posters</span>
       </div>
       <div class="filmfields">
@@ -5046,7 +5046,7 @@ function renderPoster() {
     ph.append(sp, "Type a title");
     btn.appendChild(ph);
   }
-  $("posterClear").hidden = !pp;
+  $("posterClear").hidden = !(pp || ($("title").value || "").trim());
   $("posterTip").hidden = !(pp && pp.tmdbId);
 }
 $("poster").addEventListener("click", () => {
@@ -5113,7 +5113,14 @@ function closePicker() { $("picker").hidden = true; document.body.style.overflow
 $("pkClose").addEventListener("click", closePicker);
 $("picker").addEventListener("click", e => { if (e.target === $("picker")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
-$("posterClear").addEventListener("click", () => { forms[sys].poster = null; render(); saveDraft(); });
+// × on the poster: clear the film so you can type another. Started scoring is set aside under Unfinished.
+$("posterClear").addEventListener("click", () => {
+  const F = forms[sys];
+  if (F.editingId) { F.title = ""; F.poster = null; $("title").value = ""; render(); saveDraft(); $("title").focus(); return; }
+  const parked = parkCurrent(), keepDate = $("watched").value; clearForm(); F.watched = keepDate; loadFields(); render(); saveDraft();
+  setStatus(parked ? "Cleared. Your scoring for that film is waiting under Unfinished." : ""); $("title").focus();
+});
+$("title").addEventListener("input", () => { $("posterClear").hidden = !(cleanPoster(forms[sys].poster) || $("title").value.trim()); });
 
 let sTimer = null, sSeq = 0;
 function hideSuggest() { const b = $("suggest"); b.hidden = true; b.replaceChildren(); }
