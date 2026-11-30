@@ -1013,6 +1013,15 @@ body.offline .offpill { display: inline-block; }
 .eticket span { font: 500 15px var(--f-mono); }
 .erate { align-items: center; gap: 6px 10px; margin-top: 4px; }
 .entry.big .estars { font-size: 21px; }
+.eseen { font: 700 13px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.eticket.seen b { font-size: 26px; }
+.egutcall { display: inline-block; padding: 1px 8px; border: 1.5px solid var(--ink); border-radius: 4px; font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; transform: rotate(-3deg); }
+.elike { width: 34px; height: 34px; padding: 5px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.elike svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.elike[aria-pressed="true"] { color: #e0457b; }
+.elike[aria-pressed="true"] svg { fill: currentColor; }
+.eupgrade { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 2px dashed var(--edge); border-radius: 12px; font-size: 14px; color: var(--muted); }
+.eupgrade .btn { flex: none; }
 .egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
   font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
@@ -1188,6 +1197,19 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 @media (prefers-reduced-motion: reduce) { .fivebanner { animation: none; } .marquee.flick { animation: none; } }
 .pcol { min-width: 0; }
 #diarySwitch { align-self: flex-start; }
+.likebtn { margin-left: auto; width: 42px; height: 42px; padding: 7px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; flex: none; }
+.likebtn svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.likebtn[aria-pressed="true"] { color: #e0457b; }
+.likebtn[aria-pressed="true"] svg { fill: currentColor; }
+.likebtn.pop { animation: heartPop .4s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes heartPop { 40% { transform: scale(1.35); } }
+#scoreSec[hidden], .marquee[hidden], .pxrow[hidden] { display: none !important; }
+.quickbox { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2.5px solid var(--edge); border-radius: 14px; background: var(--surface); box-shadow: 4px 4px 0 var(--edge); }
+.quickbox[hidden] { display: none; }
+.qbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qbtns .btn { justify-content: center; text-align: center; }
+#sysnote.qhide { display: none; }
+.qhint { margin: 0; font: 500 12.5px var(--f-mono); color: var(--muted); text-align: center; }
 .withbox { display: flex; flex-direction: column; gap: 5px; }
 .withlab { font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .withrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; min-height: 44px; background: var(--field); border: 2px solid var(--edge); border-radius: 10px; cursor: text; }
@@ -1335,7 +1357,19 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .tk-holes i { position: relative; display: block; width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--tfg) 50%, transparent); }
 .tk-holes i.on { border: 0; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007, 0 0 0 1px color-mix(in srgb, var(--tfg) 25%, transparent); }
 .tk-holes i.half::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 1.5px 2.5px 2px #0007; clip-path: inset(0 50% 0 0); }
-.tk-seat { font-weight: 700; flex: none; }
+.tk-seat { font-weight: 700; flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.tk-heart { display: inline-block; width: 11px; height: 11px; color: #e0457b; }
+.ticket.gold .tk-heart, .ticket[data-tier="5"] .tk-heart { color: #b3204f; }
+.tk-heart svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+.ticket.gutc .tk-seat { border: 1.5px solid currentColor; padding: 1px 6px; border-radius: 3px; transform: rotate(-3deg); opacity: .95; }
+.tk-starp.hand svg { transform-origin: center; }
+.tk-starp.hand .p { stroke-dasharray: 1.4 1.1; stroke: #00000059; }
+.ticket.ga .tk-face { filter: saturate(.9); }
+.ticket.ga .tk-stub { justify-content: center; }
+.tk-admit { writing-mode: vertical-rl; transform: rotate(180deg); font: 900 17px var(--f-display); letter-spacing: .22em; text-transform: uppercase; opacity: .75; margin: auto 0 12px; }
+.tk-unscored { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1.5px dashed color-mix(in srgb, var(--tfg) 45%, transparent); border-radius: 6px; flex-shrink: 0; }
+.tk-unscored b { font: 900 18px var(--f-display); }
+.tk-unscored span { font: 500 11px var(--f-mono); opacity: .8; line-height: 1.4; }
 .tk-top > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frames: the better the film, the finer the frame */
 .tk-frame { position: absolute; inset: 8px 10px; border-radius: 7px; pointer-events: none; z-index: 1; }
@@ -1520,9 +1554,11 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     </div>
 
     <div class="gut">
-      <div class="gutlabel"><b>Gut feeling</b><small>Before you score: how many stars does it feel like?</small></div>
-      <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span></div>
+      <div class="gutlabel"><b>Gut feeling</b><small id="gutHint">Before you score: how many stars does it feel like?</small></div>
+      <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span>
+        <button type="button" class="likebtn" id="likeBtn" aria-pressed="false" aria-label="Liked" title="Liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></button></div>
     </div>
+    <div id="scoreSec">
     <div class="strip" id="strip" aria-hidden="true"></div>
     <div class="legend pielegend" aria-hidden="true"><span><i style="background:conic-gradient(var(--hit) 0 360deg, var(--field) 0)"></i>Full</span><span><i style="background:conic-gradient(var(--lime) 0 270deg, var(--field) 0)"></i>Most</span><span><i style="background:conic-gradient(var(--part) 0 180deg, var(--field) 0)"></i>Half</span><span><i style="background:conic-gradient(var(--orange) 0 90deg, var(--field) 0)"></i>A bit</span><span><i style="background:conic-gradient(var(--miss) 0 0deg, var(--field) 0);outline:2px solid var(--miss);outline-offset:-2px"></i>None</span></div>
 
@@ -1530,6 +1566,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 
     <div class="rowtools"><div class="switch" id="modeSwitch" role="group" aria-label="Scoring mode"><button type="button" data-mode="full" aria-pressed="true">Full · 20 taps</button><button type="button" data-mode="quick" aria-pressed="false">Quick · 10</button></div><button type="button" class="btn small" id="clearScores">Clear all scores</button></div>
     <div class="rows" id="rows"></div>
+    </div>
 
     <div class="withbox">
       <label class="withlab" for="withIn">Watched with</label>
@@ -1537,6 +1574,10 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
       <datalist id="withList"></datalist>
     </div>
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
+    <div class="quickbox" id="quickBox" hidden>
+      <div class="qbtns"><button class="btn primary" id="logBtn" type="button">Log it</button><button class="btn" id="scoreOpen" type="button">Score it properly</button></div>
+      <p class="qhint" id="logHint" aria-live="polite"></p>
+    </div>
 
     <div class="pxrow" aria-hidden="true">
       <i class="px" data-spr="reel" data-s="0.9"></i>
@@ -1554,6 +1595,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         </div>
         <div class="actions">
           <button class="btn primary" id="save" type="button">Save to diary</button>
+          <button class="btn" id="logLight" type="button" hidden>Log without scoring</button>
           <button class="btn" id="copy" type="button">Copy breakdown</button>
           <a class="btn" id="lbLink" href="https://letterboxd.com/" target="_blank" rel="noopener" hidden>Find on Letterboxd ↗</a>
           <button class="btn" id="reset" type="button">Clear</button>
@@ -1632,11 +1674,12 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
     <div id="tasteBody" hidden style="display:flex;flex-direction:column;gap:14px">
       <p class="statinfo" id="driftNote" hidden></p>
       <div class="stats">
-        <div class="stat"><div class="k">Films rated</div><div class="v" id="stCount">0</div></div>
+        <div class="stat"><div class="k">Films</div><div class="v" id="stCount">0</div></div>
                 <div class="stat"><div class="k">Average rating</div><div class="v" id="stStars">–</div></div>
         <div class="stat"><div class="k kpeek">Gut vs final <button type="button" class="peek" id="gutInfoBtn" aria-expanded="false" aria-controls="gutInfo" aria-label="What does Gut vs final mean?">i</button></div><div class="v" id="stGut">–</div><div class="vsub" id="stGutSub"></div></div>
       </div>
       <p class="statinfo" id="gutInfo" hidden><b>Gut vs final</b> compares the gut rating you give before scoring with the final stars your scoring lands on, averaged over every film that has both. <b>−1★</b> means your gut usually sits 1 star <i>below</i> your final score, so the film wins you over as you think it through. <b>+1★</b> means your gut is usually 1 star <i>higher</i>, so scoring brings it down. <b>±0</b> means they match. Films without a gut rating don't count.</p>
+      <p class="tmuted depthline" id="depthLine" hidden></p>
       <div class="panel recap">
         <h2>Monthly recap</h2>
         <div class="rchead"><button type="button" class="btn small" id="recapPrev" aria-label="Previous month">‹</button><b id="recapMonth"></b><button type="button" class="btn small" id="recapNext" aria-label="Next month">›</button></div>
@@ -1802,6 +1845,15 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
         <button class="btn" id="signOutBtn" type="button" hidden>Sign out</button>
       </div>
       <div class="okmsg" id="syncMsg" role="status"></div>
+    </div>
+    <div class="panel settings">
+      <h2>Logging a film</h2>
+      <p class="tmuted">How the Rate tab opens for a new film. You can always switch for a single film.</p>
+      <div class="switch" id="depthSwitch" role="group" aria-label="How the Rate tab opens">
+        <button type="button" data-depth="full" aria-pressed="true">Full scoring</button>
+        <button type="button" data-depth="quick" aria-pressed="false">Quick log first</button>
+      </div>
+      <p class="tmuted" id="depthDesc"></p>
     </div>
     <div class="panel settings lbimport">
       <h2>Import from Letterboxd</h2>
@@ -2032,7 +2084,7 @@ for (const s of Object.values(SYSTEMS)) {
 }
 
 const forms = {};
-for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null };
+for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null };
 let sys = "scale";
 let films = [], filmsCol = null, dbState = "loading", tasteSys = "scale";
 
@@ -2165,6 +2217,20 @@ function buildRows() {
 }
 
 let markTouch = false; const lastLeft = {};
+// How much detail a new entry starts with: "full" shows the scoring, "quick" starts with Log it
+function depthPref() { try { return localStorage.getItem("fs-depth") === "quick" ? "quick" : "full"; } catch (e) { return "full"; } }
+function paintDepth() {
+  const d = depthPref(); document.querySelectorAll("#depthSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.depth === d)));
+  $("depthDesc").textContent = d === "full" ? "The 10 elements are ready to score. Log without scoring is there when you skip them." : "Starts with gut stars, a heart and Log it. Tap Score it properly for the full scale.";
+}
+function setDepthPref(d, sync) {
+  d = d === "quick" ? "quick" : "full"; try { localStorage.setItem("fs-depth", d); } catch (e) {}
+  paintDepth(); render();
+  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ depth: d }, { merge: true }).catch(() => {});
+}
+document.querySelectorAll("#depthSwitch button").forEach(b => b.addEventListener("click", () => setDepthPref(b.dataset.depth, true)));
+paintDepth();
+function scoringOpen(F) { return F.open != null ? F.open : depthPref() === "full" || F.marks.some(m => m != null); }
 function render() {
   const S = SYSTEMS[sys], F = forms[sys];
   document.querySelectorAll("#rows .seg button").forEach(b => {
@@ -2214,6 +2280,14 @@ function render() {
   $("copybox").hidden = true;
   const t = $("title").value.trim(), link = $("lbLink");
   link.hidden = !t; if (t) link.href = "https://letterboxd.com/search/films/" + encodeURIComponent(t) + "/";
+  const open = scoringOpen(F), none = F.marks.every(m => m == null);
+  $("scoreSec").hidden = !open; $("quickBox").hidden = open || dbState === "off"; $("sysnote").classList.toggle("qhide", !open);
+  document.querySelector(".marquee").hidden = !open; document.querySelector(".pxrow").hidden = !open;
+  $("logLight").hidden = !open || !none || dbState === "off";
+  $("likeBtn").setAttribute("aria-pressed", String(!!F.liked));
+  $("gutHint").textContent = open ? "Before you score: how many stars does it feel like?" : "How many stars does it feel like? Skip it to log as just watched.";
+  $("logBtn").textContent = F.editingId ? "Update entry" : "Log it";
+  $("logHint").textContent = (F.gut == null ? "Logs it as watched, with no rating." : `Logs it with your gut rating: ${F.gut === 0 ? "no stars" : num(F.gut) + "★"}.`) + (F.liked ? " Marked as liked." : "");
   $("save").hidden = dbState === "off";
   $("save").textContent = F.editingId ? "Update entry" : "Save to diary";
   $("editingBar").hidden = !F.editingId;
@@ -2223,7 +2297,7 @@ function render() {
   else $("shelfBar").querySelector("span").textContent = "Scoring from your shelf. It stays there until you save.";
   const prevV = F.rewatchOf ? viewsOf(F.rewatchOf).filter(v => v.id !== F.editingId).pop() : null;
   $("rewatchBar").hidden = !(F.rewatchOf && !F.editingId);
-  if (prevV) $("rewatchText").textContent = `Rewatch · last time ${num(filmStars(prevV))}★ on ${fmtDate(prevV.watched)}`;
+  if (prevV) $("rewatchText").textContent = `Rewatch · last time ${starTxt(prevV)} on ${fmtDate(prevV.watched)}`;
   $("exampleNote").hidden = !F.example;
   renderPoster();
   renderGut(); renderVerdict(total, left);
@@ -2430,9 +2504,9 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [],
+    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], liked: !!F.liked, open: F.open ?? null,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
-    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
   }, 300);
 }
@@ -2446,6 +2520,7 @@ function loadDrafts() {
       const F = forms[k];
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
       F.gut = typeof d.gut === "number" ? d.gut : null;
+      F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
       F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
@@ -2479,7 +2554,7 @@ $("copy").addEventListener("click", () => {
 function clearForm() {
   const F = forms[sys];
   F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.liked = false; F.open = null; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -2487,16 +2562,21 @@ $("cancelRewatch").addEventListener("click", () => { clearForm(); setStatus("");
 $("clearEx").addEventListener("click", () => { clearForm(); $("title").focus(); });
 
 let saving = false;
-$("save").addEventListener("click", async () => {
+async function saveEntry(light) {
   if (saving) return;
   const S = SYSTEMS[sys], F = forms[sys];
   const title = $("title").value.trim(), left = F.marks.filter(m => m == null).length;
   if (!title) { setStatus("Add the film title first."); $("title").focus(); return; }
-  if (left) { setStatus(`Rate everything first (${left} left).`); return; }
+  if (!light && left) { setStatus(`Rate everything first (${left} left), or use Log without scoring.`); return; }
   if (!filmsCol) { setStatus("Saving isn't available in this view. Use Copy breakdown instead."); return; }
-  const total = F.marks.reduce((a, m) => a + m, 0);
+  const total = light ? null : F.marks.reduce((a, m) => a + m, 0);
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
-  const body = { system: sys, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
+  const gutV = typeof F.gut === "number" ? F.gut : null;
+  const body = light ? { system: sys, depth: gutV == null ? "watched" : "gut", title, watched: $("watched").value || today(), marks: null, total: null, stars: gutV,
+    note: $("note").value.trim(), gut: gutV, liked: !!F.liked, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: null, elNotes: null,
+    with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
+    createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
+  : { system: sys, depth: "full", liked: !!F.liked, title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
@@ -2505,13 +2585,19 @@ $("save").addEventListener("click", async () => {
   try {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
-    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : `Saved “${title}” to your diary.`);
+    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
     const delay = wasEdit ? 0 : printTicket(ref.id, body);
     setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
-});
+}
+$("save").addEventListener("click", () => saveEntry(false));
+$("logLight").addEventListener("click", () => saveEntry(true));
+$("logBtn").addEventListener("click", () => saveEntry(true));
+$("scoreOpen").addEventListener("click", () => { forms[sys].open = true; render(); saveDraft(); requestAnimationFrame(() => $("strip").scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); });
+$("likeBtn").addEventListener("click", () => { const F = forms[sys]; F.liked = !F.liked; render(); saveDraft();
+  if (F.liked && !calm()) { const b = $("likeBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
 
 /* ---------- Ticket printing: the stub slides out of a slot, then the stars get punched ---------- */
 function printTicket(id, body) {
@@ -2818,31 +2904,36 @@ const WEEKDAY_GAG = ["A Sunday-night {g}. Monday never stood a chance.", "A Mond
 function stubJokes(f, m, used) {
   const st = filmStars(f), g = m.g && m.g[0], h = hashOf(f.id + "jk");
   const c1 = m.c && m.c[0], c2 = m.c && m.c[1], k1 = m.k && m.k[0], k2 = m.k && m.k[1], k3 = m.k && m.k[2], d = m.d && m.d[0];
+  const full = isFull(f), rated = isRated(f);
   const S = SYSTEMS[sysOf(f)], rr = elRatios(f), els = S.groups.map((x, gi) => ({ n: x.name.includes("It") ? "It" : x.name, v: rr[gi] })).sort((a, b) => b.v - a.v);
   const wd = f.watched ? new Date(f.watched + "T12:00:00") : null, hh = hashOf(f.id);
   const vars = { c1, c2, k1, k2, k3, d, st: num(st), aud: 1 + ((hh >>> 13) % 9), row: "ABCDEFGHJKLMNP"[(hh >>> 4) % 14], g: (g || "film").toLowerCase(),
     mon: wd ? wd.toLocaleDateString(undefined, { month: "long" }) : "then" };
   const fill = t => { let ok = true; const out = t.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; if (v == null || v === "") ok = false; return v; }); return ok ? out : null; };
   const C = []; const add = (id, list) => [].concat(list).forEach((t, i) => { const v = fill(t); if (v) C.push([id + i, v]); });
-  if (els[0].v > els[9].v) { add("best-" + els[0].n, EL_BEST[els[0].n] || []); if (els[9].v < 0.75) add("worst-" + els[9].n, EL_WORST[els[9].n] || []); }
+  if (full && els[0].v > els[9].v) { add("best-" + els[0].n, EL_BEST[els[0].n] || []); if (els[9].v < 0.75) add("worst-" + els[9].n, EL_WORST[els[9].n] || []); }
   if (g) add("genre-" + g, GENRE_GAG[g] || []);
-  add("stars", STAR_GAG[st] || []);
-  if (c1) add("char", st >= 4 ? ["{c1} thanks you for the {st}★.", "{c1} has framed your review."] : st <= 2 ? ["{c1} would like a word about your {st}★.", "{c1} is drafting an appeal."] : ["{c1} has seen your {st}★ and chose to rise above it."]);
+  if (rated) add("stars", STAR_GAG[st] || []);
+  else add("seen", ["Seen it. No further comment at this time.", "Attendance confirmed. Verdict pending.", "You were there. That's what counts."]);
+  if (c1 && !rated) add("char", ["{c1} is still waiting for your verdict."]);
+  else if (c1) add("char", st >= 4 ? ["{c1} thanks you for the {st}★.", "{c1} has framed your review."] : st <= 2 ? ["{c1} would like a word about your {st}★.", "{c1} is drafting an appeal."] : ["{c1} has seen your {st}★ and chose to rise above it."]);
   if (c2) add("seat", ["Seated beside you: {c2}. Please don't talk during the film.", "Lost property: one item belonging to {c2}. Ask at the box office."]);
   if (k1 && k2) add("kw", ["Today's special: {k1}, with a side of {k2}.", "Warning: contains {k1}, {k2} and " + (st >= 3.5 ? "zero regrets." : "some regrets."), "If {k1} and {k2} had a film, it'd look like this."]);
   if (k3) add("kw3", ["Ingredients: {k1}, {k2}, {k3}. Shake well."]);
-  if (m.t) add("tag", [`Poster said “${m.t.length > 55 ? m.t.slice(0, 53) + "…" : m.t}” You said {st}★.`]);
-  if (d) add("dir", st >= 4 ? ["{d} left a note: “Thanks for the {st}★.”"] : st <= 2 ? ["{d} has read your review. {d} is fine. Totally fine."] : ["Directed by {d}. Judged by you."]);
+  if (m.t && rated) add("tag", [`Poster said “${m.t.length > 55 ? m.t.slice(0, 53) + "…" : m.t}” You said {st}★.`]);
+  if (d && !rated) add("dir", ["Directed by {d}. Watched by you. Judged… later."]);
+  else if (d) add("dir", st >= 4 ? ["{d} left a note: “Thanks for the {st}★.”"] : st <= 2 ? ["{d} has read your review. {d} is fine. Totally fine."] : ["Directed by {d}. Judged by you."]);
   if (m.r) { if (m.r >= 150) add("long", [`${m.r} minutes. Your bladder deserves its own star.`, `${m.r} minutes, or about ${Math.round(m.r / 22)} sitcom episodes.`]);
     else if (m.r <= 92) add("short", [`Only ${m.r} minutes. In and out, like a heist.`]);
     else add("mid", [`${m.r} minutes, roughly ${Math.round(m.r * 1.6)} handfuls of popcorn.`]); }
-  if (+m.y && +m.y < 1990) add("old", [`Made ${new Date().getFullYear() - m.y} years ago. Still holding up at {st}★.`, `Printed in ${m.y}. Smells faintly of VHS.`]);
-  if (typeof f.gut === "number") { const dg = st - f.gut;
+  if (+m.y && +m.y < 1990) add("old", rated ? [`Made ${new Date().getFullYear() - m.y} years ago. Still holding up at {st}★.`, `Printed in ${m.y}. Smells faintly of VHS.`] : [`Printed in ${m.y}. Smells faintly of VHS.`]);
+  if (depthOf(f) === "gut") add("gutcall", ["Rated on instinct. No calculators were harmed.", "Pure gut. The elements will never know.", "A gut call: {st}★, no paperwork."]);
+  if (full && typeof f.gut === "number") { const dg = st - f.gut;
     add("gut", dg >= 1 ? [`Your gut said ${num(f.gut)}★. Your head overruled it.`, "It grew on you. Like a nice mould."] : dg <= -1 ? [`Gut said ${num(f.gut)}★. Reality said {st}★. Ouch.`, "The trailer lied to you."] : ["Gut and head agreed. Frame this ticket."]); }
   if (f.note) add("note", [`Overheard in the lobby: “${f.note.length > 50 ? f.note.slice(0, 48) + "…" : f.note}”`]);
   if (Array.isArray(f.elNotes)) { const i = f.elNotes.findIndex(x => x); if (i >= 0) add("elnote", [`Scribbled on the back: “${f.elNotes[i].slice(0, 46)}”`]); }
   if (wd && !isNaN(wd)) add("day", [WEEKDAY_GAG[wd.getDay()]]);
-  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) add("rw", [`Back for seconds: ${num(filmStars(v[i - 1]))}★ → {st}★.`, `Visit number ${i + 1}. The usher knows your name now.`]); }
+  if (f.rewatchOf) { const v = viewsOf(rootOf(f)), i = v.findIndex(x => x.id === f.id); if (i > 0) add("rw", [isRated(v[i - 1]) && rated ? `Back for seconds: ${num(filmStars(v[i - 1]))}★ → {st}★.` : "Back for seconds.", `Visit number ${i + 1}. The usher knows your name now.`]); }
   // pick the front line: rotate by film, skip kinds already used on this page
   let front = null; for (let k = 0; k < C.length; k++) { const c = C[(h + k) % C.length], kind = c[0].replace(/\d+$/, ""); if (!used || !used.has(kind)) { front = c; break; } }
   front = front || C[h % Math.max(1, C.length)];
@@ -2953,23 +3044,25 @@ function collectorMap() {
 }
 
 function ticketEl(f, no, used, collector) {
-  const h = hashOf(f.id), st = filmStars(f), gold = st === 5, zero = st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
-  const half = Math.round(st * 2), bg = zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
-  const fg = zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
+  const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
+  const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = !!f.rewatchOf, m = metaOf(f) || {};
+  const half = Math.round(st * 2), bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
+  const fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = stubJokes(f, m, used);
-  const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
+  const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   // ticket class: the better the film, the finer the frame and the seat
   const tier = zero ? 0 : half <= 2 ? 1 : half <= 4 ? 2 : half <= 6 ? 3 : half === 7 ? 4 : half === 8 ? 5 : half === 9 ? 6 : 7;
-  const SEAT = ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
-  t.dataset.tier = tier;
+  // only fully scored films earn a seat class and a frame; quick logs get plainer paper
+  const SEAT = ga ? "General admission" : gutc ? "Gut call" : ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
+  t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier;
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
-  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${num(st)} stars, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
+  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}. ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
-  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${SEAT}</span></div>
+  main.innerHTML = `<div class="tk-top"><span>Cinecopia Picture House</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>
     <div class="tk-joke"></div>
     <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span></div>`;
@@ -2983,11 +3076,12 @@ function ticketEl(f, no, used, collector) {
   // the rating: five star-shaped punches down the stub, one per star, a half-cut star for a half
   const SP = "M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z", cid = "sp" + f.id.replace(/\W/g, "");
   const starP = k => {
-    const full = half >= 2 * k, part = half === 2 * k - 1;
-    return `<svg viewBox="0 0 24 24" class="${full ? "on" : part ? "half" : ""}">${part ? `<defs><clipPath id="${cid}${k}"><rect x="0" y="0" width="12" height="24"/></clipPath></defs>` : ""}` +
+    const full = half >= 2 * k, part = half === 2 * k - 1, tilt = gutc ? ` style="transform:rotate(${((hashOf(f.id + k) % 25) - 12)}deg) translateX(${((hashOf(f.id + "x" + k) % 7) - 3)}px)"` : "";
+    return `<svg viewBox="0 0 24 24" class="${full ? "on" : part ? "half" : ""}"${tilt}>${part ? `<defs><clipPath id="${cid}${k}"><rect x="0" y="0" width="12" height="24"/></clipPath></defs>` : ""}` +
       `<path d="${SP}" class="o"/>` + (full ? `<path d="${SP}" class="p"/>` : part ? `<path d="${SP}" class="p" clip-path="url(#${cid}${k})"/>` : "") + `</svg>`;
   };
-  stub.innerHTML = `<span class="tk-starp" role="img" aria-label="Rated ${num(st)} out of 5">${[1, 2, 3, 4, 5].map(starP).join("")}</span><span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
+  stub.innerHTML = (ga ? `<span class="tk-admit" aria-hidden="true">Admit one</span>`
+    : `<span class="tk-starp${gutc ? " hand" : ""}" role="img" aria-label="Rated ${num(st)} out of 5${gutc ? " on gut feeling" : ""}">${[1, 2, 3, 4, 5].map(starP).join("")}</span>`) + `<span class="tk-no">No. ${String(no).padStart(5, "0")}</span>`;
   front.append(main, stub);
   if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
@@ -2996,15 +3090,15 @@ function ticketEl(f, no, used, collector) {
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
   const weak = S.groups.map((g, gi) => [elLabel(g.name), r[gi]]).sort((a, b) => a[1] - b[1])[0][0];
   const wd = f.watched ? new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" }) : "";
-  const FINE = [`Valid for one opinion. No refunds on the ${weak.toLowerCase()}.`,
+  const FINE = [dep === "full" ? `Valid for one opinion. No refunds on the ${weak.toLowerCase()}.` : `Valid for one viewing. Opinion sold separately.`,
     m.r ? `Proof you sat through all ${m.r} minutes.` : `Proof you sat through all of it.`,
     `Row ${row}, seat ${seat}: yours forever.`, `Admits one viewer and one strong opinion.`];
   back.innerHTML = `<div class="tk-bhead"><span class="tk-coll"></span><span>No. ${String(no).padStart(5, "0")}</span></div>
-    <div class="tk-tag"></div><div class="tk-pies">${pies}</div><div class="tk-note"></div><div class="tk-fine"></div>`;
+    <div class="tk-tag"></div>${dep === "full" ? `<div class="tk-pies">${pies}</div>` : `<div class="tk-unscored"><b>${ga ? "Watched, not rated" : `Gut call · ${st === 0 ? "no stars" : num(st) + "★"}`}</b><span>Not scored yet. Use Score it in your diary to upgrade this ticket.</span></div>`}<div class="tk-note"></div><div class="tk-fine"></div>`;
   back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
   back.querySelector(".tk-fine").textContent = FINE[hashOf(f.id + "fine") % FINE.length];
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
-  back.querySelector(".tk-note").textContent = [admitLine(f) ? admitLine(f).back : "", typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
+  back.querySelector(".tk-note").textContent = [admitLine(f) ? admitLine(f).back : "", dep === "full" && typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → ${num(st)}★` : "", f.note || ""].filter(Boolean).join(" · ");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
   const flip = () => t.classList.toggle("flipped");
@@ -3043,8 +3137,10 @@ function renderDiary() {
   const elSort = sort.startsWith("el:") ? +sort.slice(3) : -1;
   const elVal = f => { const S2 = SYSTEMS[sysOf(f)], g = S2.groups[elSort]; if (!g) return -1; return groupTotals(S2, Array.isArray(f.marks) ? f.marks : [])[elSort] / (g.subs.length * S2.max); };
   if (elSort >= 0) rows.sort((a, b) => elVal(b) - elVal(a) || b.total - a.total || (b.watched || "").localeCompare(a.watched || ""));
-  else rows.sort((a, b) => sort === "high" ? b.total - a.total || (b.watched || "").localeCompare(a.watched || "") :
-    sort === "low" ? a.total - b.total : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
+  // unrated entries always sink to the bottom of score sorts
+  const rk = f => isRated(f) ? 1 : 0, tot = f => isFull(f) ? Number(f.total) || 0 : filmStars(f) * 2;
+  if (elSort < 0) rows.sort((a, b) => sort === "high" ? rk(b) - rk(a) || filmStars(b) - filmStars(a) || tot(b) - tot(a) || (b.watched || "").localeCompare(a.watched || "") :
+    sort === "low" ? rk(b) - rk(a) || filmStars(a) - filmStars(b) || tot(a) - tot(b) : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
   const gRanks = genreRanks();
@@ -3058,18 +3154,18 @@ function renderDiary() {
     else {
       // album pages: one page per month, stubs taped in at a slight angle, the month's best gets the gold tape
       const mk = f => (f.watched || "").slice(0, 7) || "none", months = new Map();
-      fullRows.forEach(f => { const k = mk(f), e = months.get(k) || { list: [] }; e.list.push(f); months.set(k, e); });
-      months.forEach(e => { if (e.list.length >= 2) e.pick = e.list.slice().sort((a, b) => filmStars(b) - filmStars(a) || (b.total || 0) - (a.total || 0) || (a.watched || "").localeCompare(b.watched || ""))[0].id; });
+      fullRows.forEach(f => { const k = mk(f), e = months.get(k) || { list: [], rated: [] }; e.list.push(f); if (isRated(f)) e.rated.push(f); months.set(k, e); });
+      months.forEach(e => { if (e.rated.length >= 2) e.pick = e.rated.slice().sort((a, b) => filmStars(b) - filmStars(a) || (b.total || 0) - (a.total || 0) || (a.watched || "").localeCompare(b.watched || ""))[0].id; });
       const mName = k => k === "none" ? "Undated" : new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
       let grid = null, cur = null;
       rows.forEach(f => {
         const k = mk(f);
         if (k !== cur) {
-          cur = k; const e = months.get(k), a = e.list.reduce((x, y) => x + filmStars(y), 0) / e.list.length, cont = e.list[0].id !== f.id;
+          cur = k; const e = months.get(k), a = e.rated.length ? e.rated.reduce((x, y) => x + filmStars(y), 0) / e.rated.length : null, cont = e.list[0].id !== f.id;
           const pg = document.createElement("section"); pg.className = "alb";
           const hd = document.createElement("header"); hd.className = "alb-h";
           const b = document.createElement("b"); b.textContent = mName(k) + (cont ? " (cont.)" : "");
-          const sp = document.createElement("span"); sp.textContent = `${e.list.length} film${e.list.length === 1 ? "" : "s"} · avg ${a.toFixed(1)}★`;
+          const sp = document.createElement("span"); sp.textContent = `${e.list.length} film${e.list.length === 1 ? "" : "s"}` + (a != null ? ` · avg ${a.toFixed(1)}★` : "");
           hd.append(b, sp); grid = document.createElement("div"); grid.className = "alb-grid"; pg.append(hd, grid); list.appendChild(pg);
         }
         const slot = document.createElement("div"), pick = months.get(k).pick === f.id;
@@ -3099,8 +3195,9 @@ function renderDiary() {
       leftCell.append(im, left);
     }
     const right = document.createElement("div"); right.className = "right";
-    const st = document.createElement("div"); st.className = "estars"; st.innerHTML = starsHTML(Number(f.stars) || toStars(Number(f.total) || 0).rounded);
-    const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = `${num(Number(f.stars) || toStars(Number(f.total) || 0).rounded)}/5`;
+    const dep = depthOf(f);
+    const st = document.createElement("div"); st.className = "estars"; st.innerHTML = dep === "watched" ? `<span class="eseen">Watched</span>` : starsHTML(filmStars(f));
+    const sc = document.createElement("div"); sc.className = "escore"; sc.textContent = dep === "watched" ? "" : `${num(filmStars(f))}/5`;
     right.append(st, sc);
     // Elements, full names, grouped into Strong / Mixed / Weak, each in a two-column list with a pie
     const gt = groupTotals(S, marks);
@@ -3134,12 +3231,17 @@ function renderDiary() {
     const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
     const info = document.createElement("div"); info.className = "einfo";
     // Score printed on a ticket stub, stars underneath, gut as a tiny chip
-    const starsVal = Number(f.stars) || toStars(Number(f.total) || 0).rounded;
-    const tk = document.createElement("div"); tk.className = "eticket";
-    const tb = document.createElement("b"); tb.textContent = num(starsVal);
-    const ts = document.createElement("span"); ts.textContent = "/5";
-    tk.append(tb, ts); tk.setAttribute("aria-label", `Rated ${num(starsVal)} out of 5`);
-    const rate = document.createElement("div"); rate.className = "erate"; rate.append(st);
+    const starsVal = filmStars(f);
+    const tk = document.createElement("div"); tk.className = "eticket" + (dep === "watched" ? " seen" : "");
+    const tb = document.createElement("b"); tb.textContent = dep === "watched" ? "Seen" : num(starsVal);
+    const ts = document.createElement("span"); ts.textContent = dep === "watched" ? "" : "/5";
+    tk.append(tb, ts); tk.setAttribute("aria-label", dep === "watched" ? "Watched, not rated" : `Rated ${num(starsVal)} out of 5`);
+    const rate = document.createElement("div"); rate.className = "erate"; if (dep !== "watched") rate.append(st);
+    if (dep === "gut") { const gc2 = document.createElement("span"); gc2.className = "egutcall"; gc2.textContent = "Gut call"; gc2.title = "Rated on gut feeling, not scored element by element"; rate.appendChild(gc2); }
+    const lk = document.createElement("button"); lk.type = "button"; lk.className = "elike"; lk.setAttribute("aria-pressed", String(!!f.liked));
+    lk.setAttribute("aria-label", f.liked ? `Liked. Tap to unlike ${f.title || "this film"}` : `Like ${f.title || "this film"}`); lk.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg>`;
+    lk.addEventListener("click", async () => { if (!filmsCol) return; lk.disabled = true; try { const { id: _i, ...rest } = f; await filmsCol.doc(f.id).set({ ...rest, liked: !f.liked, updatedAt: Date.now() }); } catch (e) { lk.disabled = false; } });
+    rate.appendChild(lk);
     info.append(h, meta, tk, rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
@@ -3149,10 +3251,10 @@ function renderDiary() {
       const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = idx > 0 ? `Rewatch #${idx}` : "First watch";
       rate.appendChild(rw);
       const note = document.createElement("div"); note.className = "erewnote";
-      note.textContent = prev ? `Last time ${num(filmStars(prev))}★ → now ${num(filmStars(f))}★ · watched ${views.length} times` : `Watched ${views.length} times · latest ${num(filmStars(views[views.length - 1]))}★`;
+      note.textContent = prev ? `Last time ${starTxt(prev)} → now ${starTxt(f)} · watched ${views.length} times` : `Watched ${views.length} times · latest ${starTxt(views[views.length - 1])}`;
       info.appendChild(note);
     }
-    if (typeof f.gut === "number") {
+    if (dep === "full" && typeof f.gut === "number") {
       const gut = document.createElement("span"); gut.className = "egutchip"; gut.textContent = `Gut ${num(f.gut)}`;
       gut.title = `Gut feeling before scoring: ${num(f.gut)} of 5`;
       rate.appendChild(gut);
@@ -3160,7 +3262,13 @@ function renderDiary() {
     if (f.note) { const n = document.createElement("p"); n.className = "enote"; n.textContent = f.note; info.appendChild(n); }
     const pcol = document.createElement("div"); pcol.className = "pcol"; pcol.appendChild(pw);
     hero.append(pcol, info);
-    el.append(hero, egroups);
+    if (dep === "full") el.append(hero, egroups);
+    else {
+      const up = document.createElement("div"); up.className = "eupgrade";
+      const ut = document.createElement("span"); ut.textContent = dep === "watched" ? "Logged as watched. Score it to rate each element and earn a full ticket." : "Rated on gut feeling. Score it to see what's behind the stars.";
+      const ub = document.createElement("button"); ub.type = "button"; ub.className = "btn primary"; ub.textContent = "Score it";
+      ub.addEventListener("click", () => scoreUp(f)); up.append(ut, ub); el.append(hero, up);
+    }
     if (Array.isArray(f.elNotes) && f.elNotes.some(x => x)) {
       const box = document.createElement("div"); box.className = "elnotes";
       S.groups.forEach((g, gi) => { const v = f.elNotes[gi]; if (!v) return; const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = elLabel(g.name); d.append(b, v); box.appendChild(d); });
@@ -3207,8 +3315,15 @@ function loadForEdit(f) {
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k);
+}
+// Upgrade a quick entry to a full score: same entry, same date, the scoring opens
+function scoreUp(f) {
+  loadForEdit(f); const F = forms[sysOf(f)]; F.open = true; render(); saveDraft();
+  setStatus(`Scoring “${f.title || "this film"}”. It keeps its date and becomes a full ticket.`);
+  requestAnimationFrame(() => { const r = $("strip"); if (r) r.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" }); });
 }
 
 /* ---------- Taste ---------- */
@@ -3220,19 +3335,23 @@ document.querySelectorAll("#tasteSwitch button").forEach(b => b.addEventListener
 let tasteDirty = true;
 function renderTaste() {
   if ($("view-taste").hidden) { tasteDirty = true; return; } tasteDirty = false;
-  const S = SYSTEMS[tasteSys], set = latestViews(films.filter(f => sysOf(f) === tasteSys)), n = set.length;
-  $("tasteEmpty").hidden = n > 0;
-  $("tasteEmpty").innerHTML = `<strong>No taste profile yet</strong>Save a few films rated with ${S.name} and this fills in.`;
-  $("tasteBody").style.display = n ? "flex" : "none"; $("tasteBody").hidden = !n;
-  if (!n) return;
-  const avg = set.reduce((a, f) => a + (Number(f.total) || 0), 0) / n;
-  const avgStars = set.reduce((a, f) => a + (Number(f.stars) || 0), 0) / n;
-  $("stCount").textContent = String(n); $("stStars").textContent = avgStars.toFixed(1) + "★";
+  // element stats use fully scored films only; star stats also count gut calls; watched-only entries count as films seen
+  const S = SYSTEMS[tasteSys], all = latestViews(films.filter(f => sysOf(f) === tasteSys)), rset = all.filter(isRated), set = all.filter(isFull), n = set.length;
+  $("tasteEmpty").hidden = rset.length > 0;
+  $("tasteEmpty").innerHTML = `<strong>No taste profile yet</strong>Rate a few films and this fills in.`;
+  $("tasteBody").style.display = rset.length ? "flex" : "none"; $("tasteBody").hidden = !rset.length;
+  if (!rset.length) return;
+  const avgStars = rset.reduce((a, f) => a + filmStars(f), 0) / rset.length;
+  $("stCount").textContent = String(all.length); $("stStars").textContent = avgStars.toFixed(1) + "★";
+  $("depthLine").textContent = n === all.length ? "" : `${n} of ${all.length} film${all.length === 1 ? "" : "s"} fully scored. Element charts use those; star averages also count ${rset.length - n} gut call${rset.length - n === 1 ? "" : "s"}` + (all.length > rset.length ? `, and ${all.length - rset.length} watched-only film${all.length - rset.length === 1 ? " isn't" : "s aren't"} rated.` : ".");
+  $("depthLine").hidden = n === all.length;
   const gs = set.filter(f => typeof f.gut === "number");
   if (gs.length) { const dg = gs.reduce((a, f) => a + (f.gut - f.stars), 0) / gs.length; $("stGut").textContent = (dg > 0 ? "+" : dg < 0 ? "−" : "±") + Math.abs(dg).toFixed(1) + "★"; $("stGut").title = "Average of gut stars minus final stars";
     $("stGutSub").textContent = Math.abs(dg) < 0.05 ? "gut matches" : dg < 0 ? "gut runs lower" : "gut runs higher"; }
   else { $("stGut").textContent = "–"; $("stGutSub").textContent = "no gut ratings yet"; }
   const sums = S.groups.map(() => 0);
+  if (!n) { $("tasteLine").textContent = "Score a film element by element to see what wins you over."; $("bars").replaceChildren(); }
+  else {
   set.forEach(f => groupTotals(S, Array.isArray(f.marks) ? f.marks : []).forEach((v, gi) => sums[gi] += v));
   const cats = S.groups.map((g, gi) => ({ c: g.name, v: sums[gi] / n / (g.subs.length * S.max) }));
   const sorted = cats.slice().sort((a, b) => b.v - a.v);
@@ -3246,7 +3365,8 @@ function renderTaste() {
     const val = document.createElement("span"); val.className = "val"; val.textContent = v.toFixed(2);
     r.append(l, t, val); bars.appendChild(r);
   });
-  const counts = Array.from({ length: 11 }, (_, k) => set.filter(f => filmStars(f) === k / 2).length);
+  }
+  const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => filmStars(f) === k / 2).length);
   const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
   counts.forEach(c => {
     const col = document.createElement("div"); col.className = "col";
@@ -3270,6 +3390,12 @@ function mkBar(container, label, ratio, valText, title) {
   const v = document.createElement("span"); v.className = "val"; v.textContent = valText;
   r.append(l, t, v); container.appendChild(r);
 }
+function depthOf(f) {
+  if (f.depth === "watched" || f.depth === "gut" || f.depth === "full") return f.depth;
+  return Array.isArray(f.marks) && f.marks.some(m => m != null) ? "full" : typeof f.total === "number" ? "full" : typeof f.stars === "number" ? "gut" : "watched";
+}
+const isFull = f => depthOf(f) === "full", isRated = f => depthOf(f) !== "watched";
+const starTxt = f => isRated(f) ? num(filmStars(f)) + "★" : "Watched";
 function filmStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
 function elRatios(f) { const S = SYSTEMS[sysOf(f)], gt = groupTotals(S, Array.isArray(f.marks) ? f.marks : []); return S.groups.map((g, gi) => gt[gi] / (g.subs.length * S.max)); }
 
@@ -3322,13 +3448,14 @@ const shiftMonth = (k, n) => monthKey(new Date(+k.slice(0, 4), +k.slice(5, 7) - 
 function recapData(k) {
   const all = films.filter(f => sysOf(f) === "scale"), views = all.filter(f => (f.watched || "").startsWith(k));
   if (!views.length) return { k, n: 0 };
-  const S = SYSTEMS.scale, st = views.map(filmStars), avg = st.reduce((a, v) => a + v, 0) / views.length;
-  const allAvg = all.reduce((a, f) => a + filmStars(f), 0) / all.length;
-  const byScore = views.slice().sort((a, b) => b.total - a.total || viewOrder(b, a));
-  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: views.reduce((a, f) => a + elRatios(f)[gi], 0) / views.length })).sort((a, b) => b.v - a.v);
-  const gs = views.filter(f => typeof f.gut === "number");
-  return { k, n: views.length, avg, allAvg, best: byScore[0], worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
-    rewatches: views.filter(f => f.rewatchOf).length, top: el[0], low: el[el.length - 1],
+  const S = SYSTEMS.scale, rv = views.filter(isRated), fv = views.filter(isFull), rall = all.filter(isRated);
+  const avg = rv.length ? rv.reduce((a, f) => a + filmStars(f), 0) / rv.length : null;
+  const allAvg = rall.length ? rall.reduce((a, f) => a + filmStars(f), 0) / rall.length : 0;
+  const byScore = rv.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a));
+  const el = fv.length ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fv.reduce((a, f) => a + elRatios(f)[gi], 0) / fv.length })).sort((a, b) => b.v - a.v) : [];
+  const gs = fv.filter(f => typeof f.gut === "number");
+  return { k, n: views.length, avg, allAvg, best: byScore[0] || null, worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
+    rewatches: views.filter(f => f.rewatchOf).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
     gutOff: gs.length ? gs.reduce((a, f) => a + Math.abs(filmStars(f) - f.gut), 0) / gs.length : null, gutN: gs.length };
 }
 function renderRecap() {
@@ -3340,12 +3467,12 @@ function renderRecap() {
   $("recapMonth").textContent = monthName(recapMonth);
   $("recapPrev").disabled = recapMonth <= first; $("recapNext").disabled = recapMonth >= nowK;
   const R = recapData(recapMonth), body = $("recapBody"); body.replaceChildren();
-  $("recapShare").hidden = !R.n; $("recapMsg").textContent = "";
+  $("recapShare").hidden = !R.best; $("recapMsg").textContent = "";
   if (!R.n) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No films logged this month."; body.appendChild(p); return; }
   const d = R.avg - R.allAvg;
   const ys = document.createElement("div"); ys.className = "ystats";
   ys.innerHTML = `<div class="ystat"><b>${R.n}</b><span>film${R.n === 1 ? "" : "s"} watched</span></div>` +
-    `<div class="ystat"><b>${R.avg.toFixed(1)}★</b><span>${Math.abs(d) < 0.05 ? "your usual" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "★ vs usual"}</span></div>` +
+    `<div class="ystat"><b>${R.avg == null ? "–" : R.avg.toFixed(1) + "★"}</b><span>${R.avg == null ? "none rated" : Math.abs(d) < 0.05 ? "your usual" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "★ vs usual"}</span></div>` +
     `<div class="ystat"><b>${R.rewatches}</b><span>rewatch${R.rewatches === 1 ? "" : "es"}</span></div>`;
   body.appendChild(ys);
   const row = document.createElement("div"); row.className = "rcrow";
@@ -3354,12 +3481,11 @@ function renderRecap() {
     const tx = document.createElement("div"); tx.style.minWidth = "0"; const sm = document.createElement("small"); sm.textContent = label;
     const b = document.createElement("b"); b.textContent = f.title || "Untitled"; const sp = document.createElement("span"); sp.textContent = num(filmStars(f)) + "★";
     tx.append(sm, b, sp); c.append(th, tx); row.appendChild(c); };
-  card("Film of the month", R.best); if (R.worst) card("Lowest", R.worst);
-  body.appendChild(row);
-  const p1 = document.createElement("p"); p1.className = "rcline";
-  p1.innerHTML = `Strongest element: <b>${esc(R.top.nm)}</b>` + (R.n > 1 ? ` · weakest: <b>${esc(R.low.nm)}</b>` : "") +
-    (R.gutN ? `<br>Your gut was off by ${R.gutOff.toFixed(1)}★ on average.` : "");
-  body.appendChild(p1);
+  if (R.best) { card("Film of the month", R.best); if (R.worst) card("Lowest", R.worst); body.appendChild(row); }
+  if (R.top || R.gutN) { const p1 = document.createElement("p"); p1.className = "rcline";
+    p1.innerHTML = (R.top ? `Strongest element: <b>${esc(R.top.nm)}</b>` + (R.low ? ` · weakest: <b>${esc(R.low.nm)}</b>` : "") : "") +
+      (R.gutN ? `${R.top ? "<br>" : ""}Your gut was off by ${R.gutOff.toFixed(1)}★ on average.` : "");
+    body.appendChild(p1); }
 }
 $("recapPrev").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, -1); renderRecap(); });
 $("recapNext").addEventListener("click", () => { recapMonth = shiftMonth(recapMonth, 1); renderRecap(); });
@@ -3375,7 +3501,7 @@ async function recapImage(R) {
   txt("Cinecopia", 80, 118, "italic 900 76px Fraunces, Georgia, serif", C.red);
   txt(monthName(R.k), W - 80, 112, "500 34px 'DM Mono', monospace", C.ink, "right");
   const box = (x, y, w, h) => { g.fillStyle = C.ink; g.beginPath(); g.roundRect(x + 8, y + 8, w, h, 24); g.fill(); g.fillStyle = C.card; g.beginPath(); g.roundRect(x, y, w, h, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); };
-  const stats = [[String(R.n), R.n === 1 ? "film watched" : "films watched"], [R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
+  const stats = [[String(R.n), R.n === 1 ? "film watched" : "films watched"], [R.avg == null ? "–" : R.avg.toFixed(1) + "★", "average"], [String(R.rewatches), R.rewatches === 1 ? "rewatch" : "rewatches"]];
   stats.forEach(([v, l], i) => { const x = 80 + i * 312; box(x, 280, 280, 190); txt(v, x + 140, 395, "900 92px Fraunces, Georgia, serif", C.red, "center"); txt(l, x + 140, 440, "500 26px 'DM Mono', monospace", C.muted, "center"); });
   const films2 = [["FILM OF THE MONTH", R.best], ...(R.worst ? [["LOWEST", R.worst]] : [])];
   for (let i = 0; i < films2.length; i++) {
@@ -3391,13 +3517,13 @@ async function recapImage(R) {
       if (r >= k - 0.5) { g.save(); g.beginPath(); g.rect(sx, y + 150, r >= k ? 60 : 26, 70); g.clip(); g.fillStyle = C.orng; g.fillText("★", sx, y + 205); g.restore(); } sx += 58; }
   }
   const ly = R.worst ? 1130 : 840;
-  txt("Strongest element", 80, ly, "500 28px 'DM Mono', monospace", C.muted);
-  txt(R.top.nm, 80, ly + 64, "italic 900 60px Fraunces, Georgia, serif", C.blue);
+  if (R.top) txt("Strongest element", 80, ly, "500 28px 'DM Mono', monospace", C.muted);
+  if (R.top) txt(R.top.nm, 80, ly + 64, "italic 900 60px Fraunces, Georgia, serif", C.blue);
   try { return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/png")); }
   catch (e) { return null; }
 }
 $("recapShare").addEventListener("click", async () => {
-  const R = recapData(recapMonth); if (!R.n) return;
+  const R = recapData(recapMonth); if (!R.best) return;
   $("recapMsg").textContent = "Making your image…";
   const blob = await recapImage(R);
   if (!blob) { $("recapMsg").textContent = "Couldn't make the image in this browser."; return; }
@@ -3417,9 +3543,9 @@ function filmSearch(input, box, onPick, onClear) {
   const hide = () => { box.hidden = true; box.replaceChildren(); };
   const show = () => {
     const q = normT(input.value); box.replaceChildren(); if (!q) { hide(); return; }
-    const hits = latestViews(films.filter(f => sysOf(f) === "scale")).filter(f => normT(f.title).includes(q))
+    const hits = latestViews(films.filter(f => sysOf(f) === "scale" && isFull(f))).filter(f => normT(f.title).includes(q))
       .sort((a, b) => (normT(a.title).startsWith(q) ? 0 : 1) - (normT(b.title).startsWith(q) ? 0 : 1) || viewOrder(b, a));
-    if (!hits.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No film in your diary matches that."; box.appendChild(m); }
+    if (!hits.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No fully scored film matches that."; box.appendChild(m); }
     hits.slice(0, 8).forEach(f => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option");
       const t = document.createElement("span"); t.textContent = f.title || "Untitled"; const sm = document.createElement("small"); sm.textContent = num(filmStars(f)) + "★";
       b.append(t, sm); b.addEventListener("click", () => { input.value = f.title || "Untitled"; hide(); input.blur(); onPick(f); }); box.appendChild(b); });
@@ -3494,7 +3620,7 @@ function renderTrends(set) {
   });
 }
 function renderDrift() {
-  const all = films.filter(f => sysOf(f) === "scale" && /^\d{4}-\d{2}-\d{2}$/.test(f.watched || "")), note = $("driftNote");
+  const all = films.filter(f => sysOf(f) === "scale" && isRated(f) && /^\d{4}-\d{2}-\d{2}$/.test(f.watched || "")), note = $("driftNote");
   const cut = new Date(); cut.setDate(cut.getDate() - 90); const ck = cut.toISOString().slice(0, 10);
   const lb = new Date(); lb.setDate(lb.getDate() - 455); const lk = lb.toISOString().slice(0, 10);
   const recent = all.filter(f => f.watched >= ck), before = all.filter(f => f.watched < ck && f.watched >= lk);
@@ -3523,10 +3649,11 @@ async function yearStubsImage(y) {
   const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
   txt("Cinecopia", 70, 112, "italic 900 70px Fraunces, Georgia, serif", "#f5591e");
   txt(`${y} in stubs`, W - 70, 106, "500 34px 'DM Mono', monospace", CREAM, "right");
-  const avg = list.reduce((a, f) => a + filmStars(f), 0) / N, fire = list.filter(f => filmStars(f) >= 3.5).length / N, ice = list.filter(f => filmStars(f) <= 2).length / N;
+  const RL = list.filter(isRated), RN = Math.max(1, RL.length);
+  const avg = RL.reduce((a, f) => a + filmStars(f), 0) / RN, fire = RL.filter(f => filmStars(f) >= 3.5).length / RN, ice = RL.filter(f => filmStars(f) <= 2).length / RN;
   const verdict = fire >= .5 ? "A year on fire" : ice >= .4 ? "A cold year" : fire > ice + .15 ? "Running hot" : ice > fire + .15 ? "Running cool" : "Lukewarm, honestly";
   txt(verdict, 70, 262, "italic 900 54px Fraunces, Georgia, serif", CREAM);
-  txt(`${N} film${N === 1 ? "" : "s"} · avg ${avg.toFixed(1)}★ · ${Math.round(fire * 100)}% at 3.5★ or hotter`, 70, 306, "500 26px 'DM Mono', monospace", MUTED);
+  txt(RL.length ? `${N} film${N === 1 ? "" : "s"} · avg ${avg.toFixed(1)}★ · ${Math.round(fire * 100)}% at 3.5★ or hotter` : `${N} film${N === 1 ? "" : "s"} watched`, 70, 306, "500 26px 'DM Mono', monospace", MUTED);
   // grid: biggest stubs that fit the area, ticket-shaped (about 1.55 : 1)
   const AX = 70, AY = 350, AW = W - 140, AH = 790, R = 1.55;
   let best = { w: 0 };
@@ -3534,16 +3661,16 @@ async function yearStubsImage(y) {
   if (!best.w) { const cols = Math.ceil(Math.sqrt(N * R * AW / AH)); best = { w: AW / cols, cols, rows: Math.ceil(N / cols) }; }
   const cw = best.w, ch = cw / R, gap = Math.max(2, cw * .08), sw = cw - gap, sh = ch - gap, ox = AX + (AW - best.cols * cw) / 2 + gap / 2;
   list.forEach((f, i) => {
-    const x = ox + (i % best.cols) * cw, y2 = AY + Math.floor(i / best.cols) * ch + gap / 2, st = filmStars(f), half = Math.round(st * 2), zero = st === 0, gold = st === 5;
-    const col = zero ? "#161616" : gold ? "#d8a520" : RATING_COLS[Math.max(1, Math.min(9, half))];
+    const x = ox + (i % best.cols) * cw, y2 = AY + Math.floor(i / best.cols) * ch + gap / 2, st = filmStars(f), half = Math.round(st * 2), seen = !isRated(f), zero = !seen && st === 0, gold = !seen && st === 5;
+    const col = seen ? "#e4d6ba" : zero ? "#161616" : gold ? "#d8a520" : RATING_COLS[Math.max(1, Math.min(9, half))];
     if (gold) { const gr = g.createLinearGradient(x, y2, x + sw, y2 + sh); gr.addColorStop(0, "#f6d36b"); gr.addColorStop(.5, "#fff0b8"); gr.addColorStop(1, "#d8a520"); g.fillStyle = gr; } else g.fillStyle = col;
     g.beginPath(); g.roundRect(x, y2, sw, sh, Math.min(10, sw * .08)); g.fill();
     if (zero) { g.strokeStyle = "#5a5a5a"; g.lineWidth = Math.max(1, sw * .015); g.stroke(); }
     const nr = Math.max(1.5, sh * .1); g.fillStyle = BG; g.beginPath(); g.arc(x, y2 + sh / 2, nr, 0, 7); g.arc(x + sw, y2 + sh / 2, nr, 0, 7); g.fill();
-    const ink = zero ? "#a8a8a8" : half >= 5 || lum(col) > .55 ? "#2a1512" : "#fbf3e6";
+    const ink = seen ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(col) > .55 ? "#2a1512" : "#fbf3e6";
     if (sw >= 40) { g.strokeStyle = ink + "66"; g.lineWidth = Math.max(1, sw * .012); g.setLineDash([Math.max(2, sh * .06), Math.max(2, sh * .06)]); g.beginPath(); g.moveTo(x + sw * .76, y2 + sh * .14); g.lineTo(x + sw * .76, y2 + sh * .86); g.stroke(); g.setLineDash([]); }
     if (sw >= 120) { const fs = Math.min(26, sw * .1); txt(fit(f.title || "Untitled", `900 ${fs}px Fraunces, Georgia, serif`, sw * .64), x + sw * .07, y2 + sh * .42, `900 ${fs}px Fraunces, Georgia, serif`, ink);
-      txt(num(st) + "★", x + sw * .88, y2 + sh * .36, `700 ${Math.min(22, sw * .085)}px 'DM Mono', monospace`, ink, "center");
+      txt(seen ? "✓" : num(st) + "★", x + sw * .88, y2 + sh * .36, `700 ${Math.min(22, sw * .085)}px 'DM Mono', monospace`, ink, "center");
       txt(fmtDate(f.watched), x + sw * .07, y2 + sh * .72, `500 ${Math.min(16, sw * .06)}px 'DM Mono', monospace`, ink + "bb"); }
   });
   // legend: 0 to 5 stars
@@ -3566,17 +3693,17 @@ function renderWithStats() {
   panel.hidden = !tagged.length; if (!tagged.length) return;
   const by = new Map(), solo = films.filter(f => !(Array.isArray(f.with) && f.with.length));
   tagged.forEach(f => f.with.forEach(n => { const k = n.toLowerCase(), e = by.get(k) || { n, list: [] }; e.list.push(f); by.set(k, e); }));
-  const avg = l => l.reduce((a, f) => a + filmStars(f), 0) / l.length;
-  const soloAvg = solo.length ? avg(solo) : null;
-  const rows = [...by.values()].map(e => ({ ...e, a: avg(e.list), best: e.list.slice().sort((x, y) => filmStars(y) - filmStars(x) || (y.total || 0) - (x.total || 0))[0] }))
-    .sort((x, y) => y.list.length - x.list.length || y.a - x.a);
-  const top = rows.filter(r => r.list.length >= 2).sort((x, y) => y.a - x.a)[0];
+  const avg = l => { const r = l.filter(isRated); return r.length ? r.reduce((a, f) => a + filmStars(f), 0) / r.length : null; };
+  const soloAvg = avg(solo);
+  const rows = [...by.values()].map(e => ({ ...e, a: avg(e.list), best: e.list.slice().sort((x, y) => isRated(y) - isRated(x) || filmStars(y) - filmStars(x) || (y.total || 0) - (x.total || 0))[0] }))
+    .sort((x, y) => y.list.length - x.list.length || (y.a ?? -1) - (x.a ?? -1));
+  const top = rows.filter(r => r.list.length >= 2 && r.a != null).sort((x, y) => y.a - x.a)[0];
   $("withLine").textContent = `${tagged.length} of your ${films.length} viewings had company.` + (soloAvg != null ? ` Alone you average ${soloAvg.toFixed(1)}★.` : "") +
     (top ? ` Your best films happen with ${top.n} (${top.a.toFixed(1)}★).` : "");
   const box = $("withList2"); box.replaceChildren();
   rows.slice(0, 12).forEach(r => {
-    const d = r.a - (soloAvg ?? r.a), sub = `${r.list.length} film${r.list.length === 1 ? "" : "s"} together · best: ${r.best.title || "Untitled"}` + (soloAvg != null && Math.abs(d) >= .05 ? ` · ${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}★ vs alone` : "");
-    trow(box, r.n, sub, r.a.toFixed(1) + "★", "var(--gold)");
+    const d = r.a == null ? 0 : r.a - (soloAvg ?? r.a), sub = `${r.list.length} film${r.list.length === 1 ? "" : "s"} together · best: ${r.best.title || "Untitled"}` + (soloAvg != null && Math.abs(d) >= .05 ? ` · ${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}★ vs alone` : "");
+    trow(box, r.n, sub, r.a == null ? "–" : r.a.toFixed(1) + "★", "var(--gold)");
   });
 }
 /* ---------- Wrapped ---------- */
@@ -3590,23 +3717,24 @@ function buildWrapped(y) {
   const views = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)), uniq = latestViews(views), S = SYSTEMS.scale;
   const sl = []; const poster = f => { const pp = f && cleanPoster(f.poster); return pp ? IMG + "w342" + pp.path : null; };
   sl.push({ k: `Your ${y} in film`, big: String(views.length), sub: `film${views.length === 1 ? "" : "s"} watched` + (views.length !== uniq.length ? `, ${views.length - uniq.length} of them rewatches` : "") + "." });
-  const best = uniq.slice().sort((a, b) => b.total - a.total || viewOrder(b, a))[0];
-  sl.push({ k: "Film of the year", big: best.title || "Untitled", sub: `${num(filmStars(best))}★` + (best.note ? ` · “${best.note.slice(0, 80)}${best.note.length > 80 ? "…" : ""}”` : ""), img: poster(best) });
-  const gc = new Map(); uniq.forEach(f => { const g = genreOf(f); if (g) { const e = gc.get(g) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); gc.set(g, e); } });
+  const ru = uniq.filter(isRated), fu = uniq.filter(isFull);
+  const best = ru.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0];
+  if (best) sl.push({ k: "Film of the year", big: best.title || "Untitled", sub: `${num(filmStars(best))}★` + (best.note ? ` · “${best.note.slice(0, 80)}${best.note.length > 80 ? "…" : ""}”` : ""), img: poster(best) });
+  const gc = new Map(); ru.forEach(f => { const g = genreOf(f); if (g) { const e = gc.get(g) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); gc.set(g, e); } });
   const topG = [...gc].sort((a, b) => b[1].c - a[1].c)[0];
   if (topG) sl.push({ k: "Your genre", big: topG[0], sub: `${topG[1].c} film${topG[1].c === 1 ? "" : "s"}, averaging ${(topG[1].s / topG[1].c).toFixed(1)}★.` });
-  const dc = new Map(); uniq.forEach(f => ((metaOf(f) || {}).d || []).forEach(d => { const e = dc.get(d) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); dc.set(d, e); }));
+  const dc = new Map(); ru.forEach(f => ((metaOf(f) || {}).d || []).forEach(d => { const e = dc.get(d) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); dc.set(d, e); }));
   const topD = [...dc].sort((a, b) => b[1].c - a[1].c || b[1].s - a[1].s)[0];
   if (topD && topD[1].c > 1) sl.push({ k: "Director you kept coming back to", big: topD[0], sub: `${topD[1].c} films, averaging ${(topD[1].s / topD[1].c).toFixed(1)}★.` });
-  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: uniq.reduce((a, f) => a + elRatios(f)[gi], 0) / uniq.length })).sort((a, b) => b.v - a.v);
-  sl.push({ k: "What won you over", big: el[0].nm, sub: `Your highest-scoring element this year. Toughest on: ${el[el.length - 1].nm}.` });
-  const gs = uniq.filter(f => typeof f.gut === "number").map(f => ({ f, d: filmStars(f) - f.gut })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fu.length ? fu.reduce((a, f) => a + elRatios(f)[gi], 0) / fu.length : 0 })).sort((a, b) => b.v - a.v);
+  if (fu.length) sl.push({ k: "What won you over", big: el[0].nm, sub: `Your highest-scoring element this year. Toughest on: ${el[el.length - 1].nm}.` });
+  const gs = fu.filter(f => typeof f.gut === "number").map(f => ({ f, d: filmStars(f) - f.gut })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
   if (gs && gs.d !== 0) sl.push({ k: "Biggest surprise", big: gs.f.title || "Untitled", sub: `Your gut said ${num(gs.f.gut)}★. Scoring said ${num(filmStars(gs.f))}★.`, img: poster(gs.f) });
   const mc = new Map(); views.forEach(f => { const k = f.watched.slice(0, 7); mc.set(k, (mc.get(k) || 0) + 1); });
   const topM = [...mc].sort((a, b) => b[1] - a[1])[0];
   if (topM) sl.push({ k: "Busiest month", big: new Date(+topM[0].slice(0, 4), +topM[0].slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "long" }), sub: `${topM[1]} film${topM[1] === 1 ? "" : "s"} in one month.` });
-  const avg = uniq.reduce((a, f) => a + filmStars(f), 0) / uniq.length;
-  sl.push({ k: `That was ${y}`, big: avg.toFixed(1) + "★", sub: `Your average rating. See you at the movies in ${+y + 1}.` });
+  const avg = ru.length ? ru.reduce((a, f) => a + filmStars(f), 0) / ru.length : null;
+  sl.push({ k: `That was ${y}`, big: avg == null ? String(views.length) : avg.toFixed(1) + "★", sub: avg == null ? `Films watched. See you at the movies in ${+y + 1}.` : `Your average rating. See you at the movies in ${+y + 1}.` });
   return sl;
 }
 function paintWrapped() {
@@ -3725,22 +3853,23 @@ function shelfVisible() { const keys = diaryKeys(); return shelf.filter(it => !i
 let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0, lbPage = 0; const pgState = {};
 function renderTasteExtras(fromMeta) {
   if ($("view-taste").hidden) { tasteDirty = true; return; }
-  const S = SYSTEMS.scale, set = latestViews(films.filter(f => sysOf(f) === "scale")), n = set.length;
-  if (!n) return;
+  const S = SYSTEMS.scale, all = latestViews(films.filter(f => sysOf(f) === "scale")), set = all.filter(isFull), n = set.length;
+  const rset = all.filter(isRated), rstars = rset.map(filmStars);
+  if (!rset.length) return;
   const names = S.groups.map(g => elLabel(g.name));
   const ratios = set.map(elRatios), stars = set.map(filmStars);
 
   // 1 · Fingerprint
-  const avg = names.map((_, gi) => ratios.reduce((a, r) => a + r[gi], 0) / n);
+  const avg = names.map((_, gi) => n ? ratios.reduce((a, r) => a + r[gi], 0) / n : 0);
   const pick = set.find(f => f.id === fingerPick); if (!pick) fingerPick = null;
   const fin = $("fingerFilm"); if (document.activeElement !== fin) fin.value = pick ? (pick.title || "Untitled") : "";
   const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) });
-  $("fingerChart").innerHTML = radarSVG(names, series);
+  $("fingerChart").innerHTML = n ? radarSVG(names, series) : `<p class="tmuted">Score a film element by element and your fingerprint appears here.</p>`;
   $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")}</span>` : "");
 
   // 2 · Drivers
   const db = $("driversBars"); db.replaceChildren();
-  if (n < 3) $("driversLine").textContent = "Rate at least 3 films and this works out which elements move your final rating the most.";
+  if (n < 3) $("driversLine").textContent = "Fully score at least 3 films and this works out which elements move your final rating the most.";
   else {
     const rs = names.map((nm, gi) => ({ nm, r: pearson(ratios.map(r => r[gi]), stars) }));
     const ok = rs.filter(x => x.r != null).sort((a, b) => b.r - a.r);
@@ -3818,7 +3947,7 @@ function renderTasteExtras(fromMeta) {
   const crowdOf = m => { const o = { ...(m.o || {}) }; if (m.vc >= 10 && m.v > 0) o.tmdb = m.v / 2;
     const got = SITES.filter(([k]) => typeof o[k] === "number"); if (!got.length) return null;
     return { avg: got.reduce((a, [k]) => a + o[k], 0) / got.length, names: got.map(([, n]) => n), parts: got.map(([k, n]) => `${n} ${o[k].toFixed(1)}`) }; };
-  const withMeta = set.map(f => { const m = metaOf(f); return { f, c: m && crowdOf(m) }; }).filter(x => x.c);
+  const withMeta = rset.map(f => { const m = metaOf(f); return { f, c: m && crowdOf(m) }; }).filter(x => x.c);
   if (!withMeta.length) $("crowdLine").textContent = (metaBusy || metaPending()) ? "Looking up your films…" : "No crowd ratings found for your films yet.";
   else {
     const used = [...new Set(withMeta.flatMap(x => x.c.names))].map(n => n === "RT" ? "Rotten Tomatoes" : n);
@@ -3835,11 +3964,11 @@ function renderTasteExtras(fromMeta) {
 
   // Best in each genre
   const gLead = $("genreLeaders"); gLead.replaceChildren();
-  const gmap = new Map(); set.forEach(f => { const g = genreOf(f); if (g) (gmap.get(g) || gmap.set(g, []).get(g)).push(f); });
+  const gmap = new Map(); rset.forEach(f => { const g = genreOf(f); if (g) (gmap.get(g) || gmap.set(g, []).get(g)).push(f); });
   const gList = [...gmap].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   if (!gList.length) gLead.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : getKey() ? "No genre info yet." : "Genres come from TMDB."}</p>`;
   gList.forEach(([g, list]) => {
-    const best = list.slice().sort((a, b) => b.total - a.total || viewOrder(b, a))[0], avgG = list.reduce((a, f) => a + filmStars(f), 0) / list.length;
+    const best = list.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a))[0], avgG = list.reduce((a, f) => a + filmStars(f), 0) / list.length;
     const row = document.createElement("div"); row.className = "champ"; const pp = cleanPoster(best.poster);
     const th = document.createElement(pp ? "img" : "span"); th.className = "th"; if (pp) { th.src = IMG + "w92" + pp.path; th.alt = ""; th.loading = "lazy"; }
     const tx = document.createElement("div"); tx.style.minWidth = "0";
@@ -3852,7 +3981,7 @@ function renderTasteExtras(fromMeta) {
   });
 
   // 6 · Directors, genres, decades
-  const agg = (keysOf) => { const m = new Map(); set.forEach((f, i) => keysOf(f).forEach(k => { const e = m.get(k) || { s: 0, c: 0 }; e.s += stars[i]; e.c++; m.set(k, e); })); return [...m].map(([k, e]) => ({ k, avg: e.s / e.c, c: e.c })); };
+  const agg = (keysOf) => { const m = new Map(); rset.forEach((f, i) => keysOf(f).forEach(k => { const e = m.get(k) || { s: 0, c: 0 }; e.s += rstars[i]; e.c++; m.set(k, e); })); return [...m].map(([k, e]) => ({ k, avg: e.s / e.c, c: e.c })); };
   // directors with 2+ films first (one film says little), best average first
   const dirs = agg(f => (metaOf(f) || {}).d || []).sort((a, b) => (b.c > 1) - (a.c > 1) || b.avg - a.avg || b.c - a.c);
   const gens = agg(f => (metaOf(f) || {}).g || []).sort((a, b) => b.avg - a.avg || b.c - a.c);
@@ -3866,7 +3995,7 @@ function renderTasteExtras(fromMeta) {
   if (!gens.length) gB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up genres…" : "No genre info yet."}</p>`;
   const dec = new Map();
   const addDec = (y, r) => { y = parseInt(y, 10); if (!(y > 1880 && y < 2100)) return; const k = Math.floor(y / 10) * 10, e = dec.get(k) || { c: 0, s: 0, rc: 0 }; e.c++; if (r) { e.s += r; e.rc++; } dec.set(k, e); };
-  set.forEach((f, i) => addDec((metaOf(f) || {}).y || parseTitle(f.title || "").year, stars[i]));
+  all.forEach(f => addDec((metaOf(f) || {}).y || parseTitle(f.title || "").year, isRated(f) ? filmStars(f) : 0));
   const shelfOnly = shelfVisible(); shelfOnly.forEach(it => addDec(it.year, it.rating));
   const decs = [...dec].sort((a, b) => a[0] - b[0]), dmax = Math.max(1, ...decs.map(d => d[1].c));
   paged(decB, decs, 6, "dec", ([k, e]) => mkBar(decB, `${k}s` + (e.rc ? ` · ${(e.s / e.rc).toFixed(1)}★` : ""), e.c / dmax, String(e.c), `${e.c} film${e.c === 1 ? "" : "s"}`));
@@ -3874,7 +4003,7 @@ function renderTasteExtras(fromMeta) {
   $("peopleLine").textContent = "Average rating by director and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
 
   // 7 · Year in film
-  const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: filmStars(f) })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
+  const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: isRated(f) ? filmStars(f) : 0 })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
     .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
   const now = new Date(), months = [];
   for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
@@ -3908,7 +4037,7 @@ function hideFingerSug() { const b = $("fingerSug"); b.hidden = true; b.replaceC
 function showFingerSug() {
   const q = normT($("fingerFilm").value), box = $("fingerSug"); box.replaceChildren();
   if (!q) { hideFingerSug(); return; }
-  const hits = films.filter(f => sysOf(f) === "scale" && normT(f.title).includes(q))
+  const hits = films.filter(f => sysOf(f) === "scale" && isFull(f) && normT(f.title).includes(q))
     .sort((a, b) => (normT(a.title).startsWith(q) ? 0 : 1) - (normT(b.title).startsWith(q) ? 0 : 1) || (b.watched || "").localeCompare(a.watched || ""));
   if (!hits.length) { const m = document.createElement("div"); m.className = "msg"; m.textContent = "No film in your diary matches that."; box.appendChild(m); }
   hits.slice(0, 8).forEach(f => {
@@ -4403,7 +4532,7 @@ async function saveProfile(patch, quiet) {
 async function loadFriend(uid) {
   if (frCache[uid] && Date.now() - frCache[uid].at < 120000) return frCache[uid];
   const out = { at: Date.now(), films: [], err: "" };
-  try { const snap = await fbDb.collection("users").doc(uid).collection("films").get(); out.films = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(f => typeof f.total === "number"); }
+  try { const snap = await fbDb.collection("users").doc(uid).collection("films").get(); out.films = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(f => typeof f.total === "number" || typeof f.stars === "number" || f.depth === "watched" || f.depth === "gut"); }
   catch (e) { out.err = frErr(e); }
   out.watch = [];
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
@@ -4413,7 +4542,7 @@ function friendStats(data) {
   const theirs = latestViews((data.films || []).filter(f => sysOf(f) === "scale")), mine = latestViews(films.filter(f => sysOf(f) === "scale"));
   const keyOf = f => { const { q, year } = parseTitle(f.title || ""); return shelfKey(q, year || ""); }, keyLoose = f => normT(parseTitle(f.title || "").q);
   const mineBy = new Map(); mine.forEach(f => { mineBy.set(keyOf(f), f); if (!mineBy.has(keyLoose(f))) mineBy.set(keyLoose(f), f); });
-  const both = theirs.map(t => ({ t, m: mineBy.get(keyOf(t)) || mineBy.get(keyLoose(t)) })).filter(x => x.m).map(x => ({ ...x, d: filmStars(x.m) - filmStars(x.t) }));
+  const both = theirs.map(t => ({ t, m: mineBy.get(keyOf(t)) || mineBy.get(keyLoose(t)) })).filter(x => x.m && isRated(x.m) && isRated(x.t)).map(x => ({ ...x, d: filmStars(x.m) - filmStars(x.t) }));
   const md = both.length ? both.reduce((a, x) => a + Math.abs(x.d), 0) / both.length : null;
   return { theirs, mine, both, keyOf, keyLoose, match: md == null ? null : Math.max(0, Math.min(100, Math.round(100 - md * 25))), md };
 }
@@ -4463,7 +4592,7 @@ async function renderFeed() {
     .sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0)).slice(0, 8);
   box.replaceChildren(); panel.hidden = false; if (!frSel) renderFriendList();
   if (!items.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "No new films from your friends in the last 30 days."; box.appendChild(p); return; }
-  items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${x.rewatchOf ? "rewatched" : "rated"} it · ${ago(x.createdAt)}`, num(filmStars(x)) + "★", "var(--gold)"));
+  items.forEach(({ who, x }) => trow(box, x.title || "Untitled", `${who} ${x.rewatchOf ? "rewatched" : isRated(x) ? "rated" : "watched"} it · ${ago(x.createdAt)}`, starTxt(x), "var(--gold)"));
   if (!frSel) renderFriendList();
 }
 async function renderFriendView() {
@@ -4483,7 +4612,7 @@ async function renderFriendView() {
     closeFriend(); });
   if (data.err) { const p = document.createElement("p"); p.textContent = data.err; head.append(p, rm); return; }
   const { theirs, mine, keyOf, keyLoose } = statsAll, both = statsAll.both;
-  const avgT = theirs.length ? theirs.reduce((a, f) => a + filmStars(f), 0) / theirs.length : 0;
+  const tr = theirs.filter(isRated), avgT = tr.length ? tr.reduce((a, f) => a + filmStars(f), 0) / tr.length : 0;
   const top = document.createElement("div"); top.className = "frhead";
   const st = document.createElement("div"); st.className = "ystats"; st.style.flex = "1";
   st.innerHTML = `<div class="ystat"><b>${theirs.length}</b><span>films rated</span></div><div class="ystat"><b>${theirs.length ? avgT.toFixed(1) + "★" : "–"}</b><span>their average</span></div><div class="ystat"><b>${both.length}</b><span>you both rated</span></div>`;
@@ -4499,7 +4628,7 @@ async function renderFriendView() {
   const dp = panel(`${fr.name}'s diary`); const dl = document.createElement("div"); dl.className = "tlist"; dp.appendChild(dl);
   const diaryList = data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)), DPER = 10;
   frDiaryPage = clampPage(frDiaryPage, diaryList.length, DPER);
-  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), f.rewatchOf ? "rewatch" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), num(filmStars(f)) + "★", "var(--gold)"));
+  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), f.rewatchOf ? "rewatch" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), starTxt(f), "var(--gold)"));
   pager(dp, frDiaryPage, Math.ceil(diaryList.length / DPER), p => { frDiaryPage = p; renderFriendView(); });
   // fingerprints side by side
   const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name));
@@ -4526,7 +4655,7 @@ async function renderFriendView() {
     else {
       const p = document.createElement("p"); p.textContent = `On both your watchlists, ranked by how much you're both likely to enjoy them (based on each of your averages for that genre).`; wp.appendChild(p);
       const tl = document.createElement("div"); tl.className = "tlist"; wp.appendChild(tl);
-      const avgAll = l => l.length ? l.reduce((a, f) => a + filmStars(f), 0) / l.length : 3;
+      const avgAll = l => { l = l.filter(isRated); return l.length ? l.reduce((a, f) => a + filmStars(f), 0) / l.length : 3; };
       const byGenre = (list, g) => { const l = list.filter(f => genreOf(f) === g); return l.length >= 2 ? avgAll(l) : null; };
       const needIds = shared.map(w => cleanPoster(w.poster) || (theirW.get(w.k) && cleanPoster(theirW.get(w.k).poster))).filter(pp => pp && pp.tmdbId && !META.byId[pp.tmdbId]).slice(0, 12);
       if (needIds.length && getKey()) Promise.all(needIds.map(pp => tmdb(`/movie/${pp.tmdbId}`, {}).then(d => { META.byId[pp.tmdbId] = META.byId[pp.tmdbId] || { g: (d.genres || []).map(x => x.name).slice(0, 4), y: (d.release_date || "").slice(0, 4), v: d.vote_average || 0, vc: d.vote_count || 0, d: [], ver: 0 }; }).catch(() => { META.byId[pp.tmdbId] = META.byId[pp.tmdbId] || { g: [], d: [], ver: 0 }; })))
@@ -4552,9 +4681,9 @@ async function renderFriendView() {
   // their favourites + recent
   const fav = panel(`${fr.name}'s top films`); const fl = document.createElement("div"); fl.className = "tlist"; fav.appendChild(fl);
   const myKeys = new Set(mine.flatMap(f => [keyOf(f), keyLoose(f)]));
-  theirs.slice().sort((a, b) => b.total - a.total || viewOrder(b, a)).slice(0, 5).forEach(f => trow(fl, f.title || "Untitled", fmtDate(f.watched) + (myKeys.has(keyOf(f)) || myKeys.has(keyLoose(f)) ? " · you've rated it" : ""), num(filmStars(f)) + "★", "var(--gold)"));
+  theirs.filter(isRated).sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a)).slice(0, 5).forEach(f => trow(fl, f.title || "Untitled", fmtDate(f.watched) + (myKeys.has(keyOf(f)) || myKeys.has(keyLoose(f)) ? " · you've rated it" : ""), num(filmStars(f)) + "★", "var(--gold)"));
   const rec = panel("Recently watched"); const rl = document.createElement("div"); rl.className = "tlist"; rec.appendChild(rl);
-  data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)).slice(0, 5).forEach(f => trow(rl, f.title || "Untitled", fmtDate(f.watched) + (f.rewatchOf ? " · rewatch" : ""), num(filmStars(f)) + "★", "var(--gold)"));
+  data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)).slice(0, 5).forEach(f => trow(rl, f.title || "Untitled", fmtDate(f.watched) + (f.rewatchOf ? " · rewatch" : ""), starTxt(f), "var(--gold)"));
   [...fl.children, ...rl.children].forEach((row, i) => {
     const title = row.querySelector("b").textContent, { q, year } = parseTitle(title), k = shelfKey(q, year || "");
     if (myKeys.has(k) || myKeys.has(normT(q)) || watchlist.some(w => w.k === k)) return;
@@ -4605,6 +4734,7 @@ function attachCloud(user) {
   // TMDB key travels with your account
   cloud.settings.get().then(d => {
     const k = d.exists && d.data().tmdbKey;
+    const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
     else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
   }).catch(() => {});
@@ -4675,7 +4805,7 @@ function renderTrash() {
   if (!items.length) { const p = document.createElement("p"); p.className = "tmuted"; p.textContent = "Nothing here."; box.appendChild(p); return; }
   items.slice(0, 50).forEach(t => {
     const left = Math.max(1, Math.ceil((t.deletedAt + TRASH_DAYS * 86400000 - Date.now()) / 86400000));
-    trow(box, t.title || "Untitled", `${num(filmStars(t))}★ · deleted ${ago(t.deletedAt)} · gone in ${left} day${left === 1 ? "" : "s"}`, null);
+    trow(box, t.title || "Untitled", `${starTxt(t)} · deleted ${ago(t.deletedAt)} · gone in ${left} day${left === 1 ? "" : "s"}`, null);
     const row = box.lastElementChild, act = document.createElement("div"); act.className = "sact";
     const r = document.createElement("button"); r.type = "button"; r.className = "btn small primary"; r.textContent = "Restore"; r.addEventListener("click", () => { r.disabled = true; trashRestore(t); });
     const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Delete ${t.title || "this film"} forever`);
