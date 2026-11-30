@@ -3502,18 +3502,9 @@ function palDirty() {
   clearTimeout(palSaveT); palSaveT = setTimeout(() => { try { localStorage.setItem(LS_PAL, JSON.stringify(PAL)); } catch (e) {} }, 2000);
 }
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return toHex(...x.map((v, i) => v + (y[i] - v) * t)); };
-// a poster colour turned into ticket paper: a little cream mixed in so it reads as printed card
-const paperOf = c => mixHex(c, "#f3e6cf", 0.22);
 function setEntryPal(el, pal) { el.classList.add("pal"); el.style.setProperty("--pal1", pal[0]); el.style.setProperty("--pal2", pal[1]); el.style.setProperty("--pal3", pal[2]); }
-function setTicketPal(t, pal, m, title) {
-  const bg = paperOf(pal[0]), fg = lum(bg) > 0.5 ? "#2a1512" : "#fbf3e6";
-  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg); t.dataset.ink = fg === "#2a1512" ? "dark" : "light";
-  t.style.setProperty("--tpat", stubPattern(m || {}, title, fg + "24"));
-}
 function applyPalettes() {
   document.querySelectorAll("article.entry[data-pp]").forEach(el => { const pal = palOf(el.dataset.pp); if (pal && !el.classList.contains("pal")) setEntryPal(el, pal); });
-  document.querySelectorAll(".ticket[data-pp]").forEach(t => { if (t.classList.contains("gold") || t.classList.contains("void") || t.dataset.palDone) return; const pal = palOf(t.dataset.pp); if (!pal) return;
-    const f = films.find(x => x.id === t.dataset.id); setTicketPal(t, pal, f ? metaOf(f) : {}, f ? f.title : ""); t.dataset.palDone = "1"; });
   if (!$("view-taste").hidden) paintYBar();
 }
 function paintYBar() {
@@ -3533,9 +3524,7 @@ function ticketEl(f, no, used, collector) {
   const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
   const half = Math.round(st * 2); let bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
   let fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
-  // printed on paper the colour of its poster (gold 5★ and black 0★ tickets keep their own)
-  const tpp = posterOf(f), tpal = tpp && palOf(tpp.path);
-  if (tpal && !gold && !zero) { bg = paperOf(tpal[0]); fg = lum(bg) > 0.5 ? "#2a1512" : "#fbf3e6"; } else if (tpp && !gold && !zero) wantPal(tpp.path);
+
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), word = cleanWord(f.word), jk = pickFacts(f, word ? null : used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   // ticket class: the better the film, the finer the frame and the seat
@@ -3543,7 +3532,7 @@ function ticketEl(f, no, used, collector) {
   // only fully scored films earn a seat class and a frame; quick logs get plainer paper
   const SEAT = ga ? "General admission" : gutc ? "Gut call" : ["Void", "Back row", "Cheap seats", "Standard", "Reserved", "Premium", "VIP box", "Premiere"][tier];
   t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier; t.dataset.ink = fg === "#2a1512" || fg === "#3a2a1c" ? "dark" : "light";
-  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg); if (tpp) t.dataset.pp = tpp.path; if (tpal) t.dataset.palDone = "1";
+  t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
   t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${word ? ` In one word: ${word}.` : ""} ${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
