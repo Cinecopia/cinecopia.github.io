@@ -1920,7 +1920,11 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .scpart.one { grid-template-columns: 1fr; }
 .scpart input { font-size: 13px; }
 @media (max-width: 520px) { .sctop { flex-wrap: wrap; } .sctop input { flex-basis: calc(100% - 30px); } .scpart { grid-template-columns: 1fr; padding-left: 0; } }
-.scaleacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.scaleacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sccap { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-left: 28px; }
+.scdetail { margin-left: 28px; width: calc(100% - 28px); font-size: 13px; resize: vertical; }
+@media (max-width: 520px) { .sccap { padding-left: 0; } .scdetail { margin-left: 0; width: 100%; } }
+.edetail { white-space: pre-line; margin: 0 0 8px; line-height: 1.5; }
 /* one-mark elements: the single Miss / Partly / Hit is always shown */
 .elem.single .qrow { display: block; }
 .elem.single .sub { display: none; }
@@ -2327,7 +2331,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       <h2>Your scale</h2>
       <p class="tmuted">The elements you judge a film on: 2 to 10, each split into two halves or scored with one mark. Every element counts the same, and stars still run 0 to 5. Films you already scored keep the scale they were scored on.</p>
       <div id="scaleEd"></div>
-      <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
+      <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><span class="tmuted" id="scaleFull" hidden>10 elements is the most a scale can have.</span><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
       <p class="tmuted" id="scaleMsg" role="status"></p>
     </div>
     <div class="panel settings">
@@ -2573,7 +2577,8 @@ function buildScheme(sc) {
     const parts = single ? [{ label: String(e.n || ""), hint: String(e.h || "") }, { label: String(e.n || ""), hint: "" }]
       : [0, 1].map(k => { const x = (e.p || [])[k] || {}; return { label: String(x.l || ""), hint: String(x.h || "") }; });
     const same = def && !single && parts.every((x, k) => x.label === def.subs[k].label);
-    return { id: String(e.id), name: String(e.n || "Element"), single, hint: String(e.h || ""), desc: same ? def.desc : null, lens: same ? +String(e.id).slice(1) - 1 : null, subs: parts };
+    const detail = String(e.d || "").trim();
+    return { id: String(e.id), name: String(e.n || "Element"), single, hint: String(e.h || ""), detail, desc: detail ? null : same ? def.desc : null, lens: same ? +String(e.id).slice(1) - 1 : null, subs: parts };
   });
   S.items = []; S.groups.forEach((g, gi) => g.subs.forEach(sub => S.items.push({ gi, ...sub }))); S.max = 0.5; S.norm = 10 / S.groups.length;
   SCHEMES.set(key, S); return S;
@@ -2668,14 +2673,15 @@ function buildRows() {
       const t = document.createElement("span"); t.className = "etot"; t.id = "etot" + gi;
       const pk = document.createElement("button"); pk.type = "button"; pk.className = "peek";
       pk.setAttribute("aria-expanded", "false"); pk.setAttribute("aria-controls", "edesc" + gi);
-      pk.setAttribute("aria-label", "What to look for in " + g.name); pk.textContent = "i"; if (!g.desc) pk.hidden = true;
+      pk.setAttribute("aria-label", "What to look for in " + g.name); pk.textContent = "i"; if (!g.desc && !g.detail) pk.hidden = true;
       const nameWrap = document.createElement("span"); nameWrap.className = "namewrap"; nameWrap.append(nm, pk);
       const nb = document.createElement("button"); nb.type = "button"; nb.className = "peek notebtn"; nb.id = "nbtn" + gi; nb.textContent = "✎";
       nb.setAttribute("aria-label", "Add a note on " + g.name); nb.setAttribute("aria-expanded", "false");
       nameWrap.appendChild(nb);
       h.append(n, nameWrap, t); el.appendChild(h);
       const d = document.createElement("div"); d.className = "edesc"; d.id = "edesc" + gi; d.hidden = true;
-      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; d.appendChild(tg);
+      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; if (g.desc) d.appendChild(tg);
+      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; d.appendChild(dt); }
       g.subs.forEach((sub, si) => {
         const info = g.desc && g.desc.subs[si]; if (!info) return;
         const blk = document.createElement("div"); blk.className = "eblk";
@@ -2785,17 +2791,24 @@ function renderScaleEd() {
     const del = document.createElement("button"); del.type = "button"; del.className = "btn small icon"; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${e.n || "this element"}`);
     del.addEventListener("click", () => { if (scaleDraft.length <= 2) { $("scaleMsg").textContent = "A scale needs at least 2 elements."; return; } scaleDraft.splice(ei, 1); renderScaleEd(); });
     top.append(no, nm, mode, mv(-1, "Move up", "↑"), mv(1, "Move down", "↓"), del); card.appendChild(top);
-    const part = (lab, val, ph, on) => { const i = document.createElement("input"); i.className = "field"; i.maxLength = lab ? 28 : 90; i.value = val || ""; i.placeholder = ph; i.addEventListener("input", () => on(i.value)); return i; };
-    if (e.s) { const r = document.createElement("div"); r.className = "scpart one"; r.append(part(false, e.h, "What to look for (optional)", v => e.h = v)); card.appendChild(r); }
-    else (e.p = e.p || [{}, {}]).forEach((x, k) => { const r = document.createElement("div"); r.className = "scpart";
-      r.append(part(true, x.l, k ? "Second half" : "First half", v => x.l = v), part(false, x.h, "What to look for (optional)", v => x.h = v)); card.appendChild(r); });
+    const part = (lab, val, ph, on, aria) => { const i = document.createElement("input"); i.className = "field"; i.maxLength = lab ? 28 : 90; i.value = val || ""; i.placeholder = ph; i.setAttribute("aria-label", aria); i.addEventListener("input", () => on(i.value)); return i; };
+    const cap = t => { const c = document.createElement("small"); c.className = "sccap"; c.textContent = t; return c; };
+    if (e.s) { card.appendChild(cap("Short hint, shown under Miss / Partly / Hit")); const r = document.createElement("div"); r.className = "scpart one"; r.append(part(false, e.h, "Do you believe them?", v => e.h = v, `Short hint for ${e.n || "this element"}`)); card.appendChild(r); }
+    else { card.appendChild(cap("Each half: its name, and a short hint shown under it"));
+      (e.p = e.p || [{}, {}]).forEach((x, k) => { const r = document.createElement("div"); r.className = "scpart";
+        r.append(part(true, x.l, k ? "Second half" : "First half", v => x.l = v, `Name of half ${k + 1}`), part(false, x.h, "Short hint (optional)", v => x.h = v, `Short hint for half ${k + 1}`)); card.appendChild(r); }); }
+    card.appendChild(cap("Details, shown when you tap i (optional)"));
+    const ta = document.createElement("textarea"); ta.className = "field scdetail"; ta.rows = 3; ta.maxLength = 1200; ta.value = e.d || "";
+    ta.placeholder = /^c\d+$/.test(e.id) ? "Leave empty to keep Cinecopia's own questions for this element" : "What to look for, questions to ask yourself, what a Hit or a Miss looks like…";
+    ta.setAttribute("aria-label", `Details for ${e.n || "this element"}`); ta.addEventListener("input", () => { e.d = ta.value; }); card.appendChild(ta);
     box.appendChild(card);
   });
-  $("scaleAdd").disabled = scaleDraft.length >= 10; $("scaleAdd").textContent = scaleDraft.length >= 10 ? "10 is the most" : "+ Add an element";
+  $("scaleAdd").hidden = scaleDraft.length >= 10; $("scaleFull").hidden = scaleDraft.length < 10;
 }
 function saveScale(els, quiet) {
-  const clean = els.map(e => e.s ? { id: e.id, n: String(e.n || "").trim().slice(0, 28), s: 1, h: String(e.h || "").trim().slice(0, 90) }
-    : { id: e.id, n: String(e.n || "").trim().slice(0, 28), p: (e.p || []).slice(0, 2).map(x => ({ l: String(x.l || "").trim().slice(0, 28), h: String(x.h || "").trim().slice(0, 90) })) });
+  const dt = e => { const v = String(e.d || "").trim().slice(0, 1200); return v ? { d: v } : {}; };
+  const clean = els.map(e => e.s ? { id: e.id, n: String(e.n || "").trim().slice(0, 28), s: 1, h: String(e.h || "").trim().slice(0, 90), ...dt(e) }
+    : { id: e.id, n: String(e.n || "").trim().slice(0, 28), p: (e.p || []).slice(0, 2).map(x => ({ l: String(x.l || "").trim().slice(0, 28), h: String(x.h || "").trim().slice(0, 90) })), ...dt(e) });
   if (clean.length < 2 || clean.length > 10) return "Use 2 to 10 elements.";
   if (clean.some(e => !e.n)) return "Give every element a name.";
   if (clean.some(e => !e.s && e.p.some(x => !x.l))) return "Name both halves, or switch the element to One mark.";
