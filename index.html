@@ -3114,8 +3114,12 @@ async function saveEntry(light) {
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
     if (body.duo) { if (body.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== body.duo.inv)); frCache = {}; setTimeout(refreshDuo, 800); }
-    const delay = wasEdit ? 0 : printTicket(ref.id, body);
-    if (wasEdit || !document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
+    // a ticket prints for a new film, and whenever an entry is properly scored for the first time:
+    // an import becomes yours, or a heart / "watched" / gut call moves up a level (watched < gut < full)
+    const rank = x => !x ? -1 : depthOf(x) === "full" ? 2 : isRated(x) ? 1 : 0;
+    const firstScore = wasEdit && !!existing && ((existing.imported && isRated(body) && (!body.imported || Number(body.gut) !== Number(existing.gut))) || rank(body) > rank(existing));
+    const delay = wasEdit && !firstScore ? 0 : printTicket(ref.id, body);
+    if (!document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
     setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
