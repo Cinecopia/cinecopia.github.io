@@ -2318,29 +2318,31 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       <div class="okmsg" id="syncMsg" role="status"></div>
     </div>
     <h3 class="setzone">Preferences</h3>
-    <div class="panel settings">
-      <h2>Logging a film</h2>
+    <div class="panel settings setgroup">
+    <details class="setsec settings" id="secDepth">
+      <summary><b>Logging a film</b><small id="sumDepth"></small></summary>
       <p class="tmuted">How the Rate tab opens for a new film. You can always switch for a single film.</p>
       <div class="switch" id="depthSwitch" role="group" aria-label="How the Rate tab opens">
         <button type="button" data-depth="full" aria-pressed="true">Full scoring</button>
         <button type="button" data-depth="quick" aria-pressed="false">Quick log first</button>
       </div>
       <p class="tmuted" id="depthDesc"></p>
-    </div>
-    <div class="panel settings" id="scalePanel">
-      <h2>Your scale</h2>
+    </details>
+    <details class="setsec settings" id="scalePanel">
+      <summary><b>Your scale</b><small id="sumScale"></small></summary>
       <p class="tmuted">The elements you judge a film on: 2 to 10, each split into two halves or scored with one mark. Every element counts the same, and stars still run 0 to 5. Films you already scored keep the scale they were scored on.</p>
       <div id="scaleEd"></div>
       <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><span class="tmuted" id="scaleFull" hidden>10 elements is the most a scale can have.</span><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
       <p class="tmuted" id="scaleMsg" role="status"></p>
-    </div>
-    <div class="panel settings">
-      <h2>Motion effects</h2>
+    </details>
+    <details class="setsec settings" id="secFx">
+      <summary><b>Motion effects</b><small id="sumFx"></small></summary>
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
       <label class="chk"><input type="checkbox" id="fxOn"> Motion effects on</label>
       <p class="tmuted" id="fxMsg" role="status"></p>
+    </details>
     </div>
-    <h3 class="setzone">Import &amp; export</h3>
+    <h3 class="setzone">Your data</h3>
     <div class="panel settings setgroup">
     <details class="setsec settings lbimport" id="secLbImport">
       <summary><b>Import from Letterboxd</b><small>Bring in your Letterboxd history and watchlist</small></summary>
@@ -2378,9 +2380,6 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       </div>
       <div class="okmsg" id="backupMsg" role="status"></div>
     </details>
-    </div>
-    <h3 class="setzone">Your data</h3>
-    <div class="panel settings setgroup">
     <details class="setsec settings" id="secTrash">
       <summary><b>Recently deleted <span class="setcount" id="trashCount"></span></b><small>Restore entries deleted in the last 30 days</small></summary>
       <p>Deleted diary entries wait here for 30 days, then they're gone for good.</p>
@@ -2821,16 +2820,22 @@ function saveScale(els, quiet) {
 }
 function scaleChanged() {
   const F = forms.scale; if (!F.sc && !F.marks.some(m => m != null)) F.marks = myScheme().items.map(() => null); // an untouched new film follows your new scale
-  addElementSorts(); buildRows(); render(); diaryDirty = true; tasteDirty = true; try { renderTaste(); } catch (e) {}
+  addElementSorts(); buildRows(); render(); paintSetSummaries(); diaryDirty = true; tasteDirty = true; try { renderTaste(); } catch (e) {}
 }
 $("scaleAdd").addEventListener("click", () => { if (scaleDraft.length >= 10) return; scaleDraft.push({ id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: "", s: 1, h: "" }); renderScaleEd(); const ins = $("scaleEd").querySelectorAll(".sctop input"); ins[ins.length - 1].focus(); });
 $("scaleReset").addEventListener("click", () => { scaleDraft = defEls(); renderScaleEd(); $("scaleMsg").textContent = "Cinecopia's 10 are back in the editor. Save to use them."; });
 $("scaleSave").addEventListener("click", () => { const err = saveScale(scaleDraft); $("scaleMsg").textContent = err || "Saved. New films are scored on this scale; films you already scored keep theirs."; if (!err) { scaleDraft = null; renderScaleEd(); } });
 renderScaleEd();
+// Settings rows show their current choice while folded
+function paintSetSummaries() {
+  const S = myScheme(); if ($("sumScale")) $("sumScale").textContent = S.custom ? `Your own: ${S.groups.length} elements` : "Cinecopia's 10 elements · make your own";
+  if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
+  let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
+}
 let markTouch = false; const lastLeft = {};
 // How much detail a new entry starts with: "full" shows the scoring, "quick" starts with Log it
 function depthPref() { try { return localStorage.getItem("fs-depth") === "quick" ? "quick" : "full"; } catch (e) { return "full"; } }
-function paintDepth() {
+function paintDepth() { paintSetSummaries();
   const d = depthPref(); document.querySelectorAll("#depthSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.depth === d)));
   $("depthDesc").textContent = d === "full" ? "The 10 elements are ready to score. Log without scoring is there when you skip them." : "Starts with gut stars, a heart and Log it. Tap Score it properly for the full scale.";
 }
@@ -6944,7 +6949,7 @@ function closePicker() { $("picker").hidden = true; document.body.style.overflow
 $("pkClose").addEventListener("click", closePicker);
 $("fxOn").checked = fxOn;
 $("fxOn").addEventListener("change", async () => {
-  fxOn = $("fxOn").checked; try { localStorage.setItem("fs-fx", fxOn ? "1" : "0"); } catch (e) {}
+  fxOn = $("fxOn").checked; try { localStorage.setItem("fs-fx", fxOn ? "1" : "0"); } catch (e) {} paintSetSummaries();
   $("fxMsg").textContent = calm() && fxOn ? "Your device asks for reduced motion, so effects stay off." : "";
   // iPhone and iPad need your OK before a page can read how you hold the phone
   if (fxOn && "DeviceOrientationEvent" in window && typeof DeviceOrientationEvent.requestPermission === "function") {
