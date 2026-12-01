@@ -1854,7 +1854,7 @@ nav.tabs button.flick { animation: flick .42s steps(6, end); }
 html.fx .eposter, html.fx #poster, html.fx .revhead img { transition: transform .3s cubic-bezier(.2, .9, .3, 1.2), box-shadow .3s; transform-style: preserve-3d; will-change: transform;
   transform: perspective(520px) rotateY(calc((var(--mx, var(--tx, 0))) * 10deg)) rotateX(calc((var(--my, var(--ty, 0))) * -10deg)) scale(var(--lift, 1));
   box-shadow: calc(4px + var(--mx, var(--tx, 0)) * -5px) calc(4px + var(--my, var(--ty, 0)) * -5px) 0 var(--edge); }
-html.fx .eposter:hover, html.fx #poster:hover { --lift: 1.02; }
+html.fx .eposter:hover, html.fx #poster:hover, html.fx .eposter.pressed, html.fx #poster.pressed { --lift: 1.02; }
 /* a light sheen that slides across as the poster turns (::before, so ::after stays free for "Change poster") */
 html.fx .eposter::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
   background: linear-gradient(calc(115deg + var(--mx, var(--tx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.4) 48%, rgba(255,255,255,.1) 56%, transparent 70%);
@@ -3225,14 +3225,16 @@ function tiltStart() {
   // listen everywhere; Android sends movement right away, iPhone only after you allow it from the Settings switch
   if (!tiltOn && "DeviceOrientationEvent" in window) { window.addEventListener("deviceorientation", onOrient); tiltOn = true; }
 }
-// iPhone/iPad: motion needs your OK, and Safari only asks after a tap. Ask on your first tap in the app
-// (unless you said no before); before this, tilt only worked after flipping the Motion effects switch
-function askTilt() {
-  if (!fxAllowed() || !("DeviceOrientationEvent" in window) || typeof DeviceOrientationEvent.requestPermission !== "function") return;
-  try { if (localStorage.getItem("fs-tiltask") === "denied") return; } catch (e) {}
-  DeviceOrientationEvent.requestPermission().then(r => { try { localStorage.setItem("fs-tiltask", r); } catch (e) {} if (r === "granted") tiltStart(); }).catch(() => {});
-}
-document.addEventListener("click", askTilt, { once: true, capture: true });
+// iPhone/iPad: Safari forgets the motion OK every time the app closes, so asking on every launch got old.
+// It isn't asked automatically any more: posters lean towards your finger when you press them instead (no permission),
+// and the Motion effects switch in Settings still turns phone tilt on for that session.
+// touch: press a poster and it leans towards your finger, then settles back when you let go
+document.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (!p) return;
+  const r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3)); p.classList.add("pressed");
+  const off = () => { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); p.classList.remove("pressed"); ["pointerup", "pointercancel"].forEach(t => document.removeEventListener(t, off)); };
+  ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, off));
+}, { passive: true });
 // desktop: tilt the poster under the mouse
 document.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || !fxAllowed()) return; const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (!p) return;
