@@ -1908,6 +1908,23 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .lensrow select { width: auto; padding: 4px 28px 4px 10px; min-height: 0; font-weight: 700; }
 .lensrow .tmuted { font-size: 12px; }
 .sub small.lensed { color: var(--ink); }
+/* Your scale editor */
+#scaleEd { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.scel { border: 2px solid var(--edge); border-radius: 12px; padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.sctop { display: flex; gap: 6px; align-items: center; }
+.sctop .num { font: 700 12px var(--f-mono); color: var(--muted); width: 22px; flex: none; }
+.sctop input { flex: 1; min-width: 0; font-weight: 700; }
+.sctop select { width: auto; flex: none; }
+.sctop .icon { flex: none; padding: 4px 8px; min-width: 30px; }
+.scpart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; padding-left: 28px; }
+.scpart.one { grid-template-columns: 1fr; }
+.scpart input { font-size: 13px; }
+@media (max-width: 520px) { .sctop { flex-wrap: wrap; } .sctop input { flex-basis: calc(100% - 30px); } .scpart { grid-template-columns: 1fr; padding-left: 0; } }
+.scaleacts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* one-mark elements: the single Miss / Partly / Hit is always shown */
+.elem.single .qrow { display: block; }
+.elem.single .sub { display: none; }
+.qrow .qhint { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
 /* Grain + vignette: Wrapped slides look projected */
 .wr-fx { position: absolute; pointer-events: none; z-index: 3; border-radius: inherit;
   background: var(--grain); background-size: 140px 140px; mix-blend-mode: multiply; }
@@ -2306,6 +2323,13 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       </div>
       <p class="tmuted" id="depthDesc"></p>
     </div>
+    <div class="panel settings" id="scalePanel">
+      <h2>Your scale</h2>
+      <p class="tmuted">The elements you judge a film on: 2 to 10, each split into two halves or scored with one mark. Every element counts the same, and stars still run 0 to 5. Films you already scored keep the scale they were scored on.</p>
+      <div id="scaleEd"></div>
+      <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
+      <p class="tmuted" id="scaleMsg" role="status"></p>
+    </div>
     <div class="panel settings">
       <h2>Motion effects</h2>
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
@@ -2504,14 +2528,14 @@ function spriteURI(name) {
 
 /* ---------- Rating systems ---------- */
 // What to look for in each of Cinecopia's 10 elements.
-const DESC = {"Plot": {"tag": "The structure and logic of the story: is it well built, and does it hold together?", "subs": [{"q": ["Does the story have a clear shape (a setup, rising conflict, turning points and a climax) that keeps you oriented and curious about what happens next?", "Unconventional or non-linear structures are fine, as long as any confusion is deliberate and pays off, not accidental.", "Do subplots connect back to the main story, or do they wander off and never matter?"], "hit": "You always knew where you were and wanted to know what came next.", "part": "Mostly clear, but with a sagging middle, a muddled stretch or a subplot that went nowhere.", "miss": "Shapeless, confusing, or so predictable you checked out."}, {"q": ["Does the story follow its own rules? Realism isn't required (magic, time travel and talking animals are all fine), but once the film sets its rules, it has to stick to them.", "Do events follow from what came before, or does the plot need coincidences and conveniences to move?", "Watch for plot holes and problems that get solved out of nowhere. (Whether characters act like themselves is judged under Characters.)"], "hit": "Everything followed its own logic. You never stopped to ask “wait, why?”", "part": "One or two moments that strained belief, but they didn't sink the film.", "miss": "It broke its own logic or relied on contrivances often enough to pull you out."}]}, "Attraction": {"tag": "Why you'd want to watch it, and whether watching it was actually a good time.", "subs": [{"q": ["Does the opening and setup grab you? By the end of the first act, do you understand what's at stake and want to find out what happens?", "This half is about how gripping the setup is, not how original it is. Originality is judged in the “It” factor.", "Could you pitch the setup to a friend in one sentence and have them want to watch it?"], "hit": "Hooked early. You were invested before the story really got going.", "part": "It took a while to get going, or the stakes felt vague at first.", "miss": "It never gave you a reason to care about what happens."}, {"q": ["Simply: did you have a good time while watching? Did it deliver what its genre promises: scares in horror, laughs in comedy, thrills in action, emotion in drama?", "This is the experience in the moment, not the scene-to-scene rhythm (that's Pace) and not what stays with you afterwards (that's Transcendent).", "A slow or harrowing film that held you completely is still a Hit here."], "hit": "You enjoyed it from start to finish.", "part": "Enjoyable in parts, with stretches where your attention drifted.", "miss": "A chore to sit through. You checked the time or your phone."}]}, "Theme": {"tag": "What the film is really about beneath the plot, and how much it stays with you.", "subs": [{"q": ["Can you name what the film is about beneath its plot: grief, ambition, family, power, identity, love, survival?", "Is the idea expressed through the story and characters, rather than spelled out in speeches?", "Themes can be subtle and take time to notice, but they should be there and consistent."], "hit": "A clear idea runs through the whole film and is woven into the story.", "part": "There's an idea, but it's muddled, contradictory or stated too bluntly.", "miss": "Nothing beneath the plot, or the message contradicts itself."}, {"q": ["Does the idea go beyond the surface? A deep theme does at least one of these:", "Teaches you something or shows you a new perspective.", "Makes you reflect on your own life, choices or beliefs.", "Holds up to thought: the more you think about it, the more there is.", "This judges the ideas, not how the film made you feel (that's Enjoyment and Transcendent). Light films can score here too."], "hit": "It did two or more of these, and the idea keeps opening up.", "part": "It touched one of them, lightly.", "miss": "It stayed on the surface. Nothing to take away."}]}, "Acting": {"tag": "How well the characters are written, and how convincingly they're played.", "subs": [{"q": ["Are the main characters multidimensional, with wants, flaws and contradictions, rather than stock types?", "Do they change or reveal something new over the film? Do you understand why they do what they do, villains included?", "Do they act like themselves? Watch for characters who suddenly turn foolish or change their minds just to push the plot along.", "Do supporting characters feel like people, or just plot devices?", "This half judges the writing of the roles, not the actors."], "hit": "Layered, believable characters you understood and cared about.", "part": "The leads work, but others are thin, or someone's arc doesn't add up.", "miss": "Flat stereotypes. You didn't care what happened to anyone."}, {"q": ["Do you see the character, not the actor? Do voice, body language and small reactions feel true?", "Does the cast feel like they're in the same film, with consistent tone and chemistry between them?", "Is any performance distractingly over the top, wooden or miscast?", "Judge performances by the film's style. Broad comedy acting can be perfect for a broad comedy."], "hit": "Everyone disappeared into their roles.", "part": "Strong leads, with a weak or uneven performance somewhere.", "miss": "Unconvincing acting that kept reminding you it's a movie."}]}, "Dialogue": {"tag": "Whether the words do real work, and whether they sound right coming from these people in this world.", "subs": [{"q": ["Do the lines move the story forward or reveal character: what people want, who they are, how they feel about each other?", "Is there subtext, with people saying one thing and meaning another?", "Red flags: characters telling each other things they both already know, narrating what we can see, or speeches that exist only to inform the audience."], "hit": "Sharp dialogue where every scene's talk mattered.", "part": "Mostly good, with some clunky exposition or flat exchanges.", "miss": "Lines that over-explain, state the obvious or go nowhere."}, {"q": ["Does the way people talk fit their world: era, place, age, background and job?", "Does it sound like real people, or convincingly stylised if that's the film's approach?", "Red flags: modern slang in a period piece, characters winking at the audience, or jokes that undercut tension when the film isn't meant to be playful."], "hit": "Every voice sounded right for who they are and where they are.", "part": "A few lines rang false or broke the mood.", "miss": "The dialogue repeatedly reminded you you're watching a movie."}]}, "Look": {"tag": "How the film looks: the camera and light, and the world in front of the camera.", "subs": [{"q": ["Is there a deliberate visual language, with framing, camera movement and shot choices that stay consistent?", "Does the lighting set the mood of each scene?", "Can you always follow the action, even in a chaotic handheld style?", "Are there shots that tell you something without words?"], "hit": "Striking, purposeful images. The look itself told the story.", "part": "Competent but plain, or inconsistent in places.", "miss": "Flat, confusing or careless visuals."}, {"q": ["The world in front of the camera: sets, locations, costumes and props.", "Does the world feel real and lived-in, or convincingly imagined?", "Do costumes and spaces tell you something about the characters?", "Is there attention to detail, or does anything look cheap, fake or out of place? (Visual effects are judged under Editing & effects.)"], "hit": "A rich, detailed world you believed in completely.", "part": "Mostly convincing, with some generic or cheap-looking spots.", "miss": "It looked like a set, or nothing about the world stood out."}]}, "Editing & effects": {"tag": "The rhythm of the film, and how seamlessly its constructed parts blend in.", "subs": [{"q": ["The rhythm from scene to scene, not whether you enjoyed the film (that's Enjoyment, under Attraction).", "Does each scene last as long as it needs to, no longer and no shorter?", "Does the cutting match the tone: tight for tension, lingering for emotion, crisp for comedy timing?", "Red flags: scenes that drag, moments that needed room but were rushed, a bloated runtime, confusing cuts."], "hit": "Perfectly paced. Not a wasted minute.", "part": "Some drag or rushing, or it ran a bit long.", "miss": "The pacing actively hurt the film."}, {"q": ["Do visual effects, makeup, stunts and practical effects look convincing and blend with the real footage?", "Do they serve the story, or show off at its expense?", "Did anything look fake enough to break your immersion?", "No visual effects? Judge the practical craft that is there: makeup, ageing, stunts, props, fights, even simple blood or injuries."], "hit": "Seamless. You never doubted what you saw.", "part": "Mostly convincing, with a few shots that looked off.", "miss": "Fake-looking work that repeatedly broke the illusion."}]}, "Soundtrack": {"tag": "Everything you hear: the sound of the world and the music laid over it.", "subs": [{"q": ["Is the dialogue clear and the mix balanced, so you never strain to hear or get blasted?", "Do ambient sounds and effects make the world feel real and physical?", "Is silence used well?", "Red flags: muddy dialogue, fake-sounding effects, or noise that drowns out the scene."], "hit": "Immersive sound that made the world feel real.", "part": "Fine, but forgettable, or with a few mixing problems.", "miss": "Poor sound that pulled you out or made it hard to follow."}, {"q": ["Does the music support the story and emotion, rather than telling you how to feel?", "Are there memorable themes or motifs tied to characters or moments?", "Do the song choices fit?", "No score at all can still be a Hit if that choice is deliberate and works."], "hit": "Music that elevated scenes and stuck with you.", "part": "Appropriate but generic, or overbearing in spots.", "miss": "Mismatched, manipulative or distracting music."}]}, "Directing": {"tag": "The guiding hand: one clear vision, carried all the way to a landing.", "subs": [{"q": ["Does it feel like one clear point of view, with a consistent tone and style and every element pulling the same way?", "Do you sense deliberate choices behind what you're seeing?", "Red flags: tonal whiplash, a made-by-committee feel, or scenes that seem to belong to different films."], "hit": "A confident, unmistakable vision from start to finish.", "part": "A vision is there, but it wavers, or the tone is uneven.", "miss": "Aimless or confused. No clear idea of what it wanted to be."}, {"q": ["Does the film land? Does the ending pay off what was set up: character arcs, themes, mysteries, promises?", "Is it earned, rather than rushed, abrupt or too neat?", "Open or ambiguous endings count, as long as they feel intentional and satisfying, not unfinished."], "hit": "A satisfying ending that made the whole film better.", "part": "Fine, but rushed, too long, or with some threads left dangling.", "miss": "It fell apart, cheated, or undid what came before."}]}, "It": {"tag": "What makes it special: originality, and an impact you can't fully explain. The most personal part of the scale.", "subs": [{"q": ["Is the film original: a new idea, a fresh take on a familiar genre, or a technique you haven't seen before?", "Could you recognise it from a single scene?", "This is the only place originality is scored. Hook only judges how gripping the setup is."], "hit": "Unlike anything you've seen.", "part": "A fresh spin on familiar material.", "miss": "Derivative. You've seen this film before."}, {"q": ["The hardest to put into words, and that's the point. Does it have a pull on you beyond what you can explain?", "This is what lasts after the credits: not whether you had fun watching (Enjoyment) or what it's about (Depth), but whether it stays with you.", "Will you still be thinking about it in a month? Compare with your gut rating."], "hit": "It got under your skin. It'll stay with you.", "part": "It moved you in moments.", "miss": "Watched it, done, moving on."}]}};
+const DESC = {"Script": {"tag": "The structure and logic of the story: is it well built, and does it hold together?", "subs": [{"q": ["Does the story have a clear shape (a setup, rising conflict, turning points and a climax) that keeps you oriented and curious about what happens next?", "Unconventional or non-linear structures are fine, as long as any confusion is deliberate and pays off, not accidental.", "Do subplots connect back to the main story, or do they wander off and never matter?"], "hit": "You always knew where you were and wanted to know what came next.", "part": "Mostly clear, but with a sagging middle, a muddled stretch or a subplot that went nowhere.", "miss": "Shapeless, confusing, or so predictable you checked out."}, {"q": ["Does the story follow its own rules? Realism isn't required (magic, time travel and talking animals are all fine), but once the film sets its rules, it has to stick to them.", "Do events follow from what came before, or does the plot need coincidences and conveniences to move?", "Watch for plot holes and problems that get solved out of nowhere. (Whether characters act like themselves is judged under Characters.)"], "hit": "Everything followed its own logic. You never stopped to ask “wait, why?”", "part": "One or two moments that strained belief, but they didn't sink the film.", "miss": "It broke its own logic or relied on contrivances often enough to pull you out."}]}, "Attraction": {"tag": "Why you'd want to watch it, and whether watching it was actually a good time.", "subs": [{"q": ["Does the opening and setup grab you? By the end of the first act, do you understand what's at stake and want to find out what happens?", "This half is about how gripping the setup is, not how original it is. Originality is judged in the “It” factor.", "Could you pitch the setup to a friend in one sentence and have them want to watch it?"], "hit": "Hooked early. You were invested before the story really got going.", "part": "It took a while to get going, or the stakes felt vague at first.", "miss": "It never gave you a reason to care about what happens."}, {"q": ["Simply: did you have a good time while watching? Did it deliver what its genre promises: scares in horror, laughs in comedy, thrills in action, emotion in drama?", "This is the experience in the moment, not the scene-to-scene rhythm (that's Pace) and not what stays with you afterwards (that's Transcendent).", "A slow or harrowing film that held you completely is still a Hit here."], "hit": "You enjoyed it from start to finish.", "part": "Enjoyable in parts, with stretches where your attention drifted.", "miss": "A chore to sit through. You checked the time or your phone."}]}, "Theme": {"tag": "What the film is really about beneath the plot, and how much it stays with you.", "subs": [{"q": ["Can you name what the film is about beneath its plot: grief, ambition, family, power, identity, love, survival?", "Is the idea expressed through the story and characters, rather than spelled out in speeches?", "Themes can be subtle and take time to notice, but they should be there and consistent."], "hit": "A clear idea runs through the whole film and is woven into the story.", "part": "There's an idea, but it's muddled, contradictory or stated too bluntly.", "miss": "Nothing beneath the plot, or the message contradicts itself."}, {"q": ["Does the idea go beyond the surface? A deep theme does at least one of these:", "Teaches you something or shows you a new perspective.", "Makes you reflect on your own life, choices or beliefs.", "Holds up to thought: the more you think about it, the more there is.", "This judges the ideas, not how the film made you feel (that's Enjoyment and Transcendent). Light films can score here too."], "hit": "It did two or more of these, and the idea keeps opening up.", "part": "It touched one of them, lightly.", "miss": "It stayed on the surface. Nothing to take away."}]}, "Acting": {"tag": "How well the characters are written, and how convincingly they're played.", "subs": [{"q": ["Are the main characters multidimensional, with wants, flaws and contradictions, rather than stock types?", "Do they change or reveal something new over the film? Do you understand why they do what they do, villains included?", "Do they act like themselves? Watch for characters who suddenly turn foolish or change their minds just to push the plot along.", "Do supporting characters feel like people, or just plot devices?", "This half judges the writing of the roles, not the actors."], "hit": "Layered, believable characters you understood and cared about.", "part": "The leads work, but others are thin, or someone's arc doesn't add up.", "miss": "Flat stereotypes. You didn't care what happened to anyone."}, {"q": ["Do you see the character, not the actor? Do voice, body language and small reactions feel true?", "Does the cast feel like they're in the same film, with consistent tone and chemistry between them?", "Is any performance distractingly over the top, wooden or miscast?", "Judge performances by the film's style. Broad comedy acting can be perfect for a broad comedy."], "hit": "Everyone disappeared into their roles.", "part": "Strong leads, with a weak or uneven performance somewhere.", "miss": "Unconvincing acting that kept reminding you it's a movie."}]}, "Dialogue": {"tag": "Whether the words do real work, and whether they sound right coming from these people in this world.", "subs": [{"q": ["Do the lines move the story forward or reveal character: what people want, who they are, how they feel about each other?", "Is there subtext, with people saying one thing and meaning another?", "Red flags: characters telling each other things they both already know, narrating what we can see, or speeches that exist only to inform the audience."], "hit": "Sharp dialogue where every scene's talk mattered.", "part": "Mostly good, with some clunky exposition or flat exchanges.", "miss": "Lines that over-explain, state the obvious or go nowhere."}, {"q": ["Does the way people talk fit their world: era, place, age, background and job?", "Does it sound like real people, or convincingly stylised if that's the film's approach?", "Red flags: modern slang in a period piece, characters winking at the audience, or jokes that undercut tension when the film isn't meant to be playful."], "hit": "Every voice sounded right for who they are and where they are.", "part": "A few lines rang false or broke the mood.", "miss": "The dialogue repeatedly reminded you you're watching a movie."}]}, "Look": {"tag": "How the film looks: the camera and light, and the world in front of the camera.", "subs": [{"q": ["Is there a deliberate visual language, with framing, camera movement and shot choices that stay consistent?", "Does the lighting set the mood of each scene?", "Can you always follow the action, even in a chaotic handheld style?", "Are there shots that tell you something without words?"], "hit": "Striking, purposeful images. The look itself told the story.", "part": "Competent but plain, or inconsistent in places.", "miss": "Flat, confusing or careless visuals."}, {"q": ["The world in front of the camera: sets, locations, costumes and props.", "Does the world feel real and lived-in, or convincingly imagined?", "Do costumes and spaces tell you something about the characters?", "Is there attention to detail, or does anything look cheap, fake or out of place? (Visual effects are judged under Editing & effects.)"], "hit": "A rich, detailed world you believed in completely.", "part": "Mostly convincing, with some generic or cheap-looking spots.", "miss": "It looked like a set, or nothing about the world stood out."}]}, "Editing & effects": {"tag": "The rhythm of the film, and how seamlessly its constructed parts blend in.", "subs": [{"q": ["The rhythm from scene to scene, not whether you enjoyed the film (that's Enjoyment, under Attraction).", "Does each scene last as long as it needs to, no longer and no shorter?", "Does the cutting match the tone: tight for tension, lingering for emotion, crisp for comedy timing?", "Red flags: scenes that drag, moments that needed room but were rushed, a bloated runtime, confusing cuts."], "hit": "Perfectly paced. Not a wasted minute.", "part": "Some drag or rushing, or it ran a bit long.", "miss": "The pacing actively hurt the film."}, {"q": ["Do visual effects, makeup, stunts and practical effects look convincing and blend with the real footage?", "Do they serve the story, or show off at its expense?", "Did anything look fake enough to break your immersion?", "No visual effects? Judge the practical craft that is there: makeup, ageing, stunts, props, fights, even simple blood or injuries."], "hit": "Seamless. You never doubted what you saw.", "part": "Mostly convincing, with a few shots that looked off.", "miss": "Fake-looking work that repeatedly broke the illusion."}]}, "Soundtrack": {"tag": "Everything you hear: the sound of the world and the music laid over it.", "subs": [{"q": ["Is the dialogue clear and the mix balanced, so you never strain to hear or get blasted?", "Do ambient sounds and effects make the world feel real and physical?", "Is silence used well?", "Red flags: muddy dialogue, fake-sounding effects, or noise that drowns out the scene."], "hit": "Immersive sound that made the world feel real.", "part": "Fine, but forgettable, or with a few mixing problems.", "miss": "Poor sound that pulled you out or made it hard to follow."}, {"q": ["Does the music support the story and emotion, rather than telling you how to feel?", "Are there memorable themes or motifs tied to characters or moments?", "Do the song choices fit?", "No score at all can still be a Hit if that choice is deliberate and works."], "hit": "Music that elevated scenes and stuck with you.", "part": "Appropriate but generic, or overbearing in spots.", "miss": "Mismatched, manipulative or distracting music."}]}, "Directing": {"tag": "The guiding hand: one clear vision, carried all the way to a landing.", "subs": [{"q": ["Does it feel like one clear point of view, with a consistent tone and style and every element pulling the same way?", "Do you sense deliberate choices behind what you're seeing?", "Red flags: tonal whiplash, a made-by-committee feel, or scenes that seem to belong to different films."], "hit": "A confident, unmistakable vision from start to finish.", "part": "A vision is there, but it wavers, or the tone is uneven.", "miss": "Aimless or confused. No clear idea of what it wanted to be."}, {"q": ["Does the film land? Does the ending pay off what was set up: character arcs, themes, mysteries, promises?", "Is it earned, rather than rushed, abrupt or too neat?", "Open or ambiguous endings count, as long as they feel intentional and satisfying, not unfinished."], "hit": "A satisfying ending that made the whole film better.", "part": "Fine, but rushed, too long, or with some threads left dangling.", "miss": "It fell apart, cheated, or undid what came before."}]}, "It": {"tag": "What makes it special: originality, and an impact you can't fully explain. The most personal part of the scale.", "subs": [{"q": ["Is the film original: a new idea, a fresh take on a familiar genre, or a technique you haven't seen before?", "Could you recognise it from a single scene?", "This is the only place originality is scored. Hook only judges how gripping the setup is."], "hit": "Unlike anything you've seen.", "part": "A fresh spin on familiar material.", "miss": "Derivative. You've seen this film before."}, {"q": ["The hardest to put into words, and that's the point. Does it have a pull on you beyond what you can explain?", "This is what lasts after the credits: not whether you had fun watching (Enjoyment) or what it's about (Depth), but whether it stays with you.", "Will you still be thinking about it in a month? Compare with your gut rating."], "hit": "It got under your skin. It'll stay with you.", "part": "It moved you in moments.", "miss": "Watched it, done, moving on."}]}};
 // Judge every half by what the film is going for, so no genre starts with an advantage
 const SYSTEMS = {
   scale: {
     name: "Cinecopia",
     note: '10 elements, each split into two halves. <b>Hit</b> fills a half, <b>Partly</b> fills it halfway, <b>Miss</b> leaves it empty. Judge each half by what the film is going for, not by how serious it is. Tap <b>i</b> next to an element to see what to look for.',
     groups: [
-      ["Plot", ["Story arc", "A clear shape that keeps you curious"], ["Plausibility", "The world and the plot follow their own rules"]],
+      ["Script", ["Story arc", "A clear shape that keeps you curious"], ["Plausibility", "The world and the plot follow their own rules"]],
       ["Attraction", ["Hook", "The setup grabs you early"], ["Enjoyment", "A good time while watching"]],
       ["Theme", ["Identity", "A clear idea beneath the plot"], ["Depth", "Ideas that teach or provoke you"]],
       ["Acting", ["Characters", "Well-written, layered roles who act like themselves"], ["Performance", "You see the character, not the actor"]],
@@ -2530,6 +2554,48 @@ for (const s of Object.values(SYSTEMS)) {
   s.items = []; s.groups.forEach((g, gi) => g.subs.forEach(sub => s.items.push({ gi, ...sub })));
   s.max = s.opts[s.opts.length - 1].v; // per item
 }
+
+/* ---------- Your own scale ----------
+   Everyone starts on Cinecopia's 10 elements, and can build their own: 2 to 10 elements, each either two halves
+   or a single Miss / Partly / Hit (stored as two equal halves, so every element is worth the same).
+   A film scored on a custom scale keeps a snapshot of it (f.sc), so editing your scale never changes old scores.
+   Stars stay comparable: the points are scaled to /10 whatever the number of elements. */
+SYSTEMS.scale.groups.forEach((g, gi) => { g.id = "c" + (gi + 1); g.single = false; });
+SYSTEMS.scale.id = "cine"; SYSTEMS.scale.norm = 1;
+const SCHEMES = new Map();
+function buildScheme(sc) {
+  if (!sc || sc.id === "cine" || !Array.isArray(sc.els) || sc.els.length < 2) return SYSTEMS.scale;
+  const key = JSON.stringify(sc); if (SCHEMES.has(key)) return SCHEMES.get(key);
+  const S = { id: String(sc.id), v: Number(sc.v) || 1, custom: true, name: "Your scale", opts: SYSTEMS.scale.opts, example: null,
+    note: "Your own elements. <b>Hit</b> fills a part, <b>Partly</b> fills it halfway, <b>Miss</b> leaves it empty. Every element counts the same." };
+  S.groups = sc.els.slice(0, 10).map(e => {
+    const single = !!e.s, def = /^c(\d+)$/.test(e.id || "") ? SYSTEMS.scale.groups[+String(e.id).slice(1) - 1] : null;
+    const parts = single ? [{ label: String(e.n || ""), hint: String(e.h || "") }, { label: String(e.n || ""), hint: "" }]
+      : [0, 1].map(k => { const x = (e.p || [])[k] || {}; return { label: String(x.l || ""), hint: String(x.h || "") }; });
+    const same = def && !single && parts.every((x, k) => x.label === def.subs[k].label);
+    return { id: String(e.id), name: String(e.n || "Element"), single, hint: String(e.h || ""), desc: same ? def.desc : null, lens: same ? +String(e.id).slice(1) - 1 : null, subs: parts };
+  });
+  S.items = []; S.groups.forEach((g, gi) => g.subs.forEach(sub => S.items.push({ gi, ...sub }))); S.max = 0.5; S.norm = 10 / S.groups.length;
+  SCHEMES.set(key, S); return S;
+}
+SYSTEMS.scale.groups.forEach((g, gi) => { g.lens = gi; });
+const schemeOf = f => (f && f.sc ? buildScheme(f.sc) : SYSTEMS.scale);
+const LS_SCALE = "fs-scale";
+function myScaleDef() { try { const d = JSON.parse(localStorage.getItem(LS_SCALE) || "null"); return d && Array.isArray(d.els) && d.els.length >= 2 ? d : null; } catch (e) { return null; } }
+const myScheme = () => buildScheme(myScaleDef());
+const formScheme = F => (F && F.sc ? buildScheme(F.sc) : myScheme());
+const schemeKey = S => S.custom ? S.id + ":" + S.v + ":" + JSON.stringify(S.groups.map(g => [g.id, g.name, g.single, g.subs.map(x => x.label + x.hint)])) : "cine";
+function scSnap(S) { return S.custom ? { id: S.id, v: S.v, els: S.groups.map(g => g.single ? { id: g.id, n: g.name, s: 1, h: g.hint } : { id: g.id, n: g.name, p: g.subs.map(x => ({ l: x.label, h: x.hint })) }) } : null; }
+const sumOf = (S, marks) => marks.reduce((a, m) => a + (m || 0), 0) * (S.norm || 1);
+// element ratios of a film, lined up with a reference scale's elements (null where the film wasn't scored on that element)
+function elRatios(f, ref) {
+  const S = schemeOf(f), mk = Array.isArray(f.marks) ? f.marks : [], R = ref || myScheme();
+  if (mk.length !== S.items.length) return R.groups.map(() => null);
+  const gt = groupTotals(S, mk), by = new Map(S.groups.map((g, gi) => [g.id, gt[gi] / (g.subs.length * S.max)]));
+  return R.groups.map(g => by.has(g.id) ? by.get(g.id) : null);
+}
+const avgEl = (set, gi, ref) => { let t = 0, n = 0; set.forEach(f => { const v = elRatios(f, ref)[gi]; if (v != null) { t += v; n++; } }); return n ? t / n : 0; };
+const fullOn = (f, ref) => isFull(f) && elRatios(f, ref).every(v => v != null); // scored on every element of that scale
 
 const forms = {};
 for (const k in SYSTEMS) forms[k] = { marks: SYSTEMS[k].items.map(() => null), title: "", watched: "", note: "", with: [], editingId: null, example: false, gut: null, poster: null, liked: false, open: null, filmKey: null, keyTitle: null, word: "", rewatch: false };
@@ -2582,7 +2648,9 @@ function segFor(S, i) {
   return seg;
 }
 function buildRows() {
-  const S = SYSTEMS[sys]; rowsEl.replaceChildren();
+  const S = formScheme(forms[sys]); rowsEl.replaceChildren(); rowsEl.dataset.sk = schemeKey(S);
+  strip.replaceChildren(); S.groups.forEach((g, gi) => { const fr = document.createElement("div"); fr.className = "frame"; fr.textContent = String(gi + 1).padStart(2, "0"); strip.appendChild(fr); });
+  const mb = document.querySelectorAll("#modeSwitch button"); if (mb.length === 2) { mb[0].textContent = `Full · ${S.groups.reduce((a, g) => a + (g.single ? 1 : 2), 0)} taps`; mb[1].textContent = `Quick · ${S.groups.length}`; }
   if (sys === "mine") {
     S.items.forEach((it, i) => {
       const row = document.createElement("div"); row.className = "row";
@@ -2593,30 +2661,30 @@ function buildRows() {
   } else {
     let i = 0;
     S.groups.forEach((g, gi) => {
-      const el = document.createElement("div"); el.className = "elem";
+      const el = document.createElement("div"); el.className = "elem" + (g.single ? " single" : "");
       const h = document.createElement("div"); h.className = "ehead";
       const n = document.createElement("span"); n.className = "num"; n.textContent = String(gi + 1).padStart(2, "0");
       const nm = document.createElement("span"); nm.className = "name"; nm.textContent = g.name;
       const t = document.createElement("span"); t.className = "etot"; t.id = "etot" + gi;
       const pk = document.createElement("button"); pk.type = "button"; pk.className = "peek";
       pk.setAttribute("aria-expanded", "false"); pk.setAttribute("aria-controls", "edesc" + gi);
-      pk.setAttribute("aria-label", "What to look for in " + g.name); pk.textContent = "i";
+      pk.setAttribute("aria-label", "What to look for in " + g.name); pk.textContent = "i"; if (!g.desc) pk.hidden = true;
       const nameWrap = document.createElement("span"); nameWrap.className = "namewrap"; nameWrap.append(nm, pk);
       const nb = document.createElement("button"); nb.type = "button"; nb.className = "peek notebtn"; nb.id = "nbtn" + gi; nb.textContent = "✎";
       nb.setAttribute("aria-label", "Add a note on " + g.name); nb.setAttribute("aria-expanded", "false");
       nameWrap.appendChild(nb);
       h.append(n, nameWrap, t); el.appendChild(h);
       const d = document.createElement("div"); d.className = "edesc"; d.id = "edesc" + gi; d.hidden = true;
-      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc.tag; d.appendChild(tg);
+      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; d.appendChild(tg);
       g.subs.forEach((sub, si) => {
-        const info = g.desc.subs[si]; if (!info) return;
+        const info = g.desc && g.desc.subs[si]; if (!info) return;
         const blk = document.createElement("div"); blk.className = "eblk";
         const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
         const ul = document.createElement("ul");
         info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
         blk.appendChild(ul);
         // the genre's reading of this half (filled in by applyLens; hidden when there's no genre or it reads the same)
-        const ip = document.createElement("p"); ip.className = "eintent"; ip.dataset.k = gi + "." + si; ip.hidden = true; blk.appendChild(ip);
+        const ip = document.createElement("p"); ip.className = "eintent"; if (g.lens != null) ip.dataset.k = g.lens + "." + si; ip.hidden = true; blk.appendChild(ip);
         const rub = document.createElement("div"); rub.className = "rubric";
         [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
           if (!info[k]) return;
@@ -2652,11 +2720,12 @@ function buildRows() {
         qs.appendChild(b);
       });
       q.appendChild(qs); el.appendChild(q);
+      if (g.single && g.hint) { const hs = document.createElement("small"); hs.className = "qhint"; hs.textContent = g.hint; q.appendChild(hs); }
       g.subs.forEach((sub, si) => {
         const r = document.createElement("div"); r.className = "sub";
         const txt = document.createElement("div");
         const b = document.createElement("b"); b.textContent = sub.label;
-        const sm = document.createElement("small"); sm.textContent = sub.hint; sm.dataset.k = gi + "." + si; sm.dataset.base = sub.hint;
+        const sm = document.createElement("small"); sm.textContent = sub.hint; if (g.lens != null) sm.dataset.k = g.lens + "." + si; sm.dataset.base = sub.hint;
         txt.append(b, sm); r.append(txt, segFor(S, i)); el.appendChild(r); i++;
       });
       rowsEl.appendChild(el);
@@ -2694,6 +2763,57 @@ function applyLens() {
   document.querySelectorAll("#rows .sub small[data-k]").forEach(sm => { const t = lens[sm.dataset.k] || sm.dataset.base; if (sm.textContent !== t) sm.textContent = t; sm.classList.toggle("lensed", !!lens[sm.dataset.k]); });
 }
 $("lensSel").addEventListener("change", e => { forms[sys].lens = e.target.value; saveDraft(); applyLens(); });
+/* ---------- Your scale: the editor in Settings ---------- */
+const defEls = () => SYSTEMS.scale.groups.map(g => ({ id: g.id, n: g.name, p: g.subs.map(x => ({ l: x.label, h: x.hint })) }));
+let scaleDraft = null;
+function scaleEls() { const d = myScaleDef(); return JSON.parse(JSON.stringify(d ? d.els : defEls())); }
+function renderScaleEd() {
+  const box = $("scaleEd"); if (!box) return; if (!scaleDraft) scaleDraft = scaleEls();
+  box.replaceChildren();
+  scaleDraft.forEach((e, ei) => {
+    const card = document.createElement("div"); card.className = "scel";
+    const top = document.createElement("div"); top.className = "sctop";
+    const no = document.createElement("span"); no.className = "num"; no.textContent = String(ei + 1).padStart(2, "0");
+    const nm = document.createElement("input"); nm.className = "field"; nm.maxLength = 28; nm.value = e.n || ""; nm.placeholder = "Element name"; nm.setAttribute("aria-label", `Element ${ei + 1} name`);
+    nm.addEventListener("input", () => { e.n = nm.value; });
+    const mode = document.createElement("select"); mode.className = "field"; mode.setAttribute("aria-label", `How ${e.n || "this element"} is scored`);
+    [["2", "Two halves"], ["1", "One mark"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; mode.appendChild(o); });
+    mode.value = e.s ? "1" : "2";
+    mode.addEventListener("change", () => { if (mode.value === "1") { e.s = 1; e.h = e.h || ((e.p || [])[0] || {}).h || ""; delete e.p; } else { delete e.s; e.p = e.p || [{ l: "", h: e.h || "" }, { l: "", h: "" }]; delete e.h; } renderScaleEd(); });
+    const mv = (d, lbl, sym) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small icon"; b.textContent = sym; b.setAttribute("aria-label", lbl);
+      b.disabled = (d < 0 && ei === 0) || (d > 0 && ei === scaleDraft.length - 1); b.addEventListener("click", () => { const j = ei + d; [scaleDraft[ei], scaleDraft[j]] = [scaleDraft[j], scaleDraft[ei]]; renderScaleEd(); }); return b; };
+    const del = document.createElement("button"); del.type = "button"; del.className = "btn small icon"; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${e.n || "this element"}`);
+    del.addEventListener("click", () => { if (scaleDraft.length <= 2) { $("scaleMsg").textContent = "A scale needs at least 2 elements."; return; } scaleDraft.splice(ei, 1); renderScaleEd(); });
+    top.append(no, nm, mode, mv(-1, "Move up", "↑"), mv(1, "Move down", "↓"), del); card.appendChild(top);
+    const part = (lab, val, ph, on) => { const i = document.createElement("input"); i.className = "field"; i.maxLength = lab ? 28 : 90; i.value = val || ""; i.placeholder = ph; i.addEventListener("input", () => on(i.value)); return i; };
+    if (e.s) { const r = document.createElement("div"); r.className = "scpart one"; r.append(part(false, e.h, "What to look for (optional)", v => e.h = v)); card.appendChild(r); }
+    else (e.p = e.p || [{}, {}]).forEach((x, k) => { const r = document.createElement("div"); r.className = "scpart";
+      r.append(part(true, x.l, k ? "Second half" : "First half", v => x.l = v), part(false, x.h, "What to look for (optional)", v => x.h = v)); card.appendChild(r); });
+    box.appendChild(card);
+  });
+  $("scaleAdd").disabled = scaleDraft.length >= 10; $("scaleAdd").textContent = scaleDraft.length >= 10 ? "10 is the most" : "+ Add an element";
+}
+function saveScale(els, quiet) {
+  const clean = els.map(e => e.s ? { id: e.id, n: String(e.n || "").trim().slice(0, 28), s: 1, h: String(e.h || "").trim().slice(0, 90) }
+    : { id: e.id, n: String(e.n || "").trim().slice(0, 28), p: (e.p || []).slice(0, 2).map(x => ({ l: String(x.l || "").trim().slice(0, 28), h: String(x.h || "").trim().slice(0, 90) })) });
+  if (clean.length < 2 || clean.length > 10) return "Use 2 to 10 elements.";
+  if (clean.some(e => !e.n)) return "Give every element a name.";
+  if (clean.some(e => !e.s && e.p.some(x => !x.l))) return "Name both halves, or switch the element to One mark.";
+  const isDefault = JSON.stringify(clean) === JSON.stringify(defEls().map(e => ({ id: e.id, n: e.n, p: e.p.map(x => ({ l: x.l, h: x.h })) })));
+  const old = myScaleDef(), def = isDefault ? null : { id: (old && old.id) || "s" + Date.now().toString(36), v: ((old && old.v) || 0) + 1, els: clean };
+  if (old && def && JSON.stringify(old.els) === JSON.stringify(def.els)) return null; // nothing changed
+  try { def ? localStorage.setItem(LS_SCALE, JSON.stringify(def)) : localStorage.removeItem(LS_SCALE); } catch (e) {}
+  if (!quiet && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ scale: def }, { merge: true }).catch(() => {});
+  scaleChanged(); return null;
+}
+function scaleChanged() {
+  const F = forms.scale; if (!F.sc && !F.marks.some(m => m != null)) F.marks = myScheme().items.map(() => null); // an untouched new film follows your new scale
+  addElementSorts(); buildRows(); render(); diaryDirty = true; tasteDirty = true; try { renderTaste(); } catch (e) {}
+}
+$("scaleAdd").addEventListener("click", () => { if (scaleDraft.length >= 10) return; scaleDraft.push({ id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: "", s: 1, h: "" }); renderScaleEd(); const ins = $("scaleEd").querySelectorAll(".sctop input"); ins[ins.length - 1].focus(); });
+$("scaleReset").addEventListener("click", () => { scaleDraft = defEls(); renderScaleEd(); $("scaleMsg").textContent = "Cinecopia's 10 are back in the editor. Save to use them."; });
+$("scaleSave").addEventListener("click", () => { const err = saveScale(scaleDraft); $("scaleMsg").textContent = err || "Saved. New films are scored on this scale; films you already scored keep theirs."; if (!err) { scaleDraft = null; renderScaleEd(); } });
+renderScaleEd();
 let markTouch = false; const lastLeft = {};
 // How much detail a new entry starts with: "full" shows the scoring, "quick" starts with Log it
 function depthPref() { try { return localStorage.getItem("fs-depth") === "quick" ? "quick" : "full"; } catch (e) { return "full"; } }
@@ -2710,7 +2830,10 @@ document.querySelectorAll("#depthSwitch button").forEach(b => b.addEventListener
 paintDepth();
 function scoringOpen(F) { return F.open != null ? F.open : depthPref() === "full" || F.marks.some(m => m != null); }
 function render() {
-  const S = SYSTEMS[sys], F = forms[sys]; try { applyLens(); } catch (e) {}
+  const F = forms[sys], S = formScheme(F);
+  if (F.marks.length !== S.items.length) F.marks = S.items.map((_, i) => F.marks[i] ?? null);
+  if (rowsEl.dataset.sk !== schemeKey(S)) buildRows();
+  try { applyLens(); } catch (e) {}
   document.querySelectorAll("#rows .seg button").forEach(b => {
     const on = F.marks[+b.dataset.i] === +b.dataset.v;
     b.setAttribute("aria-pressed", String(on));
@@ -2744,7 +2867,7 @@ function render() {
       w.style.setProperty("--pf", f); w.style.setProperty("--pc", `var(${m == null ? "--field" : f >= 1 ? "--hit" : f > 0 ? "--part" : "--miss"})`); w.classList.toggle("z", m === 0); });
   });
   const left = F.marks.filter(m => m == null).length;
-  const total = F.marks.reduce((a, m) => a + (m || 0), 0);
+  const total = sumOf(S, F.marks);
   const shown = left === F.marks.length ? 0 : toStars(total).rounded;
   $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
@@ -2752,7 +2875,9 @@ function render() {
   $("stars").innerHTML = left === F.marks.length ? starsHTML(0) : starsHTML(rounded);
   const doReveal = markTouch && !left && lastLeft[sys] > 0; markTouch = false; lastLeft[sys] = left;
   if (doReveal) revealStars(rounded, F.gut);
-  $("lbnote").innerHTML = left ? `${F.marks.length - left} of ${F.marks.length} rated · ${left} to go`
+  // a one-mark element counts as one tap, not two halves
+  let nTap = 0, lTap = 0; S.groups.forEach((g, gi) => { const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0), use = g.single ? idx.slice(0, 1) : idx; nTap += use.length; lTap += use.filter(i => F.marks[i] == null).length; });
+  $("lbnote").innerHTML = left ? `${nTap - lTap} of ${nTap} rated · ${lTap} to go`
     : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
@@ -2855,7 +2980,7 @@ function admitLine(f) { // "Admits two · with Dana & Sam"
 }
 function setSystem(k) {
   if (k !== sys) { stashFields(); sys = k; }
-  $("sysnote").innerHTML = SYSTEMS[sys].note;
+  $("sysnote").innerHTML = formScheme(forms[sys]).note;
   buildRows(); loadFields(); setStatus(""); render();
 }
 $("title").addEventListener("input", () => { render(); saveDraft(); });
@@ -2972,7 +3097,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch, word: k === sys ? $("word").value : (F.word || ""),
+    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch, word: k === sys ? $("word").value : (F.word || ""),
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !d.word.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -2984,8 +3109,8 @@ function loadDrafts() {
   for (const k in SYSTEMS) {
     try {
       const d = JSON.parse(localStorage.getItem("fs-draft-" + k) || "null");
-      if (!d || !Array.isArray(d.marks) || d.marks.length !== SYSTEMS[k].items.length) continue;
-      const F = forms[k];
+      if (!d || !Array.isArray(d.marks) || d.marks.length !== buildScheme(d.sc || myScaleDef()).items.length) continue;
+      const F = forms[k]; F.sc = d.sc || undefined;
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
       F.gut = typeof d.gut === "number" ? d.gut : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
@@ -3008,8 +3133,8 @@ function loadDrafts() {
 }
 
 function breakdownText() {
-  const S = SYSTEMS[sys], F = forms[sys];
-  const t = $("title").value.trim(), total = F.marks.reduce((a, m) => a + (m || 0), 0);
+  const F = forms[sys], S = formScheme(F);
+  const t = $("title").value.trim(), total = sumOf(S, F.marks);
   const gt = groupTotals(S, F.marks), gd = groupDone(S, F.marks);
   const parts = S.groups.map((g, gi) => `${g.name} ${gd[gi] ? frac(gt[gi]) : "–"}`);
   const note = $("note").value.trim();
@@ -3040,15 +3165,15 @@ function parkCurrent() {
   if (F.shelfKey && !F.marks.some(m => m != null) && !(F.elNotes || []).some(x => x && x.trim())) return false;
   const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
   const m = readParked();
-  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
+  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
     elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, word: F.word || "", rewatch: !!F.rewatch, at: Date.now() };
   writeParked(m); return true;
 }
 function takeParked(key) { if (!key) return null; const m = readParked(), d = m[key]; if (!d) return null; delete m[key]; writeParked(m); return d; }
 function dropParked(key) { if (!key) return; const m = readParked(); if (m[key]) { delete m[key]; writeParked(m); } }
 function applyParked(F, d, key) {
-  const n = SYSTEMS.scale.items.length;
-  if (Array.isArray(d.marks) && d.marks.length === n) F.marks = d.marks.map(x => typeof x === "number" ? x : null);
+  const S = buildScheme(d.sc || myScaleDef());
+  if (Array.isArray(d.marks) && d.marks.length === S.items.length) { F.sc = d.sc || undefined; F.marks = d.marks.map(x => typeof x === "number" ? x : null); }
   F.gut = typeof d.gut === "number" ? d.gut : F.gut; F.liked = !!d.liked || F.liked; F.note = d.note || F.note || ""; F.with = Array.isArray(d.with) && d.with.length ? d.with.slice() : F.with; F.where = F.where || cleanWhere(d.where);
   F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open;
   F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
@@ -3066,8 +3191,8 @@ function renderParked() {
     const b = document.createElement("button"); b.type = "button"; b.className = "pgo";
     const pp = cleanPoster(d.poster); if (pp) { const im = new Image(); im.alt = ""; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.remove()); b.appendChild(im); }
     const t = document.createElement("span"); t.className = "pt"; t.textContent = d.title || "Untitled";
-    const n = parkedProgress(d), sm = document.createElement("small"); sm.textContent = n ? `${n}/${SYSTEMS.scale.items.length}` : "gut only";
-    b.append(t, sm); b.setAttribute("aria-label", `Continue scoring ${d.title || "this film"}, ${n} of ${SYSTEMS.scale.items.length} marks done`);
+    const n = parkedProgress(d), sm = document.createElement("small"); const nAll = buildScheme(d.sc || myScaleDef()).items.length; sm.textContent = n ? `${n}/${nAll}` : "gut only";
+    b.append(t, sm); b.setAttribute("aria-label", `Continue scoring ${d.title || "this film"}, ${n} of ${nAll} marks done`);
     b.addEventListener("click", () => resumeParked(k));
     const x = document.createElement("button"); x.type = "button"; x.className = "pdrop"; x.textContent = "×"; x.setAttribute("aria-label", `Discard unfinished scoring for ${d.title || "this film"}`);
     x.addEventListener("click", () => { dropParked(k); renderParked(); renderShelf(); renderWatchlist(); });
@@ -3083,7 +3208,7 @@ function resumeParked(key) {
 }
 function clearForm() {
   const F = forms[sys];
-  F.marks = SYSTEMS[sys].items.map(() => null); F.editingId = null; F.example = false;
+  F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
   F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.word = ""; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
@@ -3094,12 +3219,12 @@ $("clearEx").addEventListener("click", () => { clearForm(); $("title").focus(); 
 let saving = false;
 async function saveEntry(light) {
   if (saving) return;
-  const S = SYSTEMS[sys], F = forms[sys];
+  const F = forms[sys], S = formScheme(F);
   const title = $("title").value.trim(), left = F.marks.filter(m => m == null).length;
   if (!title) { setStatus("Add the film title first."); $("title").focus(); return; }
   if (!light && left) { setStatus(`Rate everything first (${left} left), or use Log without scoring.`); return; }
   if (!filmsCol) { setStatus("Saving isn't available in this view. Use Copy breakdown instead."); return; }
-  const total = light ? null : F.marks.reduce((a, m) => a + m, 0);
+  const total = light ? null : sumOf(S, F.marks);
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
   const gutV = typeof F.gut === "number" ? F.gut : null;
   const body = light ? { system: sys, depth: gutV == null ? "watched" : "gut", title, watched: $("watched").value || today(), marks: null, total: null, stars: gutV,
@@ -3114,6 +3239,7 @@ async function saveEntry(light) {
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+  if (!light && S.custom) body.sc = scSnap(S); // the scale it was scored on travels with it
   if (F.duo) body.duo = F.duo; else if (existing && existing.duo && !F.duoOff) body.duo = existing.duo; // rate-together link survives edits
   if (light && existing && existing.imported) { body.imported = existing.imported; if (existing.lbRun) body.lbRun = existing.lbRun; } // a quick edit keeps it an import; scoring it properly makes it yours
   saving = true; $("save").disabled = true;
@@ -3498,8 +3624,8 @@ function stubFacts(f) {
   // gut vs scale
   if (full && typeof f.gut === "number") { const dg = st - f.gut; if (dg === 0) add("gut", 5, "Your gut called it exactly."); else if (Math.abs(dg) >= 1.5) add("gut", 7, `Scored ${num(Math.abs(dg))}★ ${dg > 0 ? "above" : "below"} your gut.`); }
   // rare full marks on an element
-  if (full) { const S = SYSTEMS.scale, rr = elRatios(f), fl = latestViews(chron.filter(isFull)).filter(x => rootOf(x) !== rootOf(f)).concat([f]);
-    let best = null; S.groups.forEach((gr, gi) => { if (rr[gi] < 1) return; const n = fl.filter(x => elRatios(x)[gi] >= 1).length || 1; if (n <= 3 && (!best || n < best.n)) best = { n, nm: elLabel(gr.name) }; });
+  if (full) { const S = schemeOf(f), rr = elRatios(f, S), fl = latestViews(chron.filter(isFull)).filter(x => rootOf(x) !== rootOf(f)).concat([f]);
+    let best = null; S.groups.forEach((gr, gi) => { if (rr[gi] < 1) return; const n = fl.filter(x => (elRatios(x, S)[gi] ?? 0) >= 1).length || 1; if (n <= 3 && (!best || n < best.n)) best = { n, nm: elLabel(gr.name) }; });
     if (best && fl.length >= 6) add("el", 8, best.n === 1 ? `The only film with full marks on ${best.nm}.` : `One of ${best.n} films with full marks on ${best.nm}.`); }
   // company
   const w = Array.isArray(f.with) && f.with[0]; if (w) { const n = upto.filter(x => Array.isArray(x.with) && x.with.some(z => z.toLowerCase() === w.toLowerCase())).length;
@@ -3519,7 +3645,7 @@ function pickFacts(f, used) {
 }
 // The barcode is your score: one bar per mark, two per element. Thick = Hit, medium = Partly, hairline = Miss.
 function scoreBarcode(f) {
-  const marks = Array.isArray(f.marks) ? f.marks : [], S = SYSTEMS.scale; if (!isFull(f) || marks.length !== S.items.length) return "";
+  const marks = Array.isArray(f.marks) ? f.marks : [], S = schemeOf(f); if (!isFull(f) || marks.length !== S.items.length) return "";
   let x = 0, bars = "";
   S.groups.forEach((g, gi) => { const idx = S.items.map((it, k) => it.gi === gi ? k : -1).filter(k => k >= 0);
     idx.forEach((k, j) => { const r = (marks[k] || 0) / S.max, w = r >= 1 ? 2.6 : r > 0 ? 1.6 : .8; bars += `<rect class="g${gi % 3}" x="${x.toFixed(1)}" y="0" width="${w}" height="14"/>`; x += w + (j < idx.length - 1 ? 1.1 : 0); });
@@ -3775,7 +3901,7 @@ function ticketEl(f, no, used, collector) {
   if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
   const back = document.createElement("div"); back.className = "tk-face tk-back";
-  const S = SYSTEMS[sysOf(f)], r = elRatios(f);
+  const S = schemeOf(f), r = elRatios(f, S).map(v => v ?? 0);
   const pies = S.groups.map((g, gi) => `<span class="tk-el"><i class="eg-pie" style="--p:${(r[gi] * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(r[gi])]}"></i>${esc(elLabel(g.name))}</span>`).join("");
   const weak = S.groups.map((g, gi) => [elLabel(g.name), r[gi]]).sort((a, b) => a[1] - b[1])[0][0];
   const wd = f.watched ? new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" }) : "";
@@ -3873,7 +3999,7 @@ function renderDiary() {
     && (!DF.where || cleanWhere(f.where) === DF.where)
     && (!DF.rw || isRewatch(f) || viewsOf(rootOf(f)).length > 1));
   const elSort = sort.startsWith("el:") ? +sort.slice(3) : -1;
-  const elVal = f => { const S2 = SYSTEMS[sysOf(f)], g = S2.groups[elSort]; if (!g) return -1; return groupTotals(S2, Array.isArray(f.marks) ? f.marks : [])[elSort] / (g.subs.length * S2.max); };
+  const elVal = f => { const v = elRatios(f)[elSort]; return v == null ? -1 : v; };
   if (elSort >= 0) rows.sort((a, b) => elVal(b) - elVal(a) || b.total - a.total || (b.watched || "").localeCompare(a.watched || ""));
   // unrated entries always sink to the bottom of score sorts
   const rk = f => isRated(f) ? 1 : 0, tot = f => isFull(f) ? Number(f.total) || 0 : filmStars(f) * 2;
@@ -3930,7 +4056,7 @@ function renderDiary() {
     return;
   }
   rows.forEach(f => {
-    const S = SYSTEMS[sysOf(f)], marks = Array.isArray(f.marks) ? f.marks : [];
+    const S = schemeOf(f), marks = Array.isArray(f.marks) ? f.marks : [];
     const el = document.createElement("article"); el.className = "entry" + (spotEntry && spotEntry.id === f.id && Date.now() < spotEntry.until ? " spot held" : ""); el.dataset.id = f.id;
     const left = document.createElement("div"); left.style.minWidth = "0";
     const h = document.createElement("h3"); h.textContent = f.title || "Untitled";
@@ -4055,11 +4181,13 @@ function renderDiary() {
   paging();
 }
 $("search").addEventListener("input", () => { diaryPage = 0; renderDiary(); });
-(function addElementSorts() {
-  const sel = $("sort"), og = document.createElement("optgroup"); og.label = "Best at…";
-  SYSTEMS.scale.groups.forEach((g, gi) => { const o = document.createElement("option"); o.value = "el:" + gi; o.textContent = g.name === "It" ? "“It” factor" : g.name; og.appendChild(o); });
-  sel.appendChild(og);
-})();
+function addElementSorts() {
+  const sel = $("sort"), old = sel.querySelector("optgroup.elsorts"), keep = sel.value; if (old) old.remove();
+  const og = document.createElement("optgroup"); og.label = "Best at…"; og.className = "elsorts";
+  myScheme().groups.forEach((g, gi) => { const o = document.createElement("option"); o.value = "el:" + gi; o.textContent = g.name === "It" ? "“It” factor" : g.name; og.appendChild(o); });
+  sel.appendChild(og); if (keep) sel.value = keep; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+}
+addElementSorts();
 $("sort").addEventListener("change", () => { diaryPage = 0; renderDiary(); });
 // A film's poster: its own, else the one TMDB gave the diary (imports), with the TMDB id so the poster picker works
 function posterOf(f) {
@@ -4114,7 +4242,8 @@ function startRewatch(f) {
 }
 function loadForEdit(f) {
   if (sys === "scale" && !forms.scale.editingId) parkCurrent();
-  const k = sysOf(f), S = SYSTEMS[k], F = forms[k];
+  const k = sysOf(f), F = forms[k];
+  F.sc = isFull(f) ? (f.sc || { id: "cine" }) : undefined; const S = formScheme(F); // a scored film stays on the scale it was scored on
   F.editingId = f.id; F.example = false;
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
   F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = posterOf(f);
@@ -4155,7 +4284,7 @@ function renderTaste0() {
   renderHof();
   if ($("view-taste").hidden) { tasteDirty = true; return; } tasteDirty = false;
   // element stats use fully scored films only; star stats also count gut calls; watched-only entries count as films seen
-  const S = SYSTEMS[tasteSys], all = latestViews(films.filter(f => sysOf(f) === tasteSys)), rset = all.filter(isRated), set = all.filter(isFull), n = set.length;
+  const S = myScheme(), all = latestViews(films.filter(f => sysOf(f) === tasteSys)), rset = all.filter(isRated), set = all.filter(isFull), n = set.length;
   $("tasteEmpty").hidden = rset.length > 0;
   $("tasteEmpty").innerHTML = `<strong>No taste profile yet</strong>Rate a few films and this fills in.`;
   $("tasteBody").style.display = rset.length ? "flex" : "none"; $("tasteBody").hidden = !rset.length;
@@ -4171,8 +4300,7 @@ function renderTaste0() {
   const sums = S.groups.map(() => 0);
   if (!n) { $("tasteLine").textContent = "Score a film element by element to see what wins you over."; }
   else {
-  set.forEach(f => groupTotals(S, Array.isArray(f.marks) ? f.marks : []).forEach((v, gi) => sums[gi] += v));
-  const cats = S.groups.map((g, gi) => ({ c: g.name, v: sums[gi] / n / (g.subs.length * S.max) }));
+  const cats = S.groups.map((g, gi) => ({ c: g.name, v: avgEl(set, gi, S) }));
   const sorted = cats.slice().sort((a, b) => b.v - a.v);
   $("tasteLine").textContent = `Films usually win you over on ${sorted[0].c.toLowerCase()}. You're toughest on ${sorted[sorted.length - 1].c.toLowerCase()}.`;
   }
@@ -4207,7 +4335,7 @@ function depthOf(f) {
 const isFull = f => depthOf(f) === "full", isRated = f => depthOf(f) !== "watched";
 const starTxt = f => isRated(f) ? num(filmStars(f)) + "★" : "Watched";
 function filmStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
-function elRatios(f) { const S = SYSTEMS[sysOf(f)], gt = groupTotals(S, Array.isArray(f.marks) ? f.marks : []); return S.groups.map((g, gi) => gt[gi] / (g.subs.length * S.max)); }
+
 
 /* ---------- TMDB film info for Taste (cached on this device) ---------- */
 const LS_META = "fs-tmdb-meta";
@@ -4334,11 +4462,11 @@ function recapData(k) {
   if (!views.length) return { k, n: 0 };
   // a year's recap is about new films: rewatches are counted, but not picked as film of the year or averaged in
   const fresh = k.length === 4 ? views.filter(f => !isRewatch(f)) : views;
-  const S = SYSTEMS.scale, rv = fresh.filter(isRated), fv = fresh.filter(isFull), rall = all.filter(isRated);
+  const S = myScheme(), rv = fresh.filter(isRated), fv = fresh.filter(isFull), rall = all.filter(isRated);
   const avg = rv.length ? rv.reduce((a, f) => a + filmStars(f), 0) / rv.length : null;
   const allAvg = rall.length ? rall.reduce((a, f) => a + filmStars(f), 0) / rall.length : 0;
   const byScore = rv.slice().sort((a, b) => filmStars(b) - filmStars(a) || (Number(b.total) || 0) - (Number(a.total) || 0) || viewOrder(b, a));
-  const el = fv.length ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fv.reduce((a, f) => a + elRatios(f)[gi], 0) / fv.length })).sort((a, b) => b.v - a.v) : [];
+  const el = fv.length ? S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: avgEl(fv, gi, S) })).sort((a, b) => b.v - a.v) : [];
   const gs = fv.filter(f => typeof f.gut === "number");
   return { k, n: fresh.length, avg, allAvg, best: byScore[0] || null, worst: byScore.length > 1 ? byScore[byScore.length - 1] : null,
     rewatches: views.filter(isRewatch).length, top: el[0] || null, low: el.length > 1 ? el[el.length - 1] : null,
@@ -4517,7 +4645,7 @@ function wrappedYear() {
   const y = shownYear(); return films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)).length >= 3 ? y : null;
 }
 function buildWrapped(y) {
-  const views = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)), uniq = latestViews(views), S = SYSTEMS.scale;
+  const views = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(y)), uniq = latestViews(views), S = myScheme();
   const sl = []; const poster = f => { const pp = f && posterOf(f); return pp ? IMG + "w342" + pp.path : null; };
   sl.push({ k: `Your ${y} in film`, big: String(views.length), sub: `film${views.length === 1 ? "" : "s"} watched` + (views.length !== uniq.length ? `, ${views.length - uniq.length} of them rewatches` : "") + "." });
   const ru = uniq.filter(isRated), fu = uniq.filter(isFull);
@@ -4529,7 +4657,7 @@ function buildWrapped(y) {
   const dc = new Map(); ru.forEach(f => ((metaOf(f) || {}).d || []).forEach(d => { const e = dc.get(d) || { c: 0, s: 0 }; e.c++; e.s += filmStars(f); dc.set(d, e); }));
   const topD = [...dc].sort((a, b) => b[1].c - a[1].c || b[1].s - a[1].s)[0];
   if (topD && topD[1].c > 1) sl.push({ k: "Director you kept coming back to", big: topD[0], sub: `${topD[1].c} films, averaging ${(topD[1].s / topD[1].c).toFixed(1)}★.` });
-  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: fu.length ? fu.reduce((a, f) => a + elRatios(f)[gi], 0) / fu.length : 0 })).sort((a, b) => b.v - a.v);
+  const el = S.groups.map((g, gi) => ({ nm: elLabel(g.name), v: avgEl(fu, gi, S) })).sort((a, b) => b.v - a.v);
   if (fu.length) sl.push({ k: "What won you over", big: el[0].nm, sub: `Your highest-scoring element this year. Toughest on: ${el[el.length - 1].nm}.` });
   const gs = fu.filter(f => typeof f.gut === "number").map(f => ({ f, d: filmStars(f) - f.gut })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
   if (gs && gs.d !== 0) sl.push({ k: "Biggest surprise", big: gs.f.title || "Untitled", sub: `Your gut said ${num(gs.f.gut)}★. Scoring said ${num(filmStars(gs.f))}★.`, img: poster(gs.f) });
@@ -4662,11 +4790,11 @@ let gutPick = null, gutPickAt = 0, gutCell = null, gutPage = 0, crowdPage = 0, l
 function renderTasteExtras(fromMeta) { return tasteScope(renderTasteExtras0, fromMeta); }
 function renderTasteExtras0(fromMeta) {
   if ($("view-taste").hidden) { tasteDirty = true; return; }
-  const S = SYSTEMS.scale, all = latestViews(films.filter(f => sysOf(f) === "scale")), set = all.filter(isFull), n = set.length;
+  const S = myScheme(), all = latestViews(films.filter(f => sysOf(f) === "scale")), set = all.filter(f => fullOn(f, S)), n = set.length; // films scored on every element of your current scale
   const rset = all.filter(isRated), rstars = rset.map(filmStars);
   if (!rset.length) return;
   const names = S.groups.map(g => elLabel(g.name));
-  const ratios = set.map(elRatios), stars = set.map(filmStars);
+  const ratios = set.map(f => elRatios(f, S)), stars = set.map(filmStars);
 
   // 1 · Fingerprint
   const avg = names.map((_, gi) => n ? ratios.reduce((a, r) => a + r[gi], 0) / n : 0);
@@ -4674,7 +4802,7 @@ function renderTasteExtras0(fromMeta) {
   const fin = $("fingerFilm"); if (document.activeElement !== fin) fin.value = pick ? (pick.title || "Untitled") : "";
   const pick2 = set.find(f => f.id === fingerPick2); if (!pick2) fingerPick2 = null;
   const fin2 = $("fingerFilm2"); if (document.activeElement !== fin2) fin2.value = pick2 ? (pick2.title || "Untitled") : "";
-  const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick) }); if (pick2) series.push({ cls: "rb", vals: elRatios(pick2) });
+  const series = [{ cls: "ra", vals: avg }]; if (pick) series.push({ cls: "rf", vals: elRatios(pick, S) }); if (pick2) series.push({ cls: "rb", vals: elRatios(pick2, S) });
   $("fingerChart").innerHTML = n ? radarSVG(names, series) : `<p class="tmuted">Score a film element by element and your fingerprint appears here.</p>`;
   $("fingerLegend").innerHTML = `<span><i class="la"></i>Your average</span>` + (pick ? `<span><i class="lf"></i>${esc(pick.title || "Untitled")} · ${num(filmStars(pick))}★</span>` : "") + (pick2 ? `<span><i class="lb2"></i>${esc(pick2.title || "Untitled")} · ${num(filmStars(pick2))}★</span>` : "");
 
@@ -5767,7 +5895,7 @@ function duoScore(x, fr) { // open the Rate tab on the friend's film, scoring bl
 async function duoLink(mine, x, fr) { await duoSet(mine, { with: fr.uid, of: x.id, name: (fr.name || "Friend").slice(0, 40), at: Date.now() }); }
 // The reveal: flip each element for both of you, then the stars, then the two halves of the ticket join
 function duoReveal(m, t, fr) {
-  const S = SYSTEMS.scale, name = fr.name || m.duo.name || "Friend", els = isFull(m) && isFull(t), ra = els ? elRatios(m) : [], rb = els ? elRatios(t) : [];
+  const S = schemeOf(m), name = fr.name || m.duo.name || "Friend", els = isFull(m) && isFull(t) && schemeKey(S) === schemeKey(schemeOf(t)), ra = els ? elRatios(m, S) : [], rb = els ? elRatios(t, S) : [];
   const steps = (els ? S.groups.length : 0) + 1; let shown = 0;
   // Quick (10 taps) gives each element full, half or nothing; Full can land on ¼ and ¾. If either of you scored Quick, a quarter apart counts as agreeing.
   const quickLike = f => { const mk = Array.isArray(f.marks) ? f.marks : [], by = S.groups.map(() => []); S.items.forEach((it, i) => by[it.gi].push(mk[i])); return by.every(v => v.every(x => x === v[0])); };
@@ -6401,8 +6529,8 @@ async function renderFriendView() {
   diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), isRewatch(f) ? "rewatch" : "", f._blind ? "rated blind with you · reveal together" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), f._blind ? "?" : starTxt(f), "var(--gold)"));
   pager(dp, frDiaryPage, Math.ceil(diaryList.length / DPER), p => { frDiaryPage = p; renderFriendView(); });
   // fingerprints side by side
-  const S = SYSTEMS.scale, names = S.groups.map(g => elLabel(g.name));
-  const avgOf = set => names.map((_, gi) => set.reduce((a, f) => a + elRatios(f)[gi], 0) / Math.max(1, set.length));
+  const S = myScheme(), names = S.groups.map(g => elLabel(g.name));
+  const avgOf = set => names.map((_, gi) => avgEl(set, gi, S));
   const fp = panel("Fingerprints");
   const pp = document.createElement("p"); pp.textContent = `Your element averages against ${fr.name}'s.`; fp.appendChild(pp);
   const ch = document.createElement("div"); ch.className = "chartwrap"; ch.innerHTML = radarSVG(names, [{ cls: "ra", vals: avgOf(mine.length ? mine : []) }, { cls: "rf", vals: avgOf(theirs) }]); fp.appendChild(ch);
@@ -6508,6 +6636,8 @@ function attachCloud(user) {
   cloud.settings.get().then(d => {
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
+    if (d.exists && "scale" in d.data()) { const sc = d.data().scale, cur = myScaleDef(); if (JSON.stringify(sc || null) !== JSON.stringify(cur)) { try { sc && Array.isArray(sc.els) ? localStorage.setItem(LS_SCALE, JSON.stringify(sc)) : localStorage.removeItem(LS_SCALE); } catch (e) {} scaleDraft = null; renderScaleEd(); scaleChanged(); } }
+    else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
     const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
     if (Array.isArray(fv) && (fv.join() !== favorites().join() || (fi && JSON.stringify(fi) !== JSON.stringify(favInfo())))) setFavorites(fv, false, fi && typeof fi === "object" ? fi : null);
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
@@ -6632,7 +6762,7 @@ $("lbxBtn").addEventListener("click", () => {
   const q = v => { v = String(v == null ? "" : v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const rows = [["Title", "Year", "Rating", "WatchedDate", "Rewatch", "Review", "tmdbID"]];
   list.forEach(f => {
-    const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = posterOf(f), S = SYSTEMS.scale;
+    const { q: title, year } = parseTitle(f.title || ""), m = metaOf(f), pp = posterOf(f), S = schemeOf(f);
     const notes = Array.isArray(f.elNotes) ? S.groups.map((g, gi) => f.elNotes[gi] ? `${elLabel(g.name)}: ${f.elNotes[gi]}` : "").filter(Boolean) : [];
     const review = [f.note || "", notes.join("\n")].filter(Boolean).join("\n\n");
     rows.push([title, year || (m && m.y) || "", filmStars(f) > 0 ? num(filmStars(f)) : "", f.watched || "", isRewatch(f) ? "true" : "false", review, (pp && pp.tmdbId) || filmTmdbId(f) || ""]);
