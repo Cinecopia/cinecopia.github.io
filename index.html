@@ -3702,7 +3702,7 @@ function stubFacts(f) {
     if (n >= 1) add("where", n >= 2 ? 6 : 4, n === 1 ? `Your first film ${WHERE_AT[wh]} in ${yr}.` : `Your ${ordinal(n)} film ${WHERE_AT[wh]} in ${yr}.`); }
   if (isFav(f)) add("fav", 10, "One of your all-time favourites.");
   if (f.imported === "letterboxd" && !rated) add("imp", 2, "Logged on Letterboxd before this diary.");
-  // quieter fallbacks (instead of a plain running number): how old the film was, your month, the day of the week
+  // last resort when nothing better applies: the day of the week
   // people and place from TMDB, counted against your own diary
   const seenWith = (key, name) => latestViews(upto).filter(x => ((metaOf(x) || {})[key] || []).includes(name)).length;
   const lead = (m.a || []).slice(0, 3).map(nm => [nm, seenWith("a", nm)]).sort((p, q) => q[1] - p[1])[0];
@@ -3712,8 +3712,7 @@ function stubFacts(f) {
   if (m.ol && m.ol !== "en") { let ln = m.ol; try { ln = new Intl.DisplayNames(["en"], { type: "language" }).of(m.ol) || m.ol; } catch (e) {}
     const n = latestViews(upto).filter(x => (metaOf(x) || {}).ol === m.ol).length;
     if (n === 1 && before.length >= 5) add("lang", 7, `Your first film in ${ln}.`); else if (n >= 2) add("lang", n % 5 === 0 ? 5 : 3, `Your ${ordinal(n)} film in ${ln}.`); }
-  if (f.watched) { const mk = f.watched.slice(0, 7), mm = chron.filter(x => (x.watched || "").slice(0, 7) === mk), k = mm.findIndex(x => x.id === f.id) + 1, mn = new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { month: "long" });
-    if (k > 0 && mm.length >= 2) add("month", 2, k === mm.length && k >= 4 && mk < today().slice(0, 7) ? `Closed out your ${mn}: film ${k}.` : `Your ${ordinal(k)} film of ${mn}.`);
+  if (f.watched) {
     add("dow", 1, `A ${new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" })} watch.`); }
   out.sort((a, b) => b.w - a.w || a.k.localeCompare(b.k)); C.cache.set(f.id, out); return out;
 }
