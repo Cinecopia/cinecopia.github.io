@@ -833,6 +833,7 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .feellab { font: 600 12px var(--f-mono); color: var(--muted); margin-right: 2px; }
 .feelrow button { padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 99px; background: var(--field); color: var(--ink); font: 600 12px var(--f-mono); cursor: pointer; }
 .feelrow button.on { background: var(--ink); color: var(--bg); }
+.feelrow button.feelmore { border-style: dashed; background: none; color: var(--muted); border-color: var(--muted); }
 /* diary: emotional pull on its own line under the stars */
 .eemo { flex-basis: 100%; display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 12px var(--f-mono); letter-spacing: .01em; }
 .duoc em.duoemol { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -2500,13 +2501,18 @@ var EMO = [null,
 // how it got to you: [key, word at Invested, word at Got me]
 var FEEL = [["fear", "Uneasy", "Terrified"], ["laugh", "Amused", "Cracked up"], ["tears", "Touched", "In tears"], ["tension", "Tense", "Gripped"],
   ["awe", "Intrigued", "In awe"], ["romance", "Charmed", "Swept away"], ["thrill", "Excited", "Thrilled"], ["joy", "Warmed", "Delighted"]];
-var FEEL_BY_GENRE = [["Horror", "fear"], ["Comedy", "laugh"], ["Romance", "romance"], ["Thriller", "tension"], ["Mystery", "tension"], ["Crime", "tension"], ["War", "tears"],
-  ["Science Fiction", "awe"], ["Fantasy", "awe"], ["Documentary", "awe"], ["History", "awe"], ["Animation", "joy"], ["Family", "joy"], ["Music", "joy"],
-  ["Action", "thrill"], ["Adventure", "thrill"], ["Western", "thrill"], ["Drama", "tears"]];
+// the feelings that fit each genre, most likely first; a film's list is the union over its genres (Horror before Comedy before …)
+var FEEL_BY_GENRE = [["Horror", ["fear", "tension", "thrill"]], ["Comedy", ["laugh", "joy"]], ["Romance", ["romance", "tears", "joy"]],
+  ["Thriller", ["tension", "fear", "thrill"]], ["Mystery", ["tension", "awe"]], ["Crime", ["tension", "thrill"]], ["War", ["tears", "tension", "awe"]],
+  ["Science Fiction", ["awe", "thrill", "tension"]], ["Fantasy", ["awe", "joy", "thrill"]], ["Documentary", ["awe", "tears"]], ["History", ["awe", "tears"]],
+  ["Animation", ["joy", "laugh", "tears"]], ["Family", ["joy", "laugh", "tears"]], ["Music", ["joy", "tears"]],
+  ["Action", ["thrill", "tension"]], ["Adventure", ["thrill", "awe", "joy"]], ["Western", ["thrill", "tension"]], ["Drama", ["tears", "tension"]]];
 function feelOk(v) { return FEEL.some(x => x[0] === v); }
 function feelWord(emo, feel) { const x = FEEL.find(y => y[0] === feel); return x && (emo === 3 || emo === 4) ? x[emo === 4 ? 2 : 1] : ""; }
 function emoWord(emo, feel) { return feelWord(emo, feel) || (EMO[emo] ? EMO[emo].label : ""); }
-function feelDefault(F) { let gs = null; try { gs = lensGenres(F); } catch (e) {} if (!gs) return null; const hit = FEEL_BY_GENRE.find(([g]) => gs.includes(g)); return hit ? hit[1] : null; }
+function feelsFor(F) { let gs = null; try { gs = lensGenres(F); } catch (e) {} if (!gs || !gs.length) return [];
+  const out = []; FEEL_BY_GENRE.forEach(([g, ks]) => { if (gs.includes(g)) ks.forEach(k => { if (!out.includes(k)) out.push(k); }); }); return out; }
+function feelDefault(F) { return feelsFor(F)[0] || null; }
 var PULSE = { 1: "1,7 39,7", 2: "1,8 14,8 17,6 20,9 23,8 39,8", 3: "1,9 12,9 15,4 19,12 22,9 39,9", 4: "1,10 10,10 13,1.5 17,12.5 20,6 23,10 39,10" };
 function pulseSVG(k) { return `<svg class="pulse emoclr" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true"><polyline points="${PULSE[k] || PULSE[1]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
 function emoOn() { try { return localStorage.getItem("fs-emo") !== "off"; } catch (e) { return true; } }
@@ -2649,7 +2655,7 @@ function lensGenres(F) {
   const id = F.poster && cleanPoster(F.poster) && cleanPoster(F.poster).tmdbId; if (!id) return null;
   const m = META.byId[id]; if (m && Array.isArray(m.g)) return m.g;
   if (LENS_G[id] !== undefined) return LENS_G[id];
-  LENS_G[id] = null; if (getKey()) tmdb(`/movie/${id}`, {}).then(d => { LENS_G[id] = (d.genres || []).map(x => x.name); applyLens(); }).catch(() => { delete LENS_G[id]; });
+  LENS_G[id] = null; if (getKey()) tmdb(`/movie/${id}`, {}).then(d => { LENS_G[id] = (d.genres || []).map(x => x.name); applyLens(); try { const G = forms[sys]; paintEmo(G, toStars(sumOf(formScheme(G), G.marks)).rounded, G.marks.filter(m => m == null).length); } catch (e) {} }).catch(() => { delete LENS_G[id]; });
   return null;
 }
 function applyLens() {
@@ -3011,9 +3017,15 @@ function paintEmo(F, craft, left) {
   // how it got to you: only at Invested and Got me, the words grow with the level
   const fr = $("feelRow"), showF = F.emo === 3 || F.emo === 4; fr.hidden = !showF;
   if (showF) { fr.replaceChildren(); const lab = document.createElement("span"); lab.className = "feellab"; lab.textContent = "How?"; fr.appendChild(lab);
-    FEEL.forEach(([k]) => { const c = document.createElement("button"); c.type = "button"; c.setAttribute("role", "radio"); c.dataset.feel = k; c.textContent = feelWord(F.emo, k);
+    const rel = feelsFor(F);
+    if (!F.feelTouched && !feelOk(F.feel) && rel.length) F.feel = rel[0]; // genres can arrive after the level was picked
+    const rest = FEEL.map(x => x[0]).filter(k => !rel.includes(k)), all = !rel.length || F.feelAll;
+    const keys = all ? rel.concat(rest) : rel.concat(feelOk(F.feel) && !rel.includes(F.feel) ? [F.feel] : []);
+    keys.forEach(k => { const c = document.createElement("button"); c.type = "button"; c.setAttribute("role", "radio"); c.dataset.feel = k; c.textContent = feelWord(F.emo, k);
       const on = F.feel === k; c.setAttribute("aria-checked", String(on)); c.classList.toggle("on", on);
-      c.addEventListener("click", () => { const G = forms[sys]; G.feel = G.feel === k ? null : k; render(); saveDraft(); }); fr.appendChild(c); }); }
+      c.addEventListener("click", () => { const G = forms[sys]; G.feel = G.feel === k ? null : k; G.feelTouched = true; render(); saveDraft(); }); fr.appendChild(c); });
+    if (rel.length && rest.length) { const mo = document.createElement("button"); mo.type = "button"; mo.className = "feelmore"; mo.textContent = F.feelAll ? "Fewer" : "More…";
+      mo.setAttribute("aria-label", F.feelAll ? "Show only the feelings that fit this genre" : "Show every feeling"); mo.addEventListener("click", () => { forms[sys].feelAll = !forms[sys].feelAll; render(); }); fr.appendChild(mo); } }
   const e = EMO[F.emo];
   const w = feelWord(F.emo, F.feel), hint = w ? `${w}. ${F.emo === 4 ? "It got to you" : "You cared, but it didn't get to you"}` : e ? e.hint : "";
   $("emoDesc").textContent = !e ? "Pick one to finish. 5★ needs a film that got to you." : left ? hint + "." : `${hint}. Elements ${num(craft)}★ → ${num(emoStars(craft, F.emo))}★.`;
@@ -3168,7 +3180,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.feel = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.feel = null; F.feelAll = false; F.feelTouched = false; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -4280,7 +4292,7 @@ function loadForEdit(f) {
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
   F.where = cleanWhere(f.where); F.duo = f.duo || null; F.duoOff = false;
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch; F.emo = emoOk(f.emo) ? f.emo : null; F.feel = feelOk(f.feel) ? f.feel : null;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch; F.emo = emoOk(f.emo) ? f.emo : null; F.feel = feelOk(f.feel) ? f.feel : null; F.feelAll = false; F.feelTouched = feelOk(f.feel);
   if (sys !== k) { stashFields(); sys = k; }
   showView(k); fillFormPoster(F, f);
 }
