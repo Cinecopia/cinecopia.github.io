@@ -1668,6 +1668,7 @@ article.entry.spot.held { animation: none; }
 .duonotes { margin: -2px 4px 6px; padding: 8px 10px; border-left: 3px solid var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.45; }
 .duonotes[hidden] { display: none; }
 .duotip.edesc { margin: 0; padding: 12px 14px; }
+.duotip { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .duotip { position: fixed; z-index: 95; margin: 0; background: var(--surface); border: 2px solid var(--edge); border-left: 4px solid var(--teal); border-radius: 10px; box-shadow: 4px 4px 0 var(--edge); max-height: 60vh; overflow: auto; }
 .duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
@@ -5992,6 +5993,13 @@ function duoTip(btn, content, maxW) {
   const same = duoTipFrom === btn; duoTipClose(); if (same) return;
   const tip = content.cloneNode(true); tip.removeAttribute("id"); tip.hidden = false; tip.classList.add("duotip"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-label", btn.getAttribute("aria-label") || "Hints");
   document.body.appendChild(tip);
+  // scrolling inside the pop-up scrolls only the pop-up: never the page behind it, even at its top or bottom
+  let ty = 0;
+  tip.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
+  tip.addEventListener("touchmove", e => { const dy = ty - e.touches[0].clientY, atTop = tip.scrollTop <= 0, atEnd = tip.scrollTop + tip.clientHeight >= tip.scrollHeight - 1;
+    if (tip.scrollHeight <= tip.clientHeight || (dy < 0 && atTop) || (dy > 0 && atEnd)) e.preventDefault(); }, { passive: false });
+  tip.addEventListener("wheel", e => { const atTop = tip.scrollTop <= 0, atEnd = tip.scrollTop + tip.clientHeight >= tip.scrollHeight - 1;
+    if (tip.scrollHeight <= tip.clientHeight || (e.deltaY < 0 && atTop) || (e.deltaY > 0 && atEnd)) e.preventDefault(); }, { passive: false });
   const r = btn.getBoundingClientRect(), w = Math.min(maxW || 320, window.innerWidth - 20), h = tip.offsetHeight;
   tip.style.width = w + "px"; const h2 = tip.offsetHeight || h;
   let left = Math.max(10, Math.min(r.left - 12, window.innerWidth - w - 10)), top = r.bottom + 8;
