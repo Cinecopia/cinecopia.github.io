@@ -809,6 +809,8 @@ body.offline .offpill, .offpill.show { display: inline-block; }
   background: conic-gradient(var(--c) 0 var(--p), transparent var(--p) 360deg); box-shadow: 0 0 0 2px var(--ink); }
 @media (max-width: 360px) { .eg-li { font-size: 14px; } .eg-list { column-gap: 12px; } }
 
+/* rate together: the emotional pull row in the reveal */
+.duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
 /* Rate tab: emotional pull picker, under the elements */
 .emopick { margin: 18px 0 6px; padding: 14px 14px 10px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; box-shadow: 3px 3px 0 var(--ink); }
 .emopick[hidden] { display: none; }
@@ -5919,7 +5921,8 @@ document.addEventListener("scroll", e => { if (!duoTipEl || duoTipEl.contains(e.
 document.addEventListener("keydown", e => { if (e.key === "Escape" && duoTipEl) { e.stopPropagation(); duoTipClose(); } }, true);
 function duoReveal(m, t, fr) {
   const S = schemeOf(m), name = fr.name || m.duo.name || "Friend", els = isFull(m) && isFull(t) && schemeKey(S) === schemeKey(schemeOf(t)), ra = els ? elRatios(m, S) : [], rb = els ? elRatios(t, S) : [];
-  const steps = (els ? S.groups.length : 0) + 1; let shown = 0;
+  const emoRow = emoOk(m.emo) || emoOk(t.emo); // how much it moved each of you, flipped just before the stars
+  const steps = (els ? S.groups.length : 0) + (emoRow ? 1 : 0) + 1; let shown = 0;
   // Quick (10 taps) gives each element full, half or nothing; Full can land on ¼ and ¾. If either of you scored Quick, a quarter apart counts as agreeing.
   const quickLike = f => { const mk = Array.isArray(f.marks) ? f.marks : [], by = S.groups.map(() => []); S.items.forEach((it, i) => by[it.gi].push(mk[i])); return by.every(v => v.every(x => x === v[0])); };
   const qm = els && quickLike(m), qt = els && quickLike(t), tol = qm || qt ? 0.26 : 0.01;
@@ -5953,6 +5956,12 @@ function duoReveal(m, t, fr) {
       if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
       r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]); });
+    if (emoRow) { const r = document.createElement("div"); r.className = "duor duoemo"; const l = document.createElement("span"); l.className = "duoel"; l.textContent = "Emotional pull";
+      const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc";
+      const lab = x => emoOk(x.emo) ? EMO[x.emo].label : "Not picked";
+      a.innerHTML = `<b>?</b><em class="duoemol"></em>`; b.innerHTML = `<b>?</b><em class="duoemol"></em>`; a.querySelector("em").textContent = lab(m); b.querySelector("em").textContent = lab(t);
+      a.title = emoOk(m.emo) ? EMO[m.emo].hint : ""; b.title = emoOk(t.emo) ? EMO[t.emo].hint : "";
+      r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, (emoOk(m.emo) ? m.emo : 0) - (emoOk(t.emo) ? t.emo : 0)]); }
     const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
     const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
     fa.innerHTML = `<b>?</b><em>${esc(starTxt(m))}</em>`; fb.innerHTML = `<b>?</b><em>${esc(starTxt(t))}</em>`; fr2.append(fl, fa, fb); grid.appendChild(fr2); cells.push([fr2, fa, fb, filmStars(m) - filmStars(t)]);
