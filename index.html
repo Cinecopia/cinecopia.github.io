@@ -1169,7 +1169,11 @@ article.entry.spot.held { animation: none; }
 .tk-stamp { position: absolute; top: 40%; right: 96px; transform: rotate(-14deg); font: 700 15px var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--tfg);
   border: 2.5px solid currentColor; border-radius: 6px; padding: 1px 8px; opacity: .75; pointer-events: none; }
 .tk-stamp.void { color: #ef8b80; right: auto; left: 40%; top: 34%; font-size: 22px; }
-.tk-stamp:not(.void) { top: auto; bottom: 50px; right: 98px; transform: rotate(-10deg); font-size: 13px; }
+/* rewatch: stamped beside the "Before:" line, never over the text */
+.tk-prevrow { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: -2px; }
+.tk-prevrow .tk-prev { margin-top: 0; min-width: 0; }
+.tk-stamp.again { position: static; flex: none; transform: rotate(-6deg); font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-width: 2px; margin: -3px 0; }
+.ticket.gold .tk-stamp.again { color: #3b2a05; }
 .ticket.void .tk-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .ticket.gold .tk-face { --tbg: #d8a520; color: #3b2a05;
   background-image: linear-gradient(115deg, #b98516 0%, #f6dc7a 22%, #c9921c 40%, #fbe9a6 55%, #b98516 72%, #f1cf62 90%); background-size: 260% 100%; animation: foil 5s linear infinite; }
@@ -3256,7 +3260,10 @@ function pager(container, page, pages, go) {
 const clampPage = (p, total, per) => Math.max(0, Math.min(p, Math.ceil(total / per) - 1));
 
 /* ---------- Diary ---------- */
-function fmtDate(s) { if (!s) return ""; const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
+var fmtDateF, fmtDateM; // one formatter, and each date formatted once (var: render() can call this during startup)
+function fmtDate(s) { if (!s) return ""; if (!fmtDateM) fmtDateM = new Map(); let v = fmtDateM.get(s); if (v !== undefined) return v; const d = new Date(s + "T00:00:00");
+  if (isNaN(d)) v = s; else { if (!fmtDateF) fmtDateF = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }); v = fmtDateF.format(d); }
+  if (fmtDateM.size > 5000) fmtDateM.clear(); fmtDateM.set(s, v); return v; }
 /* Diary filter chips */
 const diaryFilter = { year: "", stars: "", genre: "", dir: "", with: "", where: "", rw: false };
 const diaryFiltered = () => !!(diaryFilter.year || diaryFilter.stars || diaryFilter.genre || diaryFilter.dir || diaryFilter.with || diaryFilter.where || diaryFilter.rw);
@@ -3730,11 +3737,12 @@ function ticketEl(f, no, used, collector) {
   const info = [fmtDate(f.watched), `Aud ${aud} · Row ${row} · Seat ${seat}`, m.r ? `${m.r} min` : ""].filter(Boolean).join(" · ");
   const fav = isFav(f); if (fav) t.classList.add("fav");
   main.innerHTML = `<div class="tk-top"><span>${fav ? "★ Hall of fame" : "Cinecopia Picture House"}</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
-    <div class="tk-title"></div><div class="tk-meta"></div>${prevDates ? `<div class="tk-prev"></div>` : ""}
+    <div class="tk-title"></div><div class="tk-meta"></div>${prevDates || rw ? `<div class="tk-prevrow">${prevDates ? `<div class="tk-prev"></div>` : ""}${rw ? `<span class="tk-stamp again">Again!</span>` : ""}</div>` : ""}
     <div class="tk-joke"></div>
     <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span>${scoreBarcode(f)}</div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
-  if (prevDates) { const pe = main.querySelector(".tk-prev"); pe.textContent = prevDates; pe.title = "Every viewing: " + before.map(v => sd(v.watched)).join(", "); t.classList.add("hasprev"); }
+  if (prevDates) { const pe = main.querySelector(".tk-prev"); pe.textContent = prevDates; pe.title = "Every viewing: " + before.map(v => sd(v.watched)).join(", "); }
+  if (prevDates || rw) t.classList.add("hasprev");
   const frontJoke = jk.front, backJoke = jk.back;
   main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
@@ -3752,7 +3760,6 @@ function ticketEl(f, no, used, collector) {
   front.append(main, stub);
   // the poster, printed into the stub in its own ink as halftone dots (like newsprint), fading out towards the text
   const hpp = !zero && posterOf(f); if (hpp && hpp.path) { const hs = document.createElement("span"); hs.className = "tk-ht"; hs.setAttribute("aria-hidden", "true"); hs.dataset.pp = hpp.path; front.insertBefore(hs, front.firstChild); halftoneInto(hs, hpp.path); }
-  if (rw) { const s2 = document.createElement("span"); s2.className = "tk-stamp"; s2.textContent = "Again!"; front.appendChild(s2); }
   if (zero) { const s3 = document.createElement("span"); s3.className = "tk-stamp void"; s3.textContent = "Void"; front.appendChild(s3); }
   const back = document.createElement("div"); back.className = "tk-face tk-back";
   const S = schemeOf(f), r = elRatios(f, S).map(v => v ?? 0);
@@ -4177,7 +4184,8 @@ function renderTaste0() {
 
 /* ---------- Shared helpers for Taste + Shelf ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const normT = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+const normTM = new Map();
+const normT = s => { s = String(s || ""); let v = normTM.get(s); if (v === undefined) { v = s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim(); if (normTM.size > 20000) normTM.clear(); normTM.set(s, v); } return v; };
 const shelfKey = (name, year) => normT(name) + "|" + (year || "");
 const elLabel = n => n === "It" || n.includes("\u201cIt\u201d") ? "\u201cIt\u201d factor" : n;
 function mkBar(container, label, ratio, valText, title) {
