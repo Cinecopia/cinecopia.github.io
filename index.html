@@ -5939,17 +5939,20 @@ function duoReveal(m, t, fr) {
     const hd = document.createElement("div"); hd.className = "duor duoh"; hd.innerHTML = `<span></span><span>You</span><span></span>`; hd.lastChild.textContent = name; grid.appendChild(hd);
     const cells = [];
     const pie = v => `<i class="eg-pie" style="--p:${(v * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(v)]}"></i>`;
-    // each element: an i next to its name opens both of your notes on it, once that element has been flipped
-    const noteOf = (f, gi) => String((Array.isArray(f.elNotes) ? f.elNotes[gi] : "") || "").trim();
+    // each element: an i next to its name opens what that element judges (its halves and hints, read for the film's genre)
+    const gl = (() => { const pp = cleanPoster(m.poster), md = pp && pp.tmdbId && META.byId[pp.tmdbId]; const gs = ((md && md.g) || []).filter(x => LENS[x]).sort((x, y) => LENS_ORDER.indexOf(x) - LENS_ORDER.indexOf(y)); return gs[0] || ""; })();
     if (els) S.groups.forEach((g, gi) => { const r = document.createElement("div"); r.className = "duor"; const l = document.createElement("span"); l.className = "duoel"; l.append(elLabel(g.name));
-      const na = noteOf(m, gi), nb = noteOf(t, gi); let nbox = null;
-      if (na || nb) { const ib = document.createElement("button"); ib.type = "button"; ib.className = "peek duoi"; ib.textContent = "i"; ib.hidden = true; ib.setAttribute("aria-expanded", "false"); ib.setAttribute("aria-label", `Your notes on ${elLabel(g.name)}`);
-        nbox = document.createElement("div"); nbox.className = "duonotes"; nbox.hidden = true;
-        [["You", na], [name, nb]].forEach(([who, txt]) => { const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = who + ": "; p.append(w, txt || "no note"); if (!txt) p.classList.add("none"); nbox.appendChild(p); });
-        ib.addEventListener("click", () => { nbox.hidden = !nbox.hidden; ib.setAttribute("aria-expanded", String(!nbox.hidden)); ib.classList.toggle("on", !nbox.hidden); });
-        l.appendChild(ib); r.dataset.notes = "1"; }
+      const ib = document.createElement("button"); ib.type = "button"; ib.className = "peek duoi"; ib.textContent = "i"; ib.setAttribute("aria-expanded", "false"); ib.setAttribute("aria-label", `What ${elLabel(g.name)} judges`);
+      const nbox = document.createElement("div"); nbox.className = "duonotes"; nbox.hidden = true;
+      if (g.desc && g.desc.tag) { const tg = document.createElement("p"); tg.className = "none"; tg.textContent = g.desc.tag; nbox.appendChild(tg); }
+      (g.single ? g.subs.slice(0, 1) : g.subs).forEach((sub, si) => { const lh = gl && g.lens != null && LENS[gl][g.lens + "." + si], hint = lh || sub.hint;
+        const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) nbox.appendChild(p); });
+      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; nbox.appendChild(dt); }
+      if (gl && g.lens != null) { const gn = document.createElement("p"); gn.className = "none"; gn.textContent = `Hints read for ${/^[aeiou]/.test(LENS_NAME[gl] || gl) ? "an" : "a"} ${LENS_NAME[gl] || gl.toLowerCase()}.`; nbox.appendChild(gn); }
+      ib.addEventListener("click", () => { nbox.hidden = !nbox.hidden; ib.setAttribute("aria-expanded", String(!nbox.hidden)); ib.classList.toggle("on", !nbox.hidden); });
+      if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
-      r.append(l, a, b); grid.appendChild(r); if (nbox) grid.appendChild(nbox); cells.push([r, a, b, ra[gi] - rb[gi]]); });
+      r.append(l, a, b); grid.appendChild(r); if (nbox.childElementCount) grid.appendChild(nbox); cells.push([r, a, b, ra[gi] - rb[gi]]); });
     const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
     const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
     fa.innerHTML = `<b>?</b><em>${esc(starTxt(m))}</em>`; fb.innerHTML = `<b>?</b><em>${esc(starTxt(t))}</em>`; fr2.append(fl, fa, fb); grid.appendChild(fr2); cells.push([fr2, fa, fb, filmStars(m) - filmStars(t)]);
@@ -5958,7 +5961,7 @@ function duoReveal(m, t, fr) {
     const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = els ? "Flip next" : "Reveal";
     const allb = document.createElement("button"); allb.type = "button"; allb.className = "btn"; allb.textContent = "Show all";
     const flip = () => { if (shown >= steps) return; const isFinal = shown === steps - 1, [r, a, b, d] = cells[shown++], t2 = isFinal ? 0.01 : tol;
-      a.classList.add("on"); b.classList.add("on"); const ib = r.querySelector(".duoi"); if (ib) ib.hidden = false; if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
+      a.classList.add("on"); b.classList.add("on"); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
       if (shown >= steps) finish(); else next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
     const finish = async () => {
       next.hidden = allb.hidden = true; end.hidden = false;
