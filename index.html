@@ -3113,9 +3113,10 @@ async function saveEntry(light) {
     // an import becomes yours, or a heart / "watched" / gut call moves up a level (watched < gut < full)
     const rank = x => !x ? -1 : depthOf(x) === "full" ? 2 : isRated(x) ? 1 : 0;
     const firstScore = wasEdit && !!existing && ((existing.imported && isRated(body) && (!body.imported || Number(body.gut) !== Number(existing.gut))) || rank(body) > rank(existing));
-    const delay = wasEdit && !firstScore ? 0 : printTicket(ref.id, body);
+    const prints = !(wasEdit && !firstScore), delay = prints ? printTicket(ref.id, body) : 0;
     if (!document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
-    setTimeout(() => { const ms = filmStars(body); if (ms === 5) fiveStarMoment(title); else if (ms === 0 && isRated(body)) zeroStarMoment(title); }, delay);
+    // the five-star / zero-star moment belongs to a freshly printed ticket, not to quiet edits
+    if (prints) setTimeout(() => { const ms = filmStars(body); if (ms === 5) fiveStarMoment(title); else if (ms === 0 && isRated(body)) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
