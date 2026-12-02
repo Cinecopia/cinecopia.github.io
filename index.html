@@ -1114,6 +1114,10 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .chips:empty { display: none; }
 .chip { appearance: none; -webkit-appearance: none; font: 500 13px var(--f-mono); color: var(--ink); background: var(--surface); border: 2px solid var(--edge); border-radius: 999px;
   padding: 5px 12px; cursor: pointer; box-shadow: 2px 2px 0 var(--edge); max-width: 100%; }
+.chipin { display: block; min-width: 0; }
+.chipin input.chip { width: 100%; min-width: 0; cursor: text; }
+.chipin input.chip::placeholder { color: var(--ink); opacity: 1; }
+.chipin input.chip.nomatch { border-color: var(--red, #c63226); }
 select.chip { padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: right 13px center, right 8px center; background-size: 5px 5px; background-repeat: no-repeat; }
 .chip.on { background-color: var(--gold); color: var(--onchip); }
@@ -3498,8 +3502,21 @@ function renderDiaryChips() {
   chip("stars", "Stars", [{ group: "Exactly", items: exact }, { group: "And up", items: [4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), `${num(v)}★ and up`]) }]);
   const genres = count(films.flatMap(f => (metaOf(f) || {}).g || [])).map(([g, c]) => [g, `${g} (${c})`]);
   if (genres.length || DF.genre) chip("genre", "Genre", genres);
-  const dirs = count(films.flatMap(f => (metaOf(f) || {}).d || [])).slice(0, 40).map(([d, c]) => [d, `${d} (${c})`]);
-  if (dirs.length || DF.dir) chip("dir", "Director", dirs);
+  // director: type to search every director in your diary (suggestions show how many of their films you've logged)
+  const dirAll = count(films.flatMap(f => (metaOf(f) || {}).d || []));
+  if (dirAll.length || DF.dir) {
+    const wrap = document.createElement("span"); wrap.className = "chipin";
+    const inp = document.createElement("input"); inp.type = "search"; inp.className = "chip" + (DF.dir ? " on" : ""); inp.placeholder = "Director"; inp.value = DF.dir || "";
+    inp.setAttribute("aria-label", "Filter by director"); inp.setAttribute("list", "dirList"); inp.autocomplete = "off"; inp.enterKeyHint = "search";
+    const dl = document.createElement("datalist"); dl.id = "dirList"; dirAll.forEach(([d, c]) => { const o = document.createElement("option"); o.value = d; o.label = `${c} film${c === 1 ? "" : "s"}`; dl.appendChild(o); });
+    const apply = () => { const v = inp.value.trim(), lv = v.toLowerCase();
+      const hit = !v ? "" : (dirAll.find(([d]) => d.toLowerCase() === lv) || dirAll.find(([d]) => d.toLowerCase().includes(lv)) || [null])[0];
+      if (v && !hit) { inp.classList.add("nomatch"); return; }
+      inp.classList.remove("nomatch"); if ((hit || "") === (DF.dir || "")) { inp.value = hit || ""; return; } DF.dir = hit || ""; diaryPage = 0; renderDiary(); };
+    inp.addEventListener("change", apply); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+    inp.addEventListener("input", () => { inp.classList.remove("nomatch"); if (!inp.value && DF.dir) apply(); else if (dirAll.some(([d]) => d === inp.value)) apply(); });
+    wrap.append(inp, dl); box.appendChild(wrap);
+  }
   const comp = count(films.flatMap(f => Array.isArray(f.with) ? f.with.map(n => n.toLowerCase()) : [])).map(([k, c]) => { const nm = films.flatMap(f => f.with || []).find(n => n.toLowerCase() === k) || k; return [k, `${nm} (${c})`]; });
   if (comp.length || DF.with) chip("with", "With", [["solo", "Solo"], ...comp]);
   const whs = count(films.map(f => cleanWhere(f.where)).filter(Boolean)).map(([k, c]) => [k, `${WHERE[k]} (${c})`]);
