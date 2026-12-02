@@ -3484,15 +3484,18 @@ function renderDiaryChips() {
   const chip = (key, label, opts) => {
     const sel = document.createElement("select"); sel.className = "chip" + (DF[key] ? " on" : ""); sel.setAttribute("aria-label", label);
     sel.appendChild(new Option(label, ""));
-    opts.forEach(([v, t]) => sel.appendChild(new Option(t, v)));
-    if (DF[key] && !opts.some(([v]) => v === DF[key])) sel.appendChild(new Option(DF[key], DF[key]));
+    const flat = []; opts.forEach(o => { if (o.group) { const og = document.createElement("optgroup"); og.label = o.group; o.items.forEach(([v, t]) => { og.appendChild(new Option(t, v)); flat.push(v); }); sel.appendChild(og); } else { sel.appendChild(new Option(o[1], o[0])); flat.push(o[0]); } });
+    if (DF[key] && !flat.includes(DF[key])) sel.appendChild(new Option(DF[key], DF[key]));
     sel.value = DF[key];
     sel.addEventListener("change", () => { DF[key] = sel.value; diaryPage = 0; renderDiary(); });
     box.appendChild(sel);
   };
   const years = [...new Set(films.map(f => (f.watched || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
   chip("year", "Year", years.map(y => [y, y]));
-  chip("stars", "Stars", [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), v === 5 ? "5★ only" : `${num(v)}★ and up`]));
+  // stars: an exact rating ("=3.5", with how many films have it) or a floor ("3.5" = 3.5★ and up)
+  const sc = new Map(); films.filter(isRated).forEach(f => { const v = filmStars(f); sc.set(v, (sc.get(v) || 0) + 1); });
+  const exact = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0].filter(v => sc.has(v) || DF.stars === "=" + v).map(v => ["=" + v, `${num(v)}★ (${sc.get(v) || 0})`]);
+  chip("stars", "Stars", [{ group: "Exactly", items: exact }, { group: "And up", items: [4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), `${num(v)}★ and up`]) }]);
   const genres = count(films.flatMap(f => (metaOf(f) || {}).g || [])).map(([g, c]) => [g, `${g} (${c})`]);
   if (genres.length || DF.genre) chip("genre", "Genre", genres);
   const dirs = count(films.flatMap(f => (metaOf(f) || {}).d || [])).slice(0, 40).map(([d, c]) => [d, `${d} (${c})`]);
@@ -4040,7 +4043,7 @@ function renderDiary() {
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
     && (!DF.year || (f.watched || "").startsWith(DF.year))
-    && (!DF.stars || filmStars(f) >= +DF.stars)
+    && (!DF.stars || (DF.stars[0] === "=" ? isRated(f) && filmStars(f) === +DF.stars.slice(1) : filmStars(f) >= +DF.stars))
     && (!DF.genre || ((metaOf(f) || {}).g || []).includes(DF.genre))
     && (!DF.dir || ((metaOf(f) || {}).d || []).includes(DF.dir))
     && (!DF.with || (DF.with === "solo" ? !(Array.isArray(f.with) && f.with.length) : Array.isArray(f.with) && f.with.some(n => n.toLowerCase() === DF.with)))
