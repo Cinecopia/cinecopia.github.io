@@ -1817,9 +1817,21 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .sub small.lensed { color: var(--ink); }
 /* Your scale editor */
 #scaleEd { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
-.scel { border: 2px solid var(--edge); border-radius: 12px; padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.scel { border: 2px solid var(--edge); border-radius: 12px; padding: 0; background: var(--surface); }
+.scsum { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; cursor: pointer; list-style: none; }
+.scsum::-webkit-details-marker { display: none; }
+.scsum .num { font: 700 12px var(--f-mono); color: var(--muted); width: 20px; flex: none; }
+.scsumt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.scsumt b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scsumt b.empty { color: var(--muted); font-style: italic; font-weight: 500; }
+.scsumt small { font: 500 11.5px var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scacts { display: flex; gap: 4px; flex: none; }
+.scacts .icon { padding: 4px 8px; min-width: 30px; }
+.scsum::after { content: "›"; flex: none; font: 700 18px/1 var(--f-mono); color: var(--muted); transition: transform .15s; margin-left: 2px; }
+.scel[open] > .scsum::after { transform: rotate(90deg); }
+.scel[open] > .scsum { border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent); }
+.scbody { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
 .sctop { display: flex; gap: 6px; align-items: center; }
-.sctop .num { font: 700 12px var(--f-mono); color: var(--muted); width: 22px; flex: none; }
 .sctop input { flex: 1; min-width: 0; font-weight: 700; }
 .sctop select { width: auto; flex: none; }
 .sctop .icon { flex: none; padding: 4px 8px; min-width: 30px; }
@@ -2784,34 +2796,47 @@ $("lensSel").addEventListener("change", e => { forms[sys].lens = e.target.value;
 const defEls = () => SYSTEMS.scale.groups.map(g => ({ id: g.id, n: g.name, p: g.subs.map(x => ({ l: x.label, h: x.hint })) }));
 let scaleDraft = null;
 function scaleEls() { const d = myScaleDef(); return JSON.parse(JSON.stringify(d ? d.els : defEls())); }
+// each element is a fold-out row: closed it shows its name and halves (and ↑ ↓ ×), open it shows the editor
+var scOpen = new Set();
+function scSumLine(e) { return e.s ? "One mark" : (e.p || []).map(x => (x && x.l) || "…").join(" · "); }
 function renderScaleEd() {
   const box = $("scaleEd"); if (!box) return; if (!scaleDraft) scaleDraft = scaleEls();
   box.replaceChildren();
   scaleDraft.forEach((e, ei) => {
-    const card = document.createElement("div"); card.className = "scel";
+    const card = document.createElement("details"); card.className = "scel"; card.open = scOpen.has(e.id);
+    card.addEventListener("toggle", () => { card.open ? scOpen.add(e.id) : scOpen.delete(e.id); });
+    const sum = document.createElement("summary"); sum.className = "scsum";
+    const sno = document.createElement("span"); sno.className = "num"; sno.textContent = String(ei + 1).padStart(2, "0");
+    const stx = document.createElement("span"); stx.className = "scsumt"; const sn = document.createElement("b"); const sd = document.createElement("small");
+    const paintSum = () => { sn.textContent = (e.n || "").trim() || "Unnamed element"; sn.classList.toggle("empty", !(e.n || "").trim()); sd.textContent = scSumLine(e); };
+    paintSum(); stx.append(sn, sd);
     const top = document.createElement("div"); top.className = "sctop";
-    const no = document.createElement("span"); no.className = "num"; no.textContent = String(ei + 1).padStart(2, "0");
     const nm = document.createElement("input"); nm.className = "field"; nm.maxLength = 28; nm.value = e.n || ""; nm.placeholder = "Element name"; nm.setAttribute("aria-label", `Element ${ei + 1} name`);
-    nm.addEventListener("input", () => { e.n = nm.value; });
+    nm.addEventListener("input", () => { e.n = nm.value; paintSum(); });
     const mode = document.createElement("select"); mode.className = "field"; mode.setAttribute("aria-label", `How ${e.n || "this element"} is scored`);
     [["2", "Two halves"], ["1", "One mark"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; mode.appendChild(o); });
     mode.value = e.s ? "1" : "2";
     mode.addEventListener("change", () => { if (mode.value === "1") { e.s = 1; e.h = e.h || ((e.p || [])[0] || {}).h || ""; delete e.p; } else { delete e.s; e.p = e.p || [{ l: "", h: e.h || "" }, { l: "", h: "" }]; delete e.h; } renderScaleEd(); });
-    const mv = (d, lbl, sym) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small icon"; b.textContent = sym; b.setAttribute("aria-label", lbl);
-      b.disabled = (d < 0 && ei === 0) || (d > 0 && ei === scaleDraft.length - 1); b.addEventListener("click", () => { const j = ei + d; [scaleDraft[ei], scaleDraft[j]] = [scaleDraft[j], scaleDraft[ei]]; renderScaleEd(); }); return b; };
+    // the buttons sit in the folded row, so a tap on them must not open or close it
+    const mv = (d, lbl, sym) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small icon"; b.textContent = sym; b.setAttribute("aria-label", `${lbl}: ${e.n || "this element"}`);
+      b.disabled = (d < 0 && ei === 0) || (d > 0 && ei === scaleDraft.length - 1); b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); const j = ei + d; [scaleDraft[ei], scaleDraft[j]] = [scaleDraft[j], scaleDraft[ei]]; renderScaleEd(); }); return b; };
     const del = document.createElement("button"); del.type = "button"; del.className = "btn small icon"; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${e.n || "this element"}`);
-    del.addEventListener("click", () => { if (scaleDraft.length <= 2) { $("scaleMsg").textContent = "A scale needs at least 2 elements."; return; } scaleDraft.splice(ei, 1); renderScaleEd(); });
-    top.append(no, nm, mode, mv(-1, "Move up", "↑"), mv(1, "Move down", "↓"), del); card.appendChild(top);
+    del.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); if (scaleDraft.length <= 2) { $("scaleMsg").textContent = "A scale needs at least 2 elements."; return; } scOpen.delete(e.id); scaleDraft.splice(ei, 1); renderScaleEd(); });
+    const acts = document.createElement("span"); acts.className = "scacts"; acts.append(mv(-1, "Move up", "↑"), mv(1, "Move down", "↓"), del);
+    sum.append(sno, stx, acts); card.appendChild(sum);
+    const body = document.createElement("div"); body.className = "scbody"; card.appendChild(body);
+    const nl = document.createElement("small"); nl.className = "sccap"; nl.textContent = "Name, and how it's scored";
+    top.append(nm, mode); body.append(nl, top);
     const part = (lab, val, ph, on, aria) => { const i = document.createElement("input"); i.className = "field"; i.maxLength = lab ? 28 : 90; i.value = val || ""; i.placeholder = ph; i.setAttribute("aria-label", aria); i.addEventListener("input", () => on(i.value)); return i; };
     const cap = t => { const c = document.createElement("small"); c.className = "sccap"; c.textContent = t; return c; };
-    if (e.s) { card.appendChild(cap("Short hint, shown under Miss / Partly / Hit")); const r = document.createElement("div"); r.className = "scpart one"; r.append(part(false, e.h, "Do you believe them?", v => e.h = v, `Short hint for ${e.n || "this element"}`)); card.appendChild(r); }
-    else { card.appendChild(cap("Each half: its name, and a short hint shown under it"));
+    if (e.s) { body.appendChild(cap("Short hint, shown under Miss / Partly / Hit")); const r = document.createElement("div"); r.className = "scpart one"; r.append(part(false, e.h, "Do you believe them?", v => e.h = v, `Short hint for ${e.n || "this element"}`)); body.appendChild(r); }
+    else { body.appendChild(cap("Each half: its name, and a short hint shown under it"));
       (e.p = e.p || [{}, {}]).forEach((x, k) => { const r = document.createElement("div"); r.className = "scpart";
-        r.append(part(true, x.l, k ? "Second half" : "First half", v => x.l = v, `Name of half ${k + 1}`), part(false, x.h, "Short hint (optional)", v => x.h = v, `Short hint for half ${k + 1}`)); card.appendChild(r); }); }
-    card.appendChild(cap("Details, shown when you tap i (optional)"));
+        r.append(part(true, x.l, k ? "Second half" : "First half", v => { x.l = v; paintSum(); }, `Name of half ${k + 1}`), part(false, x.h, "Short hint (optional)", v => x.h = v, `Short hint for half ${k + 1}`)); body.appendChild(r); }); }
+    body.appendChild(cap("Details, shown when you tap i (optional)"));
     const ta = document.createElement("textarea"); ta.className = "field scdetail"; ta.rows = 3; ta.maxLength = 1200; ta.value = e.d || "";
     ta.placeholder = /^c\d+$/.test(e.id) ? "Leave empty to keep Cinecopia's own questions for this element" : "What to look for, questions to ask yourself, what a Hit or a Miss looks like…";
-    ta.setAttribute("aria-label", `Details for ${e.n || "this element"}`); ta.addEventListener("input", () => { e.d = ta.value; }); card.appendChild(ta);
+    ta.setAttribute("aria-label", `Details for ${e.n || "this element"}`); ta.addEventListener("input", () => { e.d = ta.value; }); body.appendChild(ta);
     box.appendChild(card);
   });
   $("scaleAdd").hidden = scaleDraft.length >= 10; $("scaleFull").hidden = scaleDraft.length < 10;
@@ -2834,9 +2859,10 @@ function scaleChanged() {
   const F = forms.scale; if (!F.sc && !F.marks.some(m => m != null)) F.marks = myScheme().items.map(() => null); // an untouched new film follows your new scale
   addElementSorts(); buildRows(); render(); paintSetSummaries(); diaryDirty = true; tasteDirty = true; try { renderTaste(); } catch (e) {}
 }
-$("scaleAdd").addEventListener("click", () => { if (scaleDraft.length >= 10) return; scaleDraft.push({ id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: "", s: 1, h: "" }); renderScaleEd(); const ins = $("scaleEd").querySelectorAll(".sctop input"); ins[ins.length - 1].focus(); });
+$("scaleAdd").addEventListener("click", () => { if (scaleDraft.length >= 10) return; const nid = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); scaleDraft.push({ id: nid, n: "", s: 1, h: "" }); scOpen.add(nid); renderScaleEd(); const ins = $("scaleEd").querySelectorAll(".sctop input"); ins[ins.length - 1].focus(); });
 $("scaleReset").addEventListener("click", () => { scaleDraft = defEls(); renderScaleEd(); $("scaleMsg").textContent = "Cinecopia's 10 are back in the editor. Save to use them."; });
-$("scaleSave").addEventListener("click", () => { const err = saveScale(scaleDraft); $("scaleMsg").textContent = err || "Saved. New films are scored on this scale; films you already scored keep theirs."; if (!err) { scaleDraft = null; renderScaleEd(); } });
+$("scaleSave").addEventListener("click", () => { const err = saveScale(scaleDraft);
+  if (err) { scaleDraft.forEach(e => { if (!String(e.n || "").trim() || (!e.s && (e.p || []).some(x => !String((x && x.l) || "").trim()))) scOpen.add(e.id); }); renderScaleEd(); } $("scaleMsg").textContent = err || "Saved. New films are scored on this scale; films you already scored keep theirs."; if (!err) { scaleDraft = null; renderScaleEd(); } });
 renderScaleEd();
 function setMainPref(v, sync) {
   v = v === "gut" ? "gut" : "elements"; try { localStorage.setItem("fs-main", v); } catch (e) {}
