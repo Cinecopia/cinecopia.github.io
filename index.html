@@ -1658,6 +1658,11 @@ article.entry.spot.held { animation: none; }
 .duopick:hover { background: var(--field); }
 .duogrid { display: flex; flex-direction: column; gap: 3px; }
 .sheet.duosheet { overflow-y: auto; }
+.duoel { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.duoi { width: 20px; height: 20px; font-size: 11px; flex: none; }
+.duonotes { margin: -2px 4px 6px; padding: 8px 10px; border-left: 3px solid var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.45; }
+.duonotes[hidden] { display: none; }
+.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .duoh span { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -5934,9 +5939,17 @@ function duoReveal(m, t, fr) {
     const hd = document.createElement("div"); hd.className = "duor duoh"; hd.innerHTML = `<span></span><span>You</span><span></span>`; hd.lastChild.textContent = name; grid.appendChild(hd);
     const cells = [];
     const pie = v => `<i class="eg-pie" style="--p:${(v * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(v)]}"></i>`;
-    if (els) S.groups.forEach((g, gi) => { const r = document.createElement("div"); r.className = "duor"; const l = document.createElement("span"); l.textContent = elLabel(g.name);
+    // each element: an i next to its name opens both of your notes on it, once that element has been flipped
+    const noteOf = (f, gi) => String((Array.isArray(f.elNotes) ? f.elNotes[gi] : "") || "").trim();
+    if (els) S.groups.forEach((g, gi) => { const r = document.createElement("div"); r.className = "duor"; const l = document.createElement("span"); l.className = "duoel"; l.append(elLabel(g.name));
+      const na = noteOf(m, gi), nb = noteOf(t, gi); let nbox = null;
+      if (na || nb) { const ib = document.createElement("button"); ib.type = "button"; ib.className = "peek duoi"; ib.textContent = "i"; ib.hidden = true; ib.setAttribute("aria-expanded", "false"); ib.setAttribute("aria-label", `Your notes on ${elLabel(g.name)}`);
+        nbox = document.createElement("div"); nbox.className = "duonotes"; nbox.hidden = true;
+        [["You", na], [name, nb]].forEach(([who, txt]) => { const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = who + ": "; p.append(w, txt || "no note"); if (!txt) p.classList.add("none"); nbox.appendChild(p); });
+        ib.addEventListener("click", () => { nbox.hidden = !nbox.hidden; ib.setAttribute("aria-expanded", String(!nbox.hidden)); ib.classList.toggle("on", !nbox.hidden); });
+        l.appendChild(ib); r.dataset.notes = "1"; }
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
-      r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]); });
+      r.append(l, a, b); grid.appendChild(r); if (nbox) grid.appendChild(nbox); cells.push([r, a, b, ra[gi] - rb[gi]]); });
     const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
     const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
     fa.innerHTML = `<b>?</b><em>${esc(starTxt(m))}</em>`; fb.innerHTML = `<b>?</b><em>${esc(starTxt(t))}</em>`; fr2.append(fl, fa, fb); grid.appendChild(fr2); cells.push([fr2, fa, fb, filmStars(m) - filmStars(t)]);
@@ -5945,12 +5958,12 @@ function duoReveal(m, t, fr) {
     const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = els ? "Flip next" : "Reveal";
     const allb = document.createElement("button"); allb.type = "button"; allb.className = "btn"; allb.textContent = "Show all";
     const flip = () => { if (shown >= steps) return; const isFinal = shown === steps - 1, [r, a, b, d] = cells[shown++], t2 = isFinal ? 0.01 : tol;
-      a.classList.add("on"); b.classList.add("on"); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
+      a.classList.add("on"); b.classList.add("on"); const ib = r.querySelector(".duoi"); if (ib) ib.hidden = false; if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
       if (shown >= steps) finish(); else next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
     const finish = async () => {
       next.hidden = allb.hidden = true; end.hidden = false;
       const line = document.createElement("p"); line.className = "rcline";
-      line.textContent = els ? `You agreed on ${agree} of 10` + (split && split.d >= tol ? ` · biggest split: ${split.nm}` : "") + "." + (qm !== qt ? ` ${qm ? "You" : name} scored in Quick mode, so a quarter apart counts as agreeing.` : "") : (filmStars(m) === filmStars(t) ? "Same stars." : `${num(Math.abs(filmStars(m) - filmStars(t)))}★ apart.`);
+      line.textContent = els ? `You agreed on ${agree} of ${S.groups.length}` + (split && split.d >= tol ? ` · biggest split: ${split.nm}` : "") + "." + (qm !== qt ? ` ${qm ? "You" : name} scored in Quick mode, so a quarter apart counts as agreeing.` : "") : (filmStars(m) === filmStars(t) ? "Same stars." : `${num(Math.abs(filmStars(m) - filmStars(t)))}★ apart.`);
       const tk = document.createElement("div"); tk.className = "duoticket";
       const half = (cls, who, f, best) => { const d = document.createElement("div"); d.className = "duohalf " + cls; const a = document.createElement("small"); a.textContent = who; const b = document.createElement("b"); b.textContent = starTxt(f);
         const e = document.createElement("small"); e.textContent = best ? `Best: ${best}` : ""; d.append(a, b, e); return d; };
