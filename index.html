@@ -809,16 +809,9 @@ body.offline .offpill, .offpill.show { display: inline-block; }
   background: conic-gradient(var(--c) 0 var(--p), transparent var(--p) 360deg); box-shadow: 0 0 0 2px var(--ink); }
 @media (max-width: 360px) { .eg-li { font-size: 14px; } .eg-list { column-gap: 12px; } }
 
-/* diary: gut feeling badge */
-.egut { display: inline-flex; align-self: flex-start; align-items: stretch; margin-top: 2px; border-radius: 99px; overflow: hidden;
-  border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--edge); background: var(--field); }
-.egut-l { display: grid; place-items: center; padding: 0 9px; background: var(--teal); color: var(--cream);
-  font: 700 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; border-right: 2px solid var(--edge); }
-.egut-s { --star-on: var(--teal); --star-off: var(--starempty); display: flex; align-items: center; padding: 3px 4px 3px 8px; font-size: 15px; line-height: 1; }
-.egut-s .s5 { gap: 1px; }
-.egut-v { display: grid; place-items: center; padding: 0 9px 0 4px; font: 700 13px var(--f-mono); color: var(--ink); }
-:root[data-theme="dark"] .egut-s { --star-on: #6fc0d4; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .egut-s { --star-on: #6fc0d4; } }
+/* diary: the other rating as a quiet note beside the stars */
+.estarline { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 0; min-width: 0; }
+.eother { font: 500 11.5px var(--f-mono); color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
 
 .eg-li.on > span:first-child { font-weight: 700; color: var(--head); }
 .eg-li.on > span:first-child::before { content: "▸ "; }
@@ -841,8 +834,6 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .elike[aria-pressed="true"] svg { fill: currentColor; }
 .escoreit { flex: none; }
 .efav { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--gold); color: var(--onchip); font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
-.egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
-  font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
 .panel h3.sub { margin: 6px 0 0; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .barlist { display: flex; flex-direction: column; gap: 8px; }
@@ -1713,7 +1704,6 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .lensrow select { width: auto; padding: 4px 28px 4px 10px; min-height: 0; font-weight: 700; }
 .lensrow .tmuted { font-size: 12px; }
 .sub small.lensed { color: var(--ink); }
-.esecond { font: 500 12px var(--f-mono); color: var(--muted); margin: -2px 0 2px; }
 /* Your scale editor */
 #scaleEd { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
 .scel { border: 2px solid var(--edge); border-radius: 12px; padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
@@ -3981,7 +3971,13 @@ function renderDiary() {
     const tb = document.createElement("b"); tb.textContent = dep === "watched" ? "Seen" : num(starsVal);
     const ts = document.createElement("span"); ts.textContent = dep === "watched" ? "" : "/5";
     tk.append(tb, ts); tk.setAttribute("aria-label", dep === "watched" ? "Watched, not rated" : `Rated ${num(starsVal)} out of 5`);
-    const rate = document.createElement("div"); rate.className = "erate"; if (dep !== "watched") rate.append(st);
+    const rate = document.createElement("div"); rate.className = "erate";
+    // the other opinion (gut, or the elements score when gut is the main rating) as a quiet note beside the stars
+    const other = dep === "full" && typeof f.gut === "number" ? (mainPref() === "gut" ? ["elements", elementStars(f)] : ["gut", f.gut]) : null;
+    if (other) { const line = document.createElement("div"); line.className = "estarline"; const o = document.createElement("span"); o.className = "eother";
+      o.textContent = `${other[0]} ${num(other[1])}`; o.title = other[0] === "gut" ? `Gut feeling before scoring: ${num(other[1])} of 5` : `Element by element: ${num(other[1])} of 5`;
+      line.append(st, o); rate.append(line); }
+    else if (dep !== "watched") rate.append(st);
     const lk = document.createElement("button"); lk.type = "button"; lk.className = "elike"; lk.setAttribute("aria-pressed", String(!!f.liked));
     lk.setAttribute("aria-label", f.liked ? `Liked. Tap to unlike ${f.title || "this film"}` : `Like ${f.title || "this film"}`); lk.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg>`;
     lk.addEventListener("click", async () => { if (!filmsCol) return; lk.disabled = true; try { const { id: _i, ...rest } = f; await filmsCol.doc(f.id).set({ ...rest, liked: !f.liked, updatedAt: Date.now() }); } catch (e) { lk.disabled = false; } });
@@ -3989,10 +3985,7 @@ function renderDiary() {
     if (dep !== "full") { const ub = document.createElement("button"); ub.type = "button"; ub.className = "btn small escoreit"; ub.textContent = "Score it";
       ub.setAttribute("aria-label", `Score ${f.title || "this film"} element by element`); ub.addEventListener("click", () => scoreUp(f)); rate.appendChild(ub); }
     const tkw = document.createElement("span"); tkw.className = "etkw" + (dep === "watched" ? " seen" : ""); tkw.appendChild(tk);
-    // gut is the main rating: the elements score sits beside the ticket as the second opinion
-    const sec = mainPref() === "gut" && typeof f.gut === "number" && isFull(f) ? document.createElement("span") : null;
-    if (sec) { sec.className = "esecond"; sec.textContent = `elements ${num(elementStars(f))}★`; }
-    info.append(h, meta, tkw); if (sec) info.appendChild(sec); info.append(rate);
+    info.append(h, meta, tkw, rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
     if (isFav(f)) { const fv = document.createElement("span"); fv.className = "efav"; fv.textContent = "★ Hall of fame"; fv.title = "One of your favourite films on Letterboxd"; rate.appendChild(fv); }
@@ -4005,11 +3998,6 @@ function renderDiary() {
       const note = document.createElement("div"); note.className = "erewnote";
       note.textContent = prev ? `Last time ${starTxt(prev)} → now ${starTxt(f)} · watched ${views.length} times` : `Watched ${views.length} times · latest ${starTxt(views[views.length - 1])}`;
       info.appendChild(note);
-    }
-    if (dep === "full" && typeof f.gut === "number" && mainPref() !== "gut") { // with gut as the main rating, the elements score is shown instead
-      const gut = document.createElement("span"); gut.className = "egutchip"; gut.textContent = `Gut ${num(f.gut)}`;
-      gut.title = `Gut feeling before scoring: ${num(f.gut)} of 5`;
-      rate.appendChild(gut);
     }
     if (f.note) { const n = document.createElement("p"); n.className = "enote clip"; n.textContent = f.note; n.title = "Read the full review"; n.addEventListener("click", () => showReview(f)); info.appendChild(n); }
     const pcol = document.createElement("div"); pcol.className = "pcol"; pcol.appendChild(pw);
