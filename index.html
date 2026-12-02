@@ -809,6 +809,21 @@ body.offline .offpill, .offpill.show { display: inline-block; }
   background: conic-gradient(var(--c) 0 var(--p), transparent var(--p) 360deg); box-shadow: 0 0 0 2px var(--ink); }
 @media (max-width: 360px) { .eg-li { font-size: 14px; } .eg-list { column-gap: 12px; } }
 
+/* Rate tab: emotional pull picker, under the elements */
+.emopick { margin: 18px 0 6px; padding: 14px 14px 10px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; box-shadow: 3px 3px 0 var(--ink); }
+.emopick[hidden] { display: none; }
+.emohead { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.emohead b { font: italic 800 17px var(--f-display); }
+.emohead span { font: 500 12px/1.4 var(--f-mono); color: var(--muted); }
+.emoseg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.emoseg button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 7px; border: 2px solid var(--ink); border-radius: 10px; background: var(--field); color: var(--ink); cursor: pointer; min-width: 0; }
+.emoseg button b { font: 700 13px var(--f-mono); letter-spacing: -.01em; }
+.emoseg button small { font: 500 11px var(--f-mono); color: var(--muted); }
+.emoseg button.on { background: var(--ink); color: var(--bg); box-shadow: 2px 2px 0 var(--ink); }
+.emoseg button.on b, .emoseg button.on small { color: var(--bg); }
+.emoseg button.on small { opacity: .8; }
+.emoseg button:active { transform: scale(.96); }
+.emodesc { margin: 8px 2px 0; font: 500 12px/1.4 var(--f-mono); color: var(--muted); min-height: 1.4em; }
 /* diary: the other rating as a quiet note beside the stars */
 .estarline { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 0; min-width: 0; }
 .eother { font: 500 11.5px var(--f-mono); color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
@@ -1837,6 +1852,11 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <div class="rowtools"><div class="switch" id="modeSwitch" role="group" aria-label="Scoring mode"><button type="button" data-mode="full" aria-pressed="true">Full · 20 taps</button><button type="button" data-mode="quick" aria-pressed="false">Quick · 10</button></div><button type="button" class="btn small" id="clearScores" title="Clear all scores">Clear all</button></div>
     <p class="lensrow" id="lensRow" hidden><label for="lensSel">Hints read for</label> <select id="lensSel" class="field"></select> <span class="tmuted">Same 10 elements, same weight.</span></p>
     <div class="rows" id="rows"></div>
+    <div class="emopick" id="emoPick">
+      <div class="emohead"><b>Emotional pull</b><span>How much it moved you. Any feeling counts: laughing, tension, fear, tears, awe.</span></div>
+      <div class="emoseg" id="emoSeg" role="radiogroup" aria-label="Emotional pull"></div>
+      <p class="emodesc" id="emoDesc" aria-live="polite"></p>
+    </div>
     </div>
 
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
@@ -2141,6 +2161,15 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       </div>
       <p class="tmuted" id="depthDesc"></p>
     </details>
+    <details class="setsec settings" id="secEmo">
+      <summary><b>Emotional pull</b><small id="sumEmo"></small></summary>
+      <p class="tmuted">After the elements, say how much the film moved you. Any feeling counts: laughing, tension, fear, tears, awe. <b>Untouched</b> −1★ · <b>Lukewarm</b> −½★ · <b>Invested</b> keeps the score but tops out at 4.5★ · <b>Moved</b> +½★. So 5★ needs a film that moved you.</p>
+      <div class="switch" id="emoSwitch" role="group" aria-label="Emotional pull in your rating">
+        <button type="button" data-emo="on" aria-pressed="true">On</button>
+        <button type="button" data-emo="off" aria-pressed="false">Off</button>
+      </div>
+      <p class="tmuted" id="emoSetDesc"></p>
+    </details>
     <details class="setsec settings" id="secMain">
       <summary><b>Main rating</b><small id="sumMain"></small></summary>
       <p class="tmuted">Which rating is "the" rating for a film: on its ticket, in your diary and stats, and for friends. The other one stays as a second opinion.</p>
@@ -2437,6 +2466,21 @@ const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getT
 for (const k in forms) forms[k].watched = today();
 
 // Score /10 -> stars: score / 2, nearest half star (ties round up). 0★ is allowed.
+/* ---------- Emotional pull ----------
+   After the elements (craft), how much the film moved you: any feeling counts, laughing, tension, fear, tears, awe.
+   Untouched −1★ · Lukewarm −½★ · Invested keeps it but tops out at 4.5★ · Moved +½★. So 5★ needs a film that moved you.
+   Films saved without an answer (or with the setting off) keep their elements score unchanged. Stored as f.emo 1–4. */
+var EMO = [null,
+  { k: 1, label: "Untouched", hint: "It left you cold", eff: "−1★", d: -1 },
+  { k: 2, label: "Lukewarm", hint: "Mildly engaged, little more", eff: "−½★", d: -0.5 },
+  { k: 3, label: "Invested", hint: "You cared, but it didn't move you", eff: "max 4.5★", d: 0, cap: 4.5 },
+  { k: 4, label: "Moved", hint: "It got to you: laughing, gripped, scared, in tears or in awe", eff: "+½★", d: 0.5 }];
+function emoOn() { try { return localStorage.getItem("fs-emo") !== "off"; } catch (e) { return true; } }
+function emoOk(v) { return v === 1 || v === 2 || v === 3 || v === 4; }
+function emoStars(s, emo) { const e = EMO[emo]; if (!e) return s; let v = s + e.d; if (e.cap != null) v = Math.min(v, e.cap); return Math.max(0, Math.min(5, v)); }
+function emoFinal(F, craft) { return emoOn() && emoOk(F.emo) ? emoStars(craft, F.emo) : craft; }
+// rankings: final stars first, then the craft points
+function rankKey(f) { return elementStars(f) * 100 + (Number(f.total) || 0); }
 function toStars(score) { const exact = score / 2; return { exact, rounded: Math.max(0, Math.floor(exact * 2 + 0.5) / 2) }; }
 // Five star shapes; a half rating shows as one half-filled star (never a "½" character)
 function starsHTML(r) {
@@ -2655,12 +2699,21 @@ function setMainPref(v, sync) {
   paintSetSummaries(); diaryDirty = true; tasteDirty = true; try { render(); if (!$("view-diary").hidden) renderDiary(); renderTaste(); } catch (e) {}
 }
 document.querySelectorAll("#mainSwitch button").forEach(b => b.addEventListener("click", () => setMainPref(b.dataset.main, true)));
+function setEmoPref(v, sync) {
+  v = v === "off" ? "off" : "on"; try { localStorage.setItem("fs-emo", v); } catch (e) {}
+  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ emo: v }, { merge: true }).catch(() => {});
+  paintSetSummaries(); try { render(); } catch (e) {}
+}
+document.querySelectorAll("#emoSwitch button").forEach(b => b.addEventListener("click", () => setEmoPref(b.dataset.emo, true)));
 // Settings rows show their current choice while folded
 function paintSetSummaries() {
   const mp = mainPref(); document.querySelectorAll("#mainSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.main === mp)));
   if ($("sumMain")) $("sumMain").textContent = mp === "gut" ? "Gut feeling, elements second" : "Elements score, gut second";
   if ($("mainDesc")) $("mainDesc").textContent = mp === "gut" ? "Your gut call is the rating. Films scored on elements without a gut call use the elements score." : "The elements score is the rating; your gut call shows how close your instinct was.";
   const S = myScheme(); if ($("sumScale")) $("sumScale").textContent = S.custom ? `Your own: ${S.groups.length} elements` : "Cinecopia's 10 elements · make your own";
+  const eo = emoOn(); document.querySelectorAll("#emoSwitch button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.emo === "on") === eo)));
+  if ($("sumEmo")) $("sumEmo").textContent = eo ? "On · 5★ needs a film that moved you" : "Off · stars come from the elements only";
+  if ($("emoSetDesc")) $("emoSetDesc").textContent = eo ? "You'll pick it under the elements when you score a film. Films you already scored keep their stars until you edit them." : "Films you already rated with an emotional pull keep those stars. Editing one with this off saves it on the elements alone.";
   if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
   let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
 }
@@ -2719,17 +2772,20 @@ function render() {
   const left = F.marks.filter(m => m == null).length;
   const total = sumOf(S, F.marks);
   const gutMain = mainPref() === "gut" && F.gut != null;
-  const shown = gutMain ? F.gut : left === F.marks.length ? 0 : toStars(total).rounded;
+  const shown = gutMain ? F.gut : left === F.marks.length ? 0 : emoFinal(F, toStars(total).rounded);
   $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
-  const { exact, rounded } = toStars(total);
+  const { exact, rounded: craft } = toStars(total), rounded = emoFinal(F, craft), needEmo = emoOn() && !emoOk(F.emo);
   $("stars").innerHTML = left === F.marks.length ? starsHTML(0) : starsHTML(rounded);
-  const doReveal = markTouch && !left && lastLeft[sys] > 0; markTouch = false; lastLeft[sys] = left;
+  const doReveal = markTouch && !left && lastLeft[sys] > 0 && !needEmo; markTouch = false; lastLeft[sys] = left;
   if (doReveal) revealStars(rounded, F.gut);
+  paintEmo(F, craft, left);
   // a one-mark element counts as one tap, not two halves
   let nTap = 0, lTap = 0; S.groups.forEach((g, gi) => { const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0), use = g.single ? idx.slice(0, 1) : idx; nTap += use.length; lTap += use.filter(i => F.marks[i] == null).length; });
   $("lbnote").innerHTML = gutMain ? (left ? `Your gut says <b>${num(F.gut)} ★</b> · elements: ${nTap - lTap} of ${nTap} rated` : `Enter <b>${num(F.gut)} ★</b> on Letterboxd · elements say ${num(rounded)} ★`)
     : left ? `${nTap - lTap} of ${nTap} rated · ${lTap} to go`
+    : needEmo ? `Elements say <b>${num(craft)} ★</b> · now pick the emotional pull`
+    : rounded !== craft || (emoOn() && F.emo === 3 && craft === 5) ? `Enter <b>${num(rounded)} ★</b> on Letterboxd · elements ${num(craft)} ★, ${EMO[F.emo].label.toLowerCase()}`
     : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
@@ -2910,6 +2966,17 @@ function renderGut() {
 }
 
 /* ---------- Verdict: gut vs scale + rank ---------- */
+function paintEmo(F, craft, left) {
+  const box = $("emoPick"); if (!box) return;
+  box.hidden = !emoOn(); if (box.hidden) return;
+  const seg = $("emoSeg");
+  if (!seg.children.length) EMO.slice(1).forEach(e => { const b = document.createElement("button"); b.type = "button"; b.dataset.emo = e.k; b.setAttribute("role", "radio");
+    b.innerHTML = `<b></b><small></small>`; b.querySelector("b").textContent = e.label; b.querySelector("small").textContent = e.eff; b.title = e.hint;
+    b.addEventListener("click", () => { const G = forms[sys]; G.emo = G.emo === e.k ? null : e.k; render(); saveDraft(); }); seg.appendChild(b); });
+  [...seg.children].forEach(b => { const on = F.emo === +b.dataset.emo; b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on); });
+  const e = EMO[F.emo];
+  $("emoDesc").textContent = !e ? "Pick one to finish. 5★ needs a film that moved you." : left ? e.hint + "." : `${e.hint}. Elements ${num(craft)}★ → ${num(emoStars(craft, F.emo))}★.`;
+}
 function renderVerdict(total, left) {
   const F = forms[sys], box = $("verdict"); box.replaceChildren();
   const line = (parts) => { const d = document.createElement("div"); d.className = "vline"; parts.forEach(p => d.append(p)); box.appendChild(d); return d; };
@@ -2918,7 +2985,7 @@ function renderVerdict(total, left) {
   if (F.gut != null) {
     if (left) line(["Gut ", b(num(F.gut) + "★"), " · finish scoring to compare"]);
     else {
-      const sc = toStars(total).rounded, d = sc - F.gut;
+      const sc = emoFinal(F, toStars(total).rounded), d = sc - F.gut;
       const msg = d === 0 ? "Gut and scale agree" : d > 0 ? `Scale is ${num(d)}★ higher` : `Gut is ${num(-d)}★ higher`;
       line(["Gut ", b(num(F.gut) + "★"), " · Scale ", b(num(sc) + "★"), tag(msg)]);
     }
@@ -2927,13 +2994,14 @@ function renderVerdict(total, left) {
   const selfRoot = F.rewatchOf || F.editingId;
   const others = latestViews(films.filter(f => sysOf(f) === sys && typeof f.total === "number")).filter(f => f.id !== F.editingId && (!selfRoot || rootOf(f) !== selfRoot));
   if (!others.length) { if (dbState === "ready") line(["Your first film in the diary. Rankings start with the next one."]); return; }
-  const rank = 1 + others.filter(f => f.total > total).length;
+  const myKey = emoFinal(F, toStars(total).rounded) * 100 + total;
+  const rank = 1 + others.filter(f => rankKey(f) > myKey).length;
   const yr = ($("watched").value || today()).slice(0, 4);
   const yo = others.filter(f => (f.watched || "").slice(0, 4) === yr);
-  const yrank = 1 + yo.filter(f => f.total > total).length;
+  const yrank = 1 + yo.filter(f => rankKey(f) > myKey).length;
   line(["Ranks ", b(`#${rank} of ${others.length + 1}`), " in your diary", ...(yo.length ? [" · ", b(`#${yrank} of ${yo.length + 1}`), ` in ${yr}`] : [])]);
   const fg = formGenre();
-  if (fg) { const go = others.filter(f => genreOf(f) === fg); line([b(`#${1 + go.filter(f => f.total > total).length} of ${go.length + 1}`), ` in ${fg}`, go.length ? "" : " · your first one"]); }
+  if (fg) { const go = others.filter(f => genreOf(f) === fg); line([b(`#${1 + go.filter(f => rankKey(f) > myKey).length} of ${go.length + 1}`), ` in ${fg}`, go.length ? "" : " · your first one"]); }
   const near = others.slice().sort((a, c) => Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || "")).slice(0, 2);
   const wrap = document.createElement("div"); wrap.className = "near";
   near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(filmStars(f) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
@@ -2947,9 +3015,9 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
+    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, emo: F.emo || null, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
-    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.emo && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
   }, 300);
 }
@@ -2962,7 +3030,7 @@ function loadDrafts() {
       if (!d || !Array.isArray(d.marks) || d.marks.length !== buildScheme(d.sc || myScaleDef()).items.length) continue;
       const F = forms[k]; F.sc = d.sc || undefined;
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
-      F.gut = typeof d.gut === "number" ? d.gut : null;
+      F.gut = typeof d.gut === "number" ? d.gut : null; F.emo = emoOk(d.emo) ? d.emo : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
       F.rewatch = !!d.rewatch;
@@ -2989,7 +3057,7 @@ function breakdownText() {
   const parts = S.groups.map((g, gi) => `${g.name} ${gd[gi] ? frac(gt[gi]) : "–"}`);
   const note = $("note").value.trim();
   const en = S.groups.map((g, gi) => ((F.elNotes || [])[gi] || "").trim() ? `${g.name.includes("It") ? "“It” factor" : g.name}: ${F.elNotes[gi].trim()}` : "").filter(Boolean);
-  return `${t ? t + " — " : ""}${num(toStars(total).rounded)}★ out of 5 · ${S.name}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
+  return `${t ? t + " — " : ""}${num(emoFinal(F, toStars(total).rounded))}★ out of 5 · ${S.name}${emoOn() && emoOk(F.emo) ? " · " + EMO[F.emo].label : ""}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
 }
 function setStatus(m) { $("status").textContent = m; }
 $("copy").addEventListener("click", () => {
@@ -3015,7 +3083,7 @@ function parkCurrent() {
   if (F.shelfKey && !F.marks.some(m => m != null) && !(F.elNotes || []).some(x => x && x.trim())) return false;
   const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
   const m = readParked();
-  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
+  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, emo: F.emo || null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
     elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, rewatch: !!F.rewatch, at: Date.now() };
   writeParked(m); return true;
 }
@@ -3025,7 +3093,7 @@ function applyParked(F, d, key) {
   const S = buildScheme(d.sc || myScaleDef());
   if (Array.isArray(d.marks) && d.marks.length === S.items.length) { F.sc = d.sc || undefined; F.marks = d.marks.map(x => typeof x === "number" ? x : null); }
   F.gut = typeof d.gut === "number" ? d.gut : F.gut; F.liked = !!d.liked || F.liked; F.note = d.note || F.note || ""; F.with = Array.isArray(d.with) && d.with.length ? d.with.slice() : F.with; F.where = F.where || cleanWhere(d.where);
-  F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open;
+  F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open; if (emoOk(d.emo)) F.emo = d.emo;
   F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
   F.shelfKey = F.shelfKey || d.shelfKey || null; F.wlKey = F.wlKey || d.wlKey || null; F.rewatchOf = F.rewatchOf || d.rewatchOf || null;
   F.rewatch = F.rewatch || !!d.rewatch;
@@ -3059,7 +3127,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -3073,6 +3141,7 @@ async function saveEntry(light) {
   const title = $("title").value.trim(), left = F.marks.filter(m => m == null).length;
   if (!title) { setStatus("Add the film title first."); $("title").focus(); return; }
   if (!light && left) { setStatus(`Rate everything first (${left} left), or use Log without scoring.`); return; }
+  if (!light && emoOn() && !emoOk(F.emo)) { setStatus("Pick the emotional pull to finish: how much did it move you?"); $("emoPick").scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); return; }
   if (!filmsCol) { setStatus("Saving isn't available in this view. Use Copy breakdown instead."); return; }
   const total = light ? null : sumOf(S, F.marks);
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
@@ -3084,7 +3153,7 @@ async function saveEntry(light) {
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
   : { system: sys, depth: "full", liked: !!F.liked, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
-    stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
+    stars: emoFinal(F, toStars(total).rounded), emo: emoOn() && emoOk(F.emo) ? F.emo : null, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
@@ -3786,7 +3855,7 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-tag").classList.add("fact");
   // one short line each (the rating itself is on the front): rated blind with a friend, your gut feeling, your note
   const duoLine = f.duo && f.duo.revealed && f.duo.them ? `Rated blind with ${f.duo.name}` + (f.duo.them.agree != null ? ` · agreed on ${f.duo.them.agree}/${schemeOf(f).groups.length}` : "") : admitLine(f) ? admitLine(f).back : "";
-  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut feeling: ${num(f.gut)}★` : "", f.note || ""].filter(Boolean).join("\n");
+  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut feeling: ${num(f.gut)}★` : "", dep === "full" && emoOk(f.emo) ? `Emotional pull: ${EMO[f.emo].label}` : "", f.note || ""].filter(Boolean).join("\n");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
   if (!gold && !zero) { const pp = posterOf(f); if (pp && pp.path) { t.dataset.pp = pp.path; const pal = palOf(pp.path); if (pal) setTicketPal(t, pal); else wantPal(pp.path); } }
@@ -4027,9 +4096,12 @@ function renderDiary() {
     const rate = document.createElement("div"); rate.className = "erate";
     // the other opinion (gut, or the elements score when gut is the main rating) as a quiet note beside the stars
     const other = dep === "full" && typeof f.gut === "number" ? (mainPref() === "gut" ? ["elements", elementStars(f)] : ["gut", f.gut]) : null;
-    if (other) { const line = document.createElement("div"); line.className = "estarline"; const o = document.createElement("span"); o.className = "eother";
-      o.textContent = `${other[0]} ${num(other[1])}`; o.title = other[0] === "gut" ? `Gut feeling before scoring: ${num(other[1])} of 5` : `Element by element: ${num(other[1])} of 5`;
-      line.append(st, o); rate.append(line); }
+    const emoL = dep === "full" && emoOk(f.emo) ? EMO[f.emo] : null;
+    if (other || emoL) { const line = document.createElement("div"); line.className = "estarline"; line.append(st);
+      if (emoL) { const em = document.createElement("span"); em.className = "eother eemo"; em.dataset.emo = f.emo; em.textContent = emoL.label.toLowerCase(); em.title = `Emotional pull: ${emoL.label} (${emoL.eff})`; line.append(em); }
+      if (other) { const o = document.createElement("span"); o.className = "eother";
+        o.textContent = `${other[0]} ${num(other[1])}`; o.title = other[0] === "gut" ? `Gut feeling before scoring: ${num(other[1])} of 5` : `Element by element: ${num(other[1])} of 5`; line.append(o); }
+      rate.append(line); }
     else if (dep !== "watched") rate.append(st);
     const lk = document.createElement("button"); lk.type = "button"; lk.className = "elike"; lk.setAttribute("aria-pressed", String(!!f.liked));
     lk.setAttribute("aria-label", f.liked ? `Liked. Tap to unlike ${f.title || "this film"}` : `Like ${f.title || "this film"}`); lk.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg>`;
@@ -4165,7 +4237,7 @@ function loadForEdit(f) {
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
   F.where = cleanWhere(f.where); F.duo = f.duo || null; F.duoOff = false;
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch; F.emo = emoOk(f.emo) ? f.emo : null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k); fillFormPoster(F, f);
 }
@@ -4250,7 +4322,7 @@ const isFull = f => depthOf(f) === "full", isRated = f => depthOf(f) !== "watche
 const starTxt = f => isRated(f) ? num(filmStars(f)) + "★" : "Watched";
 // Main rating: by default the elements score; you can make your gut feeling the main rating instead
 // (elements stay as the second opinion). Friends' films carry their owner's choice in _main.
-function elementStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
+function elementStars(f) { return typeof f.stars === "number" && !isNaN(f.stars) ? f.stars : toStars(Number(f.total) || 0).rounded; }
 function filmStars(f) { return (f._main || mainPref()) === "gut" && typeof f.gut === "number" ? f.gut : elementStars(f); }
 
 
@@ -4646,7 +4718,7 @@ const genreOf = f => { const m = metaOf(f); return m && m.g && m.g.length ? m.g[
 function genreRanks() {
   const by = new Map(); latestViews(films.filter(f => sysOf(f) === "scale" && typeof f.total === "number")).forEach(f => { const g = genreOf(f); if (g) (by.get(g) || by.set(g, []).get(g)).push(f); });
   const out = new Map();
-  by.forEach((list, g) => list.forEach(f => out.set(f.id, { g, rank: 1 + list.filter(o => o.total > f.total).length, of: list.length })));
+  by.forEach((list, g) => list.forEach(f => out.set(f.id, { g, rank: 1 + list.filter(o => rankKey(o) > rankKey(f)).length, of: list.length })));
   return out;
 }
 // The film being scored: look up its genre from TMDB once and remember it
@@ -6675,6 +6747,7 @@ function attachCloud(user) {
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
     if (d.exists && (d.data().main === "gut" || d.data().main === "elements") && d.data().main !== mainPref()) setMainPref(d.data().main, false);
+    if (d.exists && (d.data().emo === "on" || d.data().emo === "off") && (d.data().emo === "on") !== emoOn()) setEmoPref(d.data().emo, false);
     if (d.exists && "scale" in d.data()) { const sc = d.data().scale, cur = myScaleDef(); if (JSON.stringify(sc || null) !== JSON.stringify(cur)) { try { sc && Array.isArray(sc.els) ? localStorage.setItem(LS_SCALE, JSON.stringify(sc)) : localStorage.removeItem(LS_SCALE); } catch (e) {} scaleDraft = null; renderScaleEd(); scaleChanged(); } }
     else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
     const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
