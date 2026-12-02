@@ -1682,7 +1682,9 @@ nav.tabs.botnav button { flex: 1 1 0; max-width: 112px; display: flex; flex-dire
 nav.tabs.botnav .ic { position: relative; width: 52px; height: 30px; display: grid; place-items: center; border-radius: 99px; transition: background .15s; }
 nav.tabs.botnav button[aria-selected="true"] { background: none; color: var(--ink); box-shadow: none; }
 nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--gold); color: var(--onchip); box-shadow: 0 0 0 2px var(--edge); }
-nav.tabs.botnav .count { position: absolute; top: -4px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; margin: 0; border-radius: 99px;
+nav.tabs.botnav button { position: relative; }
+/* sits on the icon's top-right corner (icon is 52px wide, centred in the tab) */
+nav.tabs.botnav .count { position: absolute; top: -4px; right: auto; left: calc(50% + 16px); min-width: 17px; height: 17px; padding: 0 4px; margin: 0; border-radius: 99px;
   background: var(--red); color: var(--cream); font: 500 10px/17px var(--f-mono); opacity: 1; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
 nav.tabs.botnav .count:empty { display: none; }
 body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
