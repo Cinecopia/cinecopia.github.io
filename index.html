@@ -5734,10 +5734,17 @@ function renderDuoPick() {
   const gutTip = F.duo ? " Score all 10 elements for the element-by-element reveal; a gut-only log reveals stars only." : "";
   $("duoHelp").textContent = (F.duo ? (F.duo.inv ? `${F.duo.name} is invited now: they'll see it in their Friends tab within a minute and can score at the same time. Neither of you sees the other's score until you reveal it.` : `${F.duo.name} gets an invite when you save. Neither of you sees the other's score until you reveal it together.`) : "Pick a friend to rate this blind with them, then reveal your scores together.") + gutTip;
 }
-function duoMask(list) {
-  const me = myUid();
-  return list.map(f => { if (!me || !f.duo || f.duo.with !== me) return f; const m = duoMine(f); if (m && m.duo && m.duo.revealed) return f;
-    return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, depth: "watched", note: "", word: null, elNotes: null, liked: false }; });
+// Until a rate-together film is revealed, nothing a friend thought of it shows: not the shared entry, and not any other
+// viewing of the same film (an older log, an import, a rewatch). Works both ways, since each side masks the other.
+function duoMask(list, uid) {
+  const me = myUid(); if (!me) return list;
+  const pendingTheirs = f => { if (!f.duo || f.duo.with !== me) return false; const m = duoMine(f); return !(m && m.duo && m.duo.revealed); };
+  const keys = new Set(list.filter(pendingTheirs).map(f => filmKeyOf(f.title || "")));
+  if (uid) films.forEach(m => { if (m.duo && m.duo.with === uid && !m.duo.revealed) keys.add(filmKeyOf(m.title || "")); }); // you invited them and it's not revealed yet
+  keys.delete("");
+  return list.map(f => { if (!pendingTheirs(f) && !keys.has(filmKeyOf(f.title || ""))) return f;
+    return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, emo: null, sc: null, h2h: null, depth: "watched", note: "", word: null, elNotes: null, liked: false,
+      duo: f.duo ? { ...f.duo, them: undefined } : undefined }; });
 }
 function duoTheirs(m, data) { // the friend's entry linked to my entry m
   const raw = (data && data.raw) || [], me = myUid(); if (!m.duo) return null;
@@ -6464,7 +6471,7 @@ async function friendFilmDocs(uid, pub) {
   st.n = snap.size; syncSet(k, st); return snap;
 }
 async function loadFriend(uid) {
-  if (frCache[uid] && Date.now() - frCache[uid].at < 120000) { const c = frCache[uid]; if (!c.raw) c.raw = c.films || []; c.films = duoMask(c.raw); return c; }
+  if (frCache[uid] && Date.now() - frCache[uid].at < 120000) { const c = frCache[uid]; if (!c.raw) c.raw = c.films || []; c.films = duoMask(c.raw, uid); return c; }
   const out = { at: Date.now(), films: [], err: "" };
   let pub0 = null; try { const pd = await fbDb.collection("users").doc(uid).collection("meta").doc("public").get(); pub0 = pd.exists ? pd.data() : null; } catch (e) {}
   try { const snap = await friendFilmDocs(uid, pub0); out.films = snap.docs.map(docFilm).filter(f => typeof f.total === "number" || typeof f.stars === "number" || f.depth === "watched" || f.depth === "gut"); }
@@ -6473,7 +6480,7 @@ async function loadFriend(uid) {
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
   out.pub = pub0;
   const mm = out.pub && out.pub.main === "gut" ? "gut" : "elements"; out.films.forEach(f => { f._main = mm; });
-  out.raw = out.films; out.films = duoMask(out.raw);
+  out.raw = out.films; out.films = duoMask(out.raw, uid);
   frCache[uid] = out; return out;
 }
 function friendStats(data) {
@@ -6611,7 +6618,7 @@ async function renderFriendView() {
   const dp = panel(`${fr.name}'s diary`); const dl = document.createElement("div"); dl.className = "tlist"; dp.appendChild(dl);
   const diaryList = data.films.filter(f => sysOf(f) === "scale").sort((a, b) => viewOrder(b, a)), DPER = 10;
   frDiaryPage = clampPage(frDiaryPage, diaryList.length, DPER);
-  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), isRewatch(f) ? "rewatch" : "", f._blind ? "rated blind with you · reveal together" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), f._blind ? "?" : starTxt(f), "var(--gold)"));
+  diaryList.slice(frDiaryPage * DPER, frDiaryPage * DPER + DPER).forEach(f => trow(dl, f.title || "Untitled", [fmtDate(f.watched), isRewatch(f) ? "rewatch" : "", f._blind ? "hidden until you reveal together" : "", f.note ? `“${f.note.slice(0, 60)}${f.note.length > 60 ? "…" : ""}”` : ""].filter(Boolean).join(" · "), f._blind ? "?" : starTxt(f), "var(--gold)"));
   pager(dp, frDiaryPage, Math.ceil(diaryList.length / DPER), p => { frDiaryPage = p; renderFriendView(); });
   // fingerprints side by side
   const S = myScheme(), names = S.groups.map(g => elLabel(g.name));
