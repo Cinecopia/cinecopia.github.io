@@ -820,6 +820,22 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emoseg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .emoseg button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 7px; border: 2px solid var(--ink); border-radius: 10px; background: var(--field); color: var(--ink); cursor: pointer; min-width: 0; }
 .emoseg button b { font: 700 13px var(--f-mono); letter-spacing: -.01em; }
+.emoseg button .pulse { margin-bottom: 1px; }
+/* one colour per level; --el on light paper, --ed on dark */
+.emo-c1 { --el: #6f7f89; --ed: #a9b9c3; } .emo-c2 { --el: #a07a3e; --ed: #d9b77f; } .emo-c3 { --el: #2a8391; --ed: #5cbccb; } .emo-c4 { --el: #c63226; --ed: #ff6a55; }
+.emoclr, .eemo { color: var(--el); }
+.emoseg button.on .emoclr { color: var(--ed); }
+:root[data-theme="dark"] .emoclr, :root[data-theme="dark"] .eemo { color: var(--ed); }
+:root[data-theme="dark"] .emoseg button.on .emoclr { color: var(--el); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emoclr, :root:not([data-theme="light"]) .eemo { color: var(--ed); } :root:not([data-theme="light"]) .emoseg button.on .emoclr { color: var(--el); } }
+.feelrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.feelrow[hidden] { display: none; }
+.feellab { font: 600 12px var(--f-mono); color: var(--muted); margin-right: 2px; }
+.feelrow button { padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 99px; background: var(--field); color: var(--ink); font: 600 12px var(--f-mono); cursor: pointer; }
+.feelrow button.on { background: var(--ink); color: var(--bg); }
+/* diary: emotional pull on its own line under the stars */
+.eemo { flex-basis: 100%; display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 12px var(--f-mono); letter-spacing: .01em; }
+.duoc em.duoemol { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
 .emoseg button small { font: 500 11px var(--f-mono); color: var(--muted); }
 .emoseg button.on { background: var(--ink); color: var(--bg); box-shadow: 2px 2px 0 var(--ink); }
 .emoseg button.on b, .emoseg button.on small { color: var(--bg); }
@@ -1855,8 +1871,9 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <p class="lensrow" id="lensRow" hidden><label for="lensSel">Hints read for</label> <select id="lensSel" class="field"></select> <span class="tmuted">Same 10 elements, same weight.</span></p>
     <div class="rows" id="rows"></div>
     <div class="emopick" id="emoPick">
-      <div class="emohead"><b>Emotional pull</b><span>How much it moved you. Any feeling counts: laughing, tension, fear, tears, awe.</span></div>
+      <div class="emohead"><b>Emotional pull</b><span>How much it got to you. Any feeling counts: fear, laughter, tension, tears, awe.</span></div>
       <div class="emoseg" id="emoSeg" role="radiogroup" aria-label="Emotional pull"></div>
+      <div class="feelrow" id="feelRow" role="radiogroup" aria-label="How it got to you" hidden></div>
       <p class="emodesc" id="emoDesc" aria-live="polite"></p>
     </div>
     </div>
@@ -2165,7 +2182,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     </details>
     <details class="setsec settings" id="secEmo">
       <summary><b>Emotional pull</b><small id="sumEmo"></small></summary>
-      <p class="tmuted">After the elements, say how much the film moved you. Any feeling counts: laughing, tension, fear, tears, awe. <b>Untouched</b> −1★ · <b>Lukewarm</b> −½★ · <b>Invested</b> keeps the score but tops out at 4.5★ · <b>Moved</b> +½★. So 5★ needs a film that moved you.</p>
+      <p class="tmuted">After the elements, say how much the film got to you. Any feeling counts: fear, laughter, tension, tears, awe. <b>Untouched</b> −1★ · <b>Lukewarm</b> −½★ · <b>Invested</b> keeps the score but tops out at 4.5★ · <b>Got me</b> +½★. So 5★ needs a film that got to you. At Invested and Got me you can also say how: terrified, cracked up, in tears…</p>
       <div class="switch" id="emoSwitch" role="group" aria-label="Emotional pull in your rating">
         <button type="button" data-emo="on" aria-pressed="true">On</button>
         <button type="button" data-emo="off" aria-pressed="false">Off</button>
@@ -2469,14 +2486,27 @@ for (const k in forms) forms[k].watched = today();
 
 // Score /10 -> stars: score / 2, nearest half star (ties round up). 0★ is allowed.
 /* ---------- Emotional pull ----------
-   After the elements (craft), how much the film moved you: any feeling counts, laughing, tension, fear, tears, awe.
-   Untouched −1★ · Lukewarm −½★ · Invested keeps it but tops out at 4.5★ · Moved +½★. So 5★ needs a film that moved you.
+   After the elements (craft), how much the film got to you: any feeling counts, fear, laughter, tension, tears, awe.
+   Untouched −1★ · Lukewarm −½★ · Invested keeps it but tops out at 4.5★ · Got me +½★. So 5★ needs a film that got to you.
+   At Invested and Got me you also say how (f.feel): the genre suggests one, the word changes with the level. It never changes the score.
    Films saved without an answer (or with the setting off) keep their elements score unchanged. Stored as f.emo 1–4. */
 var EMO = [null,
   { k: 1, label: "Untouched", hint: "It left you cold", eff: "−1★", d: -1 },
   { k: 2, label: "Lukewarm", hint: "Mildly engaged, little more", eff: "−½★", d: -0.5 },
-  { k: 3, label: "Invested", hint: "You cared, but it didn't move you", eff: "max 4.5★", d: 0, cap: 4.5 },
-  { k: 4, label: "Moved", hint: "It got to you: laughing, gripped, scared, in tears or in awe", eff: "+½★", d: 0.5 }];
+  { k: 3, label: "Invested", hint: "You cared, but it didn't get to you", eff: "max 4.5★", d: 0, cap: 4.5 },
+  { k: 4, label: "Got me", hint: "It got to you: terrified, cracked up, in tears, gripped or in awe", eff: "+½★", d: 0.5 }];
+// how it got to you: [key, word at Invested, word at Got me]
+var FEEL = [["fear", "Uneasy", "Terrified"], ["laugh", "Amused", "Cracked up"], ["tears", "Touched", "In tears"], ["tension", "Tense", "Gripped"],
+  ["awe", "Intrigued", "In awe"], ["romance", "Charmed", "Swept away"], ["thrill", "Excited", "Thrilled"], ["joy", "Warmed", "Delighted"]];
+var FEEL_BY_GENRE = [["Horror", "fear"], ["Comedy", "laugh"], ["Romance", "romance"], ["Thriller", "tension"], ["Mystery", "tension"], ["Crime", "tension"], ["War", "tears"],
+  ["Science Fiction", "awe"], ["Fantasy", "awe"], ["Documentary", "awe"], ["History", "awe"], ["Animation", "joy"], ["Family", "joy"], ["Music", "joy"],
+  ["Action", "thrill"], ["Adventure", "thrill"], ["Western", "thrill"], ["Drama", "tears"]];
+function feelOk(v) { return FEEL.some(x => x[0] === v); }
+function feelWord(emo, feel) { const x = FEEL.find(y => y[0] === feel); return x && (emo === 3 || emo === 4) ? x[emo === 4 ? 2 : 1] : ""; }
+function emoWord(emo, feel) { return feelWord(emo, feel) || (EMO[emo] ? EMO[emo].label : ""); }
+function feelDefault(F) { let gs = null; try { gs = lensGenres(F); } catch (e) {} if (!gs) return null; const hit = FEEL_BY_GENRE.find(([g]) => gs.includes(g)); return hit ? hit[1] : null; }
+var PULSE = { 1: "1,7 39,7", 2: "1,8 14,8 17,6 20,9 23,8 39,8", 3: "1,9 12,9 15,4 19,12 22,9 39,9", 4: "1,10 10,10 13,1.5 17,12.5 20,6 23,10 39,10" };
+function pulseSVG(k) { return `<svg class="pulse emoclr" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true"><polyline points="${PULSE[k] || PULSE[1]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
 function emoOn() { try { return localStorage.getItem("fs-emo") !== "off"; } catch (e) { return true; } }
 function emoOk(v) { return v === 1 || v === 2 || v === 3 || v === 4; }
 function emoStars(s, emo) { const e = EMO[emo]; if (!e) return s; let v = s + e.d; if (e.cap != null) v = Math.min(v, e.cap); return Math.max(0, Math.min(5, v)); }
@@ -2714,7 +2744,7 @@ function paintSetSummaries() {
   if ($("mainDesc")) $("mainDesc").textContent = mp === "gut" ? "Your gut call is the rating. Films scored on elements without a gut call use the elements score." : "The elements score is the rating; your gut call shows how close your instinct was.";
   const S = myScheme(); if ($("sumScale")) $("sumScale").textContent = S.custom ? `Your own: ${S.groups.length} elements` : "Cinecopia's 10 elements · make your own";
   const eo = emoOn(); document.querySelectorAll("#emoSwitch button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.emo === "on") === eo)));
-  if ($("sumEmo")) $("sumEmo").textContent = eo ? "On · 5★ needs a film that moved you" : "Off · stars come from the elements only";
+  if ($("sumEmo")) $("sumEmo").textContent = eo ? "On · 5★ needs a film that got to you" : "Off · stars come from the elements only";
   if ($("emoSetDesc")) $("emoSetDesc").textContent = eo ? "You'll pick it under the elements when you score a film. Films you already scored keep their stars until you edit them." : "Films you already rated with an emotional pull keep those stars. Editing one with this off saves it on the elements alone.";
   if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
   let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
@@ -2787,7 +2817,7 @@ function render() {
   $("lbnote").innerHTML = gutMain ? (left ? `Your gut says <b>${num(F.gut)} ★</b> · elements: ${nTap - lTap} of ${nTap} rated` : `Enter <b>${num(F.gut)} ★</b> on Letterboxd · elements say ${num(rounded)} ★`)
     : left ? `${nTap - lTap} of ${nTap} rated · ${lTap} to go`
     : needEmo ? `Elements say <b>${num(craft)} ★</b> · now pick the emotional pull`
-    : rounded !== craft || (emoOn() && F.emo === 3 && craft === 5) ? `Enter <b>${num(rounded)} ★</b> on Letterboxd · elements ${num(craft)} ★, ${EMO[F.emo].label.toLowerCase()}`
+    : rounded !== craft || (emoOn() && F.emo === 3 && craft === 5) ? `Enter <b>${num(rounded)} ★</b> on Letterboxd · elements ${num(craft)} ★, ${emoWord(F.emo, F.feel).toLowerCase()}`
     : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
@@ -2972,12 +3002,19 @@ function paintEmo(F, craft, left) {
   const box = $("emoPick"); if (!box) return;
   box.hidden = !emoOn(); if (box.hidden) return;
   const seg = $("emoSeg");
-  if (!seg.children.length) EMO.slice(1).forEach(e => { const b = document.createElement("button"); b.type = "button"; b.dataset.emo = e.k; b.setAttribute("role", "radio");
-    b.innerHTML = `<b></b><small></small>`; b.querySelector("b").textContent = e.label; b.querySelector("small").textContent = e.eff; b.title = e.hint;
-    b.addEventListener("click", () => { const G = forms[sys]; G.emo = G.emo === e.k ? null : e.k; render(); saveDraft(); }); seg.appendChild(b); });
+  if (!seg.children.length) EMO.slice(1).forEach(e => { const b = document.createElement("button"); b.type = "button"; b.dataset.emo = e.k; b.setAttribute("role", "radio"); b.className = "emo-c" + e.k;
+    b.innerHTML = `${pulseSVG(e.k)}<b></b><small></small>`; b.querySelector("b").textContent = e.label; b.querySelector("small").textContent = e.eff; b.title = e.hint;
+    b.addEventListener("click", () => { const G = forms[sys]; G.emo = G.emo === e.k ? null : e.k; if ((G.emo === 3 || G.emo === 4) && !feelOk(G.feel)) G.feel = feelDefault(G); render(); saveDraft(); }); seg.appendChild(b); });
   [...seg.children].forEach(b => { const on = F.emo === +b.dataset.emo; b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on); });
+  // how it got to you: only at Invested and Got me, the words grow with the level
+  const fr = $("feelRow"), showF = F.emo === 3 || F.emo === 4; fr.hidden = !showF;
+  if (showF) { fr.replaceChildren(); const lab = document.createElement("span"); lab.className = "feellab"; lab.textContent = "How?"; fr.appendChild(lab);
+    FEEL.forEach(([k]) => { const c = document.createElement("button"); c.type = "button"; c.setAttribute("role", "radio"); c.dataset.feel = k; c.textContent = feelWord(F.emo, k);
+      const on = F.feel === k; c.setAttribute("aria-checked", String(on)); c.classList.toggle("on", on);
+      c.addEventListener("click", () => { const G = forms[sys]; G.feel = G.feel === k ? null : k; render(); saveDraft(); }); fr.appendChild(c); }); }
   const e = EMO[F.emo];
-  $("emoDesc").textContent = !e ? "Pick one to finish. 5★ needs a film that moved you." : left ? e.hint + "." : `${e.hint}. Elements ${num(craft)}★ → ${num(emoStars(craft, F.emo))}★.`;
+  const w = feelWord(F.emo, F.feel), hint = w ? `${w}. ${F.emo === 4 ? "It got to you" : "You cared, but it didn't get to you"}` : e ? e.hint : "";
+  $("emoDesc").textContent = !e ? "Pick one to finish. 5★ needs a film that got to you." : left ? hint + "." : `${hint}. Elements ${num(craft)}★ → ${num(emoStars(craft, F.emo))}★.`;
 }
 function renderVerdict(total, left) {
   const F = forms[sys], box = $("verdict"); box.replaceChildren();
@@ -3017,7 +3054,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, emo: F.emo || null, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
+    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, emo: F.emo || null, feel: F.feel || null, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.emo && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -3032,7 +3069,7 @@ function loadDrafts() {
       if (!d || !Array.isArray(d.marks) || d.marks.length !== buildScheme(d.sc || myScaleDef()).items.length) continue;
       const F = forms[k]; F.sc = d.sc || undefined;
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
-      F.gut = typeof d.gut === "number" ? d.gut : null; F.emo = emoOk(d.emo) ? d.emo : null;
+      F.gut = typeof d.gut === "number" ? d.gut : null; F.emo = emoOk(d.emo) ? d.emo : null; F.feel = feelOk(d.feel) ? d.feel : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
       F.rewatch = !!d.rewatch;
@@ -3059,7 +3096,7 @@ function breakdownText() {
   const parts = S.groups.map((g, gi) => `${g.name} ${gd[gi] ? frac(gt[gi]) : "–"}`);
   const note = $("note").value.trim();
   const en = S.groups.map((g, gi) => ((F.elNotes || [])[gi] || "").trim() ? `${g.name.includes("It") ? "“It” factor" : g.name}: ${F.elNotes[gi].trim()}` : "").filter(Boolean);
-  return `${t ? t + " — " : ""}${num(emoFinal(F, toStars(total).rounded))}★ out of 5 · ${S.name}${emoOn() && emoOk(F.emo) ? " · " + EMO[F.emo].label : ""}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
+  return `${t ? t + " — " : ""}${num(emoFinal(F, toStars(total).rounded))}★ out of 5 · ${S.name}${emoOn() && emoOk(F.emo) ? " · " + emoWord(F.emo, F.feel) : ""}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
 }
 function setStatus(m) { $("status").textContent = m; }
 $("copy").addEventListener("click", () => {
@@ -3085,7 +3122,7 @@ function parkCurrent() {
   if (F.shelfKey && !F.marks.some(m => m != null) && !(F.elNotes || []).some(x => x && x.trim())) return false;
   const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
   const m = readParked();
-  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, emo: F.emo || null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
+  m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, emo: F.emo || null, feel: F.feel || null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
     elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, rewatch: !!F.rewatch, at: Date.now() };
   writeParked(m); return true;
 }
@@ -3095,7 +3132,7 @@ function applyParked(F, d, key) {
   const S = buildScheme(d.sc || myScaleDef());
   if (Array.isArray(d.marks) && d.marks.length === S.items.length) { F.sc = d.sc || undefined; F.marks = d.marks.map(x => typeof x === "number" ? x : null); }
   F.gut = typeof d.gut === "number" ? d.gut : F.gut; F.liked = !!d.liked || F.liked; F.note = d.note || F.note || ""; F.with = Array.isArray(d.with) && d.with.length ? d.with.slice() : F.with; F.where = F.where || cleanWhere(d.where);
-  F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open; if (emoOk(d.emo)) F.emo = d.emo;
+  F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open; if (emoOk(d.emo)) F.emo = d.emo; if (feelOk(d.feel)) F.feel = d.feel;
   F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
   F.shelfKey = F.shelfKey || d.shelfKey || null; F.wlKey = F.wlKey || d.wlKey || null; F.rewatchOf = F.rewatchOf || d.rewatchOf || null;
   F.rewatch = F.rewatch || !!d.rewatch;
@@ -3129,7 +3166,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.feel = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -3143,7 +3180,7 @@ async function saveEntry(light) {
   const title = $("title").value.trim(), left = F.marks.filter(m => m == null).length;
   if (!title) { setStatus("Add the film title first."); $("title").focus(); return; }
   if (!light && left) { setStatus(`Rate everything first (${left} left), or use Log without scoring.`); return; }
-  if (!light && emoOn() && !emoOk(F.emo)) { setStatus("Pick the emotional pull to finish: how much did it move you?"); $("emoPick").scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); return; }
+  if (!light && emoOn() && !emoOk(F.emo)) { setStatus("Pick the emotional pull to finish: how much did it get to you?"); $("emoPick").scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); return; }
   if (!filmsCol) { setStatus("Saving isn't available in this view. Use Copy breakdown instead."); return; }
   const total = light ? null : sumOf(S, F.marks);
   const existing = F.editingId ? films.find(f => f.id === F.editingId) : null;
@@ -3155,7 +3192,7 @@ async function saveEntry(light) {
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
   : { system: sys, depth: "full", liked: !!F.liked, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
-    stars: emoFinal(F, toStars(total).rounded), emo: emoOn() && emoOk(F.emo) ? F.emo : null, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
+    stars: emoFinal(F, toStars(total).rounded), emo: emoOn() && emoOk(F.emo) ? F.emo : null, feel: emoOn() && (F.emo === 3 || F.emo === 4) && feelOk(F.feel) ? F.feel : null, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
@@ -3857,7 +3894,7 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-tag").classList.add("fact");
   // one short line each (the rating itself is on the front): rated blind with a friend, your gut feeling, your note
   const duoLine = f.duo && f.duo.revealed && f.duo.them ? `Rated blind with ${f.duo.name}` + (f.duo.them.agree != null ? ` · agreed on ${f.duo.them.agree}/${schemeOf(f).groups.length}` : "") : admitLine(f) ? admitLine(f).back : "";
-  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut feeling: ${num(f.gut)}★` : "", dep === "full" && emoOk(f.emo) ? `Emotional pull: ${EMO[f.emo].label}` : "", f.note || ""].filter(Boolean).join("\n");
+  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut feeling: ${num(f.gut)}★` : "", dep === "full" && emoOk(f.emo) ? `Emotional pull: ${EMO[f.emo].label}${feelWord(f.emo, f.feel) ? " · " + feelWord(f.emo, f.feel) : ""}` : "", f.note || ""].filter(Boolean).join("\n");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
   if (!gold && !zero) { const pp = posterOf(f); if (pp && pp.path) { t.dataset.pp = pp.path; const pal = palOf(pp.path); if (pal) setTicketPal(t, pal); else wantPal(pp.path); } }
@@ -4099,12 +4136,13 @@ function renderDiary() {
     // the other opinion (gut, or the elements score when gut is the main rating) as a quiet note beside the stars
     const other = dep === "full" && typeof f.gut === "number" ? (mainPref() === "gut" ? ["elements", elementStars(f)] : ["gut", f.gut]) : null;
     const emoL = dep === "full" && emoOk(f.emo) ? EMO[f.emo] : null;
-    if (other || emoL) { const line = document.createElement("div"); line.className = "estarline"; line.append(st);
-      if (emoL) { const em = document.createElement("span"); em.className = "eother eemo"; em.dataset.emo = f.emo; em.textContent = emoL.label.toLowerCase(); em.title = `Emotional pull: ${emoL.label} (${emoL.eff})`; line.append(em); }
-      if (other) { const o = document.createElement("span"); o.className = "eother";
+    if (other) { const line = document.createElement("div"); line.className = "estarline"; line.append(st);
+      { const o = document.createElement("span"); o.className = "eother";
         o.textContent = `${other[0]} ${num(other[1])}`; o.title = other[0] === "gut" ? `Gut feeling before scoring: ${num(other[1])} of 5` : `Element by element: ${num(other[1])} of 5`; line.append(o); }
       rate.append(line); }
     else if (dep !== "watched") rate.append(st);
+    if (emoL) { const em = document.createElement("div"); em.className = "eemo emo-c" + f.emo; em.dataset.emo = f.emo; em.innerHTML = pulseSVG(f.emo) + "<span></span>";
+      em.querySelector("span").textContent = emoWord(f.emo, f.feel); em.title = `Emotional pull: ${emoL.label}${feelWord(f.emo, f.feel) ? " · " + feelWord(f.emo, f.feel) : ""} (${emoL.eff})`; rate.append(em); }
     const lk = document.createElement("button"); lk.type = "button"; lk.className = "elike"; lk.setAttribute("aria-pressed", String(!!f.liked));
     lk.setAttribute("aria-label", f.liked ? `Liked. Tap to unlike ${f.title || "this film"}` : `Like ${f.title || "this film"}`); lk.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg>`;
     lk.addEventListener("click", async () => { if (!filmsCol) return; lk.disabled = true; try { const { id: _i, ...rest } = f; await filmsCol.doc(f.id).set({ ...rest, liked: !f.liked, updatedAt: Date.now() }); } catch (e) { lk.disabled = false; } });
@@ -4239,7 +4277,7 @@ function loadForEdit(f) {
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
   F.where = cleanWhere(f.where); F.duo = f.duo || null; F.duoOff = false;
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch; F.emo = emoOk(f.emo) ? f.emo : null;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch; F.emo = emoOk(f.emo) ? f.emo : null; F.feel = feelOk(f.feel) ? f.feel : null;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k); fillFormPoster(F, f);
 }
@@ -5743,7 +5781,7 @@ function duoMask(list, uid) {
   if (uid) films.forEach(m => { if (m.duo && m.duo.with === uid && !m.duo.revealed) keys.add(filmKeyOf(m.title || "")); }); // you invited them and it's not revealed yet
   keys.delete("");
   return list.map(f => { if (!pendingTheirs(f) && !keys.has(filmKeyOf(f.title || ""))) return f;
-    return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, emo: null, sc: null, h2h: null, depth: "watched", note: "", word: null, elNotes: null, liked: false,
+    return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, emo: null, feel: null, sc: null, h2h: null, depth: "watched", note: "", word: null, elNotes: null, liked: false,
       duo: f.duo ? { ...f.duo, them: undefined } : undefined }; });
 }
 function duoTheirs(m, data) { // the friend's entry linked to my entry m
@@ -5965,9 +6003,9 @@ function duoReveal(m, t, fr) {
       r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]); });
     if (emoRow) { const r = document.createElement("div"); r.className = "duor duoemo"; const l = document.createElement("span"); l.className = "duoel"; l.textContent = "Emotional pull";
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc";
-      const lab = x => emoOk(x.emo) ? EMO[x.emo].label : "Not picked";
+      const lab = x => emoOk(x.emo) ? emoWord(x.emo, x.feel) : "Not picked";
       a.innerHTML = `<b>?</b><em class="duoemol"></em>`; b.innerHTML = `<b>?</b><em class="duoemol"></em>`; a.querySelector("em").textContent = lab(m); b.querySelector("em").textContent = lab(t);
-      a.title = emoOk(m.emo) ? EMO[m.emo].hint : ""; b.title = emoOk(t.emo) ? EMO[t.emo].hint : "";
+      a.title = emoOk(m.emo) ? EMO[m.emo].label : ""; b.title = emoOk(t.emo) ? EMO[t.emo].label : ""; a.querySelector("em").insertAdjacentHTML("afterbegin", emoOk(m.emo) ? pulseSVG(m.emo) : ""); b.querySelector("em").insertAdjacentHTML("afterbegin", emoOk(t.emo) ? pulseSVG(t.emo) : ""); a.classList.add("emo-c" + (m.emo || 0)); b.classList.add("emo-c" + (t.emo || 0));
       r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, (emoOk(m.emo) ? m.emo : 0) - (emoOk(t.emo) ? t.emo : 0)]); }
     const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
     const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
