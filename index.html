@@ -3739,7 +3739,7 @@ function renderDiaryChips() {
     inp.addEventListener("input", () => { inp.classList.remove("nomatch"); if (!inp.value && DF.dir) apply(); else if (dirAll.some(([d]) => d === inp.value)) apply(); });
     wrap.append(inp, dl); box.appendChild(wrap);
   }
-  const comp = count(films.flatMap(f => Array.isArray(f.with) ? f.with.map(n => n.toLowerCase()) : [])).map(([k, c]) => { const nm = films.flatMap(f => f.with || []).find(n => n.toLowerCase() === k) || k; return [k, `${nm} (${c})`]; });
+  const comp = count(films.flatMap(f => Array.isArray(f.with) ? f.with.map(n => n.toLowerCase()) : [])).map(([k, c]) => { const nm = films.flatMap(f => f.with || []).find(n => n.toLowerCase() === k) || k; return [k, `\u2068${nm}\u2069 (${c})`]; });
   if (comp.length || DF.with) chip("with", "With", [["solo", "Solo"], ...comp]);
   const whs = count(films.map(f => cleanWhere(f.where)).filter(Boolean)).map(([k, c]) => [k, `${WHERE[k]} (${c})`]);
   if (whs.length || DF.where) chip("where", "Where", whs);
