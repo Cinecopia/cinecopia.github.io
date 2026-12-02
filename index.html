@@ -3736,7 +3736,7 @@ function scoreBarcode(f) {
 // Stub look = your rating: dull grey-blue for flops warming up to vivid fire orange (gold at 5★, black VOID at 0★),
 // the usher punches one hole per star, and better films get a finer frame and a better seat class.
 // Scores are counted in half stars (0–10): 0 is the black VOID ticket, 10 is gold foil.
-const RATING_COLS = { 1: "#6b737b", 2: "#717e8a", 3: "#7b8fa0", 4: "#9fb1bc", 5: "#d8d0c2", 6: "#ebc488", 7: "#f4a654", 8: "#f9862f", 9: "#e8693f" };
+const RATING_COLS = { 1: "#6b737b", 2: "#717e8a", 3: "#7b8fa0", 4: "#9fb1bc", 5: "#d8d0c2", 6: "#ebc488", 7: "#e6a43c", 8: "#d9452e", 9: "#7d1e2c" }; // 3.5 ochre, 4 red, 4.5 velvet burgundy: each step heavier
 const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 // Ticket patterns: a faint motif only when the film's own tags or title clearly call for one
 // (desert → sand ripples, heist → diamonds…). Otherwise the ticket stays plain.
@@ -3932,7 +3932,7 @@ function ticketEl(f, no, used, collector) {
   const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
   const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
   const half = Math.round(st * 2); let bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
-  let fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : half >= 5 || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets always get dark ink
+  let fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : (half >= 5 && lum(bg) > .3) || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets get dark ink, unless they are as dark as the 4.5★ burgundy
 
   const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), word = cleanWord(f.word), jk = pickFacts(f, word ? null : used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
