@@ -1792,6 +1792,8 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   #diaryChips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: none; }
   #diaryChips::-webkit-scrollbar { display: none; }
   #diaryChips .chip, #diaryChips .chipclear { width: auto; flex: none; max-width: 170px; }
+  #diaryChips .chipin { flex: none; width: 140px; }
+  #diaryChips .chipin input.chip { width: 100%; max-width: none; }
   .entry .eact { flex-wrap: nowrap; gap: 6px; }
   .entry .eact .btn { padding: 6px 9px; font-size: 12.5px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .entry .eact .emore { margin-left: auto; flex: none; }
