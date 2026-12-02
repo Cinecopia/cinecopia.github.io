@@ -864,6 +864,12 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxdef button[hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
+/* gut stars: no dead gaps between the no-stars button and the stars, and a fixed-width value so nothing moves */
+#gutStars { gap: 0; touch-action: pan-y; }
+#gutStars .gzero { margin-right: 0; padding-right: 5px; width: 36px; }
+.gstar { width: 36px; }
+.gstar .gfill span { width: 36px; }
+.gutval { min-width: 5.2em; display: inline-block; }
 /* gut stars: the preview of what a tap will pick is lighter */
 .gutstars.pv .gstar .gfill { opacity: .5; }
 .gutval.pv { color: var(--muted); font-style: italic; }
@@ -3258,6 +3264,18 @@ function renderGut() {
 // pointing at a half star (or tabbing to it) shows what a tap would pick; tapping your current pick clears it
 function gutPreview(v) { const g = forms[sys].gut; gutFill(v); gutEl.classList.add("pv"); const gv = $("gutVal"); gv.classList.add("pv"); gv.textContent = v === g ? "Clear" : v === 0 ? "No stars" : num(v) + "★"; }
 gutEl.addEventListener("pointerover", e => { if (e.pointerType === "touch") return; const b = e.target.closest && e.target.closest("button"); if (b && gutEl.contains(b)) gutPreview(+b.id.slice(4)); });
+// on a phone, slide a finger along the stars: the rating follows it, and lifting the finger picks it
+function gutValueAt(x) { const z = $("gut-0").getBoundingClientRect(); if (x < z.right) return 0;
+  const st = [...gutEl.querySelectorAll(".gstar")]; for (let k = 0; k < st.length; k++) { const r = st[k].getBoundingClientRect(); if (x < r.left + r.width / 2) return k + 0.5; if (x < r.right) return k + 1; } return st.length; }
+let gutDrag = null, gutNoClick = 0;
+gutEl.addEventListener("pointerdown", e => { gutNoClick = 0; if (e.pointerType !== "touch") return; gutDrag = { x: e.clientX, id: e.pointerId, on: false, v: null }; });
+gutEl.addEventListener("pointermove", e => { const d = gutDrag; if (!d || e.pointerId !== d.id) return;
+  if (!d.on) { if (Math.abs(e.clientX - d.x) < 6) return; d.on = true; try { gutEl.setPointerCapture(e.pointerId); } catch (x) {} }
+  d.v = gutValueAt(e.clientX); gutPreview(d.v); });
+const gutDragEnd = e => { const d = gutDrag; gutDrag = null; if (!d || !d.on) return;
+  if (e.type === "pointerup" && d.v != null) { const F = forms[sys]; F.gut = d.v; gutNoClick = Date.now(); render(); saveDraft(); } else renderGut(); };
+gutEl.addEventListener("pointerup", gutDragEnd); gutEl.addEventListener("pointercancel", gutDragEnd);
+gutEl.addEventListener("click", e => { if (Date.now() - gutNoClick < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // the tap at the end of a slide isn't a second pick
 gutEl.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") renderGut(); });
 gutEl.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest("button"); if (b && b.matches(":focus-visible")) gutPreview(+b.id.slice(4)); });
 gutEl.addEventListener("focusout", () => renderGut());
