@@ -1334,6 +1334,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .ticket { position: relative; height: 232px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; text-align: left; color: var(--tfg); font: inherit; }
 .tk-in { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
 .ticket.flipped .tk-in { transform: rotateX(180deg); }
+.ticket.still .tk-in { transition: none !important; }
 .tk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; background: var(--tbg); box-shadow: 4px 4px 0 var(--edge);
   border: 2.5px solid var(--edge); overflow: hidden;
   -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat;
@@ -3928,6 +3929,7 @@ function halftoneInto(el, path) {
   const v = HT.get(path); if (typeof v === "string") { el.style.setProperty("--ht", `url("${v}")`); el.classList.add("on"); return; }
   halftone(path).then(u => { if (u && el.isConnected) { el.style.setProperty("--ht", `url("${u}")`); requestAnimationFrame(() => el.classList.add("on")); } });
 }
+const flippedStubs = new Set();
 function ticketEl(f, no, used, collector) {
   const dep = depthOf(f), ga = dep === "watched", gutc = dep === "gut";
   const h = hashOf(f.id), st = filmStars(f), gold = !ga && st === 5, zero = !ga && st === 0, rw = isRewatch(f), m = metaOf(f) || {};
@@ -4000,7 +4002,9 @@ function ticketEl(f, no, used, collector) {
   if (!gold && !zero) { const pp = posterOf(f); if (pp && pp.path) { t.dataset.pp = pp.path; const pal = palOf(pp.path); if (pal) setTicketPal(t, pal); else wantPal(pp.path); } }
   const ob = back.querySelector(".tk-open"); ob.setAttribute("aria-label", `Open ${f.title || "this film"} in the diary`); ob.tabIndex = -1;
   ob.addEventListener("click", e => { e.stopPropagation(); openInDiary(f); });
-  const flip = () => { t.classList.toggle("flipped"); ob.tabIndex = t.classList.contains("flipped") ? 0 : -1; };
+  // the diary redraws while posters and details load; remember which stubs you turned over so they stay turned
+  const flip = () => { t.classList.toggle("flipped"); const on = t.classList.contains("flipped"); ob.tabIndex = on ? 0 : -1; if (on) flippedStubs.add(f.id); else flippedStubs.delete(f.id); };
+  if (flippedStubs.has(f.id)) { t.classList.add("flipped", "still"); ob.tabIndex = 0; requestAnimationFrame(() => requestAnimationFrame(() => t.classList.remove("still"))); }
   t.addEventListener("click", flip); t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
   return t;
 }
