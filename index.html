@@ -1174,6 +1174,17 @@ article.entry.spot.held { animation: none; }
 .tk-prevrow .tk-prev { margin-top: 0; min-width: 0; }
 .tk-stamp.again { position: static; flex: none; transform: rotate(-6deg); font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-width: 2px; margin: -3px 0; }
 .ticket.gold .tk-stamp.again { color: #3b2a05; }
+/* On this day: the stub from a year ago, a little sun-bleached, tilted, with a fold */
+.otd { margin: 2px 0 18px; }
+.otd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.otd-title { margin: 0; font: italic 800 20px/1.1 var(--f-display); color: var(--red, var(--ink)); }
+.otd-sub { font: 500 12px var(--f-mono); color: var(--muted); }
+.otd-age { position: relative; transform: rotate(-1.2deg); margin: 4px 4px 12px; }
+.otd-age .ticket { width: 100%; filter: sepia(.45) saturate(.72) brightness(.97) contrast(.96); }
+.otd-age::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 12px;
+  background: linear-gradient(97deg, transparent 54%, #ffffff1f 55.2%, #0000001a 56.2%, transparent 57.5%); }
+.otd-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.otd-hide { margin-left: auto; border: 0; background: none; padding: 4px 2px; font: 500 12px var(--f-mono); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ticket.void .tk-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .ticket.gold .tk-face { --tbg: #d8a520; color: #3b2a05;
   background-image: linear-gradient(115deg, #b98516 0%, #f6dc7a 22%, #c9921c 40%, #fbe9a6 55%, #b98516 72%, #f1cf62 90%); background-size: 260% 100%; animation: foil 5s linear infinite; }
@@ -1863,6 +1874,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
     <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="list" aria-pressed="true">List</button><button type="button" data-dv="stubs" aria-pressed="false">🎟 Ticket stubs</button></div>
+    <div class="otd" id="otd" hidden></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
       <select class="field" id="sort" aria-label="Sort">
@@ -3835,6 +3847,37 @@ function showStub(f) {
   const tk = document.querySelector(`.ticket[data-id="${CSS.escape(f.id)}"]`);
   if (tk) { tk.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); tk.classList.remove("spot"); void tk.offsetWidth; tk.classList.add("spot"); tk.focus({ preventScroll: true }); }
 }
+/* ---------- On this day: a stub from this date in an earlier year, aged like an old ticket ---------- */
+var otdIdx = 0, otdDay = ""; // var: renderDiary can run during startup
+function otdMatches() {
+  const t = today(), md = t.slice(5), yr = +t.slice(0, 4);
+  return films.filter(f => typeof f.watched === "string" && f.watched.length >= 10 && f.watched.slice(5, 10) === md && +f.watched.slice(0, 4) < yr)
+    .sort((a, b) => b.watched.localeCompare(a.watched) || filmStars(b) - filmStars(a));
+}
+function renderOtd(q) {
+  const box = $("otd"), t = today();
+  if (otdDay !== t) { otdDay = t; otdIdx = 0; }
+  let hidden = ""; try { hidden = localStorage.getItem("fs-otd-hide") || ""; } catch (e) {}
+  const ms = q || diaryFiltered() || hidden === t ? [] : otdMatches();
+  box.replaceChildren(); box.hidden = !ms.length; if (!ms.length) return;
+  const f = ms[otdIdx % ms.length], ago = +t.slice(0, 4) - +f.watched.slice(0, 4);
+  const head = document.createElement("div"); head.className = "otd-head";
+  const h = document.createElement("h3"); h.className = "otd-title"; h.textContent = "On this day";
+  const sub = document.createElement("span"); sub.className = "otd-sub";
+  sub.textContent = `${ago === 1 ? "A year" : ago + " years"} ago today` + (ms.length > 1 ? ` · ${otdIdx % ms.length + 1} of ${ms.length}` : "");
+  head.append(h, sub);
+  const order = films.slice().sort(viewOrder).findIndex(x => x.id === f.id) + 1;
+  const age = document.createElement("div"); age.className = "otd-age"; age.appendChild(ticketEl(f, order, new Set(), collectorMap().get(f.id)));
+  const acts = document.createElement("div"); acts.className = "otd-acts";
+  const open = document.createElement("button"); open.type = "button"; open.className = "btn small"; open.textContent = "Open in diary"; open.addEventListener("click", () => openInDiary(f));
+  acts.appendChild(open);
+  if (ms.length > 1) { const nx = document.createElement("button"); nx.type = "button"; nx.className = "btn small"; nx.textContent = "Next"; nx.setAttribute("aria-label", "Show the next film from this day");
+    nx.addEventListener("click", () => { otdIdx = (otdIdx + 1) % ms.length; renderOtd(""); }); acts.appendChild(nx); }
+  const hide = document.createElement("button"); hide.type = "button"; hide.className = "otd-hide"; hide.textContent = "Hide today";
+  hide.addEventListener("click", () => { try { localStorage.setItem("fs-otd-hide", t); } catch (e) {} box.hidden = true; });
+  acts.appendChild(hide);
+  box.append(head, age, acts);
+}
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
   if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
@@ -3845,9 +3888,9 @@ function renderDiary() {
   if (dbState === "slow") { notice.hidden = false; notice.textContent = "Can't reach your diary yet. It will appear when the connection comes back."; }
   else if (dbState === "error") { notice.hidden = false; notice.textContent = "Your diary stopped syncing. Reload the page to reconnect."; }
   else notice.hidden = true;
-  if (!films.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
+  if (!films.length) { $("otd").hidden = true; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
-  renderDiaryChips();
+  renderDiaryChips(); renderOtd(q);
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
     && (!DF.year || (f.watched || "").startsWith(DF.year))
