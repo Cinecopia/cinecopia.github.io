@@ -841,11 +841,6 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .elike[aria-pressed="true"] svg { fill: currentColor; }
 .escoreit { flex: none; }
 .efav { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--gold); color: var(--onchip); font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
-.eword { display: inline-block; padding: 0 6px; font: 700 21px/1 Caveat, "Segoe Print", cursive; color: var(--word-ink, #1b2a6b); transform: rotate(-3deg);
-  background: linear-gradient(176deg, transparent 38%, var(--word-hl, #fff36ad9) 40%, var(--word-hl, #fff36ad9) 86%, transparent 88%); }
-/* night: cream ink on a teal marker instead of navy on yellow */
-:root[data-theme="dark"] .eword { --word-ink: #ffe9a8; --word-hl: #3e97ad66; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .eword { --word-ink: #ffe9a8; --word-hl: #3e97ad66; } }
 .egutchip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--teal); color: var(--cream);
   font: 700 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* ===== TASTE EXTRAS + LETTERBOXD SHELF ===== */
@@ -1051,7 +1046,6 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .daterow .field { flex: 1; min-width: 0; }
 .rwbtn[aria-pressed="true"] { color: var(--surface) !important; background: var(--teal); }
 .rwbtn svg { fill: none !important; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.wordin { font: italic 700 16px var(--f-display); }
 .likebtn { width: 46px; height: 46px; padding: 9px; border: 2px solid var(--edge); background: var(--field); color: var(--muted); cursor: pointer; border-radius: 12px; flex: none; }
 .likebtn svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
 .likebtn[aria-pressed="true"] { color: #e0457b; }
@@ -1150,12 +1144,6 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .ticket.fav .tk-top > span:first-child { font-weight: 700; letter-spacing: .06em; flex: none; }
 .tk-bc { flex: none; height: 14px; width: auto; max-width: 92px; margin-left: auto; fill: currentColor; opacity: .8; }
 .tk-bot .tk-adm { flex: 0 1 auto; }
-/* one-word verdict: scribbled in biro on the ticket, with a highlighter swipe behind it */
-.tk-word { align-self: flex-start; max-width: 100%; font: 700 25px/1 Caveat, "Segoe Print", "Bradley Hand", cursive; color: #1b2a6b; padding: 0 6px; margin: 2px 0 0 2px;
-  background: linear-gradient(176deg, transparent 38%, var(--hl, #fff36ad9) 40%, var(--hl, #fff36ad9) 86%, transparent 88%);
-  transform: rotate(-3deg); transform-origin: left center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ticket[data-ink="light"] .tk-word { color: var(--tfg); --hl: #fff36a4d; }
-.ticket.gold .tk-word { --hl: #ff9ec7c4; color: #3b1530; }
 .tk-tag.fact { font-style: normal; }
 .tk-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 2px; flex-shrink: 0; }
 .tk-fine { flex: 1; min-width: 0; font: 500 9.5px/1.35 var(--f-mono); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1844,7 +1832,6 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <div class="rows" id="rows"></div>
     </div>
 
-    <input class="field wordin" id="word" type="text" maxlength="20" autocomplete="off" placeholder="One word for it (optional)" aria-label="One word for it, printed on the ticket">
     <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
       <div class="qbtns"><button class="btn primary" id="logBtn" type="button">Log it</button><button class="btn" id="scoreOpen" type="button">Score it properly</button></div>
@@ -2766,10 +2753,9 @@ function render() {
   if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
 }
 
-function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; F.word = $("word").value; }
-function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; $("word").value = F.word || ""; hideSuggest(); renderWith(); renderWhere(); renderDuoPick(); }
+function stashFields() { const F = forms[sys]; F.title = $("title").value; F.watched = $("watched").value; F.note = $("note").value; }
+function loadFields() { const F = forms[sys]; $("title").value = F.title; $("watched").value = F.watched || today(); $("note").value = F.note; hideSuggest(); renderWith(); renderWhere(); renderDuoPick(); }
 /* ---------- Watched with ---------- */
-const cleanWord = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 20);
 const cleanName = x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 40);
 function companions() { // everyone you've watched with, most frequent first, plus friends
   const c = new Map(); films.forEach(f => (Array.isArray(f.with) ? f.with : []).forEach(n => { const k = n.toLowerCase(); const e = c.get(k) || { n, c: 0 }; e.c++; c.set(k, e); }));
@@ -2953,9 +2939,9 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch, word: k === sys ? $("word").value : (F.word || ""),
+    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
-    const empty = !d.title.trim() && !d.note.trim() && !d.word.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
+    const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
   }, 300);
 }
@@ -2971,7 +2957,7 @@ function loadDrafts() {
       F.gut = typeof d.gut === "number" ? d.gut : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
-      F.word = cleanWord(d.word); F.rewatch = !!d.rewatch;
+      F.rewatch = !!d.rewatch;
       F.poster = cleanPoster(d.poster);
       F.editingId = typeof d.editingId === "string" ? d.editingId : null;
       F.shelfKey = typeof d.shelfKey === "string" ? d.shelfKey : null;
@@ -3022,7 +3008,7 @@ function parkCurrent() {
   const title = (F.keyTitle || F.title || "").trim(), key = F.filmKey || filmKeyOf(title); if (!key) return false;
   const m = readParked();
   m[key] = { title, poster: F.poster || null, marks: F.marks.slice(), sc: F.sc || null, gut: F.gut ?? null, liked: !!F.liked, note: F.note || "", with: (F.with || []).slice(), where: cleanWhere(F.where),
-    elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, word: F.word || "", rewatch: !!F.rewatch, at: Date.now() };
+    elNotes: F.elNotes || null, open: F.open ?? null, watched: F.watched || "", shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, rewatch: !!F.rewatch, at: Date.now() };
   writeParked(m); return true;
 }
 function takeParked(key) { if (!key) return null; const m = readParked(), d = m[key]; if (!d) return null; delete m[key]; writeParked(m); return d; }
@@ -3034,7 +3020,7 @@ function applyParked(F, d, key) {
   F.elNotes = Array.isArray(d.elNotes) ? d.elNotes.slice() : F.elNotes; F.open = typeof d.open === "boolean" ? d.open : F.open;
   F.poster = F.poster || cleanPoster(d.poster); F.watched = F.watched || d.watched || today();
   F.shelfKey = F.shelfKey || d.shelfKey || null; F.wlKey = F.wlKey || d.wlKey || null; F.rewatchOf = F.rewatchOf || d.rewatchOf || null;
-  F.word = F.word || cleanWord(d.word); F.rewatch = F.rewatch || !!d.rewatch;
+  F.rewatch = F.rewatch || !!d.rewatch;
   F.filmKey = key; F.keyTitle = F.title || d.title;
 }
 const parkedProgress = d => (Array.isArray(d.marks) ? d.marks.filter(x => x != null).length : 0);
@@ -3065,7 +3051,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.word = ""; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -3085,11 +3071,11 @@ async function saveEntry(light) {
   const gutV = typeof F.gut === "number" ? F.gut : null;
   const body = light ? { system: sys, depth: gutV == null ? "watched" : "gut", title, watched: $("watched").value || today(), marks: null, total: null, stars: gutV,
     note: $("note").value.trim(), gut: gutV, liked: !!F.liked, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: null, elNotes: null,
-    word: cleanWord($("word").value) || null, rewatch: !!(F.rewatch || F.rewatchOf),
+    rewatch: !!(F.rewatch || F.rewatchOf),
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
-  : { system: sys, depth: "full", liked: !!F.liked, word: cleanWord($("word").value) || null, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
+  : { system: sys, depth: "full", liked: !!F.liked, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
     stars: toStars(total).rounded, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
@@ -3138,7 +3124,6 @@ $("rwBtn").addEventListener("click", () => {
   else { F.rewatch = true; const mt = !F.editingId && diaryMatch($("title").value); if (mt) F.rewatchOf = rootOf(mt); }
   render(); saveDraft();
 });
-$("word").addEventListener("input", () => saveDraft());
 $("likeBtn").addEventListener("click", () => { const F = forms[sys]; F.liked = !F.liked; render(); saveDraft();
   if (F.liked && !calm()) { const b = $("likeBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
 
@@ -3735,7 +3720,7 @@ function ticketEl(f, no, used, collector) {
   const half = Math.round(st * 2); let bg = ga ? "#e4d6ba" : zero ? "#161616" : RATING_COLS[Math.max(1, Math.min(9, half))] || "#d8a520";
   let fg = ga ? "#3a2a1c" : zero ? "#a8a8a8" : (half >= 5 && lum(bg) > .3) || lum(bg) > .55 ? "#2a1512" : "#fbf3e6"; // warm tickets get dark ink, unless they are as dark as the 4.5★ burgundy
 
-  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), word = cleanWord(f.word), jk = pickFacts(f, word ? null : used);
+  const row = "ABCDEFGHJKLMNP"[(h >>> 4) % 14], seat = 1 + ((h >>> 8) % 24), aud = 1 + ((h >>> 13) % 9), jk = pickFacts(f, used);
   const t = document.createElement("div"); t.className = "ticket" + (gold ? " gold" : "") + (zero ? " void" : "") + (ga ? " ga" : "") + (gutc ? " gutc" : "") + (f.liked ? " liked" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.dataset.id = f.id;
   // ticket class: the better the film, the finer the frame and the seat
   const tier = zero ? 0 : half <= 2 ? 1 : half <= 4 ? 2 : half <= 6 ? 3 : half === 7 ? 4 : half === 8 ? 5 : half === 9 ? 6 : 7;
@@ -3744,7 +3729,7 @@ function ticketEl(f, no, used, collector) {
   t.dataset.tier = ga ? "ga" : gutc ? "gut" : tier; t.dataset.ink = fg === "#2a1512" || fg === "#3a2a1c" ? "dark" : "light";
   t.style.setProperty("--tbg", bg); t.style.setProperty("--tfg", fg);
   if (!gold && !zero) t.style.setProperty("--tpat", stubPattern(m, f.title, fg + "24"));
-  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${word ? ` In one word: ${word}.` : ""} ${jk.front} Tap to flip`);
+  t.setAttribute("aria-label", `${f.title || "Untitled"}, ${ga ? "watched, not rated" : num(st) + " stars" + (gutc ? ", gut call" : "")}${f.liked ? ", liked" : ""}, ${fmtDate(f.watched)}.${jk.front} Tap to flip`);
   const inner = document.createElement("div"); inner.className = "tk-in";
   const front = document.createElement("div"); front.className = "tk-face tk-front";
   const main = document.createElement("div"); main.className = "tk-main";
@@ -3756,13 +3741,12 @@ function ticketEl(f, no, used, collector) {
   const fav = isFav(f); if (fav) t.classList.add("fav");
   main.innerHTML = `<div class="tk-top"><span>${fav ? "★ Hall of fame" : "Cinecopia Picture House"}</span><span class="tk-seat">${f.liked ? `<i class="tk-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 6-7.5 10.6-7.5 10.6z"/></svg></i>` : ""}${SEAT}</span></div>
     <div class="tk-title"></div><div class="tk-meta"></div>${prevDates ? `<div class="tk-prev"></div>` : ""}
-    ${word ? `<div class="tk-word"></div>` : `<div class="tk-joke"></div>`}
+    <div class="tk-joke"></div>
     <div class="tk-bot">${m.g && m.g[0] ? `<span class="tk-gen"></span>` : "<span></span>"}<span class="tk-adm"></span>${scoreBarcode(f)}</div>`;
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
   if (prevDates) { const pe = main.querySelector(".tk-prev"); pe.textContent = prevDates; pe.title = "Every viewing: " + before.map(v => sd(v.watched)).join(", "); t.classList.add("hasprev"); }
-  // with a one-word verdict, the word takes the front and the best fact moves to the back
-  const frontJoke = word ? "" : jk.front, backJoke = jk.tag ? jk.back : word ? jk.front : jk.back; // the film's tagline always takes the back
-  if (word) main.querySelector(".tk-word").textContent = word; else main.querySelector(".tk-joke").textContent = frontJoke;
+  const frontJoke = jk.front, backJoke = jk.back;
+  main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const adm = admitLine(f); main.querySelector(".tk-adm").textContent = f.duo && f.duo.revealed ? `Admit two · rated blind` : adm ? adm.front : "";
   const stub = document.createElement("div"); stub.className = "tk-stub";
@@ -4012,7 +3996,6 @@ function renderDiary() {
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
     if (isFav(f)) { const fv = document.createElement("span"); fv.className = "efav"; fv.textContent = "★ Hall of fame"; fv.title = "One of your favourite films on Letterboxd"; rate.appendChild(fv); }
-    if (cleanWord(f.word)) { const wd = document.createElement("span"); wd.className = "eword"; wd.textContent = cleanWord(f.word); wd.title = "Your one-word verdict"; rate.appendChild(wd); }
     const views = viewsOf(rootOf(f));
     if (views.length <= 1 && f.rewatch) { const rw = document.createElement("span"); rw.className = "erew"; rw.textContent = "Rewatch"; rw.title = "Seen before this diary began"; rate.appendChild(rw); }
     if (views.length > 1) {
@@ -4141,7 +4124,7 @@ function loadForEdit(f) {
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
   F.where = cleanWhere(f.where); F.duo = f.duo || null; F.duoOff = false;
-  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.word = cleanWord(f.word); F.rewatch = !!f.rewatch;
+  F.liked = !!f.liked; F.open = isFull(f) ? true : null; F.filmKey = null; F.keyTitle = null; F.rewatch = !!f.rewatch;
   if (sys !== k) { stashFields(); sys = k; }
   showView(k); fillFormPoster(F, f);
 }
