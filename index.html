@@ -3896,8 +3896,7 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-tag").classList.add("fact");
   // one short line each (the rating itself is on the front): rated blind with a friend, your gut feeling, your note
   const duoLine = f.duo && f.duo.revealed && f.duo.them ? `Rated blind with ${f.duo.name}` + (f.duo.them.agree != null ? ` · agreed on ${f.duo.them.agree}/${schemeOf(f).groups.length}` : "") : admitLine(f) ? admitLine(f).back : "";
-  // gut and emotional pull share one line so the back never runs into its frame
-  const feltLine = [dep === "full" && typeof f.gut === "number" ? `Gut feeling ${num(f.gut)}★` : "", dep === "full" && emoOk(f.emo) ? EMO[f.emo].label + (feelWord(f.emo, f.feel) ? ": " + feelWord(f.emo, f.feel) : "") : ""].filter(Boolean).join(" · ");
+  const feltLine = dep === "full" && typeof f.gut === "number" ? `Gut feeling ${num(f.gut)}★` : "";
   back.querySelector(".tk-note").textContent = [duoLine, feltLine, f.note || ""].filter(Boolean).join("\n");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
