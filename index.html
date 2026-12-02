@@ -3702,13 +3702,17 @@ function stubFacts(f) {
     if (n >= 1) add("where", n >= 2 ? 6 : 4, n === 1 ? `Your first film ${WHERE_AT[wh]} in ${yr}.` : `Your ${ordinal(n)} film ${WHERE_AT[wh]} in ${yr}.`); }
   if (isFav(f)) add("fav", 10, "One of your all-time favourites.");
   if (f.imported === "letterboxd" && !rated) add("imp", 2, "Logged on Letterboxd before this diary.");
-  add("n", 1, `Film no. ${i + 1} in your diary.`);
+  // quieter fallbacks (instead of a plain running number): how old the film was, your month, the day of the week
+  if (y && /^\d{4}$/.test(yr)) { const age = +yr - y; if (age === 0) add("age", 4, "Seen the year it came out."); else if (age >= 40) add("age", 4, `It was ${age} years old when you saw it.`); else if (age > 0) add("age", 2, `Released ${age} year${age === 1 ? "" : "s"} before you saw it.`); }
+  if (f.watched) { const mk = f.watched.slice(0, 7), mm = chron.filter(x => (x.watched || "").slice(0, 7) === mk), k = mm.findIndex(x => x.id === f.id) + 1, mn = new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { month: "long" });
+    if (k > 0 && mm.length >= 2) add("month", 2, k === mm.length && k >= 4 && mk < today().slice(0, 7) ? `Closed out your ${mn}: film ${k}.` : `Your ${ordinal(k)} film of ${mn}.`);
+    add("dow", 1, `A ${new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" })} watch.`); }
   out.sort((a, b) => b.w - a.w || a.k.localeCompare(b.k)); C.cache.set(f.id, out); return out;
 }
 function pickFacts(f, used) {
   const all = stubFacts(f), front = all.find(x => !used || !used.has(x.k)) || all[0];
   if (used && front) used.add(front.k);
-  const back = all.find(x => x !== front && x.k !== "n") || null;
+  const back = all.find(x => x !== front && x.k !== "dow") || null;
   return { front: front ? front.t : "", back: back ? back.t : "" };
 }
 // The barcode is your score: one bar per mark, two per element. Thick = Hit, medium = Partly, hairline = Miss.
