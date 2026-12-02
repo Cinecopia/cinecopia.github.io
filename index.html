@@ -4304,6 +4304,15 @@ async function posterEverywhere(title, np, skipId) {
   try { lists.forEach(l => { const it2 = fix(l.items || []); if (it2) updateList(l.id, x => ({ ...x, items: it2 })); }); } catch (e) {}
   Object.values(forms).forEach(F => { if (F.title && sameName(parseTitle(F.title).q, parseTitle(F.title).year) && isNew(cleanPoster(F.poster))) { F.poster = np; if (F === forms[sys]) render(); } });
 }
+// one-time catch-up: Hall of fame posters you picked before posters changed everywhere (Nov 30) only changed the Hall of fame.
+// Copy each custom one to the diary entries of that film (once films are loaded).
+function hofPosterCatchUp() {
+  try { if (localStorage.getItem("fs-hofsync1")) return; } catch (e) { return; }
+  if (!films.length) return; const fi = favInfo();
+  favorites().forEach(k => { const i = fi[k]; if (!i || !i.custom || !i.p) return; const f = hofFilm(k); if (!f) return;
+    const cur = cleanPoster(posterOf(f)); if (cur && cur.path === i.p) return; posterEverywhere(f.title, { path: i.p, tmdbId: i.id || (cur && cur.tmdbId) || filmTmdbId(f) || 0 }); });
+  try { localStorage.setItem("fs-hofsync1", "1"); } catch (e) {}
+}
 // Diary: tap a poster to pick another one from TMDB; it becomes this film's poster everywhere
 async function changeDiaryPoster(f) {
   let pp = posterOf(f), id = pp && pp.tmdbId;
@@ -4388,7 +4397,7 @@ function renderTaste0() {
   const sorted = cats.slice().sort((a, b) => b.v - a.v);
   $("tasteLine").textContent = `Films usually win you over on ${sorted[0].c.toLowerCase()}. You're toughest on ${sorted[sorted.length - 1].c.toLowerCase()}.`;
   }
-  const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => elementStars(f) === k / 2).length);
+  const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => filmStars(f) === k / 2).length);
   const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
   counts.forEach(c => {
     const col = document.createElement("div"); col.className = "col";
@@ -4918,31 +4927,31 @@ function renderTasteExtras0(fromMeta) {
   const gl = $("gutLine"), gsur = $("gutSurprises"); gsur.replaceChildren();
   if (!gs.length) { gl.textContent = "Give a gut rating before scoring and you'll see how your first feeling compares with your final verdict."; $("gutChart").innerHTML = ""; $("gutCount").textContent = ""; }
   else {
-    const dg = gs.reduce((a, f) => a + (filmStars(f) - f.gut), 0) / gs.length;
+    const dg = gs.reduce((a, f) => a + (elementStars(f) - f.gut), 0) / gs.length;
     gl.textContent = Math.abs(dg) < 0.1 ? "Your gut and your final score usually agree. Dots on the dashed line are perfect matches."
       : `Thinking it through makes you ${Math.abs(dg).toFixed(1)}★ ${dg > 0 ? "kinder" : "harsher"} than your gut, on average. Dots above the dashed line scored higher than you felt.`;
-    const cellKey = f => f.gut + "|" + filmStars(f);
+    const cellKey = f => f.gut + "|" + elementStars(f);
     const latest = gs.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
     if (!gs.some(f => f.id === gutPick) || (latest.updatedAt || 0) > gutPickAt) { gutPick = latest.id; gutPickAt = latest.updatedAt || 0; }
-    const cellMap = new Map(); gs.forEach(f => { const k = cellKey(f), c = cellMap.get(k) || { key: k, x: f.gut, y: filmStars(f), n: 0, t: f.title || "Untitled" }; c.n++; cellMap.set(k, c); });
+    const cellMap = new Map(); gs.forEach(f => { const k = cellKey(f), c = cellMap.get(k) || { key: k, x: f.gut, y: elementStars(f), n: 0, t: f.title || "Untitled" }; c.n++; cellMap.set(k, c); });
     if (gutCell && !cellMap.has(gutCell)) gutCell = null;
     const pickF = gs.find(f => f.id === gutPick);
     $("gutChart").innerHTML = scatterSVG([...cellMap.values()], gutCell || (pickF ? cellKey(pickF) : null));
    
     $("gutCount").textContent = `${gs.length} of ${n} film${n === 1 ? "" : "s"} have a gut rating. Bigger bubbles hold more films. Tap one to list them.`;
     // List: biggest surprises by default, or every film in the tapped bubble. Grows 25 at a time.
-    const pool = gs.filter(f => !gutCell || cellKey(f) === gutCell).map(f => ({ f, d: filmStars(f) - f.gut }))
+    const pool = gs.filter(f => !gutCell || cellKey(f) === gutCell).map(f => ({ f, d: elementStars(f) - f.gut }))
       .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || (b.f.watched || "").localeCompare(a.f.watched || "") || (a.f.title || "").localeCompare(b.f.title || ""));
     if (gutCell) {
       const c = cellMap.get(gutCell), bar = document.createElement("div"); bar.className = "gutfilter";
-      const lab = document.createElement("span"); lab.textContent = `Gut ${num(c.x)}★ → final ${num(c.y)}★ · ${c.n} film${c.n === 1 ? "" : "s"}`;
+      const lab = document.createElement("span"); lab.textContent = `Gut ${num(c.x)}★ → elements ${num(c.y)}★ · ${c.n} film${c.n === 1 ? "" : "s"}`;
       const clr = document.createElement("button"); clr.type = "button"; clr.className = "btn small"; clr.textContent = "Back to biggest surprises";
       clr.addEventListener("click", () => { gutCell = null; gutPage = 0; renderTasteExtras(true); });
       bar.append(lab, clr); gsur.appendChild(bar);
     }
     const GUT_PER = 5; gutPage = clampPage(gutPage, pool.length, GUT_PER);
     pool.slice(gutPage * GUT_PER, gutPage * GUT_PER + GUT_PER).forEach(({ f, d }) => {
-      trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → final ${num(filmStars(f))}★` + (d === 0 ? "" : d > 0 ? " · scored higher than you felt" : " · scored lower than you felt"),
+      trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → elements ${num(elementStars(f))}★` + (d === 0 ? "" : d > 0 ? " · scored higher than you felt" : " · scored lower than you felt"),
         d === 0 ? "spot on" : (d > 0 ? "+" : "−") + num(Math.abs(d)) + "★", d === 0 ? "var(--gold)" : d > 0 ? "var(--hit)" : "var(--orange)");
       const row = gsur.lastElementChild; row.dataset.id = f.id; row.classList.add("tpick"); if (f.id === gutPick) row.classList.add("on");
       row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-pressed", String(f.id === gutPick));
@@ -6355,7 +6364,7 @@ function dropGoneEdits() {
     if (F.rewatchOf && seenFilmIds.has(F.rewatchOf) && !has(F.rewatchOf)) { const mt = diaryMatch(F.title); F.rewatchOf = mt ? rootOf(mt) : null; F.rewatch = !!mt; ch = true; }
     if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
 }
-function refreshAll() { try { dropGoneEdits(); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+function refreshAll() { try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 filmsCol = {
