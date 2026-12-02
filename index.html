@@ -1020,7 +1020,9 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .fivebanner span { font: 500 14px var(--f-mono); }
 .fivebanner.zero { background: #111; color: #ddd; border-color: #777; box-shadow: 6px 6px 0 #444; }
 .fivebanner.zero b { color: #ddd; }
-.fivebanner.inbox { position: static; transform: none; margin: 0 auto 14px; padding: 10px 18px; max-width: 100%; box-shadow: 4px 4px 0 var(--teal); animation: bannerPop .45s cubic-bezier(.2,1.5,.4,1) both; }
+/* floats above the printer without taking space, so the ticket never jumps */
+.printbox { position: relative; }
+.fivebanner.inbox { position: absolute; bottom: calc(100% + 14px); left: 0; right: 0; top: auto; width: fit-content; margin: 0 auto; transform: none; transform-origin: 50% 100%; padding: 10px 18px; max-width: 100%; box-shadow: 4px 4px 0 var(--teal); animation: bannerPop .45s cubic-bezier(.2,1.5,.4,1) both; }
 .fivebanner.inbox b { font-size: 26px; }
 .fivebanner.zero.inbox { box-shadow: 4px 4px 0 #444; }
 @keyframes bannerPop { from { transform: scale(.5); opacity: 0; } }
