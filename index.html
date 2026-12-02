@@ -865,6 +865,7 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 /* rate together: a flipped pie opens how that person scored the element's parts */
 .duoc[data-sub].on { cursor: pointer; }
 .duoc[data-sub].on:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; border-radius: 8px; }
+.duotip.duosubs { padding: 10px 14px 12px; }
 .duosubs .duosubh { margin: 0 0 8px; font: 500 13px var(--f-mono); color: var(--muted); }
 .duosubs .duosubh b { color: var(--ink); font-family: var(--f-display); font-size: 16px; font-weight: 800; }
 .duosubr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); }
@@ -1614,8 +1615,6 @@ article.entry.spot.held { animation: none; }
 .duoc em { transform: rotateY(180deg); background: var(--field); border: 1.5px solid var(--line); font: 700 13px var(--f-mono); color: var(--ink); }
 .duoc.on b { transform: rotateY(-180deg); } .duoc.on em { transform: rotateY(0); }
 .duoc.won em { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
-.duofinal { margin-top: 4px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
-.duofinal .duoc { height: 36px; }
 .filmextra { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .filmextra .withrow { min-height: 40px; padding: 4px 6px; }
 .filmextra .wherepick button { padding: 4px 11px; font-size: 12.5px; }
@@ -6338,16 +6337,15 @@ function duoReveal(m, t, fr) {
       a.innerHTML = `<b>?</b><em class="duoemol"></em>`; b.innerHTML = `<b>?</b><em class="duoemol"></em>`; a.querySelector("em").textContent = lab(m); b.querySelector("em").textContent = lab(t);
       a.title = im ? im.n : ""; b.title = it ? it.n : ""; a.querySelector("em").insertAdjacentHTML("afterbegin", im ? pulseSVG(im.p) : ""); b.querySelector("em").insertAdjacentHTML("afterbegin", it ? pulseSVG(it.p) : ""); a.classList.add("emo-c" + (im ? im.p : 0)); b.classList.add("emo-c" + (it ? it.p : 0));
       r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, (im ? im.fx + 3 : 0) - (it ? it.fx + 3 : 0)]); } // the one it moved more wins the row
-    const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
-    const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
-    fa.innerHTML = `<b>?</b><em>${esc(starTxt(m))}</em>`; fb.innerHTML = `<b>?</b><em>${esc(starTxt(t))}</em>`; fr2.append(fl, fa, fb); grid.appendChild(fr2); cells.push([fr2, fa, fb, filmStars(m) - filmStars(t)]);
+    // no "Final" row: the last step reveals the stub, which shows both final scores
     const end = document.createElement("div"); end.className = "duoend"; end.hidden = true;
     const bt = document.createElement("div"); bt.className = "lbbtns";
-    const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = els ? "Flip next" : "Reveal";
+    const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = steps === 1 ? "Reveal the stars" : "Flip next";
     const allb = document.createElement("button"); allb.type = "button"; allb.className = "btn"; allb.textContent = "Show all";
-    const flip = () => { if (shown >= steps) return; const isFinal = shown === steps - 1, [r, a, b, d] = cells[shown++], t2 = isFinal ? 0.01 : tol;
+    const flip = () => { if (shown >= steps) return; if (shown === steps - 1) { shown++; finish(); return; }
+      const [r, a, b, d] = cells[shown++], t2 = tol;
       a.classList.add("on"); b.classList.add("on"); [a, b].forEach(c => { if (c.dataset.sub) { c.tabIndex = 0; c.setAttribute("role", "button"); } }); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
-      if (shown >= steps) finish(); else next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
+      next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
     const finish = async () => {
       next.hidden = allb.hidden = true; end.hidden = false;
       const line = document.createElement("p"); line.className = "rcline";
