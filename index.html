@@ -864,6 +864,9 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxdef button[hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
+/* Rate tab: a quiet *customizable link next to things you can change in Settings */
+.custtag { display: inline; border: 0; background: none; padding: 0 0 0 4px; margin: 0; font: 500 11px var(--f-mono); font-style: normal; letter-spacing: .01em; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
+.custtag:hover { color: var(--ink); }
 /* Rate tab: emotional pull picker, under the elements */
 .emopick { margin: 18px 0 6px; padding: 14px 14px 10px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; box-shadow: 3px 3px 0 var(--ink); }
 .emopick[hidden] { display: none; }
@@ -1916,7 +1919,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     </div>
 
     <div class="gut">
-      <div class="gutlabel"><b>Gut feeling</b><small id="gutHint">Before you score: how many stars does it feel like?</small></div>
+      <div class="gutlabel"><b>Gut feeling <button type="button" class="custtag" data-sec="secMain" title="Change which rating is your main one in Settings">*customizable</button></b><small id="gutHint">Before you score: how many stars does it feel like?</small></div>
       <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span></div>
     </div>
     <div id="scoreSec">
@@ -1929,7 +1932,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <p class="lensrow" id="lensRow" hidden><label for="lensSel">Hints read for</label> <select id="lensSel" class="field"></select> <span class="tmuted">Same 10 elements, same weight.</span></p>
     <div class="rows" id="rows"></div>
     <div class="emopick" id="emoPick">
-      <div class="emohead"><b>Emotional pull</b><span>How much it got to you. Any feeling counts: fear, laughter, tension, tears, awe.</span></div>
+      <div class="emohead"><b>Emotional pull <button type="button" class="custtag" data-sec="secEmo" title="Change your emotional pull levels in Settings">*customizable</button></b><span>How much it got to you. Any feeling counts: fear, laughter, tension, tears, awe.</span></div>
       <div class="emoseg" id="emoSeg" role="radiogroup" aria-label="Emotional pull"></div>
       <div class="feelrow" id="feelRow" role="radiogroup" aria-label="How it got to you" hidden></div>
       <p class="emodesc" id="emoDesc" aria-live="polite"></p>
@@ -3129,7 +3132,7 @@ function admitLine(f) { // "Admits two · with Dana & Sam"
 }
 function setSystem(k) {
   if (k !== sys) { stashFields(); sys = k; }
-  $("sysnote").innerHTML = formScheme(forms[sys]).note;
+  $("sysnote").innerHTML = formScheme(forms[sys]).note + ` <button type="button" class="custtag" data-sec="scalePanel" title="Change your elements in Settings">*customizable</button>`;
   buildRows(); loadFields(); setStatus(""); render();
 }
 $("title").addEventListener("input", () => { render(); saveDraft(); });
@@ -3571,6 +3574,9 @@ document.addEventListener("pointermove", e => {
   const r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
 }, { passive: true });
 document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
+// *customizable tags on the Rate tab open the matching Settings section
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".custtag"); if (!t) return; e.preventDefault(); e.stopPropagation();
+  const d = $(t.dataset.sec); showView("settings"); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); } });
 function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends";
