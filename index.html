@@ -862,6 +862,18 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxacts [hidden] { display: none; }
 .emofxdef { margin: 8px 0 0; font-size: 12px; }
 .emofxdef button[hidden] { display: none; }
+/* rate together: a flipped pie opens how that person scored the element's parts */
+.duoc[data-sub].on { cursor: pointer; }
+.duoc[data-sub].on:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; border-radius: 8px; }
+.duosubs .duosubh { margin: 0 0 8px; font: 500 13px var(--f-mono); color: var(--muted); }
+.duosubs .duosubh b { color: var(--ink); font-family: var(--f-display); font-size: 16px; font-weight: 800; }
+.duosubr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); }
+.duosubr > i, .duosubr .eg-pie { width: 18px; height: 18px; }
+.duosubr span { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duosubr b { font: 700 12px var(--f-mono); letter-spacing: .02em; padding: 2px 8px; border-radius: 6px; border: 2px solid transparent; }
+.duosubr b.hit, .duosubr b.part, .duosubr b.miss { color: var(--onchip); border-color: var(--edge); }
+.duosubr b.hit { background: var(--hit); } .duosubr b.part { background: var(--part); } .duosubr b.miss { background: var(--miss); }
+.duosubs .duosubn { margin: 8px 0 0; font-size: 13.5px; font-style: italic; color: var(--ink); unicode-bidi: plaintext; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
 /* phones draw their own blue/grey box on anything you touch; the app has its own pressed looks */
@@ -6304,7 +6316,22 @@ function duoReveal(m, t, fr) {
       ib.addEventListener("click", e => { e.stopPropagation(); duoTip(ib, nbox); });
       if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
-      r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]); });
+      r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]);
+      // once flipped, tap a pie to see how that person scored the element's halves (and their note on it)
+      const subsOf = (f, who) => { const box = document.createElement("div"); box.className = "duosubs";
+        const hh = document.createElement("p"); hh.className = "duosubh"; const hb = document.createElement("b"); hb.textContent = who; hh.append(hb, ` · ${elLabel(g.name)}`); box.appendChild(hh);
+        const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0);
+        (g.single ? idx.slice(0, 1) : idx).forEach((i, k) => { const v = Number((Array.isArray(f.marks) ? f.marks : [])[i]), ok = isFinite(v) && (f.marks || [])[i] != null;
+          const row = document.createElement("div"); row.className = "duosubr"; row.innerHTML = ok ? pie(v / S.max) : "<i></i>";
+          const nm = document.createElement("span"); nm.textContent = g.single ? "One mark" : (g.subs[k].label || `Part ${k + 1}`);
+          const w = document.createElement("b"); w.textContent = !ok ? "—" : v >= S.max ? "Hit" : v > 0 ? "Partly" : "Miss"; w.className = !ok ? "" : v >= S.max ? "hit" : v > 0 ? "part" : "miss";
+          row.append(nm, w); box.appendChild(row); });
+        const note = Array.isArray(f.elNotes) ? String(f.elNotes[gi] || "").trim() : "";
+        if (note) { const np = document.createElement("p"); np.className = "duosubn"; np.textContent = "“" + note + "”"; box.appendChild(np); }
+        return box; };
+      [[a, m, "You"], [b, t, name]].forEach(([cell, f, who]) => { cell.dataset.sub = "1"; cell.setAttribute("aria-label", `${who}: ${elLabel(g.name)}, part by part`);
+        const open = e => { if (!cell.classList.contains("on")) return; e.stopPropagation(); const em = cell.querySelector("em"); em.setAttribute("aria-label", cell.getAttribute("aria-label")); duoTip(em, subsOf(f, who), 260); };
+        cell.addEventListener("click", open); cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }); }); });
     if (emoRow) { const r = document.createElement("div"); r.className = "duor duoemo"; const l = document.createElement("span"); l.className = "duoel"; l.textContent = "Emotional pull";
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc";
       const lab = x => emoInfo(x) ? filmEmoWord(x) : "Not picked", im = emoInfo(m), it = emoInfo(t);
@@ -6319,7 +6346,7 @@ function duoReveal(m, t, fr) {
     const next = document.createElement("button"); next.type = "button"; next.className = "btn primary"; next.textContent = els ? "Flip next" : "Reveal";
     const allb = document.createElement("button"); allb.type = "button"; allb.className = "btn"; allb.textContent = "Show all";
     const flip = () => { if (shown >= steps) return; const isFinal = shown === steps - 1, [r, a, b, d] = cells[shown++], t2 = isFinal ? 0.01 : tol;
-      a.classList.add("on"); b.classList.add("on"); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
+      a.classList.add("on"); b.classList.add("on"); [a, b].forEach(c => { if (c.dataset.sub) { c.tabIndex = 0; c.setAttribute("role", "button"); } }); if (d >= t2) a.classList.add("won"); if (d <= -t2) b.classList.add("won"); if (Math.abs(d) < t2) r.classList.add("same");
       if (shown >= steps) finish(); else next.textContent = shown === steps - 1 ? "Reveal the stars" : "Flip next"; };
     const finish = async () => {
       next.hidden = allb.hidden = true; end.hidden = false;
