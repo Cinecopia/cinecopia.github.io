@@ -813,7 +813,19 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofx { margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed var(--line, var(--muted)); }
 .emofx[hidden] { display: none; }
 .emofxh { margin: 0 0 6px; font-size: 14px; }
-.emofxrow { display: grid; grid-template-columns: 46px minmax(0, 1fr) 32px 48px 32px 26px; align-items: center; gap: 6px; padding: 4px 0; }
+.emofxrow { display: grid; grid-template-columns: 16px 42px minmax(0, 1fr) 30px 42px 30px 22px; align-items: center; gap: 5px; padding: 4px 0; background: var(--bg); transition: transform .15s; }
+.emofxrow.dragging { transition: none; position: relative; z-index: 2; box-shadow: 0 6px 14px -6px #0006; border-radius: 10px; }
+.emofxdrag { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font: 700 14px/1 var(--f-mono); letter-spacing: -3px; text-align: center; padding: 8px 0; }
+.emofxdrag[hidden] { visibility: hidden; display: block; }
+@media (max-width: 400px) {
+  .emofxrow { grid-template-columns: 14px 34px minmax(0, 1fr) 28px 42px 28px 18px; gap: 4px; }
+  .emofxp .pulse { width: 28px; }
+  .emofxname { padding: 0 6px; font-size: 12.5px; }
+  .emofxv { font-size: 12.5px; }
+  .emofxrm { font-size: 16px; }
+}
+@media (max-width: 340px) { .emofxrow { gap: 3px; } .emofxname { font-size: 11.5px; padding: 0 4px; } .emofxv { font-size: 11.5px; } }
+.emofxrow.dragging .emofxdrag { cursor: grabbing; }
 .emofxh span { font: 500 11.5px var(--f-mono); color: var(--muted); margin-left: 4px; }
 .emofxp { height: 32px; display: grid; place-items: center; border: 1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 8px; background: none; cursor: pointer; padding: 0; }
 .emofxname { min-width: 0; height: 32px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: var(--field); color: var(--ink); font: 600 13px var(--f-mono); }
@@ -821,11 +833,15 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxrm[hidden] { visibility: hidden; display: block; }
 #emoFxAdd { margin: 6px 0 2px; }
 #emoFxAdd[hidden] { display: none; }
+.emofxwhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.emofxwhere[hidden] { display: none; }
+.emofxwhere > span { font: 600 12px var(--f-mono); color: var(--muted); margin-right: 2px; }
+.emofxcancel { border: 0; background: none; color: var(--muted); font: 500 12px var(--f-mono); text-decoration: underline; cursor: pointer; }
 .emocap[hidden] { display: none; }
 .emofxn { display: flex; align-items: center; gap: 8px; font: 600 13px var(--f-mono); color: var(--ink); }
 .emofxb { height: 30px; border: 2px solid var(--ink); border-radius: 8px; background: var(--field); color: var(--ink); font: 700 16px/1 var(--f-mono); cursor: pointer; }
 .emofxb:disabled { opacity: .3; cursor: default; }
-.emofxv { text-align: center; font: 700 14px var(--f-mono); }
+.emofxv { text-align: center; font: 700 14px var(--f-mono); white-space: nowrap; letter-spacing: -.03em; }
 .emocap { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 4px; font-size: 13px; }
 .emocap input { margin-top: 2px; }
 .emofxprev { margin: 10px 0 8px; }
@@ -2232,6 +2248,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
         <p class="emofxh"><b>Your levels</b> <span>lowest first · tap a line to change it · ½★ steps</span></p>
         <div id="emoFxRows"></div>
         <button type="button" class="btn small" id="emoFxAdd">+ Add a level</button>
+        <div class="emofxwhere" id="emoFxWhere" role="group" aria-label="Where the new level goes" hidden></div>
         <label class="emocap"><input type="checkbox" id="emoCap"> <span id="emoCapTxt"></span></label>
         <div class="emofxprev" id="emoFxPrev" aria-live="polite"></div>
         <div class="emofxacts"><button type="button" class="btn small" id="emoFxApply">Apply to films I've rated</button><button type="button" class="btn small" id="emoFxReset">Reset</button></div>
@@ -2844,8 +2861,10 @@ function paintEmoFx() {
     const rm = document.createElement("button"); rm.type = "button"; rm.className = "emofxrm"; rm.textContent = "×"; rm.setAttribute("aria-label", `Remove ${l.n}`); rm.hidden = lv.length < 2;
     rm.addEventListener("click", () => { const used = films.filter(f => f.emo === l.id).length;
       save(c => { c.lv.splice(i, 1); }); $("emoFxMsg").textContent = used ? `Removed ${l.n}. The ${used} film${used === 1 ? "" : "s"} you gave it keep it as they were saved.` : `Removed ${l.n}.`; });
-    r.append(pb, nm, mk("−", -0.5, "Less for"), val, mk("+", 0.5, "More for"), rm); box.appendChild(r); });
-  $("emoFxAdd").hidden = lv.length >= 4;
+    const hd = document.createElement("span"); hd.className = "emofxdrag"; hd.textContent = "⋮⋮"; hd.title = "Drag to move"; hd.setAttribute("aria-hidden", "true"); hd.hidden = lv.length < 2;
+    hd.addEventListener("pointerdown", e => emoDragStart(e, r, i));
+    r.dataset.i = i; r.append(hd, pb, nm, mk("−", -0.5, "Less for"), val, mk("+", 0.5, "More for"), rm); box.appendChild(r); });
+  $("emoFxAdd").hidden = lv.length >= 4 || !$("emoFxWhere").hidden;
   $("emoCapTxt").textContent = lv.length > 1 ? `Only ${lv[lv.length - 1].n} can give 5★; every other level tops out at 4.5★` : "Only a film you give this level can reach 5★";
   $("emoCap").checked = cfg.cap; $("emoCap").closest("label").hidden = lv.length < 2;
   // a small table, one row per level (same order as above): what a film ends up with for a few elements scores
@@ -2862,11 +2881,39 @@ function paintEmoFx() {
 }
 $("secEmo").addEventListener("toggle", () => { if ($("secEmo").open) paintEmoFx(); });
 $("emoCap").addEventListener("change", e => { const c = JSON.parse(JSON.stringify(emoCfg())); c.cap = e.target.checked; setEmoFx(c, true); });
-$("emoFxAdd").addEventListener("click", () => { const c = JSON.parse(JSON.stringify(emoCfg())); if (c.lv.length >= 4) return;
-  const top = c.lv[c.lv.length - 1], used = new Set(c.lv.map(l => l.p)), ids = new Set(c.lv.map(l => l.id).concat(films.map(f => f.emo).filter(Boolean)));
+// moving a level: drag its handle; where it lands, its effect is fitted between its new neighbours so the order holds
+function emoMove(from, to) { const c = JSON.parse(JSON.stringify(emoCfg())); if (from === to || to < 0 || to >= c.lv.length) return;
+  const [l] = c.lv.splice(from, 1); c.lv.splice(to, 0, l);
+  const lo = c.lv[to - 1], hi = c.lv[to + 1]; if ((lo && l.fx < lo.fx) || (hi && l.fx > hi.fx)) l.fx = lo && hi ? Math.floor(lo.fx + hi.fx) / 2 : lo ? lo.fx : hi.fx;
+  setEmoFx(c, true); $("emoFxMsg").textContent = `Moved ${l.n} to ${["1st", "2nd", "3rd", "4th"][to]} place.`; }
+function emoDragStart(e, row, from) {
+  if (emoLevels().length < 2) return; e.preventDefault();
+  const rows = [...$("emoFxRows").children], y0 = e.clientY, mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), h = row.getBoundingClientRect().height;
+  let to = from; row.classList.add("dragging"); try { row.setPointerCapture(e.pointerId); } catch (x) {}
+  const move = ev => { const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+    const y = mids[from] + dy; to = mids.filter((m, k) => k !== from && (k > from ? m <= y : m < y)).length;
+    rows.forEach((r, k) => { if (k === from) return; const shift = from < to && k > from && k <= to ? -h : from > to && k >= to && k < from ? h : 0; r.style.transform = shift ? `translateY(${shift}px)` : ""; }); };
+  const up = () => { row.removeEventListener("pointermove", move); row.removeEventListener("pointerup", up); row.removeEventListener("pointercancel", up);
+    rows.forEach(r => { r.style.transform = ""; }); row.classList.remove("dragging"); if (to !== from) emoMove(from, to); };
+  row.addEventListener("pointermove", move); row.addEventListener("pointerup", up); row.addEventListener("pointercancel", up);
+}
+// adding a level: first pick its place (lowest = 1st); its effect starts between its neighbours so the order holds
+function emoAddAt(pos) { const c = JSON.parse(JSON.stringify(emoCfg())); if (c.lv.length >= 4) return;
+  const used = new Set(c.lv.map(l => l.p)), ids = new Set(c.lv.map(l => l.id).concat(films.map(f => f.emo).filter(Boolean)));
   let id = 1; while (ids.has(id)) id++; let pp = 1; while (used.has(pp) && pp < PULSE_N) pp++;
-  c.lv.push({ id, n: "New level", fx: Math.min(2, (top ? top.fx : 0) + 0.5), p: pp }); setEmoFx(c, true);
-  const ins = $("emoFxRows").querySelectorAll(".emofxname"); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } });
+  const lo = c.lv[pos - 1], hi = c.lv[pos];
+  const fx = lo && hi ? Math.floor(lo.fx + hi.fx) / 2 : lo ? Math.min(2, lo.fx + 0.5) : hi ? Math.max(-2, hi.fx - 0.5) : 0;
+  c.lv.splice(pos, 0, { id, n: "New level", fx: Math.min(hi ? hi.fx : 2, Math.max(lo ? lo.fx : -2, fx)), p: pp });
+  $("emoFxWhere").hidden = true; setEmoFx(c, true);
+  const ins = $("emoFxRows").querySelectorAll(".emofxname"); const el = ins[pos]; if (el) { el.focus(); el.select(); } }
+$("emoFxAdd").addEventListener("click", () => {
+  const box = $("emoFxWhere"), n = emoLevels().length; if (n >= 4) return;
+  box.replaceChildren(); const lab = document.createElement("span"); lab.textContent = "Put it"; box.appendChild(lab);
+  ["1st", "2nd", "3rd", "4th"].slice(0, n + 1).forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small"; b.textContent = t;
+    b.title = k === 0 ? "Lowest" : k === n ? "Top" : `Between ${emoLevels()[k - 1].n} and ${emoLevels()[k].n}`; b.setAttribute("aria-label", `${t}: ${b.title}`);
+    b.addEventListener("click", () => emoAddAt(k)); box.appendChild(b); });
+  const x = document.createElement("button"); x.type = "button"; x.className = "emofxcancel"; x.textContent = "Cancel"; x.addEventListener("click", () => { box.hidden = true; $("emoFxAdd").hidden = false; }); box.appendChild(x);
+  box.hidden = false; $("emoFxAdd").hidden = true; box.querySelector("button").focus(); });
 $("emoFxReset").addEventListener("click", () => { setEmoFx(JSON.parse(JSON.stringify(EMO_DEF)), true); $("emoFxMsg").textContent = "Back to the four default levels."; });
 $("emoFxApply").addEventListener("click", async () => {
   const ch = films.filter(emoStale);
