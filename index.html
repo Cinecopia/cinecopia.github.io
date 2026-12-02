@@ -3990,9 +3990,9 @@ function ticketEl(f, no, used, collector) {
   back.querySelector(".tk-coll").textContent = collector || "Admit one opinion";
   back.querySelector(".tk-tag").textContent = backJoke || (m.t ? `“${m.t}”` : "");
   back.querySelector(".tk-tag").classList.add("fact");
-  // one short line each: rated blind with a friend, gut vs elements, your note
-  const duoLine = f.duo && f.duo.revealed && f.duo.them ? `Blind with ${f.duo.name}: ${num(filmStars(f))}★ vs ${num(f.duo.them.stars)}★` + (f.duo.them.agree != null ? ` · ${f.duo.them.agree}/${schemeOf(f).groups.length} agree` : "") : admitLine(f) ? admitLine(f).back : "";
-  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut ${num(f.gut)}★ → elements ${num(elementStars(f))}★` : "", f.note || ""].filter(Boolean).join("\n");
+  // one short line each (the rating itself is on the front): rated blind with a friend, your gut feeling, your note
+  const duoLine = f.duo && f.duo.revealed && f.duo.them ? `Rated blind with ${f.duo.name}` + (f.duo.them.agree != null ? ` · agreed on ${f.duo.them.agree}/${schemeOf(f).groups.length}` : "") : admitLine(f) ? admitLine(f).back : "";
+  back.querySelector(".tk-note").textContent = [duoLine, dep === "full" && typeof f.gut === "number" ? `Gut feeling: ${num(f.gut)}★` : "", f.note || ""].filter(Boolean).join("\n");
   [front, back].forEach(fc => { const fr = document.createElement("span"); fr.className = "tk-frame"; fr.setAttribute("aria-hidden", "true"); fc.appendChild(fr); });
   inner.append(front, back); t.appendChild(inner);
   if (!gold && !zero) { const pp = posterOf(f); if (pp && pp.path) { t.dataset.pp = pp.path; const pal = palOf(pp.path); if (pal) setTicketPal(t, pal); else wantPal(pp.path); } }
