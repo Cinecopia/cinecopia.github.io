@@ -860,6 +860,8 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxtab td.same { color: var(--ink); }
 .emofxacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .emofxacts [hidden] { display: none; }
+.emofxdef { margin: 8px 0 0; font-size: 12px; }
+.emofxdef button[hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
 /* Rate tab: emotional pull picker, under the elements */
@@ -2251,7 +2253,8 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
         <div class="emofxwhere" id="emoFxWhere" role="group" aria-label="Where the new level goes" hidden></div>
         <label class="emocap"><input type="checkbox" id="emoCap"> <span id="emoCapTxt"></span></label>
         <div class="emofxprev" id="emoFxPrev" aria-live="polite"></div>
-        <div class="emofxacts"><button type="button" class="btn small" id="emoFxApply">Apply to films I've rated</button><button type="button" class="btn small" id="emoFxReset">Reset</button></div>
+        <div class="emofxacts"><button type="button" class="btn small" id="emoFxApply">Apply to films I've rated</button><button type="button" class="btn small" id="emoFxMine">Make this my default</button><button type="button" class="btn small" id="emoFxReset">Reset</button></div>
+        <p class="tmuted emofxdef" id="emoFxDef"><span></span> <button type="button" class="emofxcancel" id="emoFxDefApp">Use the app's default instead</button></p>
         <p class="tmuted" id="emoFxMsg" role="status"></p>
       </div>
     </details>
@@ -2562,7 +2565,9 @@ var PULSE = { 1: "1,7 39,7", 2: "1,8 14,8 17,6 20,9 23,8 39,8", 3: "1,9 12,9 15,
   5: "1,10 7,10 10,2.5 13,12 16,10 21,10 24,1.5 27,12.5 30,10 39,10", 6: "1,7 5,4 10,4 14,7 18,10 23,10 27,7 31,4 36,4 39,6" };
 var PULSE_N = 6;
 function pulseSVG(p) { return `<svg class="pulse emoclr" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true"><polyline points="${PULSE[p] || PULSE[1]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
-var EMO_DEF = { lv: [{ id: 1, n: "Untouched", fx: -1, p: 1 }, { id: 2, n: "Lukewarm", fx: -0.5, p: 2 }, { id: 3, n: "Invested", fx: 0, p: 3 }, { id: 4, n: "Got me", fx: 0.5, p: 4 }], cap: true };
+// the app's default: three levels, symmetrical; the original four stay known so older entries still read right
+var EMO_DEF = { lv: [{ id: 1, n: "Untouched", fx: -0.5, p: 1 }, { id: 3, n: "Invested", fx: 0, p: 3 }, { id: 4, n: "Got me", fx: 0.5, p: 4 }], cap: true };
+var EMO_LEGACY = [{ id: 1, n: "Untouched", fx: -1, p: 1 }, { id: 2, n: "Lukewarm", fx: -0.5, p: 2 }, { id: 3, n: "Invested", fx: 0, p: 3 }, { id: 4, n: "Got me", fx: 0.5, p: 4 }];
 // how it got to you: [key, word at a middle level, word at the top level]
 var FEEL = [["fear", "Uneasy", "Terrified"], ["laugh", "Amused", "Cracked up"], ["tears", "Touched", "In tears"], ["tension", "Tense", "Gripped"],
   ["awe", "Intrigued", "In awe"], ["romance", "Charmed", "Swept away"], ["thrill", "Excited", "Thrilled"], ["joy", "Warmed", "Delighted"]];
@@ -2578,18 +2583,21 @@ function feelsFor(F) { let gs = null; try { gs = lensGenres(F); } catch (e) {} i
 function feelDefault(F) { return feelsFor(F)[0] || null; }
 function emoOn() { try { return localStorage.getItem("fs-emo") !== "off"; } catch (e) { return true; } }
 var emoCfgRaw, emoCfgVal;
+// your own default (Settings → Make this my default), else the app's; Reset goes back to it
+function emoUserDef() { let x = null; try { x = JSON.parse(localStorage.getItem("fs-emodef") || "null"); } catch (e) {} return x && Array.isArray(x.lv) && x.lv.length ? x : null; }
+function emoBase() { const u = emoUserDef(); return u ? emoCfgClean(u) : JSON.parse(JSON.stringify(EMO_DEF)); }
 function emoCfgClean(x) {
   const half = v => { v = Number(v); return isFinite(v) ? Math.max(-2, Math.min(2, Math.round(v * 2) / 2)) : 0; };
   if (x && typeof x === "object" && !Array.isArray(x.lv) && [1, 2, 3, 4].some(k => k in x)) // the first version stored only the four effects
-    x = { lv: EMO_DEF.lv.map((l, i) => ({ ...l, fx: half(x[i + 1] ?? l.fx) })), cap: x.cap !== false };
-  if (!x || !Array.isArray(x.lv) || !x.lv.length) return JSON.parse(JSON.stringify(EMO_DEF));
+    x = { lv: EMO_LEGACY.map((l, i) => ({ ...l, fx: half(x[i + 1] ?? l.fx) })), cap: x.cap !== false };
+  if (!x || !Array.isArray(x.lv) || !x.lv.length) return emoBase();
   const seen = new Set(), lv = [];
   x.lv.slice(0, 4).forEach(l => { const id = Math.floor(Number(l && l.id)); if (!(id > 0) || seen.has(id)) return; seen.add(id);
     lv.push({ id, n: String((l && l.n) || "").trim().slice(0, 16) || "Level", fx: half(l.fx), p: Math.min(PULSE_N, Math.max(1, Math.floor(Number(l.p)) || 1)) }); });
-  return lv.length ? { lv, cap: x.cap !== false } : JSON.parse(JSON.stringify(EMO_DEF));
+  return lv.length ? { lv, cap: x.cap !== false } : emoBase();
 }
-function emoCfg() { let raw = null; try { raw = localStorage.getItem("fs-emofx"); } catch (e) {}
-  if (raw !== emoCfgRaw || !emoCfgVal) { let x = null; try { x = JSON.parse(raw || "null"); } catch (e) {} emoCfgVal = emoCfgClean(x); emoCfgRaw = raw; } return emoCfgVal; }
+function emoCfg() { let cur = null, def = null; try { cur = localStorage.getItem("fs-emofx"); def = localStorage.getItem("fs-emodef"); } catch (e) {}
+  const key = cur + "|" + def; if (key !== emoCfgRaw || !emoCfgVal) { let x = null; try { x = JSON.parse(cur || "null"); } catch (e) {} emoCfgVal = emoCfgClean(x); emoCfgRaw = key; } return emoCfgVal; }
 function emoLevels() { return emoCfg().lv; }
 function emoLv(id) { return emoLevels().find(l => l.id === id) || null; }
 function emoOk(v) { return !!emoLv(v); }
@@ -2609,7 +2617,7 @@ function emoInfo(f) {
   if (!f || f.emo == null) return null;
   const s = f.emoL; if (s && typeof s === "object" && s.n) return { n: String(s.n).slice(0, 16), p: Math.min(PULSE_N, Math.max(1, Number(s.p) || 1)), fx: Number(s.fx) || 0, m: s.m === "strong" || s.m === "mild" ? s.m : null };
   const lv = emoLv(f.emo); if (lv) return { n: lv.n, p: lv.p, fx: lv.fx, m: emoMode(lv) };
-  const d = EMO_DEF.lv.find(l => l.id === f.emo); return d ? { n: d.n, p: d.p, fx: d.fx, m: d.id === 4 ? "strong" : d.id === 3 ? "mild" : null } : null;
+  const d = EMO_LEGACY.find(l => l.id === f.emo); return d ? { n: d.n, p: d.p, fx: d.fx, m: d.id === 4 ? "strong" : d.id === 3 ? "mild" : null } : null;
 }
 function filmEmoWord(f) { const i = emoInfo(f); return i ? feelWordM(i.m, f.feel) || i.n : ""; }
 function filmFeelWord(f) { const i = emoInfo(f); return i ? feelWordM(i.m, f.feel) : ""; }
@@ -2876,6 +2884,10 @@ function paintEmoFx() {
     cols.forEach(c => { const v = emoStars(c, l.id), td = document.createElement("td"); td.textContent = num(v) + "★"; td.className = v > c ? "up" : v < c ? "down" : "same"; tr.appendChild(td); });
     tb.appendChild(tr); });
   $("emoFxPrev").replaceChildren(tb);
+  const ud = emoUserDef(), same = JSON.stringify(cfg) === JSON.stringify(emoBase());
+  $("emoFxMine").hidden = !!ud && same; $("emoFxReset").hidden = same;
+  $("emoFxDef").querySelector("span").textContent = ud ? "Reset goes to your default: " + emoCfgClean(ud).lv.map(l => `${l.n} ${fxTxt(l.fx)}`).join(", ") + "." : "Reset goes to the app's default.";
+  $("emoFxDefApp").hidden = !ud;
   const n = films.filter(emoStale).length;
   $("emoFxApply").hidden = !n; $("emoFxApply").textContent = `Apply to films I've rated (${n})`;
 }
@@ -2914,7 +2926,13 @@ $("emoFxAdd").addEventListener("click", () => {
     b.addEventListener("click", () => emoAddAt(k)); box.appendChild(b); });
   const x = document.createElement("button"); x.type = "button"; x.className = "emofxcancel"; x.textContent = "Cancel"; x.addEventListener("click", () => { box.hidden = true; $("emoFxAdd").hidden = false; }); box.appendChild(x);
   box.hidden = false; $("emoFxAdd").hidden = true; box.querySelector("button").focus(); });
-$("emoFxReset").addEventListener("click", () => { setEmoFx(JSON.parse(JSON.stringify(EMO_DEF)), true); $("emoFxMsg").textContent = "Back to the four default levels."; });
+$("emoFxReset").addEventListener("click", () => { const u = !!emoUserDef(); setEmoFx(emoBase(), true); $("emoFxMsg").textContent = u ? "Back to your default." : "Back to the app's default: Untouched −½, Invested ±0, Got me +½."; });
+$("emoFxMine").addEventListener("click", () => { const c = JSON.parse(JSON.stringify(emoCfg())); try { localStorage.setItem("fs-emodef", JSON.stringify(c)); } catch (e) {}
+  if (typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ emoDef: c }, { merge: true }).catch(() => {});
+  emoCfgRaw = null; paintEmoFx(); $("emoFxMsg").textContent = "Saved as your default. Reset brings you back to these levels."; });
+$("emoFxDefApp").addEventListener("click", () => { try { localStorage.removeItem("fs-emodef"); } catch (e) {}
+  if (typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ emoDef: null }, { merge: true }).catch(() => {});
+  emoCfgRaw = null; paintEmoFx(); $("emoFxMsg").textContent = "Your default is cleared. Reset now goes to the app's default."; });
 $("emoFxApply").addEventListener("click", async () => {
   const ch = films.filter(emoStale);
   if (!ch.length) return; const b = $("emoFxApply"); b.disabled = true; $("emoFxMsg").textContent = `Updating ${ch.length} film${ch.length === 1 ? "" : "s"}…`;
@@ -7003,6 +7021,8 @@ function attachCloud(user) {
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
     if (d.exists && (d.data().main === "gut" || d.data().main === "elements") && d.data().main !== mainPref()) setMainPref(d.data().main, false);
     if (d.exists && (d.data().emo === "on" || d.data().emo === "off") && (d.data().emo === "on") !== emoOn()) setEmoPref(d.data().emo, false);
+    if (d.exists && "emoDef" in d.data()) { const v = d.data().emoDef; let cur = null; try { cur = localStorage.getItem("fs-emodef"); } catch (e) {}
+      if (JSON.stringify(v || null) !== (cur || "null")) { try { v ? localStorage.setItem("fs-emodef", JSON.stringify(v)) : localStorage.removeItem("fs-emodef"); } catch (e) {} emoCfgRaw = null; try { paintSetSummaries(); render(); } catch (e) {} } }
     if (d.exists && d.data().emoFx && typeof d.data().emoFx === "object") { let cur = null; try { cur = localStorage.getItem("fs-emofx"); } catch (e) {} if (JSON.stringify(d.data().emoFx) !== cur) setEmoFx(d.data().emoFx, false); }
     if (d.exists && "scale" in d.data()) { const sc = d.data().scale, cur = myScaleDef(); if (JSON.stringify(sc || null) !== JSON.stringify(cur)) { try { sc && Array.isArray(sc.els) ? localStorage.setItem(LS_SCALE, JSON.stringify(sc)) : localStorage.removeItem(LS_SCALE); } catch (e) {} scaleDraft = null; renderScaleEd(); scaleChanged(); } }
     else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
