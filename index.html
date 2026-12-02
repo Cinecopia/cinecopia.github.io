@@ -1915,6 +1915,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .lensrow select { width: auto; padding: 4px 28px 4px 10px; min-height: 0; font-weight: 700; }
 .lensrow .tmuted { font-size: 12px; }
 .sub small.lensed { color: var(--ink); }
+.esecond { font: 500 12px var(--f-mono); color: var(--muted); margin: -2px 0 2px; }
 /* Your scale editor */
 #scaleEd { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
 .scel { border: 2px solid var(--edge); border-radius: 12px; padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
@@ -2335,6 +2336,15 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
       </div>
       <p class="tmuted" id="depthDesc"></p>
     </details>
+    <details class="setsec settings" id="secMain">
+      <summary><b>Main rating</b><small id="sumMain"></small></summary>
+      <p class="tmuted">Which rating is "the" rating for a film: on its ticket, in your diary and stats, and for friends. The other one stays as a second opinion.</p>
+      <div class="switch" id="mainSwitch" role="group" aria-label="Your main rating">
+        <button type="button" data-main="elements" aria-pressed="true">Elements score</button>
+        <button type="button" data-main="gut" aria-pressed="false">Gut feeling</button>
+      </div>
+      <p class="tmuted" id="mainDesc"></p>
+    </details>
     <details class="setsec settings" id="scalePanel">
       <summary><b>Your scale</b><small id="sumScale"></small></summary>
       <p class="tmuted">The elements you judge a film on: 2 to 10, each split into two halves or scored with one mark. Every element counts the same, and stars still run 0 to 5. Films you already scored keep the scale they were scored on.</p>
@@ -2572,6 +2582,7 @@ for (const s of Object.values(SYSTEMS)) {
    Stars stay comparable: the points are scaled to /10 whatever the number of elements. */
 SYSTEMS.scale.groups.forEach((g, gi) => { g.id = "c" + (gi + 1); g.single = false; });
 SYSTEMS.scale.id = "cine"; SYSTEMS.scale.norm = 1;
+function mainPref() { try { return localStorage.getItem("fs-main") === "gut" ? "gut" : "elements"; } catch (e) { return "elements"; } }
 const SCHEMES = new Map();
 function buildScheme(sc) {
   if (!sc || sc.id === "cine" || !Array.isArray(sc.els) || sc.els.length < 2) return SYSTEMS.scale;
@@ -2833,8 +2844,18 @@ $("scaleAdd").addEventListener("click", () => { if (scaleDraft.length >= 10) ret
 $("scaleReset").addEventListener("click", () => { scaleDraft = defEls(); renderScaleEd(); $("scaleMsg").textContent = "Cinecopia's 10 are back in the editor. Save to use them."; });
 $("scaleSave").addEventListener("click", () => { const err = saveScale(scaleDraft); $("scaleMsg").textContent = err || "Saved. New films are scored on this scale; films you already scored keep theirs."; if (!err) { scaleDraft = null; renderScaleEd(); } });
 renderScaleEd();
+function setMainPref(v, sync) {
+  v = v === "gut" ? "gut" : "elements"; try { localStorage.setItem("fs-main", v); } catch (e) {}
+  if (sync && typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ main: v }, { merge: true }).catch(() => {});
+  if (sync) { try { syncPublic(); } catch (e) {} }
+  paintSetSummaries(); diaryDirty = true; tasteDirty = true; try { render(); if (!$("view-diary").hidden) renderDiary(); renderTaste(); } catch (e) {}
+}
+document.querySelectorAll("#mainSwitch button").forEach(b => b.addEventListener("click", () => setMainPref(b.dataset.main, true)));
 // Settings rows show their current choice while folded
 function paintSetSummaries() {
+  const mp = mainPref(); document.querySelectorAll("#mainSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.main === mp)));
+  if ($("sumMain")) $("sumMain").textContent = mp === "gut" ? "Gut feeling, elements second" : "Elements score, gut second";
+  if ($("mainDesc")) $("mainDesc").textContent = mp === "gut" ? "Your gut call is the rating. Films scored on elements without a gut call use the elements score." : "The elements score is the rating; your gut call shows how close your instinct was.";
   const S = myScheme(); if ($("sumScale")) $("sumScale").textContent = S.custom ? `Your own: ${S.groups.length} elements` : "Cinecopia's 10 elements · make your own";
   if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
   let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
@@ -2893,7 +2914,8 @@ function render() {
   });
   const left = F.marks.filter(m => m == null).length;
   const total = sumOf(S, F.marks);
-  const shown = left === F.marks.length ? 0 : toStars(total).rounded;
+  const gutMain = mainPref() === "gut" && F.gut != null;
+  const shown = gutMain ? F.gut : left === F.marks.length ? 0 : toStars(total).rounded;
   $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
   const { exact, rounded } = toStars(total), st = starString(rounded);
@@ -2902,7 +2924,8 @@ function render() {
   if (doReveal) revealStars(rounded, F.gut);
   // a one-mark element counts as one tap, not two halves
   let nTap = 0, lTap = 0; S.groups.forEach((g, gi) => { const idx = S.items.map((it, i) => it.gi === gi ? i : -1).filter(i => i >= 0), use = g.single ? idx.slice(0, 1) : idx; nTap += use.length; lTap += use.filter(i => F.marks[i] == null).length; });
-  $("lbnote").innerHTML = left ? `${nTap - lTap} of ${nTap} rated · ${lTap} to go`
+  $("lbnote").innerHTML = gutMain ? (left ? `Your gut says <b>${num(F.gut)} ★</b> · elements: ${nTap - lTap} of ${nTap} rated` : `Enter <b>${num(F.gut)} ★</b> on Letterboxd · elements say ${num(rounded)} ★`)
+    : left ? `${nTap - lTap} of ${nTap} rated · ${lTap} to go`
     : rounded === 0 ? `<b>0 ★</b> · Letterboxd has no zero, so log it there without a rating`
     : `Enter <b>${num(rounded)} ★</b> on Letterboxd${exact !== rounded ? ` · exact ${num(exact)}` : ""}`;
   $("copybox").hidden = true;
@@ -3111,7 +3134,7 @@ function renderVerdict(total, left) {
   if (fg) { const go = others.filter(f => genreOf(f) === fg); line([b(`#${1 + go.filter(f => f.total > total).length} of ${go.length + 1}`), ` in ${fg}`, go.length ? "" : " · your first one"]); }
   const near = others.slice().sort((a, c) => Math.abs(a.total - total) - Math.abs(c.total - total) || (c.watched || "").localeCompare(a.watched || "")).slice(0, 2);
   const wrap = document.createElement("div"); wrap.className = "near";
-  near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(Number(f.stars) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
+  near.forEach(f => { const sp = document.createElement("span"); sp.textContent = f.title || "Untitled"; const em = document.createElement("em"); em.textContent = num(filmStars(f) || toStars(Number(f.total) || 0).rounded) + "★"; sp.appendChild(em); wrap.appendChild(sp); });
   const l = line(["Closest scores: "]); l.appendChild(wrap);
 }
 
@@ -3290,7 +3313,7 @@ async function saveEntry(light) {
     const firstScore = wasEdit && !!existing && ((existing.imported && isRated(body) && (!body.imported || Number(body.gut) !== Number(existing.gut))) || rank(body) > rank(existing));
     const delay = wasEdit && !firstScore ? 0 : printTicket(ref.id, body);
     if (!document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
-    setTimeout(() => { if (body.stars === 5) fiveStarMoment(title); else if (body.stars === 0) zeroStarMoment(title); }, delay);
+    setTimeout(() => { const ms = filmStars(body); if (ms === 5) fiveStarMoment(title); else if (ms === 0 && isRated(body)) zeroStarMoment(title); }, delay);
   } catch (e) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
@@ -4152,7 +4175,10 @@ function renderDiary() {
     if (dep !== "full") { const ub = document.createElement("button"); ub.type = "button"; ub.className = "btn small escoreit"; ub.textContent = "Score it";
       ub.setAttribute("aria-label", `Score ${f.title || "this film"} element by element`); ub.addEventListener("click", () => scoreUp(f)); rate.appendChild(ub); }
     const tkw = document.createElement("span"); tkw.className = "etkw" + (dep === "watched" ? " seen" : ""); tkw.appendChild(tk);
-    info.append(h, meta, tkw, rate);
+    // gut is the main rating: the elements score sits beside the ticket as the second opinion
+    const sec = mainPref() === "gut" && typeof f.gut === "number" && isFull(f) ? document.createElement("span") : null;
+    if (sec) { sec.className = "esecond"; sec.textContent = `elements ${num(elementStars(f))}★`; }
+    info.append(h, meta, tkw); if (sec) info.appendChild(sec); info.append(rate);
     const gr = gRanks.get(f.id);
     if (gr && gr.of > 1) { const gc = document.createElement("span"); gc.className = "egenre"; gc.textContent = `#${gr.rank} of ${gr.of} ${gr.g}`; gc.title = `Ranked against your other ${gr.g.toLowerCase()} films`; rate.appendChild(gc); }
     if (isFav(f)) { const fv = document.createElement("span"); fv.className = "efav"; fv.textContent = "★ Hall of fame"; fv.title = "One of your favourite films on Letterboxd"; rate.appendChild(fv); }
@@ -4167,7 +4193,7 @@ function renderDiary() {
       note.textContent = prev ? `Last time ${starTxt(prev)} → now ${starTxt(f)} · watched ${views.length} times` : `Watched ${views.length} times · latest ${starTxt(views[views.length - 1])}`;
       info.appendChild(note);
     }
-    if (dep === "full" && typeof f.gut === "number") {
+    if (dep === "full" && typeof f.gut === "number" && mainPref() !== "gut") { // with gut as the main rating, the elements score is shown instead
       const gut = document.createElement("span"); gut.className = "egutchip"; gut.textContent = `Gut ${num(f.gut)}`;
       gut.title = `Gut feeling before scoring: ${num(f.gut)} of 5`;
       rate.appendChild(gut);
@@ -4329,7 +4355,7 @@ function renderTaste0() {
   const sorted = cats.slice().sort((a, b) => b.v - a.v);
   $("tasteLine").textContent = `Films usually win you over on ${sorted[0].c.toLowerCase()}. You're toughest on ${sorted[sorted.length - 1].c.toLowerCase()}.`;
   }
-  const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => filmStars(f) === k / 2).length);
+  const counts = Array.from({ length: 11 }, (_, k) => rset.filter(f => elementStars(f) === k / 2).length);
   const max = Math.max(1, ...counts), dist = $("dist"); dist.replaceChildren();
   counts.forEach(c => {
     const col = document.createElement("div"); col.className = "col";
@@ -4359,7 +4385,10 @@ function depthOf(f) {
 }
 const isFull = f => depthOf(f) === "full", isRated = f => depthOf(f) !== "watched";
 const starTxt = f => isRated(f) ? num(filmStars(f)) + "★" : "Watched";
-function filmStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
+// Main rating: by default the elements score; you can make your gut feeling the main rating instead
+// (elements stay as the second opinion). Friends' films carry their owner's choice in _main.
+function elementStars(f) { return Number(f.stars) || toStars(Number(f.total) || 0).rounded; }
+function filmStars(f) { return (f._main || mainPref()) === "gut" && typeof f.gut === "number" ? f.gut : elementStars(f); }
 
 
 /* ---------- TMDB film info for Taste (cached on this device) ---------- */
@@ -6257,7 +6286,7 @@ function publicData() {
     return { k, t: String(t || "").slice(0, 120), p: (pp && pp.path) || null, s: f && isRated(f) ? filmStars(f) : null }; });
   const ls = lists.filter(l => !l.private).map(l => ({ id: l.id, name: l.name, desc: l.desc || "", ranked: !!l.ranked, src: l.src || null, updatedAt: l.updatedAt || 0,
     items: l.items.map(it => ({ k: it.k, name: it.name, year: it.year || "", poster: cleanPoster(it.poster), note: it.note || "" })) }));
-  return { favorites: favs, lists: ls, invites: duoInvites() };
+  return { favorites: favs, lists: ls, invites: duoInvites(), main: mainPref() };
 }
 function syncPublic(now) {
   clearTimeout(pubTimer);
@@ -6446,6 +6475,7 @@ async function loadFriend(uid) {
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
   out.pub = null;
   if (!out.err) try { const pd = await fbDb.collection("users").doc(uid).collection("meta").doc("public").get(); out.pub = pd.exists ? pd.data() : null; } catch (e) { out.pubErr = true; }
+  const mm = out.pub && out.pub.main === "gut" ? "gut" : "elements"; out.films.forEach(f => { f._main = mm; });
   out.raw = out.films; out.films = duoMask(out.raw);
   frCache[uid] = out; return out;
 }
@@ -6694,6 +6724,7 @@ function attachCloud(user) {
   cloud.settings.get().then(d => {
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
+    if (d.exists && (d.data().main === "gut" || d.data().main === "elements") && d.data().main !== mainPref()) setMainPref(d.data().main, false);
     if (d.exists && "scale" in d.data()) { const sc = d.data().scale, cur = myScaleDef(); if (JSON.stringify(sc || null) !== JSON.stringify(cur)) { try { sc && Array.isArray(sc.els) ? localStorage.setItem(LS_SCALE, JSON.stringify(sc)) : localStorage.removeItem(LS_SCALE); } catch (e) {} scaleDraft = null; renderScaleEd(); scaleChanged(); } }
     else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
     const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
