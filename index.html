@@ -820,7 +820,20 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxv { text-align: center; font: 700 14px var(--f-mono); }
 .emocap { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 4px; font-size: 13px; }
 .emocap input { margin-top: 2px; }
-.emofxprev { margin: 6px 0; font: 500 12px/1.5 var(--f-mono); color: var(--muted); }
+.emofxprev { margin: 10px 0 8px; }
+.emofxtab { width: 100%; border-collapse: collapse; font: 500 12.5px var(--f-mono); }
+.emofxtab caption { text-align: left; font: 600 12px var(--f-mono); color: var(--muted); padding-bottom: 4px; }
+.emofxtab th, .emofxtab td { padding: 5px 4px; text-align: center; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
+.emofxtab tr:last-child th, .emofxtab tr:last-child td { border-bottom: 0; }
+.emofxtab tr:first-child th { font: 600 11px var(--f-mono); color: var(--muted); }
+.emofxtab th.emofxcorner { text-align: left; font-weight: 500; }
+.emofxtab th[scope="row"] { text-align: left; white-space: nowrap; font: 600 12.5px var(--f-mono); }
+.emofxtab th[scope="row"] .pulse { display: inline-block; vertical-align: middle; width: 28px; height: 11px; margin-right: 6px; }
+.emofxtab th[scope="row"] span { color: var(--ink); }
+.emofxtab td { font-weight: 700; width: 17%; }
+.emofxtab td.up { color: var(--hit, #4c9a3b); }
+.emofxtab td.down { color: var(--red); }
+.emofxtab td.same { color: var(--ink); }
 .emofxacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .emofxacts [hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
@@ -2211,7 +2224,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
         <p class="emofxh"><b>How much each level moves the stars</b></p>
         <div id="emoFxRows"></div>
         <label class="emocap"><input type="checkbox" id="emoCap"> Invested tops out at 4.5★, so 5★ needs a film that got to you</label>
-        <p class="emofxprev" id="emoFxPrev"></p>
+        <div class="emofxprev" id="emoFxPrev" aria-live="polite"></div>
         <div class="emofxacts"><button type="button" class="btn small" id="emoFxApply">Apply to films I've rated</button><button type="button" class="btn small" id="emoFxReset">Reset</button></div>
         <p class="tmuted" id="emoFxMsg" role="status"></p>
       </div>
@@ -2786,7 +2799,15 @@ function paintEmoFx() {
     const val = document.createElement("b"); val.className = "emofxv"; val.textContent = fx[k] === 0 ? "±0★" : (fx[k] > 0 ? "+" : "−") + halfTxt(fx[k]) + "★";
     r.append(nm, mk("−", -0.5, "Less for"), val, mk("+", 0.5, "More for")); box.appendChild(r); });
   $("emoCap").checked = fx.cap;
-  $("emoFxPrev").textContent = "With perfect elements (5★): " + [1, 2, 3, 4].map(k => `${EMO[k].label} ${num(emoStars(5, k))}★`).join(" · ") + ". With 3.5★ elements: " + [1, 2, 3, 4].map(k => `${num(emoStars(3.5, k))}★`).join(" / ") + ".";
+  // a small table, one row per level (same order as the steppers): what a film ends up with for a few elements scores
+  const tb = document.createElement("table"); tb.className = "emofxtab";
+  const cap = document.createElement("caption"); cap.textContent = "What a film ends up with"; tb.appendChild(cap);
+  const cols = [5, 4, 3], hr = document.createElement("tr"); const h0 = document.createElement("th"); h0.scope = "col"; h0.className = "emofxcorner"; h0.textContent = "Elements →"; hr.appendChild(h0);
+  cols.forEach(c => { const th = document.createElement("th"); th.scope = "col"; th.textContent = num(c) + "★"; hr.appendChild(th); }); tb.appendChild(hr);
+  [1, 2, 3, 4].forEach(k => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.scope = "row"; th.className = "emo-c" + k; th.innerHTML = pulseSVG(k) + "<span></span>"; th.querySelector("span").textContent = EMO[k].label; tr.appendChild(th);
+    cols.forEach(c => { const v = emoStars(c, k), td = document.createElement("td"); td.textContent = num(v) + "★"; td.className = v > c ? "up" : v < c ? "down" : "same"; tr.appendChild(td); });
+    tb.appendChild(tr); });
+  $("emoFxPrev").replaceChildren(tb);
   const n = films.filter(f => isFull(f) && emoOk(f.emo) && typeof f.total === "number" && emoStars(toStars(f.total).rounded, f.emo) !== Number(f.stars)).length;
   $("emoFxApply").hidden = !n; $("emoFxApply").textContent = `Apply to films I've rated (${n})`;
 }
