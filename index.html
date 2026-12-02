@@ -2240,7 +2240,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     </details>
     <details class="setsec settings" id="secEmo">
       <summary><b>Emotional pull</b><small id="sumEmo"></small></summary>
-      <p class="tmuted">After the elements, say how much the film got to you. Any feeling counts: fear, laughter, tension, tears, awe. Levels that don't take stars away also ask how: terrified, cracked up, in tears…</p>
+      <p class="tmuted">After the elements, say how much the film got to you. Any feeling counts: fear, laughter, tension, tears, awe. Every level also asks how: terrified, cracked up, in tears… or, when it left you cold, not scary, not funny, unmoved.</p>
       <div class="switch" id="emoSwitch" role="group" aria-label="Emotional pull in your rating">
         <button type="button" data-emo="on" aria-pressed="true">On</button>
         <button type="button" data-emo="off" aria-pressed="false">Off</button>
@@ -2568,9 +2568,9 @@ function pulseSVG(p) { return `<svg class="pulse emoclr" width="40" height="14" 
 // the app's default: three levels, symmetrical; the original four stay known so older entries still read right
 var EMO_DEF = { lv: [{ id: 1, n: "Untouched", fx: -0.5, p: 1 }, { id: 3, n: "Invested", fx: 0, p: 3 }, { id: 4, n: "Got me", fx: 0.5, p: 4 }], cap: true };
 var EMO_LEGACY = [{ id: 1, n: "Untouched", fx: -1, p: 1 }, { id: 2, n: "Lukewarm", fx: -0.5, p: 2 }, { id: 3, n: "Invested", fx: 0, p: 3 }, { id: 4, n: "Got me", fx: 0.5, p: 4 }];
-// how it got to you: [key, word at a middle level, word at the top level]
-var FEEL = [["fear", "Uneasy", "Terrified"], ["laugh", "Amused", "Cracked up"], ["tears", "Touched", "In tears"], ["tension", "Tense", "Gripped"],
-  ["awe", "Intrigued", "In awe"], ["romance", "Charmed", "Swept away"], ["thrill", "Excited", "Thrilled"], ["joy", "Warmed", "Delighted"]];
+// how it got to you (or didn't): [key, word at a middle level, word at the top level, word at a level that takes stars away]
+var FEEL = [["fear", "Uneasy", "Terrified", "Not scary"], ["laugh", "Amused", "Cracked up", "Not funny"], ["tears", "Touched", "In tears", "Unmoved"], ["tension", "Tense", "Gripped", "No tension"],
+  ["awe", "Intrigued", "In awe", "Unimpressed"], ["romance", "Charmed", "Swept away", "No spark"], ["thrill", "Excited", "Thrilled", "Flat"], ["joy", "Warmed", "Delighted", "Left cold"]];
 // the feelings that fit each genre, most likely first; a film's list is the union over its genres (Horror before Comedy before …)
 var FEEL_BY_GENRE = [["Horror", ["fear", "tension", "thrill"]], ["Comedy", ["laugh", "joy"]], ["Romance", ["romance", "tears", "joy"]],
   ["Thriller", ["tension", "fear", "thrill"]], ["Mystery", ["tension", "awe"]], ["Crime", ["tension", "thrill"]], ["War", ["tears", "tension", "awe"]],
@@ -2602,12 +2602,12 @@ function emoLevels() { return emoCfg().lv; }
 function emoLv(id) { return emoLevels().find(l => l.id === id) || null; }
 function emoOk(v) { return !!emoLv(v); }
 function emoTop() { const l = emoLevels(); return l[l.length - 1]; }
-function emoMode(lv) { return !lv || lv.fx < 0 ? null : lv === emoTop() && emoLevels().length > 1 ? "strong" : emoLevels().length === 1 ? "strong" : "mild"; }
+function emoMode(lv) { return !lv ? null : lv.fx < 0 ? "cold" : lv === emoTop() && emoLevels().length > 1 ? "strong" : emoLevels().length === 1 ? "strong" : "mild"; }
 function emoStars(s, id) { const lv = emoLv(id); if (!lv) return s; let v = s + lv.fx; if (emoCfg().cap && lv !== emoTop()) v = Math.min(v, 4.5); return Math.max(0, Math.min(5, v)); }
 function halfTxt(v) { const a = Math.abs(v), w = Math.floor(a), h = a - w >= 0.5; return (w ? String(w) : "") + (h ? "½" : "") || "0"; }
 function fxTxt(v) { return v === 0 ? "±0" : (v > 0 ? "+" : "−") + halfTxt(v) + "★"; }
 function emoEff(id) { const lv = emoLv(id); if (!lv) return ""; const capd = emoCfg().cap && lv !== emoTop() && lv.fx >= 0; /* the cap only matters where 5★ was reachable */ return capd ? (lv.fx === 0 ? "max 4.5★" : fxTxt(lv.fx) + " · max 4.5") : fxTxt(lv.fx); }
-function feelWordM(mode, feel) { const x = FEEL.find(y => y[0] === feel); return x && mode ? x[mode === "strong" ? 2 : 1] : ""; }
+function feelWordM(mode, feel) { const x = FEEL.find(y => y[0] === feel); return x && mode ? x[mode === "strong" ? 2 : mode === "cold" ? 3 : 1] : ""; }
 function feelWord(id, feel) { return feelWordM(emoMode(emoLv(id)), feel); }
 function emoWord(id, feel) { const lv = emoLv(id); return feelWord(id, feel) || (lv ? lv.n : ""); }
 // what's saved with a film, so it reads the same whatever your levels become
@@ -2615,9 +2615,9 @@ function emoSnap(id) { const lv = emoLv(id); return lv ? { n: lv.n, p: lv.p, fx:
 // how a saved film's emotional pull reads: its snapshot, else your level with that id, else the original four
 function emoInfo(f) {
   if (!f || f.emo == null) return null;
-  const s = f.emoL; if (s && typeof s === "object" && s.n) return { n: String(s.n).slice(0, 16), p: Math.min(PULSE_N, Math.max(1, Number(s.p) || 1)), fx: Number(s.fx) || 0, m: s.m === "strong" || s.m === "mild" ? s.m : null };
+  const s = f.emoL; if (s && typeof s === "object" && s.n) return { n: String(s.n).slice(0, 16), p: Math.min(PULSE_N, Math.max(1, Number(s.p) || 1)), fx: Number(s.fx) || 0, m: s.m === "strong" || s.m === "mild" || s.m === "cold" ? s.m : null };
   const lv = emoLv(f.emo); if (lv) return { n: lv.n, p: lv.p, fx: lv.fx, m: emoMode(lv) };
-  const d = EMO_LEGACY.find(l => l.id === f.emo); return d ? { n: d.n, p: d.p, fx: d.fx, m: d.id === 4 ? "strong" : d.id === 3 ? "mild" : null } : null;
+  const d = EMO_LEGACY.find(l => l.id === f.emo); return d ? { n: d.n, p: d.p, fx: d.fx, m: d.id === 4 ? "strong" : d.id === 3 ? "mild" : "cold" } : null;
 }
 function filmEmoWord(f) { const i = emoInfo(f); return i ? feelWordM(i.m, f.feel) || i.n : ""; }
 function filmFeelWord(f) { const i = emoInfo(f); return i ? feelWordM(i.m, f.feel) : ""; }
@@ -3218,7 +3218,7 @@ function paintEmo(F, craft, left) {
       b.innerHTML = `${pulseSVG(l.p)}<b></b><small></small>`; b.querySelector("b").textContent = l.n; b.title = l.n;
       b.addEventListener("click", () => { const G = forms[sys]; G.emo = G.emo === l.id ? null : l.id; if (emoMode(emoLv(G.emo)) && !feelOk(G.feel)) G.feel = feelDefault(G); render(); saveDraft(); }); seg.appendChild(b); }); }
   [...seg.children].forEach(b => { const on = F.emo === +b.dataset.emo; b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on); b.querySelector("small").textContent = emoEff(+b.dataset.emo); });
-  // how it got to you: at levels that don't take stars away; the words are strongest at the top level
+  // how it got to you, at every level: strongest words at the top, "left cold" words where it takes stars away
   const fr = $("feelRow"), showF = !!emoMode(emoLv(F.emo)); fr.hidden = !showF;
   if (showF) { fr.replaceChildren(); const lab = document.createElement("span"); lab.className = "feellab"; lab.textContent = "How?"; fr.appendChild(lab);
     const rel = feelsFor(F);
