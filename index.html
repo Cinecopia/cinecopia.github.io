@@ -864,6 +864,10 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxdef button[hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
+/* phones draw their own blue/grey box on anything you touch; the app has its own pressed looks */
+* { -webkit-tap-highlight-color: transparent; }
+#gutStars, #gutStars * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.trow.tpick:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 /* gut stars: no dead gaps between the no-stars button and the stars, and a fixed-width value so nothing moves */
 #gutStars { gap: 0; touch-action: pan-y; }
 #gutStars .gzero { margin-right: 0; padding-right: 5px; width: 36px; }
@@ -5185,7 +5189,7 @@ function renderTasteExtras0(fromMeta) {
     pool.slice(gutPage * GUT_PER, gutPage * GUT_PER + GUT_PER).forEach(({ f, d }) => {
       trow(gsur, f.title || "Untitled", `Gut ${num(f.gut)}★ → elements ${num(elementStars(f))}★` + (d === 0 ? "" : d > 0 ? " · scored higher than you felt" : " · scored lower than you felt"),
         d === 0 ? "spot on" : (d > 0 ? "+" : "−") + num(Math.abs(d)) + "★", d === 0 ? "var(--gold)" : d > 0 ? "var(--hit)" : "var(--orange)");
-      const row = gsur.lastElementChild; row.dataset.id = f.id; row.classList.add("tpick"); if (f.id === gutPick) row.classList.add("on");
+      const row = gsur.lastElementChild; row.dataset.id = f.id; row.classList.add("tpick"); if (f.id === gutPick) row.classList.add("on"); row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-pressed", String(f.id === gutPick));
       row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-pressed", String(f.id === gutPick));
     });
     pager(gsur, gutPage, Math.ceil(pool.length / GUT_PER), p => { gutPage = p; renderTasteExtras(true); });
@@ -5340,7 +5344,8 @@ $("fingerFilm").addEventListener("blur", () => setTimeout(() => {
 }, 150));
 function pickGut(id) { gutPick = id; gutPickAt = Date.now(); renderTasteExtras(true); }
 $("gutSurprises").addEventListener("click", e => { const r = e.target.closest(".tpick"); if (r) pickGut(r.dataset.id); });
-$("gutSurprises").addEventListener("keydown", e => { const r = e.target.closest(".tpick"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickGut(r.dataset.id); } });
+$("gutSurprises").addEventListener("keydown", e => { const r = e.target.closest(".tpick"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const id = r.dataset.id; pickGut(id);
+  const n = [...$("gutSurprises").querySelectorAll(".tpick")].find(x => x.dataset.id === id); if (n) n.focus(); } }); // the list redraws: keep your place
 $("gutChart").addEventListener("click", e => { const g = e.target.closest(".spg"); if (g) { gutCell = gutCell === g.dataset.key ? null : g.dataset.key; gutPage = 0; gutPickAt = Date.now(); renderTasteExtras(true); } });
 $("gutInfoBtn").addEventListener("click", () => { const b = $("gutInfoBtn"), open = $("gutInfo").hidden; $("gutInfo").hidden = !open; b.setAttribute("aria-expanded", String(open)); });
 
