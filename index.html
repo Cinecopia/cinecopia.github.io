@@ -2581,7 +2581,7 @@ function emoMode(lv) { return !lv || lv.fx < 0 ? null : lv === emoTop() && emoLe
 function emoStars(s, id) { const lv = emoLv(id); if (!lv) return s; let v = s + lv.fx; if (emoCfg().cap && lv !== emoTop()) v = Math.min(v, 4.5); return Math.max(0, Math.min(5, v)); }
 function halfTxt(v) { const a = Math.abs(v), w = Math.floor(a), h = a - w >= 0.5; return (w ? String(w) : "") + (h ? "½" : "") || "0"; }
 function fxTxt(v) { return v === 0 ? "±0" : (v > 0 ? "+" : "−") + halfTxt(v) + "★"; }
-function emoEff(id) { const lv = emoLv(id); if (!lv) return ""; const capd = emoCfg().cap && lv !== emoTop() && lv.fx >= 0; // the cap only matters where 5★ was reachable return capd ? (lv.fx === 0 ? "max 4.5★" : fxTxt(lv.fx) + " · max 4.5") : fxTxt(lv.fx); }
+function emoEff(id) { const lv = emoLv(id); if (!lv) return ""; const capd = emoCfg().cap && lv !== emoTop() && lv.fx >= 0; /* the cap only matters where 5★ was reachable */ return capd ? (lv.fx === 0 ? "max 4.5★" : fxTxt(lv.fx) + " · max 4.5") : fxTxt(lv.fx); }
 function feelWordM(mode, feel) { const x = FEEL.find(y => y[0] === feel); return x && mode ? x[mode === "strong" ? 2 : 1] : ""; }
 function feelWord(id, feel) { return feelWordM(emoMode(emoLv(id)), feel); }
 function emoWord(id, feel) { const lv = emoLv(id); return feelWord(id, feel) || (lv ? lv.n : ""); }
