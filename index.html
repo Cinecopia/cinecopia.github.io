@@ -1662,6 +1662,7 @@ article.entry.spot.held { animation: none; }
 .duoi { width: 20px; height: 20px; font-size: 11px; flex: none; }
 .duonotes { margin: -2px 4px 6px; padding: 8px 10px; border-left: 3px solid var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.45; }
 .duonotes[hidden] { display: none; }
+.duonotes.duotip { position: fixed; z-index: 95; margin: 0; background: var(--surface); border: 2px solid var(--edge); border-left: 4px solid var(--teal); border-radius: 10px; box-shadow: 4px 4px 0 var(--edge); max-height: 60vh; overflow: auto; }
 .duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
@@ -5917,6 +5918,24 @@ function duoScore(x, fr) { // open the Rate tab on the friend's film, scoring bl
 }
 async function duoLink(mine, x, fr) { await duoSet(mine, { with: fr.uid, of: x.id, name: (fr.name || "Friend").slice(0, 40), at: Date.now() }); }
 // The reveal: flip each element for both of you, then the stars, then the two halves of the ticket join
+// A floating pop-up for the reveal's i buttons: opens next to the button, nothing on the page moves.
+// Tap the same i, anywhere else, or scroll to close it.
+let duoTipEl = null, duoTipFrom = null;
+function duoTipClose() { if (duoTipEl) duoTipEl.remove(); if (duoTipFrom) { duoTipFrom.classList.remove("on"); duoTipFrom.setAttribute("aria-expanded", "false"); } duoTipEl = duoTipFrom = null; }
+function duoTip(btn, content) {
+  const same = duoTipFrom === btn; duoTipClose(); if (same) return;
+  const tip = content.cloneNode(true); tip.hidden = false; tip.classList.add("duotip"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-label", btn.getAttribute("aria-label") || "Hints");
+  document.body.appendChild(tip);
+  const r = btn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 20), h = tip.offsetHeight;
+  tip.style.width = w + "px"; const h2 = tip.offsetHeight || h;
+  let left = Math.max(10, Math.min(r.left - 12, window.innerWidth - w - 10)), top = r.bottom + 8;
+  if (top + h2 > window.innerHeight - 10) top = Math.max(10, r.top - h2 - 8);
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+  duoTipEl = tip; duoTipFrom = btn; btn.classList.add("on"); btn.setAttribute("aria-expanded", "true");
+}
+document.addEventListener("click", e => { if (duoTipEl && !duoTipEl.contains(e.target)) duoTipClose(); });
+document.addEventListener("scroll", () => duoTipClose(), true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && duoTipEl) { e.stopPropagation(); duoTipClose(); } }, true);
 function duoReveal(m, t, fr) {
   const S = schemeOf(m), name = fr.name || m.duo.name || "Friend", els = isFull(m) && isFull(t) && schemeKey(S) === schemeKey(schemeOf(t)), ra = els ? elRatios(m, S) : [], rb = els ? elRatios(t, S) : [];
   const steps = (els ? S.groups.length : 0) + 1; let shown = 0;
@@ -5949,10 +5968,10 @@ function duoReveal(m, t, fr) {
         const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) nbox.appendChild(p); });
       if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; nbox.appendChild(dt); }
       if (gl && g.lens != null) { const gn = document.createElement("p"); gn.className = "none"; gn.textContent = `Hints read for ${/^[aeiou]/.test(LENS_NAME[gl] || gl) ? "an" : "a"} ${LENS_NAME[gl] || gl.toLowerCase()}.`; nbox.appendChild(gn); }
-      ib.addEventListener("click", () => { nbox.hidden = !nbox.hidden; ib.setAttribute("aria-expanded", String(!nbox.hidden)); ib.classList.toggle("on", !nbox.hidden); });
+      ib.addEventListener("click", e => { e.stopPropagation(); duoTip(ib, nbox); });
       if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
-      r.append(l, a, b); grid.appendChild(r); if (nbox.childElementCount) grid.appendChild(nbox); cells.push([r, a, b, ra[gi] - rb[gi]]); });
+      r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]); });
     const fr2 = document.createElement("div"); fr2.className = "duor duofinal"; const fl = document.createElement("span"); fl.textContent = "Final";
     const fa = document.createElement("span"), fb = document.createElement("span"); fa.className = fb.className = "duoc";
     fa.innerHTML = `<b>?</b><em>${esc(starTxt(m))}</em>`; fb.innerHTML = `<b>?</b><em>${esc(starTxt(t))}</em>`; fr2.append(fl, fa, fb); grid.appendChild(fr2); cells.push([fr2, fa, fb, filmStars(m) - filmStars(t)]);
