@@ -864,6 +864,26 @@ body.offline .offpill, .offpill.show { display: inline-block; }
 .emofxdef button[hidden] { display: none; }
 /* rate together: the emotional pull row in the reveal */
 .duoc em.duoemol { font: 600 12px var(--f-mono); font-style: normal; white-space: nowrap; }
+/* gut stars: the preview of what a tap will pick is lighter */
+.gutstars.pv .gstar .gfill { opacity: .5; }
+.gutval.pv { color: var(--muted); font-style: italic; }
+/* bigger touch areas without making things look bigger (an invisible margin around small controls) */
+.peek, .custtag, .emofxrm, .emofxdrag { position: relative; }
+.peek::after, .custtag::after, .emofxrm::after { content: ""; position: absolute; inset: -9px -7px; }
+.emofxrm::after { inset: -9px 0 -9px -6px; } /* last in its row: grow inward only, so nothing sticks out sideways */
+.wherepick button { min-height: 34px; }
+.emofxb, .emofxp { height: 34px; }
+.scacts .icon { min-width: 36px; min-height: 36px; }
+/* nothing smaller than 11px */
+body .distx { font-size: 11px; }
+body #yMonths .col .n, body #yMonths .col .m, body .dist .col .n { font-size: 11px; }
+body .stat .vsub { font-size: 11px; }
+body nav.tabs.botnav .count { font-size: 11px; }
+body .radar .rl { font-size: 11px; }
+body .rcfilm small { font-size: 11px; }
+/* text you type (titles, notes, names) runs right-to-left when it's Hebrew or Arabic, line by line */
+input[type="text"], input[type="search"], input:not([type]), textarea { unicode-bidi: plaintext; }
+.entry h3, .entry .enote, .tk-title, .tk-note, .otd-age .tk-title, .duosheet h3, .scsumt b, .emofxname, .trow b, .fdl b { unicode-bidi: plaintext; }
 /* Rate tab: a quiet *customizable link next to things you can change in Settings */
 .custtag { display: inline; border: 0; background: none; padding: 0 0 0 4px; margin: 0; font: 500 11px var(--f-mono); font-style: normal; letter-spacing: .01em; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
 .custtag:hover { color: var(--ink); }
@@ -1951,7 +1971,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     </div>
     </div>
 
-    <textarea class="field" id="note" rows="2" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
+    <textarea class="field" id="note" rows="2" aria-label="Your notes on the film" placeholder="Quick thoughts (optional) — goes into your diary and the copied breakdown"></textarea>
     <div class="quickbox" id="quickBox" hidden>
       <div class="qbtns"><button class="btn primary" id="logBtn" type="button">Log it</button><button class="btn" id="scoreOpen" type="button">Score it properly</button></div>
       <p class="qhint" id="logHint" aria-live="polite"></p>
@@ -3229,12 +3249,18 @@ for (let i = 1; i <= 5; i++) {
   });
   gutEl.appendChild(st);
 }
+function gutFill(v) { gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = v == null ? "" : v >= i ? "full" : v === i - 0.5 ? "half" : ""; }); }
 function renderGut() {
-  const g = forms[sys].gut;
-  gutEl.querySelectorAll(".gstar").forEach((st, k) => { const i = k + 1; st.dataset.f = g == null ? "" : g >= i ? "full" : g === i - 0.5 ? "half" : ""; });
+  const g = forms[sys].gut; gutFill(g); gutEl.classList.remove("pv"); $("gutVal").classList.remove("pv");
   gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
   $("gutVal").textContent = g == null ? "" : g === 0 ? "No stars" : num(g) + "★";
 }
+// pointing at a half star (or tabbing to it) shows what a tap would pick; tapping your current pick clears it
+function gutPreview(v) { const g = forms[sys].gut; gutFill(v); gutEl.classList.add("pv"); const gv = $("gutVal"); gv.classList.add("pv"); gv.textContent = v === g ? "Clear" : v === 0 ? "No stars" : num(v) + "★"; }
+gutEl.addEventListener("pointerover", e => { if (e.pointerType === "touch") return; const b = e.target.closest && e.target.closest("button"); if (b && gutEl.contains(b)) gutPreview(+b.id.slice(4)); });
+gutEl.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") renderGut(); });
+gutEl.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest("button"); if (b && b.matches(":focus-visible")) gutPreview(+b.id.slice(4)); });
+gutEl.addEventListener("focusout", () => renderGut());
 
 /* ---------- Verdict: gut vs scale + rank ---------- */
 function paintEmo(F, craft, left) {
@@ -3600,6 +3626,11 @@ document.addEventListener("pointermove", e => {
   const r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
 }, { passive: true });
 document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
+// bottom bar: a tab with a number reads "Diary, 40 films" to screen readers, not "40Diary"
+(() => { const nouns = { diary: ["film", "films"], shelf: ["to score", "to score"], friends: ["waiting", "waiting"] };
+  document.querySelectorAll("nav.tabs [role=tab]").forEach(t => { const c = t.querySelector(".count"), lb = t.querySelector(".lb"); if (!c || !lb) return; c.setAttribute("aria-hidden", "true");
+    const set = () => { const n = c.textContent.trim(), w = nouns[t.dataset.view] || ["", ""]; if (n) t.setAttribute("aria-label", `${lb.textContent}, ${n} ${n === "1" ? w[0] : w[1]}`.trim()); else t.removeAttribute("aria-label"); };
+    set(); new MutationObserver(set).observe(c, { childList: true, characterData: true, subtree: true }); }); })();
 // *customizable tags on the Rate tab open the matching Settings section
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".custtag"); if (!t) return; e.preventDefault(); e.stopPropagation();
   const d = $(t.dataset.sec); showView("settings"); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); } });
