@@ -3703,7 +3703,15 @@ function stubFacts(f) {
   if (isFav(f)) add("fav", 10, "One of your all-time favourites.");
   if (f.imported === "letterboxd" && !rated) add("imp", 2, "Logged on Letterboxd before this diary.");
   // quieter fallbacks (instead of a plain running number): how old the film was, your month, the day of the week
-  if (y && /^\d{4}$/.test(yr)) { const age = +yr - y; if (age === 0) add("age", 4, "Seen the year it came out."); else if (age >= 40) add("age", 4, `It was ${age} years old when you saw it.`); else if (age > 0) add("age", 2, `Released ${age} year${age === 1 ? "" : "s"} before you saw it.`); }
+  // people and place from TMDB, counted against your own diary
+  const seenWith = (key, name) => latestViews(upto).filter(x => ((metaOf(x) || {})[key] || []).includes(name)).length;
+  const lead = (m.a || []).slice(0, 3).map(nm => [nm, seenWith("a", nm)]).sort((p, q) => q[1] - p[1])[0];
+  if (lead) { const [nm, n] = lead; if (n >= 2) add("actor", n >= 4 ? 8 : 6, `Your ${ordinal(n)} film with ${nm}.`); else if ((m.a || [])[0] === nm) add("actor", 2, `Your first film with ${nm}.`); }
+  const mu = (m.mu || [])[0]; if (mu) { const n = seenWith("mu", mu); add("music", n >= 3 ? 7 : n === 2 ? 5 : 2, n >= 2 ? `Your ${ordinal(n)} ${mu} score.` : `Your first ${mu} score.`); }
+  const dp = (m.dp || [])[0]; if (dp) { const n = seenWith("dp", dp); add("dp", n >= 3 ? 7 : n === 2 ? 5 : 2, n >= 2 ? `Shot by ${dp}: your ${ordinal(n)} of theirs.` : `Shot by ${dp}.`); }
+  if (m.ol && m.ol !== "en") { let ln = m.ol; try { ln = new Intl.DisplayNames(["en"], { type: "language" }).of(m.ol) || m.ol; } catch (e) {}
+    const n = latestViews(upto).filter(x => (metaOf(x) || {}).ol === m.ol).length;
+    if (n === 1 && before.length >= 5) add("lang", 7, `Your first film in ${ln}.`); else if (n >= 2) add("lang", n % 5 === 0 ? 5 : 3, `Your ${ordinal(n)} film in ${ln}.`); }
   if (f.watched) { const mk = f.watched.slice(0, 7), mm = chron.filter(x => (x.watched || "").slice(0, 7) === mk), k = mm.findIndex(x => x.id === f.id) + 1, mn = new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { month: "long" });
     if (k > 0 && mm.length >= 2) add("month", 2, k === mm.length && k >= 4 && mk < today().slice(0, 7) ? `Closed out your ${mn}: film ${k}.` : `Your ${ordinal(k)} film of ${mn}.`);
     add("dow", 1, `A ${new Date(f.watched + "T12:00:00").toLocaleDateString(undefined, { weekday: "long" })} watch.`); }
@@ -3712,8 +3720,9 @@ function stubFacts(f) {
 function pickFacts(f, used) {
   const all = stubFacts(f), front = all.find(x => !used || !used.has(x.k)) || all[0];
   if (used && front) used.add(front.k);
+  const tl = String((metaOf(f) || {}).t || "").trim();
   const back = all.find(x => x !== front && x.k !== "dow") || null;
-  return { front: front ? front.t : "", back: back ? back.t : "" };
+  return { front: front ? front.t : "", back: tl ? `“${tl.replace(/^["“]|["”]$/g, "")}”` : back ? back.t : "", tag: !!tl };
 }
 // The barcode is your score: one bar per mark, two per element. Thick = Hit, medium = Partly, hairline = Miss.
 function scoreBarcode(f) {
@@ -3952,7 +3961,7 @@ function ticketEl(f, no, used, collector) {
   main.querySelector(".tk-title").textContent = f.title || "Untitled"; main.querySelector(".tk-meta").textContent = info;
   if (prevDates) { const pe = main.querySelector(".tk-prev"); pe.textContent = prevDates; pe.title = "Every viewing: " + before.map(v => sd(v.watched)).join(", "); t.classList.add("hasprev"); }
   // with a one-word verdict, the word takes the front and the best fact moves to the back
-  const frontJoke = word ? "" : jk.front, backJoke = word ? jk.front : jk.back;
+  const frontJoke = word ? "" : jk.front, backJoke = jk.tag ? jk.back : word ? jk.front : jk.back; // the film's tagline always takes the back
   if (word) main.querySelector(".tk-word").textContent = word; else main.querySelector(".tk-joke").textContent = frontJoke;
   if (m.g && m.g[0]) main.querySelector(".tk-gen").textContent = m.g[0];
   const adm = admitLine(f); main.querySelector(".tk-adm").textContent = f.duo && f.duo.revealed ? `Admit two · rated blind` : adm ? adm.front : "";
@@ -4422,14 +4431,18 @@ META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
 let metaBusy = false;
 function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
 const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
-const META_VER = 4;
+const META_VER = 5; // 5: lead actors, composer, cinematographer, original language (for stub facts)
 function metaFromTmdb(m) {
   const g = (m.genres || []).map(x => x.name).slice(0, 4), kw = ((m.keywords && m.keywords.keywords) || []).map(k => k.name);
   return { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g, y: (m.release_date || "").slice(0, 4),
     d: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director").map(c => c.name).slice(0, 2),
     i: m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "", o: {}, oc: false,
     t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, p: m.poster_path || "", k: kw.slice(0, 8),
-    c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)) };
+    c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)),
+    a: ((m.credits && m.credits.cast) || []).slice(0, 4).map(x => String(x.name || "").slice(0, 40)).filter(Boolean),
+    mu: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Original Music Composer" || c.job === "Music").map(c => c.name).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2),
+    dp: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director of Photography").map(c => c.name).slice(0, 2),
+    ol: m.original_language || "" };
 }
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
