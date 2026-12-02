@@ -5307,11 +5307,12 @@ async function bulkFilms(sets, dels, onProgress) {
   if (cloud) {
     for (let i = 0; i < n; i += 400) {
       const b = fbDb.batch();
-      ops.slice(i, i + 400).forEach(o => { const ref = cloud.col.doc(o.id); if (o.t === "s") { const { id: _d, ...data } = clean(o.body); b.set(ref, data); } else b.delete(ref); });
+      ops.slice(i, i + 400).forEach(o => { const ref = cloud.col.doc(o.id); if (o.t === "s") { const { id: _d, ...data } = clean(o.body); b.set(ref, stamp(data)); } else b.delete(ref); });
       // offline, the batch is queued on this device and syncs later; don't wait for the server
       const c = b.commit(); if (navigator.onLine !== false) await c; else c.catch(() => {});
       if (onProgress) onProgress(Math.min(i + 400, n), n);
     }
+    noteRestored(sets.map(x => x.id)); noteDeleted(dels);
     return;
   }
   const map = new Map(films.map(f => [f.id, f]));
@@ -6106,7 +6107,7 @@ function publicData() {
     return { k, t: String(t || "").slice(0, 120), p: (pp && pp.path) || null, s: f && isRated(f) ? filmStars(f) : null }; });
   const ls = lists.filter(l => !l.private).map(l => ({ id: l.id, name: l.name, desc: l.desc || "", ranked: !!l.ranked, src: l.src || null, updatedAt: l.updatedAt || 0,
     items: l.items.map(it => ({ k: it.k, name: it.name, year: it.year || "", poster: cleanPoster(it.poster), note: it.note || "" })) }));
-  return { favorites: favs, lists: ls, invites: duoInvites(), main: mainPref() };
+  return { favorites: favs, lists: ls, invites: duoInvites(), main: mainPref(), fp: filmFp(films.map(f => f.id)) };
 }
 function syncPublic(now) {
   clearTimeout(pubTimer);
@@ -6134,13 +6135,37 @@ function dropGoneEdits() {
 function refreshAll() { try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
+/* ---------- Cheap sync: read only what changed ----------
+   Every film write carries syncAt (server time). The diary is drawn from the on-device cache, a small
+   server listener fetches only films changed since the last visit, and a full check runs once a day.
+   Deletions can't show up in a "changed since" query, so deleted ids go into meta/sync for your other
+   devices, and meta/public carries a fingerprint of your film ids so friends know when to re-check. */
+const SYNC_FULL_MS = 20 * 3600e3;
+let fbPersist = false, syncDels = [], syncSelfBig = false, filmsCacheOnly = false;
+const syncGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } };
+const syncSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const syncTs = ms => firebase.firestore.Timestamp.fromMillis(ms || 0);
+const syncHi = (docs, hi) => docs.reduce((m, d) => { const t = d.get("syncAt"); return t && t.toMillis ? Math.max(m, t.toMillis()) : m; }, hi || 0);
+const stamp = data => ({ ...data, syncAt: firebase.firestore.FieldValue.serverTimestamp() });
+const docFilm = d => { const { syncAt: _s, ...x } = d.data(); return { ...x, id: d.id }; };
+const filmFp = ids => ({ n: ids.length, h: ids.reduce((a, id) => (a + hashOf(id)) >>> 0, 0) });
+function noteDeleted(ids) {
+  if (!cloud || !cloud.syncDoc || !ids.length) return;
+  const FV = firebase.firestore.FieldValue, big = ids.length > 100 || syncDels.length + ids.length > 300;
+  if (big) syncSelfBig = true;
+  cloud.syncDoc.set(big ? { dels: [], bigAt: FV.serverTimestamp() } : { dels: FV.arrayUnion(...ids) }, { merge: true }).catch(() => {});
+}
+function noteRestored(ids) {
+  const back = ids.filter(id => syncDels.includes(id));
+  if (cloud && cloud.syncDoc && back.length) cloud.syncDoc.set({ dels: firebase.firestore.FieldValue.arrayRemove(...back) }, { merge: true }).catch(() => {});
+}
 filmsCol = {
   doc(id) {
     id = id || newId();
     return {
       id,
       async set(body) {
-        if (cloud) { const { id: _drop, ...data } = clean(body); await cloud.col.doc(id).set(data); return; }
+        if (cloud) { const { id: _drop, ...data } = clean(body); noteRestored([id]); await cloud.col.doc(id).set(stamp(data)); return; }
         const rec = { ...body, id }; const i = films.findIndex(f => f.id === id);
         const next = films.slice(); if (i >= 0) next[i] = rec; else next.push(rec);
         const prev = films; films = next;
@@ -6150,7 +6175,7 @@ filmsCol = {
       async delete(opts) {
         const rec = films.find(f => f.id === id);
         if (rec && !(opts && opts.forever)) await trashAdd(rec);
-        if (cloud) { await cloud.col.doc(id).delete(); return; }
+        if (cloud) { await cloud.col.doc(id).delete(); noteDeleted([id]); return; }
         films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} refreshAll();
       }
     };
@@ -6215,7 +6240,7 @@ async function startSync() {
     }
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
-    try { await fbDb.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* private mode or another tab: online-only */ }
+    try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); });
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
@@ -6286,15 +6311,32 @@ async function saveProfile(patch, quiet) {
   try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
   catch (e) { $("frMsg").textContent = frErr(e); }
 }
+// a friend's diary: cached on this device, topped up with what changed; fully re-read once a day or when their fingerprint disagrees
+async function friendFilmDocs(uid, pub) {
+  const col = fbDb.collection("users").doc(uid).collection("films"), k = "fs-sync-fr-" + uid, st = syncGet(k);
+  let snap = null;
+  if (fbPersist && st.full && Date.now() - st.full < SYNC_FULL_MS) {
+    try {
+      const d = await col.where("syncAt", ">", syncTs(st.hi)).get();
+      if (!d.metadata.fromCache) {
+        st.hi = syncHi(d.docs, st.hi); snap = await col.get({ source: "cache" });
+        const fp = filmFp(snap.docs.map(x => x.id));
+        if (snap.size < (st.n || 0) || (pub && pub.fp && (pub.fp.n !== fp.n || pub.fp.h !== fp.h))) snap = null;
+      }
+    } catch (e) { snap = null; }
+  }
+  if (!snap) { snap = await col.get(); if (!snap.metadata.fromCache) { st.full = Date.now(); st.hi = syncHi(snap.docs, 0); } }
+  st.n = snap.size; syncSet(k, st); return snap;
+}
 async function loadFriend(uid) {
   if (frCache[uid] && Date.now() - frCache[uid].at < 120000) { const c = frCache[uid]; if (!c.raw) c.raw = c.films || []; c.films = duoMask(c.raw); return c; }
   const out = { at: Date.now(), films: [], err: "" };
-  try { const snap = await fbDb.collection("users").doc(uid).collection("films").get(); out.films = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(f => typeof f.total === "number" || typeof f.stars === "number" || f.depth === "watched" || f.depth === "gut"); }
+  let pub0 = null; try { const pd = await fbDb.collection("users").doc(uid).collection("meta").doc("public").get(); pub0 = pd.exists ? pd.data() : null; } catch (e) {}
+  try { const snap = await friendFilmDocs(uid, pub0); out.films = snap.docs.map(docFilm).filter(f => typeof f.total === "number" || typeof f.stars === "number" || f.depth === "watched" || f.depth === "gut"); }
   catch (e) { out.err = frErr(e); }
   out.watch = [];
   if (!out.err) try { const w = await fbDb.collection("users").doc(uid).collection("meta").doc("watchlist").get(); out.watch = w.exists && Array.isArray(w.data().items) ? w.data().items : []; } catch (e) { out.watchErr = true; }
-  out.pub = null;
-  if (!out.err) try { const pd = await fbDb.collection("users").doc(uid).collection("meta").doc("public").get(); out.pub = pd.exists ? pd.data() : null; } catch (e) { out.pubErr = true; }
+  out.pub = pub0;
   const mm = out.pub && out.pub.main === "gut" ? "gut" : "elements"; out.films.forEach(f => { f._main = mm; });
   out.raw = out.films; out.films = duoMask(out.raw);
   frCache[uid] = out; return out;
@@ -6510,6 +6552,32 @@ $("frInvite").addEventListener("click", () => {
   if (navigator.share) navigator.share({ title: "Cinecopia", text: "Add me on Cinecopia", url: link }).catch(() => copyText(link, $("frMsg"), msg)); else copyText(link, $("frMsg"), msg);
 });
 
+let unsubDelta = null, unsubSyncDoc = null, fullBusy = null;
+function filmsSyncStop() { if (unsubDelta) { unsubDelta(); unsubDelta = null; } if (unsubSyncDoc) { unsubSyncDoc(); unsubSyncDoc = null; } }
+function filmsFullSync(sk) {
+  if (fullBusy || !cloud) return fullBusy;
+  const col = cloud.col;
+  fullBusy = (async () => { try { const s = await col.get(); if (!s.metadata.fromCache && cloud && cloud.col === col) { const st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; syncSet(sk, st); } } catch (e) {} finally { fullBusy = null; } })();
+  return fullBusy;
+}
+async function filmsServerSync(sk, cacheShort) {
+  const st = syncGet(sk), col = cloud && cloud.col; if (!col) return;
+  if (!st.full || Date.now() - st.full > SYNC_FULL_MS || cacheShort) await filmsFullSync(sk); // once a day, or the cache lost films
+  if (!cloud || cloud.col !== col || !filmsCacheOnly) return;
+  filmsSyncStop();
+  unsubDelta = col.where("syncAt", ">", syncTs(syncGet(sk).hi)).onSnapshot(s => {
+    if (s.metadata.fromCache) return; const x = syncGet(sk); x.hi = syncHi(s.docs, x.hi); syncSet(sk, x);
+  }, () => {});
+  // films deleted on your other devices: check just those ids
+  unsubSyncDoc = cloud.syncDoc.onSnapshot(d => {
+    const x = d.exists ? d.data() : {}; syncDels = Array.isArray(x.dels) ? x.dels : [];
+    if (d.metadata.hasPendingWrites || !cloud) return;
+    const big = x.bigAt && x.bigAt.toMillis ? x.bigAt.toMillis() : 0, s2 = syncGet(sk);
+    if (big > (s2.big || 0)) { s2.big = big; syncSet(sk, s2); if (syncSelfBig) syncSelfBig = false; else { filmsFullSync(sk); return; } }
+    const have = new Set(films.map(f => f.id));
+    syncDels.filter(id => have.has(id)).forEach(id => cloud.col.doc(id).get().catch(() => {}));
+  }, () => {});
+}
 function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
@@ -6517,12 +6585,20 @@ function attachCloud(user) {
   publicDoc = userDoc.collection("meta").doc("public"); pubLast = ""; setTimeout(() => syncPublic(true), 4000); // once films and lists have loaded
   const localBefore = films.slice(); let first = true;
   if (unsubFilms) unsubFilms();
-  unsubFilms = cloud.col.onSnapshot({ includeMetadataChanges: true }, async snap => {
+  cloud.syncDoc = userDoc.collection("meta").doc("sync");
+  // with the on-device cache, the diary listens to the cache only (free) and filmsServerSync() fetches just what changed
+  const sk = "fs-sync-" + user.uid, st0 = syncGet(sk); filmsCacheOnly = fbPersist;
+  unsubFilms = cloud.col.onSnapshot(filmsCacheOnly ? { includeMetadataChanges: true, source: "cache" } : { includeMetadataChanges: true }, async snap => {
     setSyncPend(Math.max(snap.docs.filter(d => d.metadata.hasPendingWrites).length, snap.metadata.hasPendingWrites ? 1 : 0));
+    if (filmsCacheOnly && !snap.metadata.fromCache) { filmsCacheOnly = false; filmsSyncStop(); } // this browser ignored the cache-only option: it's a normal live listener
     if (!first && !snap.docChanges().length) return; // metadata-only update: just the pill
-    films = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    const idsBefore = films.map(f => f.id).join();
+    films = snap.docs.map(docFilm);
     try { persistFilms(); } catch (e) {}
     dbState = "ready"; refreshAll(); renderSyncUI(user);
+    if (filmsCacheOnly) { const st = syncGet(sk); st.n = snap.size; syncSet(sk, st); }
+    if (!first && films.map(f => f.id).join() !== idsBefore) syncPublic();
+    if (first && filmsCacheOnly) filmsServerSync(sk, snap.size < (st0.n || 0));
     if (first) {
       first = false;
       // Upload films that only existed on this device before signing in.
@@ -6532,7 +6608,7 @@ function attachCloud(user) {
         try {
           for (let i = 0; i < missing.length; i += 400) {
             const batch = fbDb.batch();
-            missing.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), data); });
+            missing.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), stamp(data)); });
             await batch.commit();
           }
           syncMsg(`Uploaded ${missing.length} film${missing.length === 1 ? "" : "s"} from this device.`);
@@ -6554,7 +6630,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); filmsSyncStop(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
@@ -6588,7 +6664,7 @@ $("signOutBtn").addEventListener("click", async () => {
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
   const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip"];
-  try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-")) localStorage.removeItem(k); }); } catch (e) {}
+  try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
   location.reload();
@@ -6703,7 +6779,7 @@ $("importFile").addEventListener("change", async e => {
     if (cloud) {
       for (let i = 0; i < valid.length; i += 400) {
         const batch = fbDb.batch();
-        valid.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), data); });
+        valid.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), stamp(data)); });
         await batch.commit();
       }
     } else {
