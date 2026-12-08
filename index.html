@@ -6093,9 +6093,10 @@ function renderDuoPick() {
 // viewing of the same film (an older log, an import, a rewatch). Works both ways, since each side masks the other.
 function duoMask(list, uid) {
   const me = myUid(); if (!me) return list;
-  const pendingTheirs = f => { if (!f.duo || f.duo.with !== me) return false; const m = duoMine(f); return !(m && m.duo && m.duo.revealed); };
+  const theyShowed = new Set(); list.forEach(f => { if (f.duo && f.duo.with === me && f.duo.revealed) { const m = duoMine(f); if (m) theyShowed.add(m.id); } }); /* either side revealing ends the blind */
+  const pendingTheirs = f => { if (!f.duo || f.duo.with !== me || f.duo.revealed) return false; const m = duoMine(f); return !(m && m.duo && (m.duo.revealed || theyShowed.has(m.id))); };
   const keys = new Set(list.filter(pendingTheirs).map(f => filmKeyOf(f.title || "")));
-  if (uid) films.forEach(m => { if (m.duo && m.duo.with === uid && !m.duo.revealed) keys.add(filmKeyOf(m.title || "")); }); // you invited them and it's not revealed yet
+  if (uid) films.forEach(m => { if (m.duo && m.duo.with === uid && !m.duo.revealed && !theyShowed.has(m.id)) keys.add(filmKeyOf(m.title || "")); }); // you invited them and it's not revealed yet
   keys.delete("");
   return list.map(f => { if (!pendingTheirs(f) && !keys.has(filmKeyOf(f.title || ""))) return f;
     return { ...f, _blind: true, stars: null, total: null, marks: null, gut: null, emo: null, emoL: null, feel: null, sc: null, h2h: null, depth: "watched", note: "", word: null, elNotes: null, liked: false,
