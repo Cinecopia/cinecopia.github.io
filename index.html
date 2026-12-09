@@ -1178,6 +1178,10 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .likebtn[aria-pressed="true"] svg { fill: currentColor; }
 .likebtn.pop { animation: heartPop .4s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes heartPop { 40% { transform: scale(1.35); } }
+.mainpick { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.mainpick[hidden] { display: none; }
+.mainpick button { font: inherit; padding: 3px 12px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent; color: inherit; cursor: pointer; min-height: 30px; }
+.mainpick button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 #scoreSec[hidden], .marquee[hidden], .pxrow[hidden] { display: none !important; }
 .parked { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
 .parked[hidden] { display: none; }
@@ -1976,6 +1980,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <div class="gut">
       <div class="gutlabel"><b>Gut feeling <button type="button" class="custtag" data-sec="secMain" title="Change which rating is your main one in Settings">*customizable</button></b><small id="gutHint">Before you score: how many stars does it feel like?</small></div>
       <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span></div>
+      <div class="mainpick" id="mainPick" role="group" aria-label="This film's main rating" hidden><span>Show this film as</span><button type="button" data-m="elements">Score</button><button type="button" data-m="gut">Gut</button></div>
     </div>
     <div id="scoreSec">
     <div class="strip" id="strip" aria-hidden="true"></div>
@@ -3085,7 +3090,7 @@ function render() {
   });
   const left = F.marks.filter(m => m == null).length;
   const total = sumOf(S, F.marks);
-  const gutMain = mainPref() === "gut" && F.gut != null;
+  const gutMain = (F.mainBy || mainPref()) === "gut" && F.gut != null;
   const shown = gutMain ? F.gut : left === F.marks.length ? 0 : emoFinal(F, toStars(total).rounded);
   $("score").innerHTML = `${num(shown)}<small>/5</small>`;
   if (left) $("score").removeAttribute("data-v"); else $("score").dataset.v = ratioClass(total / 10);
@@ -3277,7 +3282,11 @@ function renderGut() {
   const g = forms[sys].gut; gutFill(g); gutEl.classList.remove("pv"); $("gutVal").classList.remove("pv");
   gutEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.id.slice(4) === g)));
   $("gutVal").textContent = g == null ? "" : g === 0 ? "No stars" : num(g) + "★";
+  const mp = $("mainPick"), F = forms[sys], cur = F.mainBy || mainPref(); mp.hidden = g == null || $("scoreSec").hidden;
+  mp.querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.m === cur)); b.title = b.dataset.m === mainPref() ? "Your usual main rating" : "Only for this film"; });
 }
+$("mainPick").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; const F = forms[sys];
+  F.mainBy = b.dataset.m === mainPref() ? null : b.dataset.m; render(); saveDraft(); });
 // pointing at a half star (or tabbing to it) shows what a tap would pick; tapping your current pick clears it
 function gutPreview(v) { const g = forms[sys].gut; gutFill(v); gutEl.classList.add("pv"); const gv = $("gutVal"); gv.classList.add("pv"); gv.textContent = v === g ? "Clear" : v === 0 ? "No stars" : num(v) + "★"; }
 gutEl.addEventListener("pointerover", e => { if (e.pointerType === "touch") return; const b = e.target.closest && e.target.closest("button"); if (b && gutEl.contains(b)) gutPreview(+b.id.slice(4)); });
@@ -3361,7 +3370,7 @@ function saveDraft() {
   const k = sys;
   draftTimer = setTimeout(() => {
     const F = forms[k];
-    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, emo: F.emo || null, feel: F.feel || null, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
+    const d = { marks: F.marks, sc: F.sc || null, gut: F.gut, mainBy: F.mainBy || null, emo: F.emo || null, feel: F.feel || null, poster: F.poster, editingId: F.editingId, shelfKey: F.shelfKey || null, wlKey: F.wlKey || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null, elNotes: F.elNotes || null, with: F.with || [], where: cleanWhere(F.where), duo: F.duo || null, liked: !!F.liked, open: F.open ?? null, filmKey: F.filmKey || null, keyTitle: F.keyTitle || null, rewatch: !!F.rewatch,
       title: k === sys ? $("title").value : F.title, note: k === sys ? $("note").value : F.note, watched: k === sys ? $("watched").value : F.watched };
     const empty = !d.title.trim() && !d.note.trim() && !d.with.length && !d.where && !d.liked && !(d.elNotes || []).some(x => x && x.trim()) && d.gut == null && !d.emo && !d.poster && d.marks.every(m => m == null);
     try { empty ? localStorage.removeItem("fs-draft-" + k) : localStorage.setItem("fs-draft-" + k, JSON.stringify(d)); } catch (e) {}
@@ -3376,7 +3385,7 @@ function loadDrafts() {
       if (!d || !Array.isArray(d.marks) || d.marks.length !== buildScheme(d.sc || myScaleDef()).items.length) continue;
       const F = forms[k]; F.sc = d.sc || undefined;
       F.marks = d.marks.map(m => (typeof m === "number" ? m : null));
-      F.gut = typeof d.gut === "number" ? d.gut : null; F.emo = emoOk(d.emo) ? d.emo : null; F.feel = feelOk(d.feel) ? d.feel : null;
+      F.gut = typeof d.gut === "number" ? d.gut : null; F.mainBy = d.mainBy || null; F.emo = emoOk(d.emo) ? d.emo : null; F.feel = feelOk(d.feel) ? d.feel : null;
       F.liked = !!d.liked; F.open = typeof d.open === "boolean" ? d.open : null;
       F.filmKey = typeof d.filmKey === "string" ? d.filmKey : null; F.keyTitle = typeof d.keyTitle === "string" ? d.keyTitle : null;
       F.rewatch = !!d.rewatch;
@@ -3473,7 +3482,7 @@ function resumeParked(key) {
 function clearForm() {
   const F = forms[sys];
   F.sc = undefined; F.marks = myScheme().items.map(() => null); F.editingId = null; F.example = false;
-  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.feel = null; F.feelAll = false; F.feelTouched = false; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
+  F.title = ""; F.note = ""; F.watched = today(); F.gut = null; F.mainBy = null; F.poster = null; F.lens = undefined; F.shelfKey = null; F.wlKey = null; F.rewatchOf = null; F.h2h = null; F.h2hIdx = 0; F.elNotes = null; F.with = []; F.where = null; F.liked = false; F.open = null; F.filmKey = null; F.keyTitle = null; F.emo = null; F.feel = null; F.feelAll = false; F.feelTouched = false; F.rewatch = false; F.duo = null; F.duoOff = false; clearDraft(sys); loadFields(); render();
 }
 $("reset").addEventListener("click", () => { clearForm(); setStatus(""); $("title").focus(); });
 $("cancelEdit").addEventListener("click", () => { clearForm(); setStatus(""); });
@@ -3499,7 +3508,7 @@ async function saveEntry(light) {
     where: cleanWhere(F.where),
     createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() }
   : { system: sys, depth: "full", liked: !!F.liked, rewatch: !!(F.rewatch || F.rewatchOf), title, watched: $("watched").value || today(), marks: F.marks.slice(), total,
-    stars: emoFinal(F, toStars(total).rounded), emo: emoOn() && emoOk(F.emo) ? F.emo : null, emoL: emoOn() && emoOk(F.emo) ? emoSnap(F.emo) : null, feel: emoOn() && emoMode(emoLv(F.emo)) && feelOk(F.feel) ? F.feel : null, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
+    mainBy: F.mainBy && typeof gutV === "number" ? F.mainBy : null, stars: emoFinal(F, toStars(total).rounded), emo: emoOn() && emoOk(F.emo) ? F.emo : null, emoL: emoOn() && emoOk(F.emo) ? emoSnap(F.emo) : null, feel: emoOn() && emoMode(emoLv(F.emo)) && feelOk(F.feel) ? F.feel : null, note: $("note").value.trim(), gut: F.gut ?? null, poster: F.poster || null, rewatchOf: F.rewatchOf || null, h2h: F.h2h || null,
     elNotes: (F.elNotes || []).some(x => x && x.trim()) ? F.elNotes.map(x => (x || "").trim()) : null,
     with: (F.with || []).length ? F.with.map(cleanName).filter(Boolean).slice(0, 8) : null,
     where: cleanWhere(F.where),
@@ -4450,7 +4459,7 @@ function renderDiary() {
     tk.append(tb, ts); tk.setAttribute("aria-label", dep === "watched" ? "Watched, not rated" : `Rated ${num(starsVal)} out of 5`);
     const rate = document.createElement("div"); rate.className = "erate";
     // the other opinion (gut, or the elements score when gut is the main rating) as a quiet note beside the stars
-    const other = dep === "full" && typeof f.gut === "number" ? (mainPref() === "gut" ? ["elements", elementStars(f)] : ["gut", f.gut]) : null;
+    const other = dep === "full" && typeof f.gut === "number" ? (mainOf(f) === "gut" ? ["elements", elementStars(f)] : ["gut", f.gut]) : null;
     const emoL = dep === "full" ? emoInfo(f) : null;
     if (other) { const line = document.createElement("div"); line.className = "estarline"; line.append(st);
       { const o = document.createElement("span"); o.className = "eother";
@@ -4588,7 +4597,7 @@ function loadForEdit(f) {
   F.sc = isFull(f) ? (f.sc || { id: "cine" }) : undefined; const S = formScheme(F); // a scored film stays on the scale it was scored on
   F.editingId = f.id; F.example = false;
   F.marks = S.items.map((_, i) => (Array.isArray(f.marks) && f.marks[i] != null ? f.marks[i] : null));
-  F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.poster = posterOf(f);
+  F.title = f.title || ""; F.note = f.note || ""; F.watched = f.watched || today(); F.gut = typeof f.gut === "number" ? f.gut : null; F.mainBy = f.mainBy || null; F.poster = posterOf(f);
   F.rewatchOf = f.rewatchOf || null; F.h2h = f.h2h || null; F.h2hIdx = 0; F.shelfKey = null; F.wlKey = null;
   F.elNotes = Array.isArray(f.elNotes) ? f.elNotes.slice() : null;
   F.with = Array.isArray(f.with) ? f.with.slice() : [];
@@ -4679,7 +4688,8 @@ const starTxt = f => isRated(f) ? num(filmStars(f)) + "★" : "Watched";
 // Main rating: by default the elements score; you can make your gut feeling the main rating instead
 // (elements stay as the second opinion). Friends' films carry their owner's choice in _main.
 function elementStars(f) { return typeof f.stars === "number" && !isNaN(f.stars) ? f.stars : toStars(Number(f.total) || 0).rounded; }
-function filmStars(f) { return (f._main || mainPref()) === "gut" && typeof f.gut === "number" ? f.gut : elementStars(f); }
+function mainOf(f) { return f && (f.mainBy === "gut" || f.mainBy === "elements") ? f.mainBy : (f && f._main) || mainPref(); } /* a film can pick its own main rating */
+function filmStars(f) { return mainOf(f) === "gut" && typeof f.gut === "number" ? f.gut : elementStars(f); }
 
 
 /* ---------- TMDB film info for Taste (cached on this device) ---------- */
