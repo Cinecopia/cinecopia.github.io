@@ -1641,7 +1641,7 @@ article.entry.spot.held { animation: none; }
 .metanote { font: 500 12px var(--f-mono); margin: 2px 0 6px; }
 .eposter.pick { cursor: pointer; }
 .eposter.pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-@media (hover: hover) { .eposter.pick:hover::after { content: "Change poster"; position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
+@media (hover: hover) { .eposter.pick:hover::after { content: "Film info"; position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; background: rgba(20,10,6,.78); color: #f8efe2; font: 600 11px var(--f-mono); letter-spacing: .04em; } }
 /* 5/5 films: gold frame, rainbow edge, and a shine across the score */
 .entry.big.five { position: relative; border: 3px solid var(--gold) !important; box-shadow: 0 0 0 2.5px var(--edge), 5px 5px 0 2.5px var(--edge) !important; padding-left: 30px; }
 .entry.big.five::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 15px; border-radius: 9px 0 0 9px; border-right: 2px solid var(--edge);
@@ -4581,8 +4581,8 @@ function renderDiary() {
       pw.appendChild(im);
     } else pw.classList.add("none");
     const ph = document.createElement("div"); ph.className = "eph"; const phi = new Image(); phi.src = spriteURI("reel").uri; phi.alt = ""; phi.width = 40; phi.height = 40; ph.appendChild(phi); pw.appendChild(ph);
-    pw.classList.add("pick"); pw.tabIndex = 0; pw.setAttribute("role", "button"); pw.setAttribute("aria-label", `Change the poster for ${f.title || "this film"}`); pw.title = "Change poster";
-    pw.addEventListener("click", () => changeDiaryPoster(f)); pw.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); changeDiaryPoster(f); } });
+    pw.classList.add("pick"); pw.tabIndex = 0; pw.setAttribute("role", "button"); pw.setAttribute("aria-label", `About ${f.title || "this film"}`); pw.title = "Film info";
+    pw.addEventListener("click", () => tpOpenFilm(f)); pw.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tpOpenFilm(f); } });
     const info = document.createElement("div"); info.className = "einfo";
     // Score printed on a ticket stub, stars underneath, gut as a tiny chip
     const starsVal = filmStars(f);
@@ -6525,6 +6525,7 @@ function moreSheet(f) {
     item("Rewatch", "Log a new viewing; this one stays in your diary", () => { close(); startRewatch(f); });
     item("About this film", "Trailers, cast, where to watch, news", () => { close(); tpOpenFilm(f); });
     item("Films like this", "Recommendations based on this film", () => { close(); tpOpenFilm(f, true); });
+    item("Change poster", "Pick another poster for this film", () => { close(); changeDiaryPoster(f); });
     if (f.title) item("Open on Letterboxd ↗", "Search for it on letterboxd.com", () => { window.open("https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/", "_blank", "noopener"); close(); });
     c.append(h, box);
   });
