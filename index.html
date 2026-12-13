@@ -1984,6 +1984,7 @@ nav.tabs.botnav button.dot .ic::after { content: ""; position: absolute; top: 1p
 .dvntags { display: flex; flex-wrap: wrap; gap: 5px; }
 .dvntag { font-style: normal; font: 600 11px var(--f-mono); padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 38%, transparent); }
 .dvntop { margin-top: 0; }
+.dvntag.dvnup { background: color-mix(in srgb, var(--teal) 30%, transparent); }
 .dvnhot { font-style: normal; font-weight: 700; color: var(--red); }
 .dvnfoot { font: 500 12px var(--f-mono); color: var(--muted); margin-top: 16px; }
 /* a film's page */
@@ -7731,6 +7732,7 @@ var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", 
 var dvRes = [], dvPage = 0, dvMore = false, dvBusy = false, dvKey = "", dvQ = "", dvQT = null, dvSR = [], dvSQ = "", dvSBusy = false, dvWeek = null, dvWeekAt = 0, dvNews = null, dvNewsBusy = null, wlRelBusy = false;
 function dvSave() { try { localStorage.setItem("fs-disc", JSON.stringify(dv)); } catch (e) {} }
 function dvDay(n) { var d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function dvShift(ymd, n) { var d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function dvParse(s) { return new Date(s + "T00:00:00"); }
 function dvLangName(c) { var l = DV_LANG.find(function (x) { return x[0] === c; }); if (l) return l[1]; try { return new Intl.DisplayNames(["en"], { type: "language" }).of(c); } catch (e) { return c.toUpperCase(); } }
 function dvDates() {
@@ -7816,6 +7818,8 @@ function dvParams(page) {
   var p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : dv.sort === "pop" && !future ? "vote_count.desc" : "popularity.desc" };
   /* a cinema (3) or digital (4) release anywhere inside the dates; the first-ever date is often a festival premiere months earlier */
   if (dd[0]) p["release_date.gte"] = dd[0]; if (dd[1]) p["release_date.lte"] = dd[1]; if (dd[0] || dd[1]) p.with_release_type = "3|4";
+  /* ...but a new film: re-releases and new digital editions of old films don't count (first shown at most a year before the dates) */
+  if (dd[0]) p["primary_release_date.gte"] = dvShift(dd[0], -365); if (dd[1]) p["primary_release_date.lte"] = dd[1];
   if (dv.genre) p.with_genres = dv.genre; if (dv.lang) p.with_original_language = dv.lang;
   if (dv.min) p["vote_count.gte"] = 20; /* the Letterboxd minimum is applied here in the app, on these */
   if (dv.sort === "rating") p["vote_count.gte"] = 150; /* candidates by TMDB, then ranked by their Letterboxd average */
@@ -7864,7 +7868,7 @@ function dvCards(list, src) {
       '<button type="button" class="dvposter" data-dvopen="' + x.id + '" aria-label="' + esc(x.name) + ' details">' + (x.poster ? '<img src="' + IMG + "w185" + esc(x.poster) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
       '<div class="dvinfo"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.name) + '</button><span class="dvwhen">' + esc(dvWhen(x.released)) + "</span>" +
       '<span class="dvmeta">' + esc([x.genres.slice(0, 2).join(", "), x.lang && x.lang !== "en" ? dvLangName(x.lang) : ""].filter(Boolean).join(" · ")) + "</span>" +
-      '<span class="dvtags">' + dvRateHTML(x.id, x.rating, false) + dvRtHTML(x.id, x.released, x.name, false) + dvImHTML(x.id, x.released, false) + "</span>" +
+      '<span class="dvtags">' + (x.released && x.released <= today() ? dvRateHTML(x.id, x.rating, false) : "") + dvRtHTML(x.id, x.released, x.name, false) + dvImHTML(x.id, x.released, false) + "</span>" +
       (m ? '<button type="button" class="btn small dvmine" data-dvmine="' + i + '" data-src="' + src + '">' + esc(dvMineTxt(m)) + "</button>" :
         '<div class="dvadd"><button type="button" class="btn small primary" data-dvadd="watch" data-src="' + src + '" data-i="' + i + '">+ Watchlist</button><button type="button" class="btn small" data-dvadd="seen" data-src="' + src + '" data-i="' + i + '">Watched it</button></div>') +
       "</div></article>";
@@ -7943,7 +7947,7 @@ function dvWeekLoad() {
   if (!$("dvWeek")) return;
   if (dvWeek && Date.now() - dvWeekAt < 36e5) return dvWeekPaint();
   if (!getKey()) return;
-  tmdb("/discover/movie", { "release_date.gte": today(), "release_date.lte": dvDay(7), with_release_type: "3|4", sort_by: "popularity.desc", include_adult: "false", page: 1 })
+  tmdb("/discover/movie", { "release_date.gte": today(), "release_date.lte": dvDay(7), with_release_type: "3|4", "primary_release_date.gte": dvDay(-365), sort_by: "popularity.desc", include_adult: "false", page: 1 })
     .then(function (j) { dvWeek = (j.results || []).filter(function (r) { return r.poster_path && r.release_date; }).map(dvShape); dvWeekAt = Date.now(); dvWeekPaint(); })
     .catch(function () { dvWeek = []; dvWeekPaint(); });
 }
@@ -8028,8 +8032,21 @@ function dvBuzz(list) {
     var ns = g.map(function (x) { return x.n; }), src = [];
     ns.forEach(function (n) { if (src.indexOf(n.source) < 0) src.push(n.source); });
     var top = ns.filter(function (n) { return n.img; }).sort(function (a, b) { return b.date - a.date; })[0] || ns.sort(function (a, b) { return b.date - a.date; })[0];
-    return { n: top, src: src, date: Math.max.apply(null, ns.map(function (n) { return n.date; })) };
+    return { n: top, src: src, all: ns, date: Math.max.apply(null, ns.map(function (n) { return n.date; })) };
   }).sort(function (a, b) { return (b.src.length - a.src.length) || (b.date - a.date); });
+}
+/* the most anticipated films of the next year (TMDB popularity is the only signal before release), for "Coming soon in the news" */
+var dvUp = null, dvUpBusy = false;
+function dvUpLoad() {
+  if (dvUp && Date.now() - dvUp.at < 6 * 36e5) return Promise.resolve(dvUp);
+  if (!dvUp) { try { var c = JSON.parse(localStorage.getItem("fs-dvup") || "null"); if (c && Date.now() - c.at < 6 * 36e5) { dvUp = c; return Promise.resolve(c); } } catch (e) {} }
+  if (dvUpBusy || !getKey()) return Promise.resolve(dvUp); dvUpBusy = true;
+  var q = function (pg) { return tmdb("/discover/movie", { "release_date.gte": dvDay(1), "release_date.lte": dvDay(365), with_release_type: "3|4", "primary_release_date.gte": dvDay(-365), sort_by: "popularity.desc", include_adult: "false", page: pg }); };
+  return Promise.all([q(1), q(2).catch(function () { return { results: [] }; })]).then(function (js) {
+    var seen = {}, list = [];
+    js.forEach(function (j) { (j.results || []).forEach(function (r) { if (!seen[r.id] && r.release_date >= today()) { seen[r.id] = 1; list.push({ id: r.id, name: String(r.title || r.original_title || ""), rel: r.release_date }); } }); });
+    dvUp = { at: Date.now(), list: list }; dvUpBusy = false; try { localStorage.setItem("fs-dvup", JSON.stringify(dvUp)); } catch (e) {} return dvUp;
+  }).catch(function () { dvUpBusy = false; return dvUp; });
 }
 function renderDvNews() {
   var el = $("dvNews"), nd = dvNewsCached();
@@ -8040,19 +8057,37 @@ function renderDvNews() {
     });
     return;
   }
+  if (!dvUp || Date.now() - dvUp.at >= 6 * 36e5) { var had = !!dvUp; dvUpLoad().then(function (u) { if (u && !had && !$("view-discover").hidden && dv.tab === "news") renderDvNews(); }); }
   var mine = dvMyNewsFilms().map(function (f) { return { f: f, names: dvNames(f.name) }; }).filter(function (m) { return m.names.length; });
-  var ranked = dvBuzz(nd.results).slice(0, 50);
+  var up = ((dvUp && dvUp.list) || []).map(function (f, i) { return { f: f, rank: i, names: dvNames(f.name) }; }).filter(function (m) { return m.names.length; });
+  var ranked = dvBuzz(nd.results).slice(0, 80);
   if (!ranked.length) { el.innerHTML = '<div class="empty-state dvempty">No headlines right now.</div>'; return; }
-  /* your films get a small tag on their stories */
-  var tags = function (n) { var fs = mine.filter(function (m) { return dvHit(m.f.name, m.names, n); }); return fs.length ? '<span class="dvntags">' + fs.map(function (m) { return '<i class="dvntag">' + esc(m.f.name) + "</i>"; }).join("") + "</span>" : ""; };
+  /* stories about the most anticipated upcoming films, the most anticipated first */
+  ranked.forEach(function (g) {
+    g.up = up.filter(function (m) { return g.all.some(function (n) { return dvHit(m.f.name, m.names, n); }); });
+    g.upRank = g.up.length ? Math.min.apply(null, g.up.map(function (m) { return m.rank; })) : 1e9;
+  });
+  var soon = ranked.filter(function (g) { return g.up.length; }).sort(function (a, b) { return (a.upRank - b.upRank) || (b.src.length - a.src.length) || (b.date - a.date); }).slice(0, 15);
+  var rest = ranked.filter(function (g) { return soon.indexOf(g) < 0; }).slice(0, 40);
+  var tags = function (g) {
+    var t = g.up.map(function (m) { var d = dvParse(m.f.rel).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); return '<i class="dvntag dvnup">' + esc(m.f.name) + " · " + esc(d) + "</i>"; });
+    mine.forEach(function (m) { if (!g.up.some(function (u) { return looseName(u.f.name) === looseName(m.f.name); }) && dvHit(m.f.name, m.names, g.n)) t.push('<i class="dvntag">' + esc(m.f.name) + "</i>"); });
+    return t.length ? '<span class="dvntags">' + t.join("") + "</span>" : "";
+  };
   var meta = function (g) { return '<span class="dvnmeta">' + (g.src.length > 1 ? '<i class="dvnhot">' + g.src.length + " sites</i>" : "") + "<span>" + esc(g.n.source) + "</span><span>" + esc(dvAgo(g.n.date)) + "</span></span>"; };
-  var lead = ranked.find(function (g) { return g.n.img; }) || ranked[0], rest = ranked.filter(function (g) { return g !== lead; });
-  var h = '<h3 class="dvnday dvntop">Most talked about this week</h3>';
-  h += '<a class="dvnlead" href="' + esc(lead.n.url) + '" target="_blank" rel="noopener">' + (lead.n.img ? '<span class="dvnlimg"><img src="' + esc(lead.n.img) + '" alt="" referrerpolicy="no-referrer"></span>' : "") + '<span class="dvnltxt">' + tags(lead.n) + "<b>" + esc(lead.n.title) + "</b>" + (lead.n.summary ? '<span class="dvnsum">' + esc(lead.n.summary) + "</span>" : "") + meta(lead) + "</span></a>";
-  h += '<div class="dvnlist">' + rest.map(function (g) {
-    return '<a class="dvnitem" href="' + esc(g.n.url) + '" target="_blank" rel="noopener"><span class="dvntxt">' + tags(g.n) + "<b>" + esc(g.n.title) + "</b>" + meta(g) + "</span>" + (g.n.img ? '<img src="' + esc(g.n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
-  }).join("") + "</div>";
-  h += '<p class="dvnfoot">Ranked by how many sites are covering each story · from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider · updated ' + esc(dvAgo(nd.at)) + "</p>";
+  var leadHTML = function (g) { return '<a class="dvnlead" href="' + esc(g.n.url) + '" target="_blank" rel="noopener">' + (g.n.img ? '<span class="dvnlimg"><img src="' + esc(g.n.img) + '" alt="" referrerpolicy="no-referrer"></span>' : "") + '<span class="dvnltxt">' + tags(g) + "<b>" + esc(g.n.title) + "</b>" + (g.n.summary ? '<span class="dvnsum">' + esc(g.n.summary) + "</span>" : "") + meta(g) + "</span></a>"; };
+  var rowHTML = function (g) { return '<a class="dvnitem" href="' + esc(g.n.url) + '" target="_blank" rel="noopener"><span class="dvntxt">' + tags(g) + "<b>" + esc(g.n.title) + "</b>" + meta(g) + "</span>" + (g.n.img ? '<img src="' + esc(g.n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>"; };
+  var h = "";
+  if (soon.length) {
+    var sl = soon.find(function (g) { return g.n.img; }) || soon[0];
+    h += '<h3 class="dvnday dvntop">Coming soon in the news</h3>' + leadHTML(sl) + '<div class="dvnlist">' + soon.filter(function (g) { return g !== sl; }).map(rowHTML).join("") + "</div>";
+  } else if (!dvUp) h += '<p class="dvload">Finding news about upcoming films…</p>';
+  if (rest.length) {
+    h += '<h3 class="dvnday' + (soon.length ? "" : " dvntop") + '">Most talked about this week</h3>';
+    if (soon.length) h += '<div class="dvnlist">' + rest.map(rowHTML).join("") + "</div>";
+    else { var lead = rest.find(function (g) { return g.n.img; }) || rest[0]; h += leadHTML(lead) + '<div class="dvnlist">' + rest.filter(function (g) { return g !== lead; }).map(rowHTML).join("") + "</div>"; }
+  }
+  h += '<p class="dvnfoot">Upcoming films ranked by how anticipated they are on TMDB; other stories by how many sites are covering them · from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider · updated ' + esc(dvAgo(nd.at)) + "</p>";
   el.innerHTML = h;
 }
 /* keep the news worker current: it updates itself from cinecopia.github.io when this app expects a newer version */
@@ -8186,6 +8221,12 @@ async function tpOpenFor(name, year, id) {
 }
 function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""); tpWantSim = !!sim; tpOpenFor(t.q, t.year, pp && pp.tmdbId); }
 function tpX(o) { return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || "").slice(0, 4), released: o.release_date || "", poster: o.poster_path || "" }; }
+/* the official release: the first cinema or digital release anywhere (a festival premiere doesn't count); "" until that day */
+function tpOut(o) {
+  var ds = []; ((o.release_dates && o.release_dates.results) || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) ds.push(d.release_date.slice(0, 10)); }); });
+  var first = ds.sort()[0] || o.release_date || "";
+  return first && first <= today() ? first : "";
+}
 function tpCert(o) {
   var rs = (o.release_dates && o.release_dates.results) || [];
   for (var cc of ["IL", "US"]) { var r = rs.find(function (x) { return x.iso_3166_1 === cc; }), c = r && r.release_dates.map(function (d) { return d.certification; }).find(Boolean); if (c) return c; }
@@ -8199,7 +8240,7 @@ function tpPaint(o) {
   var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
     '<div class="tphero">' + (o.poster_path ? '<img class="tppost" src="' + IMG + "w342" + esc(o.poster_path) + '" alt="">' : "") +
     '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
-  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + dvRateHTML(o.id, o.vote_count >= 20 ? o.vote_average : null, true) + dvRtHTML(o.id, o.release_date, o.title || o.original_title || "", true) + dvImHTML(o.id, o.release_date, true) + "</div>";
+  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + (tpOut(o) ? dvRateHTML(o.id, o.vote_count >= 20 ? o.vote_average : null, true) + dvRtHTML(o.id, tpOut(o), o.title || o.original_title || "", true) + dvImHTML(o.id, tpOut(o), true) : "") + "</div>";
   /* add it, or open it if it's already yours */
   if (!m) h += '<div class="tpadd"><button type="button" class="btn primary" data-tpadd="watch">+ Watchlist</button><button type="button" class="btn" data-tpadd="seen">Watched it</button></div>';
   else if (m.kind === "watch") h += '<div class="tpadd"><button type="button" class="btn" data-tpmine="1">On your watchlist</button><button type="button" class="btn primary" data-tpadd="seenwl">Watched it</button></div>';
