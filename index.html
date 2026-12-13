@@ -7920,7 +7920,7 @@ async function wlRelRefresh() {
   dvAlertDot();
   if (changed && !$("view-discover").hidden && dv.tab === "find" && !dvQ.trim()) renderFind();
 }
-/* what's coming out in the next 7 days, your watchlist films first */
+/* what's coming out in the next 7 days, most popular first */
 function dvWeekLoad() {
   if (!$("dvWeek")) return;
   if (dvWeek && Date.now() - dvWeekAt < 36e5) return dvWeekPaint();
@@ -7932,7 +7932,7 @@ function dvWeekLoad() {
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
   var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, wish: m && m.kind === "watch" ? 1 : 0 }; })
-    .sort(function (a, b) { return (b.wish - a.wish) || a.x.released.localeCompare(b.x.released); }).slice(0, 16);
+    .slice(0, 16); /* most popular first (TMDB's order), your watchlist films just outlined */
   if (!list.length) { el.innerHTML = ""; return; }
   el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
     var day = o.x.released === today() ? "Today" : dvParse(o.x.released).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
