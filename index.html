@@ -7714,9 +7714,8 @@ var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_RANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
 var DV_GNAME = {}; DV_GEN.forEach(function (g) { DV_GNAME[g[0]] = g[1]; }); DV_GNAME["10770"] = "TV film";
-var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", prov: [], genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} if (!Array.isArray(d.prov)) d.prov = []; return d; })();
+var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} delete d.prov; return d; })();
 var dvRes = [], dvPage = 0, dvMore = false, dvBusy = false, dvKey = "", dvQ = "", dvQT = null, dvSR = [], dvSQ = "", dvSBusy = false, dvWeek = null, dvWeekAt = 0, dvNews = null, dvNewsBusy = null, wlRelBusy = false;
-var dvProv = (function () { try { var c = JSON.parse(localStorage.getItem("fs-dvprov") || "null"); if (c && Date.now() - c.at < 7 * 864e5 && Array.isArray(c.list)) return c.list; } catch (e) {} return null; })();
 function dvSave() { try { localStorage.setItem("fs-disc", JSON.stringify(dv)); } catch (e) {} }
 function dvDay(n) { var d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
 function dvParse(s) { return new Date(s + "T00:00:00"); }
@@ -7791,21 +7790,11 @@ function renderFind() {
   var sel = function (id, list, v, lab) { return '<select class="field" id="' + id + '" aria-label="' + lab + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
   var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvchips" role="group" aria-label="Release date">' + DV_RANGE.map(function (r) { return chip("data-dvr", r[0], r[1], dv.range === r[0]); }).join("") + "</div>" +
     (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") +
-    (dvProv && dvProv.length ? '<div class="dvchips" role="group" aria-label="Streaming in Israel">' + dvProv.map(function (p) { return chip("data-dvp", String(p.id), p.name, dv.prov.indexOf(String(p.id)) >= 0); }).join("") + "</div>" : "") +
     '<div class="dvsel">' + sel("dvGenre", DV_GEN, dv.genre, "Genre") + sel("dvLang", DV_LANG, dv.lang, "Language") + sel("dvMin", [["", "Any rating"], ["6", "Rated 6+"], ["7", "Rated 7+"], ["8", "Rated 8+"]], dv.min, "Minimum rating") + "</div>" +
     '<div class="dvsort" role="group" aria-label="Sort"><span>Sort by</span><div class="switch">' + [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]].map(function (s) { return '<button type="button" data-dvs="' + s[0] + '" aria-pressed="' + (dv.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>" +
     '<div id="dvRes"></div>';
   $("dvBrowse").innerHTML = h;
-  dvLoad(false); dvWeekLoad(); if (!dvProv) dvProvLoad();
-}
-function dvProvLoad() {
-  dvProv = [];
-  tmdb("/watch/providers/movie", { watch_region: "IL" }).then(function (j) {
-    dvProv = (j.results || []).filter(function (p) { return p.display_priorities && p.display_priorities.IL != null; }).sort(function (a, b) { return a.display_priorities.IL - b.display_priorities.IL; })
-      .slice(0, 8).map(function (p) { return { id: p.provider_id, name: String(p.provider_name).replace(/ Amazon Channel$/, "") }; });
-    try { localStorage.setItem("fs-dvprov", JSON.stringify({ at: Date.now(), list: dvProv })); } catch (e) {}
-    if (!$("view-discover").hidden && dv.tab === "find" && !dvQ.trim() && dvProv.length) renderFind();
-  }).catch(function () {});
+  dvLoad(false); dvWeekLoad();
 }
 function dvParams(page) {
   var dd = dvDates(), p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : "popularity.desc" };
@@ -7813,12 +7802,11 @@ function dvParams(page) {
   if (dv.genre) p.with_genres = dv.genre; if (dv.lang) p.with_original_language = dv.lang;
   if (dv.min) { p["vote_average.gte"] = dv.min; p["vote_count.gte"] = 50; }
   if (dv.sort === "rating") p["vote_count.gte"] = 150;
-  if (dv.prov.length) { p.with_watch_providers = dv.prov.join("|"); p.watch_region = "IL"; p.with_watch_monetization_types = "flatrate|free|ads"; }
   return p;
 }
 /* Release date sort: TMDB's own date sort is flooded with tiny films, so each batch is the 40 most popular, then put in date order */
 function dvLoad(more) {
-  var key = JSON.stringify([dvDates(), dv.prov, dv.genre, dv.lang, dv.min, dv.sort]);
+  var key = JSON.stringify([dvDates(), dv.genre, dv.lang, dv.min, dv.sort]);
   if (!more && key === dvKey && (dvRes.length || dvBusy)) { dvPaint(); return; }
   if (!more) { dvRes = []; dvPage = 0; dvKey = key; }
   if (!getKey()) { $("dvRes").innerHTML = '<div class="empty-state dvempty">Discover needs a TMDB key. Add one in ⚙ Settings.</div>'; return; }
@@ -7951,7 +7939,6 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("#dvQClr"))) { dvQ = ""; $("dvQ").value = ""; $("dvSearch").hidden = true; $("dvBrowse").hidden = false; b.hidden = true; if (!$("dvBrowse").innerHTML) renderFind(); $("dvQ").focus(); return; }
   if ((b = t.closest("[data-dvt]"))) { dv.tab = b.dataset.dvt; dvSave(); renderDiscover(); return; }
   if ((b = t.closest("[data-dvr]"))) { dv.range = b.dataset.dvr; dvSave(); renderFind(); return; }
-  if ((b = t.closest("[data-dvp]"))) { var p = b.dataset.dvp, i = dv.prov.indexOf(p); if (i >= 0) dv.prov.splice(i, 1); else dv.prov.push(p); dvSave(); renderFind(); return; }
   if ((b = t.closest("[data-dvs]"))) { dv.sort = b.dataset.dvs; dvSave(); renderFind(); return; }
   if ((b = t.closest("#dvMore"))) { dvLoad(true); return; }
   if ((b = t.closest("[data-dvadd]"))) { var x = (b.dataset.src === "s" ? dvSR : dvRes)[+b.dataset.i]; if (!x) return; if (b.dataset.dvadd === "watch") { dvAddWatch(x); dvRepaint(); } else dvSeen(x); return; }
