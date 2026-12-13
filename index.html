@@ -2042,6 +2042,11 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tprel li span { color: var(--muted); flex: none; } .tprel li b { font-weight: 600; text-align: right; }
 .tpsrc { display: inline-block; margin-top: 8px; color: var(--link); font: 500 13px var(--f-mono); }
 .tplinks { display: flex; flex-wrap: wrap; gap: 8px; } .tplinks a { text-decoration: none; }
+.tppostbtn { position: relative; padding: 0; border: 0; background: none; cursor: pointer; flex: none; box-shadow: none; }
+.tppostbtn .tppost { display: block; } span.tppost { height: 156px; }
+.tppen { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,8,16,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); color: #fff; }
+.tppen svg { width: 15px; height: 15px; }
+html:has(.tpsheet) .picker { z-index: 70; }
 .tpshot { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.92); display: grid; place-items: center; }
 .tpshot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .tpshot button { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 0; padding: 0; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.14); border-radius: 50%; cursor: pointer; box-shadow: none; }
@@ -8289,7 +8294,7 @@ function tpPaint(o) {
   var x = tpX(o), m = dvMine(x), sec = function (t, b, cls) { return b ? '<section class="tpsec' + (cls ? " " + cls : "") + '"><h3>' + t + "</h3>" + b + "</section>" : ""; };
   var rt = o.runtime ? Math.floor(o.runtime / 60) + "h " + (o.runtime % 60) + "m" : "", pp = dvPosterFor(x, m);
   var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
-    '<div class="tphero">' + (pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : "") +
+    '<div class="tphero">' + (m ? '<button type="button" class="tppostbtn" data-tpposter="1" aria-label="Change poster" title="Change poster">' + (pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : '<span class="tppost"></span>') + '<span class="tppen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>' : pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : "") +
     '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
   h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + (tpOut(o) ? dvRateHTML(o.id, o.vote_count >= 20 ? o.vote_average : null, true) + dvRtHTML(o.id, tpOut(o), o.title || o.original_title || "", true) + dvImHTML(o.id, tpOut(o), true) : "") + "</div>";
   /* add it, or open it if it's already yours */
@@ -8345,6 +8350,14 @@ function tpNews(o, root) {
   };
   var nd = dvNewsCached(); if (nd) paint(nd); else dvNewsFetch().then(paint).catch(function () {});
 }
+/* pick another poster for a film you have: it goes on every viewing, the watchlist, the shelf and lists, then the page shows it */
+function tpChangePoster(o) {
+  var x = tpX(o), m = dvMine(x); if (!m) return;
+  var done = function () { setTimeout(function () { if (tpCard && tpCard.isConnected && tpCur === o) { tpPaint(o); } if (!$("view-discover").hidden) dvRepaint(); }, 400); };
+  if (m.kind === "diary") { var f = m.f, before = JSON.stringify(f.poster || null), iv = setInterval(function () { var cur = films.find(function (z) { return z.id === f.id; }); if (cur && JSON.stringify(cur.poster || null) !== before) { clearInterval(iv); done(); } }, 300); setTimeout(function () { clearInterval(iv); }, 120000); changeDiaryPoster(f); return; }
+  var cur = cleanPoster(m.it.poster), title = x.name + (x.year ? " (" + x.year + ")" : "");
+  openPicker(o.id, function (np) { posterEverywhere(title, np); done(); }, title, cur || null);
+}
 function tpShot(i) {
   var sh = tpCur && tpCur._shots; if (!sh || !sh.length) return;
   var v = document.querySelector(".tpshot");
@@ -8371,6 +8384,7 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-tpmine]")) && tpCur) { var m2 = dvMine(tpX(tpCur)); if (m2) dvMineGo(m2); return; }
   if ((b = t.closest("[data-yt]"))) { b.outerHTML = '<div class="tpvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
   if ((b = t.closest("[data-shot]"))) { tpShot(+b.dataset.shot); return; }
+  if ((b = t.closest("[data-tpposter]")) && tpCur) { tpChangePoster(tpCur); return; }
 });
 setTimeout(function () { dvAlertDot(); wlRelRefresh(); }, 8000);
 setTimeout(dvNewsCheck, 6000);
