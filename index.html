@@ -7845,11 +7845,25 @@ function dvDiscover(from, to, base, page) {
   if (!from) return q(a);
   var b = { region: "US", with_release_type: "2|3", "release_date.gte": from, "primary_release_date.gte": dvShift(from, -365), "primary_release_date.lte": dvShift(from, -1) };
   if (to) b["release_date.lte"] = to;
-  var soon = from >= today();
   return Promise.all([q(a), q(b).catch(function () { return { results: [] }; })]).then(function (js) {
-    (js[1].results || []).forEach(function (r) { if (soon) r._fest = true; else r._late = true; });
-    return { results: (js[0].results || []).concat(js[1].results || []), total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
+    /* TMDB's US search also lets in films with just a later screening there, so each one's official release (first cinema or
+       digital release anywhere) is checked: kept only when it falls inside the dates, and shown with that date */
+    var seen = {}; (js[0].results || []).forEach(function (r) { seen[r.id] = 1; });
+    var extra = (js[1].results || []).filter(function (r) { return !seen[r.id]; });
+    return Promise.all(extra.map(function (r) { return dvOfficial(r.id).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
+      return { results: (js[0].results || []).concat(ok.filter(Boolean)), total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
+    });
   });
+}
+var dvOff = (function () { try { return JSON.parse(localStorage.getItem("fs-dvoff") || "{}"); } catch (e) { return {}; } })(), dvOffT = null;
+function dvOfficial(id) {
+  var c = dvOff[id]; if (c && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+  return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
+    var ds = []; (j.results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) ds.push(d.release_date.slice(0, 10)); }); });
+    var d = ds.sort()[0] || ""; dvOff[id] = { d: d, at: Date.now() };
+    clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
+    return d;
+  }).catch(function () { return ""; });
 }
 function dvParams(page) {
   /* Popular = how many people have rated it (TMDB's own "popularity" is this week's clicks on TMDB, which a new Netflix film can spike);
