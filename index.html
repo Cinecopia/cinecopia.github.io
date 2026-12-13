@@ -1920,8 +1920,10 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .dvpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dvpick label { display: flex; flex-direction: column; gap: 3px; font: 500 12px var(--f-mono); color: var(--muted); min-width: 0; }
 .dvpick input { width: 100%; box-sizing: border-box; }
-.dvsel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.dvsel select { width: 100%; min-width: 0; box-sizing: border-box; }
+.dvsel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dvsel select { width: 100%; min-width: 0; box-sizing: border-box; text-align: left; text-overflow: ellipsis; }
+.dvsel select#dvMin { grid-column: 1 / -1; }
+@media (min-width: 700px) { .dvsel { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dvsel select#dvMin { grid-column: auto; } }
 .dvsort { display: flex; align-items: center; gap: 10px; font: 500 12px var(--f-mono); color: var(--muted); }
 .dvsort .switch { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .dvsort .switch button { padding: 6px 4px; }
@@ -7728,7 +7730,7 @@ var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_RANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
 /* Letterboxd averages mostly sit between 3 and 4, so the steps are finer there */
-var DV_MIN = [["", "Any rating"], ["2", "2★ and up"], ["2.5", "2.5★ and up"], ["3", "3★ and up"], ["3.25", "3.25★ and up"], ["3.5", "3.5★ and up"], ["3.75", "3.75★ and up"], ["4", "4★ and up"], ["4.25", "4.25★ and up"]];
+var DV_MIN = [["", "Any Letterboxd rating"], ["2", "Letterboxd 2★ and up"], ["2.5", "Letterboxd 2.5★ and up"], ["3", "Letterboxd 3★ and up"], ["3.25", "Letterboxd 3.25★ and up"], ["3.5", "Letterboxd 3.5★ and up"], ["3.75", "Letterboxd 3.75★ and up"], ["4", "Letterboxd 4★ and up"], ["4.25", "Letterboxd 4.25★ and up"]];
 var DV_GNAME = {}; DV_GEN.forEach(function (g) { DV_GNAME[g[0]] = g[1]; }); DV_GNAME["10770"] = "TV film";
 var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} delete d.prov; if (!DV_MIN.some(function (m) { return m[0] === d.min; })) d.min = ""; return d; })();
 var dvRes = [], dvPage = 0, dvMore = false, dvBusy = false, dvKey = "", dvQ = "", dvQT = null, dvSR = [], dvSQ = "", dvSBusy = false, dvWeek = null, dvWeekAt = 0, dvNews = null, dvNewsBusy = null, wlRelBusy = false;
