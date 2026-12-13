@@ -1944,7 +1944,9 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 .dvtags i.dvrate, .tppills i.dvrate, .tpsim i.dvrate { font: 600 12px var(--f-mono); padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); white-space: nowrap; }
 .dvtags { align-items: center; }
 i.dvrate b { font-weight: 700; margin-right: 4px; letter-spacing: .02em; }
-i.dvrate.lbok { background: #14181c !important; color: #fff !important; } i.dvrate.lbok b { color: #00e054; }
+/* Letterboxd: its dark grey with its orange, green and blue */
+i.dvrate.lbok { background: #14181c !important; color: #fff !important; }
+i.dvrate.lbok .lbo { color: #ff8000; } i.dvrate.lbok .lbg, i.dvrate.lbok .lbw { color: #00e054; } i.dvrate.lbok .lbs { color: #40bcf4; }
 i.dvrate.dvrt { background: #fa320a !important; color: #fff !important; } i.dvrate.dvrt.bad { background: #0ac855 !important; color: #0b2a17 !important; }
 i.dvrate.dvim { background: #f5c518 !important; color: #000 !important; }
 .tpsim i.dvrate { display: inline-block; margin-top: 2px; padding: 1px 6px; font-size: 11px; }
@@ -8125,11 +8127,11 @@ function dvLbGet(id) { var c = dvLb[id]; return c && Date.now() - c.at < (c.r ? 
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
   var id = el.dataset.lbr, tm = parseFloat(el.dataset.tm), long = el.dataset.long === "1", c = dvLbGet(id);
-  if (c && c.r) return "<b>" + (long ? "Letterboxd" : "LB") + "</b>★ " + c.r.toFixed(1) + (long && c.n ? " · " + dvCount(c.n) : "");
+  if (c && c.r) return (long ? '<b class="lbw">Letterboxd</b>' : '<b class="lbw"><span class="lbo">L</span><span class="lbg">B</span></b>') + '<span class="lbs">★</span> ' + c.r.toFixed(1) + (long && c.n ? " · " + dvCount(c.n) : "");
   if ((dvLbDown || (c && !c.r && !long)) && tm) return "<b>TMDB</b>" + tm.toFixed(1);
   return "";
 }
-function dvLbSet(el) { var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", /Letterboxd|LB/.test(h)); }
+function dvLbSet(el) { var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; dvLbSet(el); return el.outerHTML; }
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
