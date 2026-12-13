@@ -1902,6 +1902,123 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
 @media (prefers-reduced-motion: no-preference) {
   html.fx .wr-fx { animation: grainjit .55s steps(4) infinite; }
 }
+/* ---------- Discover ---------- */
+.dvtabs { margin-bottom: 14px; }
+.dvq { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--field); box-shadow: 3px 3px 0 var(--edge); margin-bottom: 16px; }
+.dvq > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.dvq input, .dvq input:focus { flex: 1; min-width: 0; border: 0; background: none; outline: none; box-shadow: none; color: var(--ink); font: 17px var(--f-body); padding: 11px 0; }
+.dvq input::-webkit-search-cancel-button { display: none; }
+.dvclr { width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); cursor: pointer; flex: none; box-shadow: none; }
+.dvclr svg { width: 12px; height: 12px; }
+.dvsec { margin-bottom: 18px; }
+.dvsec h3, .tpsec h3, .dvnday { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.dvfilt { display: grid; gap: 10px; margin-bottom: 16px; }
+.dvchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dvchips button { border: 2px solid var(--edge); border-radius: 999px; padding: 5px 12px; background: var(--surface); color: var(--ink); font: 500 13px var(--f-mono); cursor: pointer; box-shadow: none; }
+.dvchips button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.dvchips .n { font-size: 11px; opacity: .75; margin-left: 5px; }
+.dvpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dvpick label { display: flex; flex-direction: column; gap: 3px; font: 500 12px var(--f-mono); color: var(--muted); min-width: 0; }
+.dvpick input { width: 100%; box-sizing: border-box; }
+.dvsel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dvsel select { width: 100%; min-width: 0; box-sizing: border-box; }
+.dvsort { display: flex; align-items: center; gap: 10px; font: 500 12px var(--f-mono); color: var(--muted); }
+.dvsort .switch { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.dvsort .switch button { padding: 6px 4px; }
+.dvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.dvcard { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 10px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
+.dvposter { padding: 0; border: 2px solid var(--edge); border-radius: 6px; overflow: hidden; aspect-ratio: 2 / 3; align-self: start; background: var(--tile); cursor: pointer; box-shadow: none; }
+.dvposter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dvinfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dvname { all: unset; cursor: pointer; font: 600 18px/1.15 var(--f-display); color: var(--ink); overflow-wrap: anywhere; }
+.dvname:focus-visible { outline: 2px solid var(--link); }
+.dvwhen { font: 600 13px var(--f-mono); color: var(--head); }
+.dvmeta { color: var(--muted); font-size: 14px; }
+.dvtags { display: flex; gap: 6px; flex-wrap: wrap; }
+.dvtags i, .tppills i { font-style: normal; font: 500 12px var(--f-mono); padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.dvtags i.dvrate, .tppills i.dvrate { background: color-mix(in srgb, var(--gold) 38%, transparent); }
+.dvadd { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.dvinfo .dvmine { margin-top: auto; align-self: flex-start; text-align: left; }
+.dvload { text-align: center; color: var(--muted); font: 500 13px var(--f-mono); margin: 16px 0; }
+.dvmorebtn { display: block; margin: 16px auto; }
+.dvempty { margin-top: 10px; }
+.dvempty .btn { margin-top: 10px; }
+.dvalerts { display: grid; gap: 8px; }
+.dvalert { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px; border: 2px solid var(--edge); border-left: 7px solid var(--teal); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; box-shadow: none; }
+.dvalert.out, .dvalert.soon { border-left-color: var(--okc); } .dvalert.late { border-left-color: var(--red); } .dvalert.date { border-left-color: var(--gold); }
+.dvalert.new b::after { content: "New"; margin-left: 8px; font: 600 10px var(--f-mono); padding: 1px 6px; border-radius: 99px; background: var(--red); color: var(--cream); vertical-align: 2px; }
+.dvalert img { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; flex: none; }
+.dvalert span { display: flex; flex-direction: column; min-width: 0; }
+.dvalert b { font: 600 16px var(--f-display); } .dvalert small { color: var(--muted); font-size: 14px; }
+.dvweek { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; overscroll-behavior-x: contain; }
+.dvweek::-webkit-scrollbar { display: none; }
+.dvweek button { flex: 0 0 96px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); display: flex; flex-direction: column; gap: 3px; cursor: pointer; box-shadow: none; font: inherit; }
+.dvweek img { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; border: 2px solid var(--edge); box-sizing: border-box; }
+.dvweek .wish img { outline: 3px solid var(--gold); outline-offset: -1px; }
+.dvweek b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dvweek small { color: var(--muted); font: 500 11px var(--f-mono); }
+nav.tabs.botnav button.dot .ic::after { content: ""; position: absolute; top: 1px; left: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--surface); }
+.dvnchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 4px; padding: 2px; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+.dvnchips::-webkit-scrollbar { display: none; } .dvnchips button { white-space: nowrap; }
+.dvnlead { display: block; margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--surface); border: 2.5px solid var(--edge); box-shadow: 3px 3px 0 var(--edge); color: var(--ink); text-decoration: none; }
+.dvnlimg { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--tile); border-bottom: 2px solid var(--edge); }
+.dvnlimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dvnltxt { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
+.dvnltxt b { font: 600 21px/1.2 var(--f-display); }
+.dvnday { margin: 20px 0 2px; }
+.dvnitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); color: var(--ink); text-decoration: none; }
+.dvnitem img { width: 92px; height: 62px; object-fit: cover; border-radius: 8px; }
+.dvntxt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dvntxt b { font: 600 16px/1.3 var(--f-body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dvnmeta { display: flex; flex-wrap: wrap; gap: 0 10px; font: 500 11.5px var(--f-mono); color: var(--muted); }
+.dvnsum { font-size: 15px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dvntags { display: flex; flex-wrap: wrap; gap: 5px; }
+.dvntag { font-style: normal; font: 600 11px var(--f-mono); padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 38%, transparent); }
+.dvnfoot { font: 500 12px var(--f-mono); color: var(--muted); margin-top: 16px; }
+/* a film's page */
+.sheet.tpsheet { width: min(640px, 100%); max-height: min(92vh, 980px); padding: 0; gap: 0; overflow: hidden; }
+.sheetov:has(.tpsheet) { overscroll-behavior: contain; }
+html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
+.tpsheet .shx { z-index: 4; background: #000a; color: #fff; border-color: transparent; }
+.tpback { position: absolute; top: 8px; left: 8px; z-index: 4; width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; background: #000a; color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: none; }
+.tpback[hidden] { display: none; } .tpback svg { width: 18px; height: 18px; }
+.tpbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 20px; border-radius: 13px; }
+.tpban { height: 200px; background: var(--ban, none) center / cover, linear-gradient(135deg, var(--teal), var(--maroon)); position: relative; }
+.tpban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, var(--surface)); }
+.tphero { display: flex; gap: 14px; align-items: flex-end; padding: 0 18px; margin-top: -84px; position: relative; }
+.tppost { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; border: 2.5px solid var(--edge); box-shadow: 3px 3px 0 var(--edge); flex: none; background: var(--tile); }
+.tphtxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-bottom: 4px; }
+.tphtxt h2 { margin: 0; font: 700 25px/1.1 var(--f-display); overflow-wrap: anywhere; }
+.tppills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+.tpadd { margin: 14px 18px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.tpsec { padding: 22px 18px 0; }
+.tptag { margin: 0 0 6px; font: italic 600 16px var(--f-display); }
+.tpabout { margin: 0; line-height: 1.55; font-size: 16px; }
+.tprow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 4px; overscroll-behavior-x: contain; }
+.tprow::-webkit-scrollbar { display: none; }
+.tpvid { position: relative; flex: 0 0 min(320px, 82%); aspect-ratio: 16 / 9; border: 2px solid var(--edge); padding: 0; border-radius: 10px; overflow: hidden; background: #000; scroll-snap-align: start; cursor: pointer; box-shadow: none; }
+.tpvid img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+.tpvid iframe { width: 100%; height: 100%; border: 0; display: block; }
+.tpplay { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
+.tpplay svg { width: 26px; height: 26px; margin-left: 3px; }
+.tpvid em { position: absolute; left: 10px; right: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-align: left; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 2px solid var(--edge); padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: var(--tile); cursor: pointer; box-shadow: none; }
+.tpshots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tpsim button, .tpcast > div { flex: 0 0 100px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; box-shadow: none; }
+.tpcast > div { cursor: default; flex-basis: 86px; }
+.tpsim img, .tpcast img, .tpnoface { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; border: 2px solid var(--edge); box-sizing: border-box; background: var(--tile); display: block; }
+.tpsim b, .tpcast b { font: 600 14px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tpsim small, .tpcast small { color: var(--muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tprel { list-style: none; margin: 0; padding: 0; }
+.tprel li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.tprel li span { color: var(--muted); flex: none; } .tprel li b { font-weight: 600; text-align: right; }
+.tpsrc { display: inline-block; margin-top: 8px; color: var(--link); font: 500 13px var(--f-mono); }
+.tplinks { display: flex; flex-wrap: wrap; gap: 8px; } .tplinks a { text-decoration: none; }
+.tpshot { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.92); display: grid; place-items: center; }
+.tpshot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tpshot button { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 0; padding: 0; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.14); border-radius: 50%; cursor: pointer; box-shadow: none; }
+.tpsp { left: 10px; } .tpsn { right: 10px; }
+.tplink { cursor: pointer; } .tplink:hover { text-decoration: underline; }
 </style>
 
 </head>
@@ -1924,6 +2041,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
     <button role="tab" id="tab-diary" aria-selected="false" data-view="diary"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M9 7.5h7"/></svg><span class="count" id="diaryCount"></span></span><span class="lb">Diary</span></button>
     <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><path d="M16.2 7.3l3.6-1 3 13.6-3.7 1Z" transform="translate(-1.6 0)"/></svg><span class="count" id="shelfTabCount"></span></span><span class="lb">Shelf</span></button>
     <button role="tab" id="tab-taste" aria-selected="false" data-view="taste"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 5.5-3 9.5H7L4 8.5Z"/><path d="M12 8l3.5 2.5-1.3 4H9.8l-1.3-4Z"/></svg></span><span class="lb">Taste</span></button>
+    <button role="tab" id="tab-discover" aria-selected="false" data-view="discover"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/></svg></span><span class="lb">Discover</span></button>
     <button role="tab" id="tab-friends" aria-selected="false" data-view="friends"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.7 2.7-6 6-6s6 2.3 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.8.1 4.5 2.2 4.5 5.4"/></svg></span><span class="lb">Friends</span><span class="count" id="duoCount"></span></button>
   </nav>
 
@@ -2232,6 +2350,20 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
   </div>
 
   <!-- FRIENDS -->
+  <!-- DISCOVER -->
+  <section class="view" id="view-discover" hidden>
+    <div class="switch dvtabs" id="dvTabs" role="group" aria-label="Find films or news">
+      <button type="button" data-dvt="find" aria-pressed="true">Find</button>
+      <button type="button" data-dvt="news" aria-pressed="false">News</button>
+    </div>
+    <div id="dvFind">
+      <label class="dvq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dvQ" type="search" placeholder="Search any film by name" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search any film by name"><button type="button" class="dvclr" id="dvQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
+      <div id="dvSearch" hidden></div>
+      <div id="dvBrowse"></div>
+    </div>
+    <div id="dvNews" hidden></div>
+  </section>
+
   <section class="view" id="view-friends" hidden>
     <div class="empty-state" id="frSignedOut"><strong>Friends need sync</strong>Sign in with Google in ⚙ Settings, then share your diary and add friends with their code. If you opened an invite link, your friend is added as soon as you sign in.</div>
     <div id="frBody" class="subpart" hidden>
@@ -3680,13 +3812,14 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
   const d = $(t.dataset.sec); showView("settings"); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); } });
 function showView(v) {
   const rate = v === "mine" || v === "scale";
-  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends";
+  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
   if (v === "settings") renderTrash();
+  if (v === "discover") renderDiscover();
   if (v === "shelf") { renderShelf(); renderWatchlist(); renderLists(); }
   if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
   if (v === "taste" && tasteDirty) renderTaste();
-  ["scale", "diary", "shelf", "taste", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
+  ["scale", "diary", "shelf", "taste", "discover", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
@@ -5976,7 +6109,7 @@ function setShelfSub(v) {
 }
 document.querySelectorAll("#shelfSwitch button").forEach(b => b.addEventListener("click", () => setShelfSub(b.dataset.sub)));
 function renderWatchlist() {
-  const vis = wlVisible(); $("subWlCount").textContent = vis.length ? String(vis.length) : "";
+  const vis = wlVisible(); try { dvAlertDot(); } catch (e) {} $("subWlCount").textContent = vis.length ? String(vis.length) : "";
   if (vis.length) setTimeout(ensureWlMeta, 1200);
   if ($("view-shelf").hidden || shelfSub !== "watch") return;
   const list = $("wlList"); list.replaceChildren();
@@ -5994,8 +6127,10 @@ function renderWatchlist() {
     const left = document.createElement("div"); left.className = "sleft";
     const info = document.createElement("div"); info.className = "sinfo";
     if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
-    const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
-    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
+    const t = document.createElement("div"); t.className = "stt tplink"; t.textContent = it.name; t.tabIndex = 0; t.setAttribute("role", "button");
+    const openT = () => { const p = cleanPoster(it.poster); tpOpenFor(it.name, it.year, (p && p.tmdbId) || it.tmdb); };
+    t.addEventListener("click", openT); t.addEventListener("keydown", e => { if (e.key === "Enter") openT(); });
+    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.rel && it.rel > today() ? "out " + dvWhen(it.rel) : "", it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
     info.append(t, sub); left.append(info);
     const act = document.createElement("div"); act.className = "sact";
     const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now || readParked()[it.k] ? "Continue" : "Watched it";
@@ -6388,6 +6523,8 @@ function moreSheet(f) {
     const item = (label, sub, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "moreitem" + (cls ? " " + cls : ""); const t = document.createElement("b"); t.textContent = label; const s2 = document.createElement("small"); s2.textContent = sub; b.append(t, s2); b.addEventListener("click", () => fn(b, t, s2)); box.appendChild(b); return b; };
     item("+ Add to a list", "Put it on one of your lists, or start a new one", () => { close(); addToListSheet(f); });
     item("Rewatch", "Log a new viewing; this one stays in your diary", () => { close(); startRewatch(f); });
+    item("About this film", "Trailers, cast, where to watch, news", () => { close(); tpOpenFilm(f); });
+    item("Films like this", "Recommendations based on this film", () => { close(); tpOpenFilm(f, true); });
     if (f.title) item("Open on Letterboxd ↗", "Search for it on letterboxd.com", () => { window.open("https://letterboxd.com/search/films/" + encodeURIComponent(f.title) + "/", "_blank", "noopener"); close(); });
     c.append(h, box);
   });
@@ -7571,8 +7708,468 @@ function paintOnline() {
 }
 window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
+/* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
+var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.13.1";
+var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
+var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
+var DV_RANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
+var DV_GNAME = {}; DV_GEN.forEach(function (g) { DV_GNAME[g[0]] = g[1]; }); DV_GNAME["10770"] = "TV film";
+var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", prov: [], genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} if (!Array.isArray(d.prov)) d.prov = []; return d; })();
+var dvRes = [], dvPage = 0, dvMore = false, dvBusy = false, dvKey = "", dvQ = "", dvQT = null, dvSR = [], dvSQ = "", dvSBusy = false, dvWeek = null, dvWeekAt = 0, dvNews = null, dvNewsBusy = null, wlRelBusy = false;
+var dvProv = (function () { try { var c = JSON.parse(localStorage.getItem("fs-dvprov") || "null"); if (c && Date.now() - c.at < 7 * 864e5 && Array.isArray(c.list)) return c.list; } catch (e) {} return null; })();
+function dvSave() { try { localStorage.setItem("fs-disc", JSON.stringify(dv)); } catch (e) {} }
+function dvDay(n) { var d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function dvParse(s) { return new Date(s + "T00:00:00"); }
+function dvLangName(c) { var l = DV_LANG.find(function (x) { return x[0] === c; }); if (l) return l[1]; try { return new Intl.DisplayNames(["en"], { type: "language" }).of(c); } catch (e) { return c.toUpperCase(); } }
+function dvDates() {
+  var t = new Date(), y = t.getFullYear(), m = t.getMonth(), td = today(), p = function (n) { return String(n).padStart(2, "0"); };
+  if (dv.range === "soon") return [td, dvDay(120)];
+  if (dv.range === "month") return [y + "-" + p(m + 1) + "-01", y + "-" + p(m + 1) + "-" + p(new Date(y, m + 1, 0).getDate())];
+  if (dv.range === "out") return [dvDay(-45), td];
+  if (dv.range === "year") return [y + "-01-01", y + "-12-31"];
+  if (dv.range === "next") return [(y + 1) + "-01-01", (y + 1) + "-12-31"];
+  if (dv.range === "pick") return [dv.from || "", dv.to || ""];
+  return ["", ""];
+}
+function dvWhen(r) {
+  if (!r) return "Date unknown";
+  var d = dvParse(r), days = Math.round((d - dvParse(today())) / 864e5);
+  var s = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return days === 0 ? "Out today" : days > 0 && days < 14 ? s + " · in " + days + (days === 1 ? " day" : " days") : s;
+}
+function dvAgo(t) { var m = Math.round((Date.now() - t) / 6e4); if (m < 60) return Math.max(1, m) + " min ago"; var h = Math.round(m / 60); if (h < 24) return h + "h ago"; var d = Math.round(h / 24); return d === 1 ? "yesterday" : d < 7 ? d + " days ago" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+function dvShape(r) {
+  return { id: r.id, name: String(r.title || r.original_title || "Untitled"), year: (r.release_date || "").slice(0, 4), released: r.release_date || "", poster: r.poster_path || "",
+    genres: (r.genre_ids || []).map(function (id) { return DV_GNAME[id]; }).filter(Boolean), lang: r.original_language || "", rating: r.vote_count >= 20 && r.vote_average ? r.vote_average : null };
+}
+/* is it already yours? same TMDB id, or same name and year (a remake with the same name is a different film) */
+function dvMine(x) {
+  var id = Number(x.id) || 0, ln = looseName(x.name);
+  var same = function (name, year) { return looseName(name) === ln && (!year || !x.year || String(year) === String(x.year)); };
+  var fs = films.filter(function (f) { var pp = posterOf(f), t = parseTitle(f.title || ""); if (id && pp && pp.tmdbId) return pp.tmdbId === id; return same(t.q, t.year); });
+  if (fs.length) { fs.sort(function (a, b) { return (b.watched || "").localeCompare(a.watched || ""); }); return { kind: "diary", f: fs[0] }; }
+  var w = watchlist.find(function (it) { var p = cleanPoster(it.poster), tid = (p && p.tmdbId) || it.tmdb; if (id && tid) return tid === id; return same(it.name, it.year); });
+  if (w) return { kind: "watch", it: w };
+  var s = shelf.find(function (it) { return same(it.name, it.year); });
+  return s ? { kind: "shelf", it: s } : null;
+}
+function dvMineTxt(m) { return m.kind === "diary" ? "In your diary · " + (isRated(m.f) ? starTxt(m.f) : "watched") : m.kind === "watch" ? "On your watchlist" : "On your shelf · Score it"; }
+function dvMineGo(m) {
+  dvClose();
+  if (m.kind === "diary") openInDiary(m.f);
+  else if (m.kind === "watch") { showView("shelf"); setShelfSub("watch"); }
+  else scoreFromShelf(m.it, document.createElement("button"));
+}
+function dvAddWatch(x) {
+  var k = shelfKey(x.name, x.year); if (watchlist.some(function (w) { return w.k === k; })) return;
+  saveWatchlist([{ k: k, name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }), tmdb: x.id, rel: x.released || "", addedAt: Date.now() }].concat(watchlist));
+  flashToast("Added “" + x.name + "” to your watchlist");
+}
+function dvSeen(x) { dvClose(); scoreFromDiscover({ k: shelfKey(x.name, x.year), name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }) }); }
+/* "Watched it" on a film that isn't on any of your lists: start scoring it on the Rate tab */
+function scoreFromDiscover(it) {
+  var F = forms.scale;
+  if (F.editingId && hasProgress(F)) { showView("scale"); flashToast("Save or cancel the entry you're editing first"); return; }
+  showView("scale"); var parked = parkCurrent(); clearForm();
+  F.title = it.name + (it.year ? " (" + it.year + ")" : ""); F.watched = today(); F.poster = it.poster || null; F.filmKey = it.k; F.keyTitle = F.title;
+  var back = takeParked(it.k) || takeParked(filmKeyOf(F.title)); if (back) applyParked(F, back, it.k);
+  loadFields(); render(); saveDraft();
+  setStatus(back ? "Back to “" + F.title + "”. Your scoring so far is still here." : "Scoring “" + F.title + "”. Give it a gut rating first." + (parked ? " Your other film is waiting under Unfinished." : ""));
+}
+
+function renderDiscover() {
+  document.querySelectorAll("#dvTabs [data-dvt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dvt === dv.tab)); });
+  $("dvFind").hidden = dv.tab !== "find"; $("dvNews").hidden = dv.tab !== "news";
+  if (dv.tab === "find") renderFind(); else renderDvNews();
+  wlRelRefresh();
+}
+function renderFind() {
+  var searching = !!dvQ.trim(); $("dvSearch").hidden = !searching; $("dvBrowse").hidden = searching; $("dvQClr").hidden = !searching;
+  if (searching) { dvPaintSearch(); return; }
+  setTimeout(dvAlertsSeen, 1500); /* seeing the watchlist alerts clears the dot */
+  var chip = function (a, v, l, on) { return '<button type="button" ' + a + '="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + "</button>"; };
+  var sel = function (id, list, v, lab) { return '<select class="field" id="' + id + '" aria-label="' + lab + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
+  var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvchips" role="group" aria-label="Release date">' + DV_RANGE.map(function (r) { return chip("data-dvr", r[0], r[1], dv.range === r[0]); }).join("") + "</div>" +
+    (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") +
+    (dvProv && dvProv.length ? '<div class="dvchips" role="group" aria-label="Streaming in Israel">' + dvProv.map(function (p) { return chip("data-dvp", String(p.id), p.name, dv.prov.indexOf(String(p.id)) >= 0); }).join("") + "</div>" : "") +
+    '<div class="dvsel">' + sel("dvGenre", DV_GEN, dv.genre, "Genre") + sel("dvLang", DV_LANG, dv.lang, "Language") + sel("dvMin", [["", "Any rating"], ["6", "Rated 6+"], ["7", "Rated 7+"], ["8", "Rated 8+"]], dv.min, "Minimum rating") + "</div>" +
+    '<div class="dvsort" role="group" aria-label="Sort"><span>Sort by</span><div class="switch">' + [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]].map(function (s) { return '<button type="button" data-dvs="' + s[0] + '" aria-pressed="' + (dv.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>" +
+    '<div id="dvRes"></div>';
+  $("dvBrowse").innerHTML = h;
+  dvLoad(false); dvWeekLoad(); if (!dvProv) dvProvLoad();
+}
+function dvProvLoad() {
+  dvProv = [];
+  tmdb("/watch/providers/movie", { watch_region: "IL" }).then(function (j) {
+    dvProv = (j.results || []).filter(function (p) { return p.display_priorities && p.display_priorities.IL != null; }).sort(function (a, b) { return a.display_priorities.IL - b.display_priorities.IL; })
+      .slice(0, 8).map(function (p) { return { id: p.provider_id, name: String(p.provider_name).replace(/ Amazon Channel$/, "") }; });
+    try { localStorage.setItem("fs-dvprov", JSON.stringify({ at: Date.now(), list: dvProv })); } catch (e) {}
+    if (!$("view-discover").hidden && dv.tab === "find" && !dvQ.trim() && dvProv.length) renderFind();
+  }).catch(function () {});
+}
+function dvParams(page) {
+  var dd = dvDates(), p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : "popularity.desc" };
+  if (dd[0]) p["primary_release_date.gte"] = dd[0]; if (dd[1]) p["primary_release_date.lte"] = dd[1];
+  if (dv.genre) p.with_genres = dv.genre; if (dv.lang) p.with_original_language = dv.lang;
+  if (dv.min) { p["vote_average.gte"] = dv.min; p["vote_count.gte"] = 50; }
+  if (dv.sort === "rating") p["vote_count.gte"] = 150;
+  if (dv.prov.length) { p.with_watch_providers = dv.prov.join("|"); p.watch_region = "IL"; p.with_watch_monetization_types = "flatrate|free|ads"; }
+  return p;
+}
+/* Release date sort: TMDB's own date sort is flooded with tiny films, so each batch is the 40 most popular, then put in date order */
+function dvLoad(more) {
+  var key = JSON.stringify([dvDates(), dv.prov, dv.genre, dv.lang, dv.min, dv.sort]);
+  if (!more && key === dvKey && (dvRes.length || dvBusy)) { dvPaint(); return; }
+  if (!more) { dvRes = []; dvPage = 0; dvKey = key; }
+  if (!getKey()) { $("dvRes").innerHTML = '<div class="empty-state dvempty">Discover needs a TMDB key. Add one in ⚙ Settings.</div>'; return; }
+  dvBusy = true; dvPaint(); var pg = dvPage;
+  Promise.all([tmdb("/discover/movie", dvParams(pg + 1)), tmdb("/discover/movie", dvParams(pg + 2)).catch(function () { return { results: [] }; })]).then(function (js) {
+    if (key !== dvKey) return;
+    var seen = new Set(dvRes.map(function (x) { return x.id; })), batch = [];
+    js.forEach(function (j) { (j.results || []).forEach(function (r) { if (r.poster_path && !seen.has(r.id)) { seen.add(r.id); batch.push(dvShape(r)); } }); });
+    if (dv.sort === "date") { var asc = dv.range !== "out" && dv.range !== "any"; batch.sort(function (a, b) { return asc ? (a.released || "9").localeCompare(b.released || "9") : (b.released || "").localeCompare(a.released || ""); }); }
+    dvRes = dvRes.concat(batch); dvPage = pg + 2; dvMore = (js[0].total_pages || 1) > dvPage; dvBusy = false; dvPaint();
+  }).catch(function (e) {
+    if (key !== dvKey) return; dvBusy = false;
+    $("dvRes").innerHTML = '<div class="empty-state dvempty">' + (e && e.code === "badkey" ? "Your TMDB key isn't working. Check ⚙ Settings." : navigator.onLine === false ? "You're offline." : "Couldn't load films right now. Try again in a moment.") + "</div>";
+  });
+}
+function dvPaint() {
+  var el = $("dvRes"); if (!el) return;
+  if (!dvRes.length) { el.innerHTML = dvBusy ? '<p class="dvload">Finding films…</p>' : '<div class="empty-state dvempty">No films match. Try a wider date range or fewer filters.</div>'; return; }
+  el.innerHTML = dvCards(dvRes, "b") + (dvBusy ? '<p class="dvload">Loading…</p>' : dvMore ? '<button type="button" class="btn dvmorebtn" id="dvMore">Show more</button>' : "");
+}
+function dvCards(list, src) {
+  return '<div class="dvgrid">' + list.map(function (x, i) {
+    var m = dvMine(x);
+    return '<article class="dvcard">' +
+      '<button type="button" class="dvposter" data-dvopen="' + x.id + '" aria-label="' + esc(x.name) + ' details">' + (x.poster ? '<img src="' + IMG + "w185" + esc(x.poster) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
+      '<div class="dvinfo"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.name) + '</button><span class="dvwhen">' + esc(dvWhen(x.released)) + "</span>" +
+      '<span class="dvmeta">' + esc([x.genres.slice(0, 2).join(", "), x.lang && x.lang !== "en" ? dvLangName(x.lang) : ""].filter(Boolean).join(" · ")) + "</span>" +
+      (x.rating ? '<span class="dvtags"><i class="dvrate">★ ' + x.rating.toFixed(1) + "</i></span>" : "") +
+      (m ? '<button type="button" class="btn small dvmine" data-dvmine="' + i + '" data-src="' + src + '">' + esc(dvMineTxt(m)) + "</button>" :
+        '<div class="dvadd"><button type="button" class="btn small primary" data-dvadd="watch" data-src="' + src + '" data-i="' + i + '">+ Watchlist</button><button type="button" class="btn small" data-dvadd="seen" data-src="' + src + '" data-i="' + i + '">Watched it</button></div>') +
+      "</div></article>";
+  }).join("") + "</div>";
+}
+function dvRepaint() { dvPaint(); if (dvQ.trim()) dvPaintSearch(); dvWeekPaint(); }
+/* search by name: while there's text in the box, only results show (the box itself is never redrawn, so the phone keyboard stays open) */
+function dvPaintSearch() {
+  var el = $("dvSearch"), q = dvQ.trim();
+  if (dvSQ !== q || dvSBusy) { el.innerHTML = '<p class="dvload">Searching…</p>'; return; }
+  el.innerHTML = dvSR.length ? dvCards(dvSR, "s") : '<div class="empty-state dvempty">No films called “' + esc(q) + "”.</div>";
+}
+function dvSearch() {
+  var q = dvQ.trim(); if (!q) return; dvSBusy = true; dvPaintSearch(); var t = parseTitle(q);
+  tmdb("/search/movie", { query: t.q, include_adult: "false", primary_release_year: t.year || undefined }).then(function (j) {
+    if (q !== dvQ.trim()) return; dvSR = (j.results || []).filter(function (r) { return r.poster_path; }).slice(0, 20).map(dvShape); dvSQ = q; dvSBusy = false; dvPaintSearch();
+  }).catch(function () { if (q !== dvQ.trim()) return; dvSBusy = false; $("dvSearch").innerHTML = '<div class="empty-state dvempty">Search isn\'t working right now.</div>'; });
+}
+/* watchlist alerts: out today, out in the next 7 days, got a release date, delayed or moved earlier (last 30 days) */
+function dvAlerts() {
+  var td = today(), wk = dvDay(7), back = dvDay(-30), seen = {}, out = [];
+  try { seen = JSON.parse(localStorage.getItem("fs-dvseen") || "{}"); } catch (e) {}
+  wlVisible().forEach(function (it) {
+    var r = it.rel || "";
+    if (r && r === td) out.push({ it: it, k: "out:" + r, t: "Out today", c: "out" });
+    else if (r && r > td && r <= wk) out.push({ it: it, k: "soon:" + r, t: "Out " + dvWhen(r).replace(/ · in /, ", in "), c: "soon" });
+    else if (it.relChange && it.relChange.at >= back && it.relChange.to === r && r) {
+      var ch = it.relChange;
+      out.push({ it: it, k: "chg:" + ch.from + ">" + ch.to, t: !ch.from ? "Got a release date: " + dvWhen(r) : ch.to > ch.from ? "Delayed to " + dvWhen(r) : "Moved earlier: " + dvWhen(r), c: ch.from && ch.to > ch.from ? "late" : "date" });
+    }
+  });
+  out.forEach(function (a) { a.seen = !!seen[a.it.k + "|" + a.k]; });
+  return out;
+}
+function dvAlertsHTML() {
+  var al = dvAlerts(); if (!al.length) return "";
+  return '<section class="dvsec"><h3>Your watchlist</h3><div class="dvalerts">' + al.map(function (a) {
+    var p = cleanPoster(a.it.poster), id = (p && p.tmdbId) || a.it.tmdb || "";
+    return '<button type="button" class="dvalert ' + a.c + (a.seen ? "" : " new") + '" data-dvopen="' + esc(String(id)) + '" data-dvwl="' + esc(a.it.k) + '">' + (p ? '<img src="' + IMG + "w92" + esc(p.path) + '" alt="">' : "") + "<span><b>" + esc(a.it.name) + "</b><small>" + esc(a.t) + "</small></span></button>";
+  }).join("") + "</div></section>";
+}
+function dvAlertDot() { var b = $("tab-discover"); if (b) b.classList.toggle("dot", dvAlerts().some(function (a) { return !a.seen; })); }
+function dvAlertsSeen() {
+  if ($("view-discover").hidden || dv.tab !== "find") return;
+  var seen = {}; try { seen = JSON.parse(localStorage.getItem("fs-dvseen") || "{}"); } catch (e) {}
+  dvAlerts().forEach(function (a) { seen[a.it.k + "|" + a.k] = 1; }); try { localStorage.setItem("fs-dvseen", JSON.stringify(seen)); } catch (e) {} dvAlertDot();
+}
+/* once a week, look up the release date of watchlist films that are new or still to come; a change is kept on the item so every device sees it */
+async function wlRelRefresh() {
+  if (wlRelBusy || !getKey() || navigator.onLine === false) return;
+  var at = {}, y = new Date().getFullYear(), now = Date.now(), got = {};
+  try { at = JSON.parse(localStorage.getItem("fs-wlrel") || "{}"); } catch (e) {}
+  var todo = wlVisible().filter(function (it) { return (!it.year || +it.year >= y - 1) && (!at[it.k] || now - at[it.k] > 7 * 864e5); }).slice(0, 40);
+  if (!todo.length) return; wlRelBusy = true;
+  var one = async function (it) {
+    var id = (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)];
+    if (!id) { var d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; if (!id) { at[it.k] = now; return; } }
+    var m = await tmdb("/movie/" + id, {}); got[it.k] = { rel: m.release_date || "", id: id }; at[it.k] = now;
+  };
+  var q = todo.slice(), w = async function () { while (q.length) { var it = q.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") q.length = 0; } } };
+  await Promise.all([w(), w(), w(), w()]); wlRelBusy = false;
+  try { localStorage.setItem("fs-wlrel", JSON.stringify(at)); } catch (e) {}
+  var changed = false, td = today();
+  var next = watchlist.map(function (it) {
+    var g = got[it.k]; if (!g) return it; var n = Object.assign({}, it);
+    if (!n.tmdb) { n.tmdb = g.id; changed = true; }
+    if (g.rel !== (it.rel || "") || !("rel" in it)) { if ("rel" in it) n.relChange = { from: it.rel || "", to: g.rel, at: td }; n.rel = g.rel; changed = true; }
+    return n;
+  });
+  if (changed) saveWatchlist(next);
+  dvAlertDot();
+  if (changed && !$("view-discover").hidden && dv.tab === "find" && !dvQ.trim()) renderFind();
+}
+/* what's coming out in the next 7 days, your watchlist films first */
+function dvWeekLoad() {
+  if (!$("dvWeek")) return;
+  if (dvWeek && Date.now() - dvWeekAt < 36e5) return dvWeekPaint();
+  if (!getKey()) return;
+  tmdb("/discover/movie", { "primary_release_date.gte": today(), "primary_release_date.lte": dvDay(7), sort_by: "popularity.desc", include_adult: "false", page: 1 })
+    .then(function (j) { dvWeek = (j.results || []).filter(function (r) { return r.poster_path && r.release_date; }).map(dvShape); dvWeekAt = Date.now(); dvWeekPaint(); })
+    .catch(function () { dvWeek = []; dvWeekPaint(); });
+}
+function dvWeekPaint() {
+  var el = $("dvWeek"); if (!el || !dvWeek) return;
+  var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, wish: m && m.kind === "watch" ? 1 : 0 }; })
+    .sort(function (a, b) { return (b.wish - a.wish) || a.x.released.localeCompare(b.x.released); }).slice(0, 16);
+  if (!list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
+    var day = o.x.released === today() ? "Today" : dvParse(o.x.released).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+    return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.wish ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(o.x.poster) + '" alt="" loading="lazy"><b>' + esc(o.x.name) + "</b><small>" + esc(day) + (o.wish ? " · Watchlist" : "") + "</small></button>";
+  }).join("") + "</div></section>";
+}
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "dvQ") return; dvQ = e.target.value; clearTimeout(dvQT);
+  var s = !!dvQ.trim(); $("dvSearch").hidden = !s; $("dvBrowse").hidden = s; $("dvQClr").hidden = !s;
+  if (!s) { if (!$("dvBrowse").innerHTML) renderFind(); return; }
+  if (dvSQ !== dvQ.trim()) $("dvSearch").innerHTML = '<p class="dvload">Searching…</p>';
+  dvQT = setTimeout(dvSearch, 350);
+});
+document.addEventListener("click", function (e) {
+  var t = e.target, b; if (!t.closest || !t.closest("#view-discover")) return;
+  if ((b = t.closest("#dvQClr"))) { dvQ = ""; $("dvQ").value = ""; $("dvSearch").hidden = true; $("dvBrowse").hidden = false; b.hidden = true; if (!$("dvBrowse").innerHTML) renderFind(); $("dvQ").focus(); return; }
+  if ((b = t.closest("[data-dvt]"))) { dv.tab = b.dataset.dvt; dvSave(); renderDiscover(); return; }
+  if ((b = t.closest("[data-dvr]"))) { dv.range = b.dataset.dvr; dvSave(); renderFind(); return; }
+  if ((b = t.closest("[data-dvp]"))) { var p = b.dataset.dvp, i = dv.prov.indexOf(p); if (i >= 0) dv.prov.splice(i, 1); else dv.prov.push(p); dvSave(); renderFind(); return; }
+  if ((b = t.closest("[data-dvs]"))) { dv.sort = b.dataset.dvs; dvSave(); renderFind(); return; }
+  if ((b = t.closest("#dvMore"))) { dvLoad(true); return; }
+  if ((b = t.closest("[data-dvadd]"))) { var x = (b.dataset.src === "s" ? dvSR : dvRes)[+b.dataset.i]; if (!x) return; if (b.dataset.dvadd === "watch") { dvAddWatch(x); dvRepaint(); } else dvSeen(x); return; }
+  if ((b = t.closest("[data-dvmine]"))) { var x2 = (b.dataset.src === "s" ? dvSR : dvRes)[+b.dataset.dvmine], m = x2 && dvMine(x2); if (m) dvMineGo(m); return; }
+  if ((b = t.closest("[data-dvopen]"))) {
+    if (b.dataset.dvopen) tpOpen(+b.dataset.dvopen, false);
+    else { var it = watchlist.find(function (w) { return w.k === b.dataset.dvwl; }); if (it) tpOpenFor(it.name, it.year, 0); }
+    return;
+  }
+  if ((b = t.closest("[data-dvnf]"))) { dv.news = b.dataset.dvnf; dv.film = ""; dvSave(); renderDvNews(); return; }
+  if ((b = t.closest("[data-dvnt]"))) { dv.film = dv.film === b.dataset.dvnt ? "" : b.dataset.dvnt; dv.news = "mine"; dvSave(); renderDvNews(); return; }
+  if ((b = t.closest("#dvNRetry"))) { dvNews = null; renderDvNews(); return; }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target; if (!t.closest || !t.closest("#view-discover")) return;
+  if (t.id === "dvGenre") dv.genre = t.value; else if (t.id === "dvLang") dv.lang = t.value; else if (t.id === "dvMin") dv.min = t.value;
+  else if (t.id === "dvFrom") dv.from = t.value; else if (t.id === "dvTo") dv.to = t.value; else return;
+  dvSave(); dvLoad(false);
+});
+
+/* news: film sites' headlines (through the Cinecopia news worker), each story matched to your watchlist films and films you saw in the last 30 days */
+function dvWords(s) { return " " + String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[™®©]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim() + " "; }
+function dvNames(name) {
+  var out = []; [dvWords(name), dvWords(String(name).split(/\s*[:–]\s*/)[0])].forEach(function (w) { var bare = w.trim(); if (bare.length < 4 || out.indexOf(w) >= 0 || (bare.indexOf(" ") < 0 && bare.length < 6)) return; out.push(w); });
+  return out;
+}
+function dvHit(name, names, n) {
+  var hay = dvWords(n.title + " " + n.summary);
+  return names.some(function (w) {
+    if (hay.indexOf(w) < 0) return false; if (w.trim().indexOf(" ") >= 0) return true;
+    /* one-word titles ("Sinners") count only when written with a capital, like a title, not as an ordinary word */
+    var raw = String(name).split(/\s*[:–]\s*/)[0].trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("(^|[^A-Za-z])" + raw + "([^A-Za-z]|$)").test(n.title + " " + n.summary);
+  });
+}
+function dvMyNewsFilms() {
+  var since = dvDay(-30), out = wlVisible().map(function (it) { return { k: "w:" + it.k, name: it.name }; });
+  films.forEach(function (f) { if ((f.watched || "") < since) return; var t = parseTitle(f.title || ""); if (t.q && !out.some(function (o) { return looseName(o.name) === looseName(t.q); })) out.push({ k: "d:" + shelfKey(t.q, t.year || ""), name: t.q }); });
+  return out;
+}
+function dvNewsFetch() {
+  if (dvNewsBusy) return dvNewsBusy;
+  dvNewsBusy = fetch(NEWS_URL + "/news").then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
+    dvNews = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("fs-dvnews", JSON.stringify(dvNews)); } catch (e) {} dvNewsBusy = null; return dvNews;
+  }, function (e) { dvNewsBusy = null; throw e; });
+  return dvNewsBusy;
+}
+function dvNewsCached() { if (!dvNews) { try { var c = JSON.parse(localStorage.getItem("fs-dvnews") || "null"); if (c && Date.now() - c.at < 9e5) dvNews = c; } catch (e) {} } return dvNews && Date.now() - dvNews.at < 9e5 ? dvNews : null; }
+function renderDvNews() {
+  var el = $("dvNews"), nd = dvNewsCached();
+  if (!nd) {
+    el.innerHTML = '<p class="dvload">Loading news…</p>';
+    dvNewsFetch().then(function () { if (!$("view-discover").hidden && dv.tab === "news") renderDvNews(); }).catch(function () {
+      el.innerHTML = '<div class="empty-state dvempty">' + (navigator.onLine === false ? "You're offline." : "Couldn't load the news right now.") + '<br><button type="button" class="btn small" id="dvNRetry">Try again</button></div>';
+    });
+    return;
+  }
+  var mine = dvMyNewsFilms().map(function (f) { return { f: f, names: dvNames(f.name) }; }).filter(function (m) { return m.names.length; });
+  var items = nd.results.map(function (n) { return Object.assign({}, n, { films: mine.filter(function (m) { return dvHit(m.f.name, m.names, n); }).map(function (m) { return m.f; }) }); });
+  var cnt = {}, byK = {}; items.forEach(function (n) { n.films.forEach(function (f) { cnt[f.k] = (cnt[f.k] || 0) + 1; byK[f.k] = f; }); });
+  var fl = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }); if (dv.film && !cnt[dv.film]) dv.film = "";
+  var show = items.filter(function (n) { return dv.news === "all" || (dv.film ? n.films.some(function (f) { return f.k === dv.film; }) : n.films.length); });
+  var h = '<div class="dvsort" role="group" aria-label="Which news"><div class="switch"><button type="button" data-dvnf="mine" aria-pressed="' + (dv.news === "mine") + '">Your films</button><button type="button" data-dvnf="all" aria-pressed="' + (dv.news === "all") + '">All headlines</button></div></div>';
+  if (fl.length) h += '<div class="dvchips dvnchips" role="group" aria-label="Your films in the news">' + fl.map(function (k) { return '<button type="button" data-dvnt="' + esc(k) + '" aria-pressed="' + (dv.film === k) + '">' + esc(byK[k].name) + '<span class="n">' + cnt[k] + "</span></button>"; }).join("") + "</div>";
+  if (!show.length) h += '<div class="empty-state dvempty">' + (dv.news === "mine" ? "No news about your watchlist or films you've just seen. Check All headlines." : "No headlines right now.") + "</div>";
+  else {
+    /* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
+    var lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
+    var tags = function (n) { return n.films.length ? '<span class="dvntags">' + n.films.map(function (f) { return '<i class="dvntag">' + esc(f.name) + "</i>"; }).join("") + "</span>" : ""; };
+    var meta = function (n) { return '<span class="dvnmeta"><span>' + esc(n.source) + "</span><span>" + esc(dvAgo(n.date)) + "</span></span>"; };
+    if (lead) h += '<a class="dvnlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="dvnlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span><span class="dvnltxt">' + tags(lead) + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="dvnsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
+    var dayOf = function (t) { var d = Math.round((dvParse(today()) - dvParse(new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10))) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? "This week" : "Earlier"; }, last = "";
+    h += '<div class="dvnlist">' + rest.map(function (n) {
+      var day = dayOf(n.date), head = day !== last ? '<h3 class="dvnday">' + day + "</h3>" : ""; last = day;
+      return head + '<a class="dvnitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="dvntxt">' + tags(n) + "<b>" + esc(n.title) + "</b>" + meta(n) + "</span>" + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
+    }).join("") + "</div>";
+  }
+  h += '<p class="dvnfoot">From Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider · updated ' + esc(dvAgo(nd.at)) + "</p>";
+  el.innerHTML = h;
+}
+/* keep the news worker current: it updates itself from cinecopia.github.io when this app expects a newer version */
+function dvVerLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
+function dvNewsCheck() {
+  if (navigator.onLine === false || location.protocol !== "https:") return;
+  fetch(NEWS_URL + "/version?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.selfUpdate || !dvVerLess(j.version, NEWS_WANT)) return;
+    var last = 0; try { last = +localStorage.getItem("fs-newschk") || 0; localStorage.setItem("fs-newschk", String(Date.now())); } catch (e) {}
+    if (Date.now() - last > 6e5) return fetch(NEWS_URL + "/selfupdate?t=" + Date.now());
+  }).catch(function () {});
+}
+
+/* ---------- A film's page: backdrop, about, trailers, stills, where to watch, cast, news, films like this, release info, links ---------- */
+var tpStack = [], tpCache = {}, tpCur = null, tpCard = null, tpCloseFn = null, tpWantSim = false;
+function tpOpen(id, push) {
+  if (!id) return; if (push && tpCur) tpStack.push(tpCur.id); if (!push) tpStack = [];
+  if (!tpCard || !tpCard.isConnected) {
+    tpCloseFn = openSheet("Film details", function (c) {
+      c.classList.add("tpsheet");
+      var bk = document.createElement("button"); bk.type = "button"; bk.className = "tpback"; bk.id = "tpBack"; bk.hidden = true; bk.setAttribute("aria-label", "Back");
+      bk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+      tpCard = document.createElement("div"); tpCard.className = "tpbody"; c.append(bk, tpCard);
+    });
+  }
+  $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
+  if (tpCache[id]) return tpPaint(tpCache[id]);
+  tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>';
+  var card = tpCard;
+  tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
+    tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
+  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
+}
+function dvClose() { if (tpCloseFn && tpCard && tpCard.isConnected) tpCloseFn(); tpCard = null; tpCur = null; var v = document.querySelector(".tpshot"); if (v) v.remove(); }
+async function tpOpenFor(name, year, id) {
+  if (id) return tpOpen(id, false);
+  try {
+    var d = await tmdb("/search/movie", { query: name, include_adult: "false", primary_release_year: year || undefined }), r = d.results && d.results[0];
+    if (r) tpOpen(r.id, false); else flashToast("Couldn't find “" + name + "” on TMDB");
+  } catch (e) { flashToast("Couldn't reach TMDB"); }
+}
+function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""); tpWantSim = !!sim; tpOpenFor(t.q, t.year, pp && pp.tmdbId); }
+function tpX(o) { return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || "").slice(0, 4), released: o.release_date || "", poster: o.poster_path || "" }; }
+function tpCert(o) {
+  var rs = (o.release_dates && o.release_dates.results) || [];
+  for (var cc of ["IL", "US"]) { var r = rs.find(function (x) { return x.iso_3166_1 === cc; }), c = r && r.release_dates.map(function (d) { return d.certification; }).find(Boolean); if (c) return c; }
+  return "";
+}
+function tpPaint(o) {
+  tpCur = o; var root = tpCard; root._tp = o;
+  var x = tpX(o), m = dvMine(x), sec = function (t, b, cls) { return b ? '<section class="tpsec' + (cls ? " " + cls : "") + '"><h3>' + t + "</h3>" + b + "</section>" : ""; };
+  var rt = o.runtime ? Math.floor(o.runtime / 60) + "h " + (o.runtime % 60) + "m" : "";
+  var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
+    '<div class="tphero">' + (o.poster_path ? '<img class="tppost" src="' + IMG + "w342" + esc(o.poster_path) + '" alt="">' : "") +
+    '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
+  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + (o.vote_count >= 20 ? '<i class="dvrate">★ ' + o.vote_average.toFixed(1) + " on TMDB</i>" : "") + "</div>";
+  /* add it, or open it if it's already yours */
+  if (!m) h += '<div class="tpadd"><button type="button" class="btn primary" data-tpadd="watch">+ Watchlist</button><button type="button" class="btn" data-tpadd="seen">Watched it</button></div>';
+  else if (m.kind === "watch") h += '<div class="tpadd"><button type="button" class="btn" data-tpmine="1">On your watchlist</button><button type="button" class="btn primary" data-tpadd="seenwl">Watched it</button></div>';
+  else h += '<div class="tpadd"><button type="button" class="btn dvmine" data-tpmine="1">' + esc(dvMineTxt(m) + (m.kind === "diary" ? " · Open" : "")) + "</button></div>";
+  if (o.overview) h += sec("About", (o.tagline ? '<p class="tptag">' + esc(o.tagline) + "</p>" : "") + '<p class="tpabout">' + esc(o.overview) + "</p>");
+  /* trailers load only when you tap play */
+  var vids = ((o.videos && o.videos.results) || []).filter(function (v) { return v.site === "YouTube" && /Trailer|Teaser/.test(v.type); })
+    .sort(function (a, b) { return (b.official - a.official) || ((a.type === "Trailer" ? 0 : 1) - (b.type === "Trailer" ? 0 : 1)); }).slice(0, 6);
+  if (vids.length) h += sec(vids.length > 1 ? "Trailers" : "Trailer", '<div class="tprow tpvids">' + vids.map(function (v) {
+    return '<button type="button" class="tpvid" data-yt="' + esc(v.key) + '" aria-label="Play ' + esc(v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.key) + '/hqdefault.jpg" alt="" loading="lazy"><span class="tpplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><em>' + esc(v.name) + "</em></button>"; }).join("") + "</div>");
+  var shots = ((o.images && o.images.backdrops) || []).slice(0, 14); o._shots = shots;
+  if (shots.length) h += sec("Stills", '<div class="tprow tpshots">' + shots.map(function (s, i) { return '<button type="button" data-shot="' + i + '" aria-label="Still ' + (i + 1) + '"><img src="' + IMG + "w500" + esc(s.file_path) + '" alt="" loading="lazy"></button>'; }).join("") + "</div>");
+  var wp = o["watch/providers"] && o["watch/providers"].results && o["watch/providers"].results.IL;
+  if (wp) {
+    var grp = [["flatrate", "Stream"], ["free", "Free"], ["ads", "With ads"], ["rent", "Rent"], ["buy", "Buy"]].map(function (g) { return (wp[g[0]] || []).length ? "<li><span>" + g[1] + "</span><b>" + wp[g[0]].map(function (p) { return esc(p.provider_name); }).join(", ") + "</b></li>" : ""; }).join("");
+    if (grp) h += sec("Where to watch in Israel", '<ul class="tprel">' + grp + "</ul>" + (wp.link ? '<a class="tpsrc" href="' + esc(wp.link) + '" target="_blank" rel="noopener">More on TMDB ↗</a>' : ""));
+  }
+  var cast = ((o.credits && o.credits.cast) || []).slice(0, 15);
+  if (cast.length) h += sec("Cast", '<div class="tprow tpcast">' + cast.map(function (c) { return "<div>" + (c.profile_path ? '<img src="' + IMG + "w185" + esc(c.profile_path) + '" alt="" loading="lazy">' : '<span class="tpnoface"></span>') + "<b>" + esc(c.name) + "</b><small>" + esc(c.character || "") + "</small></div>"; }).join("") + "</div>");
+  h += '<section class="tpsec tpnews" hidden><h3>News</h3><div></div></section>';
+  var simL = (o.recommendations && o.recommendations.results) || []; if (simL.length < 6) simL = simL.concat((o.similar && o.similar.results) || []);
+  var ss = new Set(); simL = simL.filter(function (s) { return s.poster_path && s.id !== o.id && !ss.has(s.id) && ss.add(s.id); }).slice(0, 14);
+  if (simL.length) h += sec("Films like this", '<div class="tprow tpsim">' + simL.map(function (s) { return '<button type="button" data-tpsim="' + s.id + '"><img src="' + IMG + "w185" + esc(s.poster_path) + '" alt="" loading="lazy"><b>' + esc(s.title || s.original_title) + "</b><small>" + esc((s.release_date || "").slice(0, 4)) + (s.vote_count >= 20 ? " · ★ " + s.vote_average.toFixed(1) : "") + "</small></button>"; }).join("") + "</div>", "tpsimsec");
+  /* release info: cinema and digital dates where you are and in the US/UK, then the people who made it */
+  var rows = [], rel = (o.release_dates && o.release_dates.results) || [], first = function (l) { return l.sort(function (a, b) { return a.release_date.localeCompare(b.release_date); })[0]; };
+  [["IL", "Israel"], ["US", "US"], ["GB", "UK"]].forEach(function (c) {
+    var r = rel.find(function (z) { return z.iso_3166_1 === c[0]; }); if (!r) return;
+    var th = first(r.release_dates.filter(function (d) { return d.type === 2 || d.type === 3; })), dg = first(r.release_dates.filter(function (d) { return d.type === 4; }));
+    if (th) rows.push([c[1] + " · cinemas", dvWhen(th.release_date.slice(0, 10))]); if (dg) rows.push([c[1] + " · digital", dvWhen(dg.release_date.slice(0, 10))]);
+  });
+  var crew = (o.credits && o.credits.crew) || [], who = function (re) { var s = []; crew.forEach(function (c) { if (re.test(c.job) && s.indexOf(c.name) < 0) s.push(c.name); }); return s.slice(0, 3).join(", "); };
+  [["Director", /^Director$/], ["Writing", /^(Screenplay|Writer|Story|Novel)$/], ["Cinematography", /^Director of Photography$/], ["Music", /^(Original Music Composer|Music)$/]].forEach(function (r) { var v = who(r[1]); if (v) rows.push([r[0], v]); });
+  var co = (o.production_companies || []).slice(0, 3).map(function (c) { return c.name; }).join(", "); if (co) rows.push(["Studio", co]);
+  if (o.budget) rows.push(["Budget", "$" + (o.budget >= 1e6 ? Math.round(o.budget / 1e6) + "M" : o.budget.toLocaleString("en-US"))]);
+  if (rows.length) h += sec("Release info", '<ul class="tprel">' + rows.map(function (r) { return "<li><span>" + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></li>"; }).join("") + "</ul>");
+  var L = [], imdb = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id;
+  if (imdb) L.push(["IMDb", "https://www.imdb.com/title/" + imdb + "/"]); L.push(["Letterboxd", "https://letterboxd.com/tmdb/" + o.id + "/"]); L.push(["TMDB", "https://www.themoviedb.org/movie/" + o.id]);
+  if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
+  h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
+  root.innerHTML = h; $("tpBack").hidden = !tpStack.length; tpNews(o, root);
+  if (tpWantSim) { tpWantSim = false; var s = root.querySelector(".tpsimsec"); if (s) setTimeout(function () { root.scrollTo({ top: s.offsetTop - 10, behavior: calm() ? "auto" : "smooth" }); }, 120); }
+}
+function tpNews(o, root) {
+  var name = o.title || "", names = dvNames(name); if (!names.length) return;
+  var paint = function (nd) {
+    var box = root.isConnected && root._tp === o ? root.querySelector(".tpnews") : null; if (!box || !nd) return;
+    var hits = nd.results.filter(function (n) { return dvHit(name, names, n); }).slice(0, 5); if (!hits.length) return;
+    box.hidden = false;
+    box.querySelector("div").innerHTML = hits.map(function (n) { return '<a class="dvnitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="dvntxt"><b>' + esc(n.title) + '</b><span class="dvnmeta"><span>' + esc(n.source) + "</span><span>" + esc(dvAgo(n.date)) + "</span></span></span>" + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>"; }).join("");
+  };
+  var nd = dvNewsCached(); if (nd) paint(nd); else dvNewsFetch().then(paint).catch(function () {});
+}
+function tpShot(i) {
+  var sh = tpCur && tpCur._shots; if (!sh || !sh.length) return;
+  var v = document.querySelector(".tpshot");
+  if (!v) {
+    v = document.createElement("div"); v.className = "tpshot"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Still");
+    v.innerHTML = '<img alt="Still"><button type="button" class="tpsp" data-sh="-1" aria-label="Previous">‹</button><button type="button" class="tpsn" data-sh="1" aria-label="Next">›</button>';
+    v.addEventListener("click", function (ev) { var d = ev.target.closest("[data-sh]"), l = tpCur && tpCur._shots; if (d && l) { tpShot((+v.dataset.i + +d.dataset.sh + l.length) % l.length); return; } v.remove(); });
+    document.body.appendChild(v);
+  }
+  v.dataset.i = i; v.querySelector("img").src = IMG + "w1280" + sh[i].file_path;
+}
+document.addEventListener("keydown", function (e) { var v = document.querySelector(".tpshot"); if (v && e.key === "Escape") { e.stopImmediatePropagation(); v.remove(); } }, true);
+document.addEventListener("click", function (e) {
+  var t = e.target, b; if (!t.closest || !t.closest(".tpsheet")) return;
+  if ((b = t.closest("[data-tpsim]"))) { tpOpen(+b.dataset.tpsim, true); return; }
+  if ((b = t.closest("#tpBack"))) { var id = tpStack.pop(); if (id && tpCache[id]) { tpPaint(tpCache[id]); tpCard.scrollTop = 0; } return; }
+  if ((b = t.closest("[data-tpadd]")) && tpCur) {
+    var o = tpCur, x = tpX(o), k = b.dataset.tpadd;
+    if (k === "watch") { dvAddWatch(x); tpPaint(o); if (!$("view-discover").hidden) dvRepaint(); }
+    else if (k === "seenwl") { var m = dvMine(x); dvClose(); if (m && m.kind === "watch") scoreFromWatchlist(m.it, document.createElement("button")); }
+    else dvSeen(x);
+    return;
+  }
+  if ((b = t.closest("[data-tpmine]")) && tpCur) { var m2 = dvMine(tpX(tpCur)); if (m2) dvMineGo(m2); return; }
+  if ((b = t.closest("[data-yt]"))) { b.outerHTML = '<div class="tpvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
+  if ((b = t.closest("[data-shot]"))) { tpShot(+b.dataset.shot); return; }
+});
+setTimeout(function () { dvAlertDot(); wlRelRefresh(); }, 8000);
+setTimeout(dvNewsCheck, 6000);
+
 let startTab = "scale";
-try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "friends", "settings"].includes(t)) startTab = t; } catch (e) {}
+try { const t = localStorage.getItem("fs-tab"); if (["scale", "diary", "shelf", "taste", "discover", "friends", "settings"].includes(t)) startTab = t; } catch (e) {}
 if (inviteFromUrl) startTab = "friends";
 const hadDraft = loadDrafts();
 setSystem("scale");
