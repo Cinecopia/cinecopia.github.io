@@ -7718,7 +7718,7 @@ var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_RANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
 var DV_GNAME = {}; DV_GEN.forEach(function (g) { DV_GNAME[g[0]] = g[1]; }); DV_GNAME["10770"] = "TV film";
-var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} delete d.prov; return d; })();
+var dv = (function () { var d = { tab: "find", range: "soon", from: "", to: "", genre: "", lang: "", min: "", sort: "date", news: "mine", film: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("fs-disc") || "{}")); } catch (e) {} delete d.prov; if (["", "3", "3.5", "4"].indexOf(d.min) < 0) d.min = ""; return d; })();
 var dvRes = [], dvPage = 0, dvMore = false, dvBusy = false, dvKey = "", dvQ = "", dvQT = null, dvSR = [], dvSQ = "", dvSBusy = false, dvWeek = null, dvWeekAt = 0, dvNews = null, dvNewsBusy = null, wlRelBusy = false;
 function dvSave() { try { localStorage.setItem("fs-disc", JSON.stringify(dv)); } catch (e) {} }
 function dvDay(n) { var d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
@@ -7794,7 +7794,7 @@ function renderFind() {
   var sel = function (id, list, v, lab) { return '<select class="field" id="' + id + '" aria-label="' + lab + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
   var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvchips" role="group" aria-label="Release date">' + DV_RANGE.map(function (r) { return chip("data-dvr", r[0], r[1], dv.range === r[0]); }).join("") + "</div>" +
     (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") +
-    '<div class="dvsel">' + sel("dvGenre", DV_GEN, dv.genre, "Genre") + sel("dvLang", DV_LANG, dv.lang, "Language") + sel("dvMin", [["", "Any rating"], ["6", "Rated 6+"], ["7", "Rated 7+"], ["8", "Rated 8+"]], dv.min, "Minimum rating") + "</div>" +
+    '<div class="dvsel">' + sel("dvGenre", DV_GEN, dv.genre, "Genre") + sel("dvLang", DV_LANG, dv.lang, "Language") + sel("dvMin", [["", "Any rating"], ["3", "3★ and up"], ["3.5", "3.5★ and up"], ["4", "4★ and up"]], dv.min, "Minimum Letterboxd rating") + "</div>" +
     '<div class="dvsort" role="group" aria-label="Sort"><span>Sort by</span><div class="switch">' + [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]].map(function (s) { return '<button type="button" data-dvs="' + s[0] + '" aria-pressed="' + (dv.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>" +
     '<div id="dvRes"></div>';
   $("dvBrowse").innerHTML = h;
@@ -7804,24 +7804,37 @@ function dvParams(page) {
   var dd = dvDates(), p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : "popularity.desc" };
   if (dd[0]) p["primary_release_date.gte"] = dd[0]; if (dd[1]) p["primary_release_date.lte"] = dd[1];
   if (dv.genre) p.with_genres = dv.genre; if (dv.lang) p.with_original_language = dv.lang;
-  if (dv.min) { p["vote_average.gte"] = dv.min; p["vote_count.gte"] = 50; }
-  if (dv.sort === "rating") p["vote_count.gte"] = 150;
+  if (dv.min) p["vote_count.gte"] = 20; /* the Letterboxd minimum is applied here in the app, on these */
+  if (dv.sort === "rating") p["vote_count.gte"] = 150; /* candidates by TMDB, then ranked by their Letterboxd average */
   return p;
 }
-/* Release date sort: TMDB's own date sort is flooded with tiny films, so each batch is the 40 most popular, then put in date order */
+/* Release date sort: TMDB's own date sort is flooded with tiny films, so each batch is the 40 most popular, then put in date order.
+   Minimum rating and Top rated use the Letterboxd average: each batch's ratings are looked up first, then filtered and ranked here. */
 function dvLoad(more) {
   var key = JSON.stringify([dvDates(), dv.genre, dv.lang, dv.min, dv.sort]);
   if (!more && key === dvKey && (dvRes.length || dvBusy)) { dvPaint(); return; }
   if (!more) { dvRes = []; dvPage = 0; dvKey = key; }
   if (!getKey()) { $("dvRes").innerHTML = '<div class="empty-state dvempty">Discover needs a TMDB key. Add one in ⚙ Settings.</div>'; return; }
-  dvBusy = true; dvPaint(); var pg = dvPage;
-  Promise.all([tmdb("/discover/movie", dvParams(pg + 1)), tmdb("/discover/movie", dvParams(pg + 2)).catch(function () { return { results: [] }; })]).then(function (js) {
-    if (key !== dvKey) return;
-    var seen = new Set(dvRes.map(function (x) { return x.id; })), batch = [];
-    js.forEach(function (j) { (j.results || []).forEach(function (r) { if (r.poster_path && !seen.has(r.id)) { seen.add(r.id); batch.push(dvShape(r)); } }); });
-    if (dv.sort === "date") { var asc = dv.range !== "out" && dv.range !== "any"; batch.sort(function (a, b) { return asc ? (a.released || "9").localeCompare(b.released || "9") : (b.released || "").localeCompare(a.released || ""); }); }
-    dvRes = dvRes.concat(batch); dvPage = pg + 2; dvMore = (js[0].total_pages || 1) > dvPage; dvBusy = false; dvPaint();
-  }).catch(function (e) {
+  dvBusy = true; dvPaint();
+  var byLb = !!dv.min || dv.sort === "rating", min = parseFloat(dv.min) || 0, added = 0, rounds = 0;
+  var step = function () {
+    var pg = dvPage;
+    return Promise.all([tmdb("/discover/movie", dvParams(pg + 1)), tmdb("/discover/movie", dvParams(pg + 2)).catch(function () { return { results: [] }; })]).then(function (js) {
+      if (key !== dvKey) return;
+      var seen = new Set(dvRes.map(function (x) { return x.id; })), batch = [];
+      js.forEach(function (j) { (j.results || []).forEach(function (r) { if (r.poster_path && !seen.has(r.id)) { seen.add(r.id); batch.push(dvShape(r)); } }); });
+      dvPage = pg + 2; dvMore = (js[0].total_pages || 1) > dvPage;
+      return (byLb ? dvLbEnsure(batch.map(function (x) { return x.id; })) : Promise.resolve()).then(function () {
+        if (key !== dvKey) return;
+        if (min) batch = batch.filter(function (x) { var r = dvScore(x); return r != null && r >= min; });
+        if (dv.sort === "date") { var asc = dv.range !== "out" && dv.range !== "any"; batch.sort(function (a, b) { return asc ? (a.released || "9").localeCompare(b.released || "9") : (b.released || "").localeCompare(a.released || ""); }); }
+        dvRes = dvRes.concat(batch); added += batch.length; rounds++;
+        if (dv.sort === "rating") dvRes.sort(function (a, b) { return (dvScore(b) || 0) - (dvScore(a) || 0); });
+        if (min && added < 10 && dvMore && rounds < 4) { dvPaint(); return step(); } /* few passed the minimum: look further */
+      });
+    });
+  };
+  step().then(function () { if (key !== dvKey) return; dvBusy = false; dvPaint(); }).catch(function (e) {
     if (key !== dvKey) return; dvBusy = false;
     $("dvRes").innerHTML = '<div class="empty-state dvempty">' + (e && e.code === "badkey" ? "Your TMDB key isn't working. Check ⚙ Settings." : navigator.onLine === false ? "You're offline." : "Couldn't load films right now. Try again in a moment.") + "</div>";
   });
@@ -8046,19 +8059,23 @@ function dvRateTxt(el) {
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; el.textContent = dvRateTxt(el); return el.outerHTML; }
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(function (el) { el.textContent = dvRateTxt(el); }); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); }
-function dvLbRun() {
-  if (dvLbDown || navigator.onLine === false) { dvLbPaint(); return; }
-  var ids = []; document.querySelectorAll("[data-lbr]").forEach(function (el) { var id = el.dataset.lbr; if (!dvLbGet(id) && !dvLbAsk.has(id) && ids.indexOf(id) < 0) ids.push(id); });
-  for (var i = 0; i < ids.length; i += 20) (function (chunk) {
+function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return dvLbDown && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
+function dvLbEnsure(ids) {
+  if (dvLbDown || navigator.onLine === false) return Promise.resolve();
+  ids = ids.map(String).filter(function (id, i, a) { return !dvLbGet(id) && a.indexOf(id) === i; });
+  var parts = []; for (var i = 0; i < ids.length; i += 20) parts.push(ids.slice(i, i + 20));
+  return Promise.all(parts.map(function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
-    fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
+    return fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
       chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; });
       if (!chunk.some(function (id) { return got[id] && !got[id].err; })) dvLbDown = true; /* Letterboxd isn't answering the worker: use TMDB's score */
-      try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} dvLbPaint();
-    }).catch(function () { chunk.forEach(function (id) { dvLbAsk.delete(id); }); dvLbDown = true; dvLbPaint(); });
-  })(ids.slice(i, i + 20));
-  dvLbPaint();
+    }).catch(function () { chunk.forEach(function (id) { dvLbAsk.delete(id); }); dvLbDown = true; });
+  })).then(function () { try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} });
+}
+function dvLbRun() {
+  var ids = []; document.querySelectorAll("[data-lbr]").forEach(function (el) { var id = el.dataset.lbr; if (!dvLbAsk.has(id)) ids.push(id); });
+  dvLbPaint(); dvLbEnsure(ids).then(dvLbPaint);
 }
 
 /* ---------- A film's page: backdrop, about, trailers, stills, where to watch, cast, news, films like this, release info, links ---------- */
