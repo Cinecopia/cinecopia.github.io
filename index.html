@@ -2047,6 +2047,7 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tppen { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,8,16,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); color: #fff; }
 .tppen svg { width: 15px; height: 15px; }
 html:has(.tpsheet) .picker { z-index: 70; }
+.tppills i.dvrate { cursor: pointer; } .tppills i.dvrate:not(:empty)::after { content: " ↗"; opacity: .6; font-weight: 400; }
 .tpshot { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.92); display: grid; place-items: center; }
 .tpshot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .tpshot button { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 0; padding: 0; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.14); border-radius: 50%; cursor: pointer; box-shadow: none; }
@@ -8221,7 +8222,7 @@ function dvRtRun() {
   var one = function (x) {
     return fetch(NEWS_URL + "/rt?t=" + encodeURIComponent(x.t) + "&y=" + encodeURIComponent(x.y)).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
       if (j.err) { if (j.err !== "nomatch") dvRtDown = true; else dvRt[x.id] = { v: null, at: Date.now() }; return; }
-      dvRt[x.id] = { v: j.v != null ? j.v : null, at: Date.now() };
+      dvRt[x.id] = { v: j.v != null ? j.v : null, url: /^https:\/\/www\.rottentomatoes\.com\//.test(j.url || "") ? j.url : "", at: Date.now() };
     });
   };
   var w = async function () { while (q.length && !dvRtDown) { var x = q.shift(); try { await one(x); } catch (e) { dvRtDown = true; } dvRtAsk.delete(x.id); if (++n % 4 === 0) dvRtPaint(); } q.forEach(function (x) { dvRtAsk.delete(x.id); }); };
@@ -8347,7 +8348,7 @@ function tpPaint(o) {
   if (o.budget) rows.push(["Budget", "$" + (o.budget >= 1e6 ? Math.round(o.budget / 1e6) + "M" : o.budget.toLocaleString("en-US"))]);
   if (rows.length) h += sec("Release info", '<ul class="tprel">' + rows.map(function (r) { return "<li><span>" + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></li>"; }).join("") + "</ul>");
   var L = [], imdb = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id;
-  if (imdb) L.push(["IMDb", "https://www.imdb.com/title/" + imdb + "/"]); L.push(["Letterboxd", "https://letterboxd.com/tmdb/" + o.id + "/"]); L.push(["TMDB", "https://www.themoviedb.org/movie/" + o.id]);
+  L.push(["TMDB", "https://www.themoviedb.org/movie/" + o.id]); /* Letterboxd, Rotten Tomatoes and IMDb: tap their score pills */
   if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
   h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
   if (pp) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(pp) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
@@ -8365,6 +8366,14 @@ function tpNews(o, root) {
   var nd = dvNewsCached(); if (nd) paint(nd); else dvNewsFetch().then(paint).catch(function () {});
 }
 /* pick another poster for a film you have: it goes on every viewing, the watchlist, the shelf and lists, then the page shows it */
+/* the score pills on a film's page open that site's page for the film */
+function tpPillUrl(el, o) {
+  var name = o.title || o.original_title || "";
+  if (el.dataset.lbr) return el.classList.contains("lbok") ? "https://letterboxd.com/tmdb/" + o.id + "/" : "https://www.themoviedb.org/movie/" + o.id;
+  if (el.dataset.rt) { var c = dvRt[el.dataset.rt]; return (c && c.url) || "https://www.rottentomatoes.com/search?search=" + encodeURIComponent(name); }
+  if (el.dataset.im) { var tt = dvImId[el.dataset.im] || (o.external_ids && o.external_ids.imdb_id) || o.imdb_id; return tt ? "https://www.imdb.com/title/" + tt + "/" : ""; }
+  return "";
+}
 function tpChangePoster(o) {
   var x = tpX(o), m = dvMine(x); if (!m) return;
   var done = function () { setTimeout(function () { if (tpCard && tpCard.isConnected && tpCur === o) { tpPaint(o); } if (!$("view-discover").hidden) dvRepaint(); }, 400); };
@@ -8399,6 +8408,7 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-yt]"))) { b.outerHTML = '<div class="tpvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
   if ((b = t.closest("[data-shot]"))) { tpShot(+b.dataset.shot); return; }
   if ((b = t.closest("[data-tpposter]")) && tpCur) { tpChangePoster(tpCur); return; }
+  if ((b = t.closest(".tppills .dvrate")) && tpCur) { var u = tpPillUrl(b, tpCur); if (u) window.open(u, "_blank", "noopener"); return; }
 });
 setTimeout(function () { dvAlertDot(); wlRelRefresh(); }, 8000);
 setTimeout(dvNewsCheck, 6000);
