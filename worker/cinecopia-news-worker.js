@@ -6,11 +6,12 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.13.1";
+const WORKER_VERSION = "2026.12.13.2";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
 // Routes (all GET):
 //   /news        film headlines from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider, newest first
+//   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -48,6 +49,26 @@ async function news() {
   return { results: all.slice(0, 200), at: Date.now() };
 }
 
+/* Letterboxd ratings: each film's page (letterboxd.com/tmdb/<id>/ leads to it) carries its average rating */
+async function lbOne(id) {
+  try {
+    const r = await fetch("https://letterboxd.com/tmdb/" + id + "/", { headers: { "User-Agent": "Mozilla/5.0 (compatible; Cinecopia/1.0; +https://cinecopia.github.io)" }, redirect: "follow", cf: { cacheEverything: true, cacheTtl: 86400 } });
+    if (r.status === 404) return { r: null };
+    if (!r.ok) return { err: r.status };
+    const x = await r.text();
+    const ld = x.match(/"aggregateRating"\s*:\s*\{[^}]*\}/);
+    if (ld) { const v = ld[0].match(/"ratingValue"\s*:\s*"?([\d.]+)/), n = ld[0].match(/"ratingCount"\s*:\s*"?(\d+)/); if (v) return { r: Math.round(parseFloat(v[1]) * 100) / 100, n: n ? +n[1] : 0 }; }
+    const tw = x.match(/name="twitter:data2" content="([\d.]+) out of 5"/);
+    if (tw) return { r: parseFloat(tw[1]), n: 0 };
+    return /letterboxd/i.test(x) && /film-poster|"@type"\s*:\s*"Movie"/.test(x) ? { r: null } : { err: "page" };
+  } catch (e) { return { err: "fetch" }; }
+}
+async function lb(url) {
+  const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 20), out = {};
+  for (let i = 0; i < ids.length; i += 5) { const part = ids.slice(i, i + 5), got = await Promise.all(part.map(lbOne)); part.forEach((id, k) => { out[id] = got[k]; }); }
+  return { ratings: out };
+}
+
 /* Self-update: fetch this file from Cinecopia's GitHub site and, when it's newer, deploy it over itself through the Cloudflare API.
    Only ever installs code from CODE_URL. Secrets and settings are kept. */
 let lastUpd = 0;
@@ -74,6 +95,7 @@ async function selfUpdate(env) {
 async function handle(url, env) {
   const p = url.pathname.replace(/\/+$/, "");
   if (p === "/news") return news();
+  if (p === "/lb") return lb(url);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
   if (p === "/selfupdate") return selfUpdate(env);
   if (p === "" || p === "/") return { ok: true, service: "cinecopia-news", version: WORKER_VERSION };
@@ -89,7 +111,7 @@ export default {
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : 0; /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" ? 43200 : 0; /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
