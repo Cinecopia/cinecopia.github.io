@@ -8211,7 +8211,7 @@ function tpPaint(o) {
   h += '<section class="tpsec tpnews" hidden><h3>News</h3><div></div></section>';
   var simL = (o.recommendations && o.recommendations.results) || []; if (simL.length < 6) simL = simL.concat((o.similar && o.similar.results) || []);
   var ss = new Set(); simL = simL.filter(function (s) { return s.poster_path && s.id !== o.id && !ss.has(s.id) && ss.add(s.id); }).slice(0, 14);
-  if (simL.length) h += sec("Films like this", '<div class="tprow tpsim">' + simL.map(function (s) { return '<button type="button" data-tpsim="' + s.id + '"><img src="' + IMG + "w185" + esc(s.poster_path) + '" alt="" loading="lazy"><b>' + esc(s.title || s.original_title) + "</b><small>" + esc((s.release_date || "").slice(0, 4)) + " " + dvRateHTML(s.id, s.vote_count >= 20 ? s.vote_average : null, false) + "</small></button>"; }).join("") + "</div>", "tpsimsec");
+  if (simL.length) h += sec("Films like this", '<div class="tprow tpsim">' + simL.map(function (s) { return '<button type="button" data-tpsim="' + s.id + '"><img src="' + IMG + "w185" + esc(s.poster_path) + '" alt="" loading="lazy"><b>' + esc(s.title || s.original_title) + "</b><small>" + esc((s.release_date || "").slice(0, 4)) + "</small></button>"; }).join("") + "</div>", "tpsimsec");
   /* release info: cinema and digital dates where you are and in the US/UK, then the people who made it */
   var rows = [], rel = (o.release_dates && o.release_dates.results) || [], first = function (l) { return l.sort(function (a, b) { return a.release_date.localeCompare(b.release_date); })[0]; };
   [["IL", "Israel"], ["US", "US"], ["GB", "UK"]].forEach(function (c) {
