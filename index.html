@@ -1947,8 +1947,10 @@ i.dvrate b { font-weight: 700; margin-right: 4px; letter-spacing: .02em; }
 /* Letterboxd: its dark grey with its orange, green and blue */
 i.dvrate.lbok { background: #14181c !important; color: #fff !important; }
 i.dvrate.lbok .lbo { color: #ff8000; } i.dvrate.lbok .lbg, i.dvrate.lbok .lbw { color: #00e054; } i.dvrate.lbok .lbs { color: #40bcf4; }
-i.dvrate.dvrt { background: #fa320a !important; color: #fff !important; } i.dvrate.dvrt.bad { background: #0ac855 !important; color: #0b2a17 !important; }
-i.dvrate.dvim { background: #f5c518 !important; color: #000 !important; }
+/* Rotten Tomatoes and IMDb: dark like the Letterboxd pill, each site's colour on its name */
+i.dvrate.dvrt, i.dvrate.dvim { background: #1d1d1d !important; color: #fff !important; }
+i.dvrate.dvrt b { color: #ff5a36; } i.dvrate.dvrt.bad b { color: #2fd572; }
+i.dvrate.dvim b, i.dvrate.dvim .ims { color: #f5c518; }
 .tpsim i.dvrate { display: inline-block; margin-top: 2px; padding: 1px 6px; font-size: 11px; }
 .dvadd { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
 .dvinfo .dvmine { margin-top: auto; align-self: flex-start; text-align: left; }
@@ -8157,7 +8159,7 @@ function dvLbRun() {
 /* Rotten Tomatoes (critics' Tomatometer), read by the news worker from Rotten Tomatoes' own search, for released films */
 var dvRt = (function () { try { return JSON.parse(localStorage.getItem("fs-dvrt") || "{}"); } catch (e) { return {}; } })(), dvRtAsk = new Set(), dvRtT = null, dvRtDown = false;
 function dvRtGet(id) { var c = dvRt[id]; return c && Date.now() - c.at < (c.v != null ? 7 : 2) * 864e5 ? c : null; }
-function dvRtTxt(el) { var c = dvRtGet(el.dataset.rt); return c && c.v != null ? "<b>" + (el.dataset.long === "1" ? "Rotten Tomatoes" : "RT") + "</b>" + (+c.v) + "%" : ""; }
+function dvRtTxt(el) { var c = dvRtGet(el.dataset.rt); return c && c.v != null ? "<b>" + (el.dataset.long === "1" ? "Rotten Tomatoes" : "RT") + "</b>" + (+c.v) + "% " + (+c.v >= 60 ? "Fresh" : "Rotten") : ""; }
 function dvRtHTML(id, released, name, long) {
   if (!released || released > today() || !name) return "";
   var t = document.createElement("i"); t.className = "dvrate dvrt"; t.dataset.rt = id; t.dataset.t = name; t.dataset.y = released.slice(0, 4); if (long) t.dataset.long = "1"; t.innerHTML = dvRtTxt(t); return t.outerHTML;
@@ -8181,7 +8183,7 @@ function dvRtRun() {
 /* IMDb rating: the film's IMDb id comes from TMDB (kept for good), the rating from IMDb through the news worker */
 var dvIm = (function () { try { return JSON.parse(localStorage.getItem("fs-dvim") || "{}"); } catch (e) { return {}; } })(), dvImId = (function () { try { return JSON.parse(localStorage.getItem("fs-dvimid") || "{}"); } catch (e) { return {}; } })(), dvImAsk = new Set(), dvImT = null, dvImDown = false;
 function dvImGet(id) { var c = dvIm[id]; return c && Date.now() - c.at < (c.v != null ? 3 : 1) * 864e5 ? c : null; }
-function dvImTxt(el) { var c = dvImGet(el.dataset.im); return c && c.v != null ? "<b>IMDb</b>" + (+c.v).toFixed(1) + (el.dataset.long === "1" && c.n ? " · " + dvCount(c.n) : "") : ""; }
+function dvImTxt(el) { var c = dvImGet(el.dataset.im); return c && c.v != null ? '<b>IMDb</b><span class="ims">★</span> ' + (+c.v).toFixed(1) + (el.dataset.long === "1" && c.n ? " · " + dvCount(c.n) : "") : ""; }
 function dvImHTML(id, released, long) {
   if (!released || released > today()) return "";
   var t = document.createElement("i"); t.className = "dvrate dvim"; t.dataset.im = id; if (long) t.dataset.long = "1"; t.innerHTML = dvImTxt(t); return t.outerHTML;
