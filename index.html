@@ -1983,6 +1983,8 @@ nav.tabs.botnav button.dot .ic::after { content: ""; position: absolute; top: 1p
 .dvnsum { font-size: 15px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .dvntags { display: flex; flex-wrap: wrap; gap: 5px; }
 .dvntag { font-style: normal; font: 600 11px var(--f-mono); padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 38%, transparent); }
+.dvntop { margin-top: 0; }
+.dvnhot { font-style: normal; font-weight: 700; color: var(--red); }
 .dvnfoot { font: 500 12px var(--f-mono); color: var(--muted); margin-top: 16px; }
 /* a film's page */
 .sheet.tpsheet { width: min(640px, 100%); max-height: min(92vh, 980px); padding: 0; gap: 0; overflow: hidden; }
@@ -7973,8 +7975,6 @@ document.addEventListener("click", function (e) {
     else { var it = watchlist.find(function (w) { return w.k === b.dataset.dvwl; }); if (it) tpOpenFor(it.name, it.year, 0); }
     return;
   }
-  if ((b = t.closest("[data-dvnf]"))) { dv.news = b.dataset.dvnf; dv.film = ""; dvSave(); renderDvNews(); return; }
-  if ((b = t.closest("[data-dvnt]"))) { dv.film = dv.film === b.dataset.dvnt ? "" : b.dataset.dvnt; dv.news = "mine"; dvSave(); renderDvNews(); return; }
   if ((b = t.closest("#dvNRetry"))) { dvNews = null; renderDvNews(); return; }
 });
 document.addEventListener("change", function (e) {
@@ -8012,6 +8012,22 @@ function dvNewsFetch() {
   return dvNewsBusy;
 }
 function dvNewsCached() { if (!dvNews) { try { var c = JSON.parse(localStorage.getItem("fs-dvnews") || "null"); if (c && Date.now() - c.at < 9e5) dvNews = c; } catch (e) {} } return dvNews && Date.now() - dvNews.at < 9e5 ? dvNews : null; }
+/* what's being talked about: a story the most sites are covering ranks highest (the feeds carry no view counts), newest first among equals */
+var DV_STOP = new Set("the and for with from into that this have has its new film films movie movies first trailer review says will after over about more than their them they what when where which while your just could would best year".split(" "));
+function dvToks(t) { var out = new Set(); String(t || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’']/g, "").split(/[^a-z0-9]+/).forEach(function (w) { if (w.length >= 4 && !DV_STOP.has(w)) out.add(w); }); return out; }
+function dvBuzz(list) {
+  var since = Date.now() - 7 * 864e5, items = list.filter(function (n) { return n.date >= since; }).map(function (n) { return { n: n, t: dvToks(n.title) }; }), groups = [];
+  items.forEach(function (a) {
+    var g = groups.find(function (g) { return g.some(function (b) { var c = 0; a.t.forEach(function (w) { if (b.t.has(w)) c++; }); return c >= 3 || (c >= 2 && c / Math.min(a.t.size, b.t.size) >= .5); }); });
+    if (g) g.push(a); else groups.push([a]);
+  });
+  return groups.map(function (g) {
+    var ns = g.map(function (x) { return x.n; }), src = [];
+    ns.forEach(function (n) { if (src.indexOf(n.source) < 0) src.push(n.source); });
+    var top = ns.filter(function (n) { return n.img; }).sort(function (a, b) { return b.date - a.date; })[0] || ns.sort(function (a, b) { return b.date - a.date; })[0];
+    return { n: top, src: src, date: Math.max.apply(null, ns.map(function (n) { return n.date; })) };
+  }).sort(function (a, b) { return (b.src.length - a.src.length) || (b.date - a.date); });
+}
 function renderDvNews() {
   var el = $("dvNews"), nd = dvNewsCached();
   if (!nd) {
@@ -8022,26 +8038,18 @@ function renderDvNews() {
     return;
   }
   var mine = dvMyNewsFilms().map(function (f) { return { f: f, names: dvNames(f.name) }; }).filter(function (m) { return m.names.length; });
-  var items = nd.results.map(function (n) { return Object.assign({}, n, { films: mine.filter(function (m) { return dvHit(m.f.name, m.names, n); }).map(function (m) { return m.f; }) }); });
-  var cnt = {}, byK = {}; items.forEach(function (n) { n.films.forEach(function (f) { cnt[f.k] = (cnt[f.k] || 0) + 1; byK[f.k] = f; }); });
-  var fl = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }); if (dv.film && !cnt[dv.film]) dv.film = "";
-  var show = items.filter(function (n) { return dv.news === "all" || (dv.film ? n.films.some(function (f) { return f.k === dv.film; }) : n.films.length); });
-  var h = '<div class="dvsort" role="group" aria-label="Which news"><div class="switch"><button type="button" data-dvnf="mine" aria-pressed="' + (dv.news === "mine") + '">Your films</button><button type="button" data-dvnf="all" aria-pressed="' + (dv.news === "all") + '">All headlines</button></div></div>';
-  if (fl.length) h += '<div class="dvchips dvnchips" role="group" aria-label="Your films in the news">' + fl.map(function (k) { return '<button type="button" data-dvnt="' + esc(k) + '" aria-pressed="' + (dv.film === k) + '">' + esc(byK[k].name) + '<span class="n">' + cnt[k] + "</span></button>"; }).join("") + "</div>";
-  if (!show.length) h += '<div class="empty-state dvempty">' + (dv.news === "mine" ? "No news about your watchlist or films you've just seen. Check All headlines." : "No headlines right now.") + "</div>";
-  else {
-    /* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
-    var lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
-    var tags = function (n) { return n.films.length ? '<span class="dvntags">' + n.films.map(function (f) { return '<i class="dvntag">' + esc(f.name) + "</i>"; }).join("") + "</span>" : ""; };
-    var meta = function (n) { return '<span class="dvnmeta"><span>' + esc(n.source) + "</span><span>" + esc(dvAgo(n.date)) + "</span></span>"; };
-    if (lead) h += '<a class="dvnlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="dvnlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span><span class="dvnltxt">' + tags(lead) + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="dvnsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
-    var dayOf = function (t) { var d = Math.round((dvParse(today()) - dvParse(new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10))) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? "This week" : "Earlier"; }, last = "";
-    h += '<div class="dvnlist">' + rest.map(function (n) {
-      var day = dayOf(n.date), head = day !== last ? '<h3 class="dvnday">' + day + "</h3>" : ""; last = day;
-      return head + '<a class="dvnitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="dvntxt">' + tags(n) + "<b>" + esc(n.title) + "</b>" + meta(n) + "</span>" + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
-    }).join("") + "</div>";
-  }
-  h += '<p class="dvnfoot">From Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider · updated ' + esc(dvAgo(nd.at)) + "</p>";
+  var ranked = dvBuzz(nd.results).slice(0, 50);
+  if (!ranked.length) { el.innerHTML = '<div class="empty-state dvempty">No headlines right now.</div>'; return; }
+  /* your films get a small tag on their stories */
+  var tags = function (n) { var fs = mine.filter(function (m) { return dvHit(m.f.name, m.names, n); }); return fs.length ? '<span class="dvntags">' + fs.map(function (m) { return '<i class="dvntag">' + esc(m.f.name) + "</i>"; }).join("") + "</span>" : ""; };
+  var meta = function (g) { return '<span class="dvnmeta">' + (g.src.length > 1 ? '<i class="dvnhot">' + g.src.length + " sites</i>" : "") + "<span>" + esc(g.n.source) + "</span><span>" + esc(dvAgo(g.n.date)) + "</span></span>"; };
+  var lead = ranked.find(function (g) { return g.n.img; }) || ranked[0], rest = ranked.filter(function (g) { return g !== lead; });
+  var h = '<h3 class="dvnday dvntop">Most talked about this week</h3>';
+  h += '<a class="dvnlead" href="' + esc(lead.n.url) + '" target="_blank" rel="noopener">' + (lead.n.img ? '<span class="dvnlimg"><img src="' + esc(lead.n.img) + '" alt="" referrerpolicy="no-referrer"></span>' : "") + '<span class="dvnltxt">' + tags(lead.n) + "<b>" + esc(lead.n.title) + "</b>" + (lead.n.summary ? '<span class="dvnsum">' + esc(lead.n.summary) + "</span>" : "") + meta(lead) + "</span></a>";
+  h += '<div class="dvnlist">' + rest.map(function (g) {
+    return '<a class="dvnitem" href="' + esc(g.n.url) + '" target="_blank" rel="noopener"><span class="dvntxt">' + tags(g.n) + "<b>" + esc(g.n.title) + "</b>" + meta(g) + "</span>" + (g.n.img ? '<img src="' + esc(g.n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
+  }).join("") + "</div>";
+  h += '<p class="dvnfoot">Ranked by how many sites are covering each story · from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider · updated ' + esc(dvAgo(nd.at)) + "</p>";
   el.innerHTML = h;
 }
 /* keep the news worker current: it updates itself from cinecopia.github.io when this app expects a newer version */
