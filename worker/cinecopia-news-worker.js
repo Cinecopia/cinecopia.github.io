@@ -6,12 +6,13 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.13.2";
+const WORKER_VERSION = "2026.12.13.3";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
 // Routes (all GET):
 //   /news        film headlines from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider, newest first
 //   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
+//   /rt?t=The%20Matrix&y=1999   Rotten Tomatoes critics' score (Tomatometer %) for one film, found through RT's search
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -69,6 +70,28 @@ async function lb(url) {
   return { ratings: out };
 }
 
+/* Rotten Tomatoes: its search page lists films with their year and Tomatometer, so the film is matched by title and year */
+const rtNorm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, "");
+async function rt(url) {
+  const t = String(url.searchParams.get("t") || "").slice(0, 120), y = +(url.searchParams.get("y") || 0);
+  if (!t) return { err: "nomatch" };
+  try {
+    const r = await fetch("https://www.rottentomatoes.com/search?search=" + encodeURIComponent(t), { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "Accept": "text/html" }, cf: { cacheEverything: true, cacheTtl: 86400 } });
+    if (!r.ok) return { err: r.status };
+    const x = await r.text(), sec = (x.match(/<search-page-result[^>]*type="movie"[\s\S]*?<\/search-page-result>/i) || [x])[0];
+    const rows = (sec.match(/<search-page-media-row[\s\S]*?<\/search-page-media-row>/gi) || []).map(row => {
+      const a = (row.match(/<search-page-media-row([^>]*)>/i) || [])[1] || "", at = n => (a.match(new RegExp(n + '="([^"]*)"', "i")) || [])[1] || "";
+      const link = row.match(/<a[^>]*href="(https:\/\/www\.rottentomatoes\.com\/m\/[^"]+)"[^>]*slot="title"[^>]*>([\s\S]*?)<\/a>/i) || row.match(/<a[^>]*href="(https:\/\/www\.rottentomatoes\.com\/m\/[^"]+)"[^>]*>\s*([^<]{2,})<\/a>/i);
+      return { y: +(at("release-year") || at("releaseyear")) || 0, v: at("tomatometer-score") || at("tomatometerscore"), url: link ? link[1] : "", name: link ? text(link[2]) : "" };
+    }).filter(m => m.url);
+    if (!rows.length) return /search-page/i.test(x) ? { err: "nomatch" } : { err: "page" };
+    const want = rtNorm(t);
+    const hit = rows.find(m => rtNorm(m.name) === want && (!y || !m.y || Math.abs(m.y - y) <= 1)) || rows.find(m => y && m.y === y && rtNorm(m.name).indexOf(want) >= 0);
+    if (!hit) return { err: "nomatch" };
+    return { v: /^\d+$/.test(hit.v) ? +hit.v : null, url: hit.url };
+  } catch (e) { return { err: "fetch" }; }
+}
+
 /* Self-update: fetch this file from Cinecopia's GitHub site and, when it's newer, deploy it over itself through the Cloudflare API.
    Only ever installs code from CODE_URL. Secrets and settings are kept. */
 let lastUpd = 0;
@@ -96,6 +119,7 @@ async function handle(url, env) {
   const p = url.pathname.replace(/\/+$/, "");
   if (p === "/news") return news();
   if (p === "/lb") return lb(url);
+  if (p === "/rt") return rt(url);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
   if (p === "/selfupdate") return selfUpdate(env);
   if (p === "" || p === "/") return { ok: true, service: "cinecopia-news", version: WORKER_VERSION };
@@ -111,7 +135,7 @@ export default {
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" ? 43200 : 0; /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" ? 43200 : 0; /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
