@@ -7784,6 +7784,8 @@ function dvMine(x) {
   var s = shelf.find(function (it) { return same(it.name, it.year); });
   return s ? { kind: "shelf", it: s } : null;
 }
+/* the poster you picked for a film you have (diary, watchlist or shelf), else TMDB's */
+function dvPosterFor(x, m) { var p = m ? (m.kind === "diary" ? posterOf(m.f) : cleanPoster(m.it.poster)) : null; return (p && p.path) || x.poster || ""; }
 function dvMineTxt(m) { return m.kind === "diary" ? "In your diary · " + (isRated(m.f) ? starTxt(m.f) : "watched") : m.kind === "watch" ? "On your watchlist" : "On your shelf · Score it"; }
 function dvMineGo(m) {
   dvClose();
@@ -7894,9 +7896,9 @@ function dvPaint() {
 }
 function dvCards(list, src) {
   return '<div class="dvgrid">' + list.map(function (x, i) {
-    var m = dvMine(x);
+    var m = dvMine(x), pp = dvPosterFor(x, m);
     return '<article class="dvcard">' +
-      '<button type="button" class="dvposter" data-dvopen="' + x.id + '" aria-label="' + esc(x.name) + ' details">' + (x.poster ? '<img src="' + IMG + "w185" + esc(x.poster) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
+      '<button type="button" class="dvposter" data-dvopen="' + x.id + '" aria-label="' + esc(x.name) + ' details">' + (pp ? '<img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
       '<div class="dvinfo"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.name) + '</button><span class="dvwhen">' + esc(x.fest ? "In US cinemas soon" : x.late ? "Opened in US cinemas" : dvWhen(x.released)) + "</span>" +
       '<span class="dvmeta">' + esc([x.genres.slice(0, 2).join(", "), x.lang && x.lang !== "en" ? dvLangName(x.lang) : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="dvtags">' + (!x.fest && x.released && x.released <= today() ? dvRateHTML(x.id, x.rating, false) + dvRtHTML(x.id, x.released, x.name, false) + dvImHTML(x.id, x.released, false) : "") + "</span>" +
@@ -7984,12 +7986,12 @@ function dvWeekLoad() {
 }
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
-  var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, wish: m && m.kind === "watch" ? 1 : 0 }; })
+  var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, pp: dvPosterFor(x, m), wish: m && m.kind === "watch" ? 1 : 0 }; })
     .slice(0, 16); /* most popular first (TMDB's order), your watchlist films just outlined */
   if (!list.length) { el.innerHTML = ""; return; }
   el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
     var day = o.x.fest ? "This week" : o.x.released === today() ? "Today" : dvParse(o.x.released).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
-    return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.wish ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(o.x.poster) + '" alt="" loading="lazy"><b>' + esc(o.x.name) + "</b><small>" + esc(day) + (o.wish ? " · Watchlist" : "") + "</small></button>";
+    return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.wish ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(o.pp) + '" alt="" loading="lazy"><b>' + esc(o.x.name) + "</b><small>" + esc(day) + (o.wish ? " · Watchlist" : "") + "</small></button>";
   }).join("") + "</div></section>";
 }
 document.addEventListener("input", function (e) {
@@ -8267,9 +8269,9 @@ function tpPaint(o) {
   var tt = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id; if (tt && !dvImId[o.id]) dvImId[o.id] = tt;
   tpCur = o; var root = tpCard; root._tp = o;
   var x = tpX(o), m = dvMine(x), sec = function (t, b, cls) { return b ? '<section class="tpsec' + (cls ? " " + cls : "") + '"><h3>' + t + "</h3>" + b + "</section>" : ""; };
-  var rt = o.runtime ? Math.floor(o.runtime / 60) + "h " + (o.runtime % 60) + "m" : "";
+  var rt = o.runtime ? Math.floor(o.runtime / 60) + "h " + (o.runtime % 60) + "m" : "", pp = dvPosterFor(x, m);
   var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
-    '<div class="tphero">' + (o.poster_path ? '<img class="tppost" src="' + IMG + "w342" + esc(o.poster_path) + '" alt="">' : "") +
+    '<div class="tphero">' + (pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : "") +
     '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
   h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + (tpOut(o) ? dvRateHTML(o.id, o.vote_count >= 20 ? o.vote_average : null, true) + dvRtHTML(o.id, tpOut(o), o.title || o.original_title || "", true) + dvImHTML(o.id, tpOut(o), true) : "") + "</div>";
   /* add it, or open it if it's already yours */
@@ -8311,7 +8313,7 @@ function tpPaint(o) {
   if (imdb) L.push(["IMDb", "https://www.imdb.com/title/" + imdb + "/"]); L.push(["Letterboxd", "https://letterboxd.com/tmdb/" + o.id + "/"]); L.push(["TMDB", "https://www.themoviedb.org/movie/" + o.id]);
   if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
   h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
-  if (o.poster_path) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(o.poster_path) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
+  if (pp) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(pp) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
   root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpNews(o, root); dvLbFill();
   if (tpWantSim) { tpWantSim = false; var s = root.querySelector(".tpsimsec"); if (s) setTimeout(function () { root.scrollTo({ top: s.offsetTop - 10, behavior: calm() ? "auto" : "smooth" }); }, 120); }
 }
