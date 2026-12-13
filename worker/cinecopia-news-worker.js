@@ -6,13 +6,14 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.13.3";
+const WORKER_VERSION = "2026.12.13.4";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
 // Routes (all GET):
 //   /news        film headlines from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider, newest first
 //   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
 //   /rt?t=The%20Matrix&y=1999   Rotten Tomatoes critics' score (Tomatometer %) for one film, found through RT's search
+//   /imdb?ids=tt0133093,tt1375666   IMDb ratings (out of 10) and vote counts for up to 25 IMDb ids
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -92,6 +93,33 @@ async function rt(url) {
   } catch (e) { return { err: "fetch" }; }
 }
 
+/* IMDb: ratings from the GraphQL service IMDb's own site uses; each title page's rating data as a fallback */
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+async function imdbPage(id) {
+  try {
+    const r = await fetch("https://www.imdb.com/title/" + id + "/", { headers: { "User-Agent": UA, "Accept": "text/html", "Accept-Language": "en-US" }, cf: { cacheEverything: true, cacheTtl: 86400 } });
+    if (!r.ok) return { err: r.status };
+    const x = await r.text(), m = x.match(/"aggregateRating"\s*:\s*\{[^}]*\}/);
+    if (!m) return /imdb/i.test(x) && /"@type"\s*:\s*"(Movie|TVSeries)"/.test(x) ? { v: null } : { err: "page" };
+    const v = m[0].match(/"ratingValue"\s*:\s*"?([\d.]+)/), n = m[0].match(/"ratingCount"\s*:\s*"?(\d+)/);
+    return { v: v ? +v[1] : null, n: n ? +n[1] : 0 };
+  } catch (e) { return { err: "fetch" }; }
+}
+async function imdb(url) {
+  const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^tt\d{5,10}$/.test(x)).slice(0, 25), out = {};
+  if (!ids.length) return { ratings: out };
+  try {
+    const query = "query{titles(ids:[" + ids.map(i => JSON.stringify(i)).join(",") + "]){id ratingsSummary{aggregateRating voteCount}}}";
+    const r = await fetch("https://caching.graphql.imdb.com/", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": UA, "x-imdb-client-name": "imdb-web-next" }, body: JSON.stringify({ query }) });
+    if (r.ok) {
+      const j = await r.json(), list = (j.data && j.data.titles) || [];
+      if (list.length) { list.forEach(t => { if (t && t.id) { const s = t.ratingsSummary || {}; out[t.id] = { v: s.aggregateRating || null, n: s.voteCount || 0 }; } }); ids.forEach(i => { if (!out[i]) out[i] = { v: null }; }); return { ratings: out }; }
+    }
+  } catch (e) {}
+  for (let i = 0; i < ids.length; i += 5) { const part = ids.slice(i, i + 5), got = await Promise.all(part.map(imdbPage)); part.forEach((id, k) => { out[id] = got[k]; }); }
+  return { ratings: out };
+}
+
 /* Self-update: fetch this file from Cinecopia's GitHub site and, when it's newer, deploy it over itself through the Cloudflare API.
    Only ever installs code from CODE_URL. Secrets and settings are kept. */
 let lastUpd = 0;
@@ -120,6 +148,7 @@ async function handle(url, env) {
   if (p === "/news") return news();
   if (p === "/lb") return lb(url);
   if (p === "/rt") return rt(url);
+  if (p === "/imdb") return imdb(url);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
   if (p === "/selfupdate") return selfUpdate(env);
   if (p === "" || p === "/") return { ok: true, service: "cinecopia-news", version: WORKER_VERSION };
@@ -135,7 +164,7 @@ export default {
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" ? 43200 : 0; /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" || p === "/imdb" ? 43200 : 0; /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
