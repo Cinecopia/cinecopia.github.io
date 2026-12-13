@@ -7810,7 +7810,10 @@ function renderFind() {
   dvLoad(false); dvWeekLoad();
 }
 function dvParams(page) {
-  var dd = dvDates(), p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : "popularity.desc" };
+  /* Popular = how many people have rated it (TMDB's own "popularity" is this week's clicks on TMDB, which a new Netflix film can spike);
+     only for dates still to come, where nobody has rated anything yet, does it use TMDB's popularity */
+  var dd = dvDates(), future = !!dd[0] && dd[0] >= today();
+  var p = { include_adult: "false", include_video: "false", page: page, sort_by: dv.sort === "rating" ? "vote_average.desc" : dv.sort === "pop" && !future ? "vote_count.desc" : "popularity.desc" };
   /* a cinema (3) or digital (4) release anywhere inside the dates; the first-ever date is often a festival premiere months earlier */
   if (dd[0]) p["release_date.gte"] = dd[0]; if (dd[1]) p["release_date.lte"] = dd[1]; if (dd[0] || dd[1]) p.with_release_type = "3|4";
   if (dv.genre) p.with_genres = dv.genre; if (dv.lang) p.with_original_language = dv.lang;
