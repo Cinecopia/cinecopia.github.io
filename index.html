@@ -1994,7 +1994,8 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tpsec { padding: 22px 18px 0; }
 .tptag { margin: 0 0 6px; font: italic 600 16px var(--f-display); }
 .tpabout { margin: 0; line-height: 1.55; font-size: 16px; }
-.tprow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 4px; overscroll-behavior-x: contain; }
+.tprow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 18px; margin: 0 -18px; padding: 0 18px 4px; overscroll-behavior-x: contain; }
+.tprow::after { content: ""; flex: 0 0 8px; } /* room after the last picture */
 .tprow::-webkit-scrollbar { display: none; }
 .tpvid { position: relative; flex: 0 0 min(320px, 82%); aspect-ratio: 16 / 9; border: 2px solid var(--edge); padding: 0; border-radius: 10px; overflow: hidden; background: #000; scroll-snap-align: start; cursor: pointer; box-shadow: none; }
 .tpvid img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
