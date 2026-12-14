@@ -2102,7 +2102,22 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpseen.wl { background: var(--gold); color: #2a1a00; }
 .tpfilms b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
 .tpfilms small { color: var(--muted); font-size: 12px; }
-.tppills i.dvrate { cursor: pointer; } .tppills i.dvrate:not(:empty)::after { content: " ↗"; opacity: .6; font-weight: 400; }
+.tppills i.dvrate { cursor: pointer; }
+/* score rings */
+.tprings { display: flex; gap: 8px; padding: 12px 18px 0; }
+.tpring { flex: 1 1 0; min-width: 0; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 8px; border: 0; border-radius: 14px; background: #14181c; color: #fff; cursor: pointer; box-shadow: none; font: inherit; }
+.tpring.empty { display: none; }
+.tpring svg { width: 56px; height: 56px; }
+.tpring .rbg { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 5; }
+.tpring .rfg { fill: none; stroke-width: 5; stroke-linecap: round; }
+.tpring text { fill: #fff; font: 700 14px var(--f-mono); }
+.tpring b { font: 700 11px var(--f-mono); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tpring small { font: 500 10.5px var(--f-mono); opacity: .7; }
+.tpring.k-lb .rfg { stroke: #00e054; } .tpring.k-lb b { color: #00e054; }
+.tpring.k-tm .rfg { stroke: #01b4e4; } .tpring.k-tm b { color: #01b4e4; }
+.tpring.k-rt .rfg { stroke: #fa320a; } .tpring.k-rt b { color: #ff5a36; } .tpring.k-bad .rfg { stroke: #0ac855; } .tpring.k-bad b { color: #2fd572; }
+.tpring.k-im .rfg { stroke: #f5c518; } .tpring.k-im b { color: #f5c518; }
+.tpring:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .tppills i.dvrate:not(:empty)::after { content: " ↗"; opacity: .6; font-weight: 400; }
 .tpshot { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.92); display: grid; place-items: center; }
 .tpshot img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .tpshot button { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 0; padding: 0; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.14); border-radius: 50%; cursor: pointer; box-shadow: none; }
@@ -2296,6 +2311,9 @@ html:has(.tpsheet) .picker { z-index: 70; }
           <option value="added">Recently added</option>
           <option value="old">Oldest added</option>
           <option value="year">Release year</option>
+          <option value="short">Shortest first</option>
+          <option value="long">Longest first</option>
+          <option value="lb">Letterboxd score</option>
           <option value="az">A–Z</option>
         </select>
       </div>
@@ -6262,9 +6280,17 @@ function renderWatchlist() {
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
   const q = normT($("wlSearch").value), sort = $("wlSort").value;
   let rows = vis.filter(it => !q || normT(it.name).includes(q));
+  /* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
+  const len = it => { const m = wlMeta(it); return m && m.r ? m.r : 0; };
+  const sc = it => { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; };
+  if (sort === "lb") wlLbFetch(rows);
   rows.sort((a, b) => sort === "old" ? (a.addedAt || 0) - (b.addedAt || 0) : sort === "az" ? a.name.localeCompare(b.name) :
-    sort === "year" ? (b.year || "").localeCompare(a.year || "") : (b.addedAt || 0) - (a.addedAt || 0));
-  $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "");
+    sort === "year" ? (b.year || "").localeCompare(a.year || "") :
+    sort === "short" ? ((len(a) || 1e9) - (len(b) || 1e9)) : sort === "long" ? (len(b) - len(a)) :
+    sort === "lb" ? (sc(b) - sc(a)) : (b.addedAt || 0) - (a.addedAt || 0));
+  const mins = rows.reduce((t, it) => t + len(it), 0), unknown = rows.filter(it => !len(it)).length;
+  $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "") +
+    (mins ? ` · ${Math.floor(mins / 60).toLocaleString("en-US")}h ${mins % 60}m in total` + (unknown ? ` (${unknown} not counted yet)` : "") : "");
   const PER = 50, tot = rows.length; wlPage = clampPage(wlPage, tot, PER);
   rows.slice(wlPage * PER, wlPage * PER + PER).forEach(it => {
     const now = forms.scale.wlKey === it.k;
@@ -6275,7 +6301,8 @@ function renderWatchlist() {
     const t = document.createElement("div"); t.className = "stt tplink"; t.textContent = it.name; t.tabIndex = 0; t.setAttribute("role", "button");
     const openT = () => { const p = cleanPoster(it.poster); tpOpenFor(it.name, it.year, (p && p.tmdbId) || it.tmdb); };
     t.addEventListener("click", openT); t.addEventListener("keydown", e => { if (e.key === "Enter") openT(); });
-    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, it.rel && it.rel > today() ? "out " + dvWhen(it.rel) : "", it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
+    const L = len(it), S = sc(it), lbc = wlId(it) && dvLbGet(String(wlId(it)));
+    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, L ? Math.floor(L / 60) + "h " + (L % 60) + "m" : "", S > 0 ? (lbc && lbc.r ? "LB ★" : "TMDB ★") + S.toFixed(1) : "", it.rel && it.rel > today() ? "out " + dvWhen(it.rel) : "", it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
     info.append(t, sub); left.append(info);
     const act = document.createElement("div"); act.className = "sact";
     const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now || readParked()[it.k] ? "Continue" : "Watched it";
@@ -6285,6 +6312,13 @@ function renderWatchlist() {
     act.append(go, x); r.append(left, act); list.appendChild(r);
   });
   pager(list, wlPage, Math.ceil(tot / PER), p => { wlPage = p; renderWatchlist(); $("wlList").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+}
+function wlId(it) { return (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)] || 0; }
+var wlLbBusy = false;
+function wlLbFetch(rows) {
+  if (wlLbBusy) return; var ids = rows.map(wlId).filter(function (id) { return id && !dvLbGet(String(id)); });
+  if (!ids.length) return; wlLbBusy = true;
+  dvLbEnsure(ids).then(function () { wlLbBusy = false; if (!$("view-shelf").hidden && shelfSub === "watch" && $("wlSort").value === "lb") renderWatchlist(); });
 }
 async function scoreFromWatchlist(it, btn) {
   if (forms.scale.wlKey === it.k) { showView("scale"); return; }
@@ -8279,7 +8313,7 @@ function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
   if ((dvLbOff() || dvLbFail[id] || (c && !c.r && !long)) && tm) return "<b>TMDB</b>" + tm.toFixed(1);
   return "";
 }
-function dvLbSet(el) { var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
+function dvLbSet(el) { if (el.classList.contains("tpring")) return tpRingSet(el); var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; dvLbSet(el); return el.outerHTML; }
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
@@ -8316,7 +8350,7 @@ function dvRtHTML(id, released, name, long) {
   if (!released || released > today() || !name) return "";
   var t = document.createElement("i"); t.className = "dvrate dvrt"; t.dataset.rt = id; t.dataset.t = name; t.dataset.y = released.slice(0, 4); if (long) t.dataset.long = "1"; t.innerHTML = dvRtTxt(t); return t.outerHTML;
 }
-function dvRtPaint() { document.querySelectorAll("[data-rt]").forEach(function (el) { el.innerHTML = dvRtTxt(el); var c = dvRtGet(el.dataset.rt); el.classList.toggle("bad", !!c && c.v != null && c.v < 60); }); }
+function dvRtPaint() { document.querySelectorAll("[data-rt]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvRtTxt(el); var c = dvRtGet(el.dataset.rt); el.classList.toggle("bad", !!c && c.v != null && c.v < 60); }); }
 function dvRtFill() { clearTimeout(dvRtT); dvRtT = setTimeout(dvRtRun, 80); }
 function dvRtRun() {
   dvRtPaint(); if (navigator.onLine === false) return;
@@ -8371,7 +8405,7 @@ function dvImHTML(id, released, long) {
   if (!released || released > today()) return "";
   var t = document.createElement("i"); t.className = "dvrate dvim"; t.dataset.im = id; if (long) t.dataset.long = "1"; t.innerHTML = dvImTxt(t); return t.outerHTML;
 }
-function dvImPaint() { document.querySelectorAll("[data-im]").forEach(function (el) { el.innerHTML = dvImTxt(el); }); }
+function dvImPaint() { document.querySelectorAll("[data-im]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvImTxt(el); }); }
 function dvImFill() { clearTimeout(dvImT); dvImT = setTimeout(dvImRun, 90); }
 async function dvImRun() {
   dvImPaint(); if (dvImDown || navigator.onLine === false) return;
@@ -8623,7 +8657,7 @@ function tpPaint(o) {
   var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
     '<div class="tphero">' + (m ? '<button type="button" class="tppostbtn" data-tpposter="1" aria-label="Change poster" title="Change poster">' + (pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : '<span class="tppost"></span>') + '<span class="tppen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>' : pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : "") +
     '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
-  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + (tpOut(o) ? dvRateHTML(o.id, o.vote_count >= 20 ? o.vote_average : null, true) + dvRtHTML(o.id, tpOut(o), o.title || o.original_title || "", true) + dvImHTML(o.id, tpOut(o), true) : "") + "</div>";
+  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + "</div>" + (tpOut(o) ? tpRingsHTML(o) : "");
   /* add it, or open it if it's already yours */
   if (!m) h += '<div class="tpadd"><button type="button" class="btn primary" data-tpadd="watch">+ Watchlist</button><button type="button" class="btn" data-tpadd="seen">Watched it</button></div>';
   else if (m.kind === "watch") h += '<div class="tpadd"><button type="button" class="btn" data-tpmine="1">On your watchlist</button><button type="button" class="btn primary" data-tpadd="seenwl">Watched it</button></div>';
@@ -8683,6 +8717,26 @@ function tpNews(o, root) {
   };
   var nd = dvNewsCached(); if (nd) paint(nd); else dvNewsFetch().then(paint).catch(function () {});
 }
+/* the three scores as ring tiles (like Hitbox's rating ring): how full the ring is = the score out of its scale; tap for the site */
+function tpRingsHTML(o) {
+  var name = o.title || o.original_title || "", y = (tpOut(o) || "").slice(0, 4), tm = o.vote_count >= 20 ? o.vote_average : "";
+  var t = function (attrs, cls) { return '<button type="button" class="tpring ' + cls + '" ' + attrs + "></button>"; };
+  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + "</div>";
+  var box = document.createElement("div"); box.innerHTML = h; box.querySelectorAll(".tpring").forEach(tpRingSet); return box.innerHTML;
+}
+function tpRingSet(el) {
+  var v = null, max = 1, shown = "", label = "", sub = "", kind = "";
+  if (el.dataset.lbr) { var c = dvLbGet(el.dataset.lbr), tm = parseFloat(el.dataset.tm);
+    if (c && c.r) { v = c.r; max = 5; shown = c.r.toFixed(1); label = "Letterboxd"; sub = c.n ? dvCount(c.n) + " ratings" : ""; kind = "lb"; }
+    else if ((dvLbOff() || dvLbFail[el.dataset.lbr] || c) && tm) { v = tm; max = 10; shown = tm.toFixed(1); label = "TMDB"; kind = "tm"; } }
+  else if (el.dataset.rt) { var r = dvRtGet(el.dataset.rt); if (r && r.v != null) { v = r.v; max = 100; shown = r.v + "%"; label = "Rotten Tomatoes"; sub = r.v >= 60 ? "Fresh" : "Rotten"; kind = r.v >= 60 ? "rt" : "rt bad"; } }
+  else if (el.dataset.im) { var m = dvImGet(el.dataset.im); if (m && m.v != null) { v = m.v; max = 10; shown = (+m.v).toFixed(1); label = "IMDb"; sub = m.n ? dvCount(m.n) + " ratings" : ""; kind = "im"; } }
+  el.className = "tpring " + (el.dataset.lbr ? "rlb" : el.dataset.rt ? "rrt" : "rim") + (kind ? " k-" + kind.replace(" ", " k-") : " empty") + (kind === "lb" ? " lbok" : "");
+  if (v == null) { el.innerHTML = ""; return; }
+  var C = 2 * Math.PI * 22, f = Math.max(0, Math.min(1, v / max));
+  el.setAttribute("aria-label", label + " " + shown + ", open the site");
+  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + shown + "</text></svg><b>" + label + "</b>" + (sub ? "<small>" + sub + "</small>" : "");
+}
 /* pick another poster for a film you have: it goes on every viewing, the watchlist, the shelf and lists, then the page shows it */
 /* the score pills on a film's page open that site's page for the film */
 function tpPillUrl(el, o) {
@@ -8730,7 +8784,7 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-shot]"))) { tpShot(+b.dataset.shot); return; }
   if ((b = t.closest("[data-tpposter]")) && tpCur) { tpChangePoster(tpCur); return; }
   if ((b = t.closest("[data-tpview]"))) { var fv = films.find(function (f) { return f.id === b.dataset.tpview; }); if (fv) { dvClose(); openInDiary(fv); } return; }
-  if ((b = t.closest(".tppills .dvrate")) && tpCur) { var u = tpPillUrl(b, tpCur); if (u) window.open(u, "_blank", "noopener"); return; }
+  if ((b = t.closest(".tprings .tpring, .tppills .dvrate")) && tpCur) { var u = tpPillUrl(b, tpCur); if (u) window.open(u, "_blank", "noopener"); return; }
 });
 setTimeout(function () { dvAlertDot(); wlRelRefresh(); }, 8000);
 setTimeout(dvNewsCheck, 6000);
