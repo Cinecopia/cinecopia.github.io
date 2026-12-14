@@ -2059,6 +2059,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpbio { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; } .tpbio.open { display: block; }
 .tpmore { all: unset; cursor: pointer; margin-top: 6px; font: 600 13px var(--f-mono); color: var(--link); }
 .tpfilms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.tpfilms[hidden] { display: none; }
 @media (min-width: 560px) { .tpfilms { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tpfilms button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .tpfp { position: relative; display: block; }
@@ -8426,12 +8427,15 @@ function tpPersonPaint(p) {
     '<div class="tphtxt"><h2>' + esc(p.name || "") + '</h2><span class="dvwhen">' + esc({ Directing: "Director", Acting: "Actor", Writing: "Writer", Sound: "Composer", Camera: "Cinematographer" }[p.known_for_department] || p.known_for_department || "") + '</span><span class="dvmeta">' + esc(life) + "</span></div></div>";
   h += '<div class="tpyou"><b>' + nSeen + "</b> of their " + released + " films in your diary" + (avg != null ? ' · your average <b>★ ' + avg.toFixed(1) + "</b>" + (stars.length < nSeen ? " (" + stars.length + " rated)" : "") : "") + "</div>";
   if (p.biography) h += '<section class="tpsec"><h3>About</h3><p class="tpabout tpbio">' + esc(p.biography) + "</p>" + (p.biography.length > 320 ? '<button type="button" class="tpmore" data-tpbio="1">Read more</button>' : "") + "</section>";
-  groups.forEach(function (g) {
-    h += '<section class="tpsec"><h3>' + g[0] + " · " + g[1].length + '</h3><div class="tpfilms">' + g[1].map(function (r) {
+  var tile = function (r) {
       var m = seen[r.id], yr = (r.release_date || "").slice(0, 4), soon = !r.release_date || r.release_date > td;
       var badge = m ? (m.kind === "diary" ? '<i class="tpseen">' + (isRated(m.f) ? "★ " + filmStars(m.f).toFixed(1).replace(/\.0$/, "") : "Seen") + "</i>" : m.kind === "watch" ? '<i class="tpseen wl">Watchlist</i>' : '<i class="tpseen">Shelf</i>') : "";
       return '<button type="button" data-tpsim="' + r.id + '"' + (m && m.kind === "diary" ? ' class="isseen"' : "") + '><span class="tpfp"><img src="' + IMG + "w185" + esc(r.poster_path) + '" alt="" loading="lazy">' + badge + "</span><b>" + esc(r.title || r.original_title || "") + "</b><small>" + esc(soon ? (r.release_date ? dvWhen(r.release_date) : "Coming") : yr) + "</small></button>";
-    }).join("") + "</div></section>";
+    };
+  /* long careers: the 9 best-known films first (by how many ratings they have, newest first among them), the rest behind "Show all" */
+  groups.forEach(function (g) {
+    var l = g[1], top = l.length > 9 ? l.slice().sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); }).slice(0, 9).sort(function (a, b) { return (b.release_date || "9").localeCompare(a.release_date || "9"); }) : l;
+    h += '<section class="tpsec"><h3>' + g[0] + " · " + l.length + "</h3>" + (l.length > 9 ? '<div class="tpfilms">' + top.map(tile).join("") + '</div><div class="tpfilms" hidden>' + l.map(tile).join("") + '</div><button type="button" class="tpmore" data-tpall="1">Show all ' + l.length + " (newest first)</button>" : '<div class="tpfilms">' + l.map(tile).join("") + "</div>") + "</section>";
   });
   var L = [["TMDB", "https://www.themoviedb.org/person/" + p.id]], im = p.external_ids && p.external_ids.imdb_id; if (im) L.push(["IMDb", "https://www.imdb.com/name/" + im + "/"]);
   h += '<section class="tpsec"><h3>Links</h3><div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div></section>";
@@ -8574,6 +8578,7 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-tpsim]"))) { tpOpen(+b.dataset.tpsim, true); return; }
   if ((b = t.closest("#tpBack"))) { var k = String(tpStack.pop() || ""), kid = +k.slice(2); if (k[0] === "p" && tpPCache[kid]) tpPersonPaint(tpPCache[kid]); else if (tpCache[kid]) tpPaint(tpCache[kid]); tpCard.scrollTop = 0; return; }
   if ((b = t.closest("[data-tpperson]"))) { tpOpenPerson(+b.dataset.tpperson, true); return; }
+  if ((b = t.closest("[data-tpall]"))) { var gs = b.parentNode.querySelectorAll(".tpfilms"), open = gs[1].hidden; gs[0].hidden = open; gs[1].hidden = !open; b.textContent = open ? "Show only the best known" : "Show all " + gs[1].children.length + " (newest first)"; if (!open) b.parentNode.scrollIntoView({ block: "start" }); return; }
   if ((b = t.closest("[data-tpbio]"))) { var bio = b.previousElementSibling; bio.classList.toggle("open"); b.textContent = bio.classList.contains("open") ? "Show less" : "Read more"; return; }
   if ((b = t.closest("[data-tpadd]")) && tpCur) {
     var o = tpCur, x = tpX(o), k = b.dataset.tpadd;
