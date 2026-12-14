@@ -8270,32 +8270,38 @@ function dvNewsCheck() {
 }
 
 /* Letterboxd ratings (average out of 5), read by the news worker from each film's Letterboxd page; TMDB's score only when that isn't reachable */
-var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDown = false, dvLbAsk = new Set(), dvLbT = null;
+var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
 function dvLbGet(id) { var c = dvLb[id]; return c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5 ? c : null; }
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
   var id = el.dataset.lbr, tm = parseFloat(el.dataset.tm), long = el.dataset.long === "1", c = dvLbGet(id);
   if (c && c.r) return (long ? '<b class="lbw">Letterboxd</b>' : '<b class="lbw"><span class="lbo">L</span><span class="lbg">B</span></b>') + '<span class="lbs">★</span> ' + c.r.toFixed(1) + (long && c.n ? " · " + dvCount(c.n) : "");
-  if ((dvLbDown || (c && !c.r && !long)) && tm) return "<b>TMDB</b>" + tm.toFixed(1);
+  if ((dvLbOff() || dvLbFail[id] || (c && !c.r && !long)) && tm) return "<b>TMDB</b>" + tm.toFixed(1);
   return "";
 }
 function dvLbSet(el) { var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; dvLbSet(el); return el.outerHTML; }
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
-function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return dvLbDown && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
+function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (dvLbOff() || dvLbFail[x.id]) && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
+/* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
+   a film that fails is retried after 5 minutes and shows TMDB's score meanwhile; only if the worker can't be reached at all
+   does every film fall back to TMDB, for 3 minutes */
+function dvLbOff() { return dvLbDownAt && Date.now() - dvLbDownAt < 18e4; }
 function dvLbEnsure(ids) {
-  if (dvLbDown || navigator.onLine === false) return Promise.resolve();
-  ids = ids.map(String).filter(function (id, i, a) { return !dvLbGet(id) && a.indexOf(id) === i; });
-  var parts = []; for (var i = 0; i < ids.length; i += 20) parts.push(ids.slice(i, i + 20));
-  return Promise.all(parts.map(function (chunk) {
+  if (dvLbOff() || navigator.onLine === false) return Promise.resolve();
+  var now0 = Date.now();
+  ids = ids.map(String).filter(function (id, i, a) { return !dvLbGet(id) && a.indexOf(id) === i && !(dvLbFail[id] && now0 - dvLbFail[id] < 3e5); });
+  var parts = []; for (var i = 0; i < ids.length; i += 6) parts.push(ids.slice(i, i + 6));
+  var one = function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
     return fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
-      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; });
-      if (!chunk.some(function (id) { return got[id] && !got[id].err; })) dvLbDown = true; /* Letterboxd isn't answering the worker: use TMDB's score */
-    }).catch(function () { chunk.forEach(function (id) { dvLbAsk.delete(id); }); dvLbDown = true; });
-  })).then(function () { try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} });
+      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; delete dvLbFail[id]; } else dvLbFail[id] = now; });
+    }).catch(function (e) { var now = Date.now(); chunk.forEach(function (id) { dvLbAsk.delete(id); dvLbFail[id] = now; }); if (e instanceof TypeError) dvLbDownAt = now; /* network error: the worker can't be reached */ });
+  };
+  var q = parts.slice(), w = async function () { while (q.length) { await one(q.shift()); dvLbPaint(); } };
+  return Promise.all([w(), w(), w()]).then(function () { try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} });
 }
 function dvLbRun() {
   var ids = []; document.querySelectorAll("[data-lbr]").forEach(function (el) { var id = el.dataset.lbr; if (!dvLbAsk.has(id)) ids.push(id); });
@@ -8303,7 +8309,7 @@ function dvLbRun() {
 }
 
 /* Rotten Tomatoes (critics' Tomatometer), read by the news worker from Rotten Tomatoes' own search, for released films */
-var dvRt = (function () { try { return JSON.parse(localStorage.getItem("fs-dvrt") || "{}"); } catch (e) { return {}; } })(), dvRtAsk = new Set(), dvRtT = null, dvRtDown = false;
+var dvRt = (function () { try { return JSON.parse(localStorage.getItem("fs-dvrt2") || "{}"); } catch (e) { return {}; } })(), dvRtAsk = new Set(), dvRtT = null, dvRtDown = false;
 function dvRtGet(id) { var c = dvRt[id]; return c && Date.now() - c.at < (c.v != null ? 7 : 2) * 864e5 ? c : null; }
 function dvRtTxt(el) { var c = dvRtGet(el.dataset.rt); return c && c.v != null ? "<b>" + (el.dataset.long === "1" ? "Rotten Tomatoes" : "RT") + "</b>" + (+c.v) + "% " + (+c.v >= 60 ? "Fresh" : "Rotten") : ""; }
 function dvRtHTML(id, released, name, long) {
@@ -8313,17 +8319,48 @@ function dvRtHTML(id, released, name, long) {
 function dvRtPaint() { document.querySelectorAll("[data-rt]").forEach(function (el) { el.innerHTML = dvRtTxt(el); var c = dvRtGet(el.dataset.rt); el.classList.toggle("bad", !!c && c.v != null && c.v < 60); }); }
 function dvRtFill() { clearTimeout(dvRtT); dvRtT = setTimeout(dvRtRun, 80); }
 function dvRtRun() {
-  dvRtPaint(); if (dvRtDown || navigator.onLine === false) return;
+  dvRtPaint(); if (navigator.onLine === false) return;
   var q = []; document.querySelectorAll("[data-rt]").forEach(function (el) { var id = el.dataset.rt; if (!dvRtGet(id) && !dvRtAsk.has(id) && !q.some(function (x) { return x.id === id; })) { dvRtAsk.add(id); q.push({ id: id, t: el.dataset.t, y: el.dataset.y }); } });
-  if (!q.length) return; var n = 0;
-  var one = function (x) {
-    return fetch(NEWS_URL + "/rt?t=" + encodeURIComponent(x.t) + "&y=" + encodeURIComponent(x.y)).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
-      if (j.err) { if (j.err !== "nomatch") dvRtDown = true; else dvRt[x.id] = { v: null, at: Date.now() }; return; }
-      dvRt[x.id] = { v: j.v != null ? j.v : null, url: /^https:\/\/www\.rottentomatoes\.com\//.test(j.url || "") ? j.url : "", at: Date.now() };
+  if (!q.length) return;
+  var parts = []; for (var i = 0; i < q.length; i += 40) parts.push(q.slice(i, i + 40));
+  Promise.all(parts.map(function (part) {
+    return dvRtWiki(part.map(function (x) { return x.id; })).then(function (got) {
+      var rest = [];
+      part.forEach(function (x) { var g = got[x.id]; if (g && g.v != null) dvRt[x.id] = { v: g.v, url: g.url, at: Date.now() }; else rest.push(Object.assign({ url: g && g.url }, x)); });
+      return dvRtWorker(rest);
+    }, function () { return dvRtWorker(part); });
+  })).then(function () { q.forEach(function (x) { dvRtAsk.delete(x.id); }); try { localStorage.setItem("fs-dvrt2", JSON.stringify(dvRt)); } catch (e) {} dvRtPaint(); });
+}
+/* Wikidata keeps Rotten Tomatoes' critics score (and the film's RT page) for most films, findable by TMDB id; one query covers many films */
+function dvRtWiki(ids) {
+  var sp = 'SELECT ?tmdb ?score ?date ?rt ?ml WHERE { VALUES ?tmdb { ' + ids.map(function (i) { return '"' + String(+i) + '"'; }).join(" ") + ' } ?f wdt:P4947 ?tmdb . OPTIONAL { ?f wdt:P1258 ?rt } ' +
+    'OPTIONAL { ?f p:P444 ?st . ?st ps:P444 ?score ; pq:P447 wd:Q105584 . OPTIONAL { ?st pq:P585 ?date } OPTIONAL { ?st pq:P459 ?m . ?m rdfs:label ?ml . FILTER(LANG(?ml) = "en") } } }';
+  return fetch("https://query.wikidata.org/sparql", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/sparql-results+json" }, body: "query=" + encodeURIComponent(sp) })
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
+      var out = {};
+      ((j.results && j.results.bindings) || []).forEach(function (b) {
+        var id = b.tmdb && b.tmdb.value; if (!id) return; var o = out[id] || (out[id] = { v: null, d: "", url: "" });
+        if (b.rt && b.rt.value && /^m\/[\w-]+$/.test(b.rt.value)) o.url = "https://www.rottentomatoes.com/" + b.rt.value;
+        var m = /^(\d{1,3})\s*%$/.exec((b.score && b.score.value) || ""); if (!m || (b.ml && /audience|popcorn/i.test(b.ml.value))) return; /* the critics' Tomatometer only */
+        var d = (b.date && b.date.value) || ""; if (o.v == null || d > o.d) { o.v = +m[1]; o.d = d; }
+      });
+      return out;
     });
+}
+/* backup for films Wikidata doesn't have: the news worker reads Rotten Tomatoes' own search */
+function dvRtWorker(list) {
+  var q = list.slice(), w = async function () {
+    while (q.length && !dvRtDown) {
+      var x = q.shift();
+      try {
+        var r = await fetch(NEWS_URL + "/rt?t=" + encodeURIComponent(x.t) + "&y=" + encodeURIComponent(x.y)); if (!r.ok) throw new Error("http");
+        var j = await r.json();
+        if (j.err && j.err !== "nomatch") dvRtDown = true;
+        dvRt[x.id] = { v: j.v != null ? j.v : null, url: /^https:\/\/www\.rottentomatoes\.com\//.test(j.url || "") ? j.url : (x.url || ""), at: Date.now() };
+      } catch (e) { dvRtDown = true; }
+    }
   };
-  var w = async function () { while (q.length && !dvRtDown) { var x = q.shift(); try { await one(x); } catch (e) { dvRtDown = true; } dvRtAsk.delete(x.id); if (++n % 4 === 0) dvRtPaint(); } q.forEach(function (x) { dvRtAsk.delete(x.id); }); };
-  Promise.all([w(), w(), w(), w()]).then(function () { try { localStorage.setItem("fs-dvrt", JSON.stringify(dvRt)); } catch (e) {} dvRtPaint(); });
+  return Promise.all([w(), w(), w()]);
 }
 
 /* IMDb rating: the film's IMDb id comes from TMDB (kept for good), the rating from IMDb through the news worker */
@@ -8451,7 +8488,7 @@ async function dvFyLoad(shuffle) {
     return out;
   };
   /* hidden gems: under 200k ratings on Letterboxd (if Letterboxd can't be reached: under 2,500 votes on TMDB) */
-  var gem = function (s) { return s.lb && s.lb.n ? s.lb.n < 200000 : !dvLbDown ? false : s.c.r.vote_count < 2500; };
+  var gem = function (s) { return s.lb && s.lb.n ? s.lb.n < 200000 : (dvLbOff() || dvLbFail[s.c.r.id]) ? s.c.r.vote_count < 2500 : false; };
   var nameOf = {}; pos.forEach(function (p) { nameOf[p.id] = parseTitle(p.f.title || "").q; });
   var shape = function (s) {
     var x = dvShape(s.c.r), favs = s.top.filter(function (id) { return nameOf[id]; }).slice(0, 2).map(function (id) { return nameOf[id]; });
