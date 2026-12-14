@@ -1366,6 +1366,7 @@ article.entry.spot.held { animation: none; }
 .whres b { font: 900 26px/1.1 var(--f-display); font-variation-settings: "SOFT" 100; color: #eee1d0; max-width: 90vw; animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes popIn { from { transform: scale(.4); opacity: 0; } }
 .whres .lbbtns { justify-content: center; }
+.whres .whwhy { margin: 0; font: 500 12.5px/1.45 var(--f-mono); color: #d9bfa8; white-space: pre-line; max-width: 90vw; }
 .printov { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0a0604b8; animation: pfade .2s ease both; }
 .printov.out { animation: pfade .2s ease reverse both; }
 @keyframes pfade { from { opacity: 0; } }
@@ -2021,6 +2022,7 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tprow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 18px; margin: 0 -18px; padding: 0 18px 4px; overscroll-behavior-x: contain; }
 .tprow::after { content: ""; flex: 0 0 8px; } /* room after the last picture */
 .tprow::-webkit-scrollbar { display: none; }
+@media (hover: hover) and (pointer: fine) { .tprow, .dvweek { cursor: grab; } .tprow.drag, .dvweek.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; } .tprow.drag *, .dvweek.drag * { pointer-events: none; } }
 .tpvid { position: relative; flex: 0 0 min(320px, 82%); aspect-ratio: 16 / 9; border: 2px solid var(--edge); padding: 0; border-radius: 10px; overflow: hidden; background: #000; scroll-snap-align: start; cursor: pointer; box-shadow: none; }
 .tpvid img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
 .tpvid iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -4021,28 +4023,87 @@ function renderDiaryChips() {
 }
 /* ---------- Watchlist wheel ---------- */
 let whSlices = [], whAngle = 0, whBusy = false, whMetaBusy = false;
-const whF = { mood: "any", len: "any", era: "any" };
+const whF = { mood: "any", len: "any", era: "any", who: "me", sl: (function () { try { return localStorage.getItem("fs-whsl") === "equal" ? "equal" : "taste"; } catch (e) { return "taste"; } })() };
 const WH_COLS = ["#c63226", "#c65211", "#df9e0e", "#d9a37f", "#3e97ad", "#0474a4"];
 const wlKeyT = it => "wl|" + normT(it.name) + "|" + (it.year || "");
 const wlMeta = it => { const pp = cleanPoster(it.poster), id = (pp && pp.tmdbId) || META.byTitle[wlKeyT(it)]; return id ? META.byId[id] || null : null; };
+/* Moods score each film from its genres and TMDB keywords (themes), so a dark film can't pass as light */
 const MOODS = {
-  light: { label: "Something light", ok: g => g.some(x => ["Comedy", "Animation", "Family", "Romance", "Music", "Adventure"].includes(x)) && !g.some(x => ["Horror", "War"].includes(x)) },
-  tense: { label: "Edge of my seat", ok: g => g.some(x => ["Thriller", "Horror", "Action", "Crime", "Mystery"].includes(x)) },
-  feels: { label: "Big feelings", ok: g => g.some(x => ["Drama", "Romance", "War", "History"].includes(x)) && !g.includes("Animation") },
-  bend: { label: "Mind-bender", ok: g => g.some(x => ["Science Fiction", "Fantasy", "Mystery"].includes(x)) }
+  light: { label: "Something light", min: 2,
+    g: { Comedy: 3.5, Animation: 2.5, Family: 3, Music: 2, Romance: 1.5, Adventure: .5, Fantasy: .5, Thriller: -3, Horror: -5, War: -4, Crime: -.5, Drama: -1, History: -1, Mystery: -.5 },
+    kp: /feel.?good|friendship|romantic comedy|musical|holiday|christmas|road trip|buddy|parody|spoof|slapstick|heartwarming|whimsical|summer|wedding|dancing|duringcreditsstinger/,
+    kn: /rape|murder|violen|tortur|surviv|revenge|death|suicid|abuse|kill|kidnap|\bwar\b|holocaust|genocide|drug|addict|cancer|grief|dystop|terror|massacre|brutal|slasher|hostage|prison|assault|backwoods|incest|nihilis|depress/ },
+  tense: { label: "Edge of my seat", min: 2.5,
+    g: { Thriller: 3, Horror: 3, Action: 2, Crime: 2, Mystery: 1.5, War: 1, Family: -3, Animation: -2, Comedy: -1.5, Romance: -1, Music: -1 },
+    kp: /suspense|heist|surviv|serial killer|chase|hostage|revenge|conspiracy|cat and mouse|manhunt|escape|kidnap|assassin|siege|home invasion|stalker|paranoi|race against time|ticking clock/ },
+  feels: { label: "Big feelings", min: 2.5,
+    g: { Drama: 2, Romance: 1.5, War: 1.5, History: 1, Music: .5, Horror: -2, Action: -1, "Science Fiction": -.5 },
+    kp: /grief|loss of|death of|dying|terminal|cancer|family relationships|coming of age|first love|loneliness|friendship|father|mother|daughter|marriage|divorce|illness|tearjerker|melodrama|aging|parent|heartbreak|unrequited/ },
+  bend: { label: "Mind-bender", min: 2.5,
+    g: { "Science Fiction": 2.5, Mystery: 2, Fantasy: 1, Thriller: .5, Family: -2, Animation: -1, Comedy: -.5 },
+    kp: /time travel|dream|parallel|alternate reality|nonlinear|twist|memory|simulat|identity|surreal|mind|psycholog|amnesia|time loop|multiverse|existential|philosoph|artificial intelligence|virtual reality|unreliable narrator|puzzle|paradox/ }
 };
+function whMood(m, key) {
+  const M = MOODS[key], g = (m && m.g) || [], k = ((m && m.k) || []).map(x => String(x).toLowerCase());
+  let s = 0; const why = [];
+  g.forEach(x => { const v = M.g[x] || 0; s += v; if (v >= 1.5) why.push(x); });
+  const pos = k.filter(x => M.kp.test(x)), neg = M.kn ? k.filter(x => M.kn.test(x)) : [];
+  s += Math.min(pos.length, 3) * (key === "bend" ? 1.5 : 1) - Math.min(neg.length, 3) * (g.some(x => x === "Comedy" || x === "Family") ? 0.75 : 1.5); /* in a comedy, a dark theme is usually played for laughs */
+  pos.slice(0, 2).forEach(x => why.push(x));
+  return { s, ok: s >= M.min, why: why.slice(0, 3) };
+}
+/* Who you watch with, from the "Watched with" names in your diary */
+function whCompanions() {
+  const c = new Map(); films.forEach(f => (Array.isArray(f.with) ? f.with : []).forEach(n => { if (!n) return; const k = n.toLowerCase(); const e = c.get(k) || { n, c: 0 }; e.c++; c.set(k, e); }));
+  return [...c.values()].filter(e => e.c >= 2).sort((a, b) => b.c - a.c).slice(0, 3);
+}
+var whT = null, whDuo = null;
+function whDuoProfile(name) {
+  const lk = name.toLowerCase(), mu = whT ? whT.mu : 3.5, acc = {}; let tot = 0;
+  latestViews(films).filter(f => Array.isArray(f.with) && f.with.some(n => String(n).toLowerCase() === lk)).forEach(f => {
+    const e = dvMetaOf(f); if (!e) return; const dv = isRated(f) ? filmStars(f) - mu : 0.2;
+    (e.g || []).forEach(x => { const a = acc[x] || (acc[x] = { n: 0, s: 0 }); a.n++; a.s += dv; }); tot++;
+  });
+  return { name, acc, tot };
+}
+/* How likely you are to love it: your taste profile (genres, directors, actors, themes, language, decade) plus its Letterboxd average */
+function whFit(it) {
+  const m = wlMeta(it); if (!m) return { s: 0, why: "" };
+  const A = whT ? whT.aff : null, mean = (l, t) => { let s = 0, n = 0; (l || []).forEach(x => { if (t[x]) { s += t[x].v; n++; } }); return n ? s / n : 0; };
+  let s = 0, why = "";
+  if (A) {
+    s += mean(m.g, A.g) * 1.2 + mean(m.a && m.a.slice(0, 3), A.a) * 0.6 + mean(m.k, A.k) * 0.5 + (A.l[m.ol] ? A.l[m.ol].v * 0.6 : 0) + (m.y && A.y[String(m.y).slice(0, 3)] ? A.y[String(m.y).slice(0, 3)].v * 0.5 : 0);
+    const ds = (m.d || []).filter(d => A.d[d] && A.d[d].n >= 2).sort((a, b) => A.d[b].v - A.d[a].v);
+    if (ds.length) { const v = A.d[ds[0]].v; s += v * 1.5; if (v >= 0.25) why = `You rate ${ds[0]}'s films highly`; }
+  }
+  const lb = dvLbGet(String(wlId(it)));
+  if (lb && lb.r) { s += (lb.r - 3.3) * 1.1; if (!why && lb.r >= 3.9) why = `${lb.r.toFixed(1)} on Letterboxd`; }
+  else if (m.v && m.vc > 50) s += (m.v - 6.4) * 0.4;
+  if (whDuo && whDuo.tot) {
+    let d = 0, n = 0; (m.g || []).forEach(x => { const a = whDuo.acc[x]; if (a) { d += a.n / whDuo.tot * 2 + a.s / (a.n + 2) * 0.8; n++; } });
+    const dd = n ? d / n : -0.4; s = s * 0.6 + dd * 1.4;
+    const best = (m.g || []).filter(x => whDuo.acc[x]).sort((a, b) => whDuo.acc[b].n - whDuo.acc[a].n)[0];
+    if (best && whDuo.acc[best].n >= 2) why = `You and ${whDuo.name} watch a lot of ${best}`;
+  }
+  return { s, why };
+}
 function whPool() {
   const yNow = new Date().getFullYear();
-  let list = wlVisible().filter(it => {
-    const m = wlMeta(it), g = (m && m.g) || [], r = m && m.r, y = +(it.year || (m && m.y) || 0);
-    if (whF.mood !== "any" && !MOODS[whF.mood].ok(g)) return false;
-    if (whF.len === "short" && !(r && r < 120)) return false;
-    if (whF.len === "epic" && !(r && r >= 150)) return false;
-    if (whF.era === "classic" && !(y && y < 1980)) return false;
-    if (whF.era === "recent" && !(y && y >= yNow - 3)) return false;
-    return true;
-  });
-  if (whF.era === "old") list = list.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0)).slice(0, 12);
+  let list = wlVisible().map(it => {
+    const m = wlMeta(it), r = m && m.r, y = +(it.year || (m && m.y) || 0);
+    let mood = null;
+    if (whF.mood !== "any") { if (!m) return null; mood = whMood(m, whF.mood); if (!mood.ok) return null; }
+    if (whF.len === "short" && !(r && r <= 105)) return null;
+    if (whF.len === "mid" && !(r && r <= 135)) return null;
+    if (whF.len === "epic" && !(r && r >= 150)) return null;
+    if (whF.era === "classic" && !(y && y < 1980)) return null;
+    if (whF.era === "recent" && !(y && y >= yNow - 3)) return null;
+    const fit = whFit(it);
+    let w = whF.sl === "equal" ? 1 : Math.min(2.6, Math.max(0.45, Math.exp(fit.s * 0.9)));
+    if (mood && whF.sl !== "equal") w *= 1 + 0.12 * Math.min(mood.s - MOODS[whF.mood].min, 3);
+    return { it, w, mood, fit };
+  }).filter(Boolean);
+  if (whF.era === "old") list = list.sort((a, b) => (a.it.addedAt || 0) - (b.it.addedAt || 0)).slice(0, 12);
   return list;
 }
 // Look up genre, runtime and year for watchlist films the app doesn't know yet
@@ -4069,19 +4130,26 @@ async function ensureWlMeta() {
   $("whNote").textContent = ""; if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); }
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* 12 slices drawn at random, likelier films likelier to make the wheel; slice size follows the weight */
+function whSample(pool, n) { return pool.map(x => ({ x, k: Math.pow(Math.random(), 1 / x.w) })).sort((a, b) => b.k - a.k).slice(0, n).map(o => o.x); }
+var whAng = [];
 function drawWheel() {
-  const pool = whPool(); whSlices = shuffle(pool).slice(0, 12);
+  const pool = whPool(); whSlices = shuffle(whSample(pool, 12));
   const n = whSlices.length, R = 150, C = 160, box = $("whWheel");
-  if (!n) { box.innerHTML = `<p class="whempty">${whMetaBusy ? "Still looking up your films…" : "No films match. Try another filter."}</p>`; $("whSpin").disabled = true; return; }
+  if (!n) { box.innerHTML = `<p class="whempty">${whMetaBusy ? "Still looking up your films…" : "No films match. Try another filter."}</p>`; $("whSpin").disabled = true; whAng = []; return; }
   $("whSpin").disabled = false;
+  const tw = whSlices.reduce((s, x) => s + x.w, 0), pad = tw * 0.03, tot = tw + pad * n;
+  let acc = 0; whAng = whSlices.map(x => { const a = (x.w + pad) / tot * 360, o = { a0: acc, a }; acc += a; return o; });
   let svg = `<svg viewBox="0 0 320 320" role="img" aria-label="Wheel with ${n} films">`;
   if (n === 1) svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="${WH_COLS[0]}" stroke="#2a1512" stroke-width="3"/>`;
-  whSlices.forEach((it, i) => {
-    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, large = a1 - a0 > Math.PI ? 1 : 0;
+  whSlices.forEach((s, i) => {
+    const it = s.it, A0 = whAng[i].a0, A1 = A0 + whAng[i].a;
+    const a0 = A0 / 180 * Math.PI - Math.PI / 2, a1 = A1 / 180 * Math.PI - Math.PI / 2, large = A1 - A0 > 180 ? 1 : 0;
     const p0 = [C + R * Math.cos(a0), C + R * Math.sin(a0)], p1 = [C + R * Math.cos(a1), C + R * Math.sin(a1)], col = WH_COLS[i % WH_COLS.length];
     if (n > 1) svg += `<path d="M${C} ${C}L${p0[0].toFixed(1)} ${p0[1].toFixed(1)}A${R} ${R} 0 ${large} 1 ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Z" fill="${col}" stroke="#2a1512" stroke-width="3" stroke-linejoin="round"/>`;
     const mid = (a0 + a1) / 2 * 180 / Math.PI, name = it.name.length > 17 ? it.name.slice(0, 16) + "…" : it.name, light = col === "#d9a37f" || col === "#df9e0e";
-    svg += `<text x="${C + 34}" y="${C + 4}" transform="rotate(${mid.toFixed(1)} ${C} ${C})" font-family="DM Mono, monospace" font-size="${n > 8 ? 10.5 : 12}" font-weight="500" fill="${light ? "#2a1512" : "#fbe9dc"}">${esc(name)}</text>`;
+    const fs = Math.max(8.5, Math.min(n > 8 ? 11.5 : 12.5, whAng[i].a * 0.42));
+    svg += `<text x="${C + 34}" y="${C + 4}" transform="rotate(${mid.toFixed(1)} ${C} ${C})" font-family="DM Mono, monospace" font-size="${fs.toFixed(1)}" font-weight="500" fill="${light ? "#2a1512" : "#fbe9dc"}">${esc(name)}</text>`;
   });
   svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#2a1512" stroke-width="5"/>` + Array.from({ length: 24 }, (_, k) => { const a = k / 24 * 2 * Math.PI; return `<circle cx="${(C + (R - 7) * Math.cos(a)).toFixed(1)}" cy="${(C + (R - 7) * Math.sin(a)).toFixed(1)}" r="2.6" fill="#eee1d0" stroke="#2a1512" stroke-width="1"/>`; }).join("") + "</svg>";
   box.innerHTML = svg; box.style.transition = "none"; box.style.transform = `rotate(${whAngle % 360}deg)`; whAngle %= 360;
@@ -4089,33 +4157,38 @@ function drawWheel() {
 function paintWhChips() {
   const box = $("whChips"); box.replaceChildren();
   const rows = [["mood", "Mood", [["any", "Any"], ...Object.entries(MOODS).map(([k, v]) => [k, v.label])]],
-    ["len", "Length", [["any", "Any"], ["short", "Under 2 hours"], ["epic", "Epic (2.5 h+)"]]],
-    ["era", "Pick from", [["any", "Anything"], ["classic", "A classic (pre-1980)"], ["recent", "Recent"], ["old", "Waiting longest"]]]];
+    ["len", "Time tonight", [["any", "Any"], ["short", "Under 1h 45m"], ["mid", "Under 2h 15m"], ["epic", "Epic (2.5 h+)"]]],
+    ["who", "Watching", [["me", "Just me"], ...whCompanions().map(e => ["w:" + e.n, "With " + e.n])]],
+    ["era", "Pick from", [["any", "Anything"], ["classic", "A classic (pre-1980)"], ["recent", "Recent"], ["old", "Waiting longest"]]],
+    ["sl", "Slices", [["taste", "Bigger for likely loves"], ["equal", "All equal"]]]];
   rows.forEach(([key, label, opts]) => {
     const r = document.createElement("div"); r.className = "whrow"; const l = document.createElement("span"); l.className = "whlab"; l.textContent = label; r.appendChild(l);
     const c = document.createElement("div"); c.className = "chips";
     opts.forEach(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (whF[key] === k ? " on" : ""); b.textContent = t; b.setAttribute("aria-pressed", String(whF[key] === k));
-      b.addEventListener("click", () => { if (whBusy) return; whF[key] = k; paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); c.appendChild(b); });
+      b.addEventListener("click", () => { if (whBusy) return; whF[key] = k; if (key === "who") whDuo = k === "me" ? null : whDuoProfile(k.slice(2)); if (key === "sl") { try { localStorage.setItem("fs-whsl", k); } catch (e) {} } paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); c.appendChild(b); });
     r.appendChild(c); box.appendChild(r);
   });
 }
 function openWheel() {
   if (!wlVisible().length) { $("wlMsg").textContent = "Add a few films to your watchlist first."; return; }
-  Object.assign(whF, { mood: "any", len: "any", era: "any" }); $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta();
+  Object.assign(whF, { mood: "any", len: "any", era: "any", who: "me" }); whDuo = null; try { whT = dvTaste(); } catch (e) { whT = null; } $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta(); whLbWarm();
 }
+/* Letterboxd averages for the watchlist, so slice sizes can use them; redraws once they arrive */
+function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) drawWheel(); }).catch(() => {}); }
 function closeWheel() { if (whBusy) return; $("wheelOv").hidden = true; document.body.style.overflow = ""; }
 $("wlSpin").addEventListener("click", openWheel);
 $("whClose").addEventListener("click", closeWheel);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden) closeWheel(); });
 $("whSpin").addEventListener("click", () => {
   if (whBusy || !whSlices.length) return; whBusy = true; $("whRes").replaceChildren();
-  const n = whSlices.length, pick = Math.floor(Math.random() * n), seg = 360 / n;
-  const target = 360 - (pick * seg + seg / 2) + (Math.random() - .5) * seg * .6;
+  const n = whSlices.length, tot = whAng.reduce((s, x) => s + x.a, 0); let r = Math.random() * tot, pick = 0;
+  while (pick < n - 1 && r > whAng[pick].a) { r -= whAng[pick].a; pick++; }
+  const target = 360 - (whAng[pick].a0 + whAng[pick].a / 2) + (Math.random() - .5) * whAng[pick].a * .6;
   const dur = calm() ? 0.6 : 4.6; whAngle = whAngle - (whAngle % 360) + 360 * (calm() ? 1 : 6) + target;
   const box = $("whWheel"); void box.offsetWidth; box.style.transition = `transform ${dur}s cubic-bezier(.12,.75,.12,1)`; box.style.transform = `rotate(${whAngle}deg)`;
   if (!calm()) { let t = 0, gap = 40; const tick = () => { tone(1400, 0, 0.03, "square", 0.025); t += gap; gap *= 1.09; if (t < dur * 1000 - 150) setTimeout(tick, gap); }; tick(); }
   setTimeout(() => {
-    whBusy = false; const it = whSlices[pick]; tone(784, 0, .15, "triangle", .1); tone(1047, .12, .35, "triangle", .1);
+    whBusy = false; const sl = whSlices[pick], it = sl.it; tone(784, 0, .15, "triangle", .1); tone(1047, .12, .35, "triangle", .1);
     const res = $("whRes"); res.replaceChildren();
     const k = document.createElement("small"); k.textContent = "Tonight's feature";
     const b = document.createElement("b"); b.textContent = it.name + (it.year ? ` (${it.year})` : "");
@@ -4123,7 +4196,15 @@ $("whSpin").addEventListener("click", () => {
     const go = document.createElement("button"); go.type = "button"; go.className = "btn primary"; go.textContent = "Watched it → score it";
     go.addEventListener("click", () => { closeWheel(); scoreFromWatchlist(it, go); });
     const again = document.createElement("button"); again.type = "button"; again.className = "btn"; again.textContent = "Spin again"; again.addEventListener("click", () => $("whSpin").click());
-    row.append(go, again); res.append(k, b, row);
+    row.append(go, again); res.append(k, b);
+    const m = wlMeta(it), bits = [];
+    if (sl.mood && sl.mood.why.length) bits.push(sl.mood.why.join(" · "));
+    if (sl.fit && sl.fit.why) bits.push(sl.fit.why);
+    if (m && m.r) { const end = new Date(Date.now() + (m.r + 5) * 60000); bits.push(`${Math.floor(m.r / 60)}h ${String(m.r % 60).padStart(2, "0")}m · done by ${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`); }
+    if (bits.length) { const w = document.createElement("p"); w.className = "whwhy"; w.textContent = bits.join("\n"); res.append(w); }
+    const info = document.createElement("button"); info.type = "button"; info.className = "btn"; info.textContent = "Film page"; const tid = wlId(it);
+    if (tid && typeof tpOpen === "function") { info.addEventListener("click", () => { closeWheel(); tpOpen(tid); }); row.insertBefore(info, again); }
+    res.append(row);
   }, dur * 1000 + 50);
 });
 
@@ -4614,7 +4695,7 @@ function renderDiary() {
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
   $("view-diary").classList.toggle("allmode", diaryView === "all"); $("view-diary").classList.toggle("listsmode", diaryView === "lists"); $("listsPart").hidden = diaryView !== "lists";
   if (diaryView === "lists") { $("otd").hidden = true; renderLists(); return; }
-  renderDiaryChips(); if (diaryView === "all") $("otd").hidden = true; else renderOtd(q);
+  renderDiaryChips(); $("otd").hidden = true;
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
     && (!DF.year || (f.watched || "").startsWith(DF.year))
@@ -8023,9 +8104,15 @@ function dvDiscover(from, to, base, page) {
        digital release anywhere) is checked: kept only when it falls inside the dates, and shown with that date */
     var seen = {}; (js[0].results || []).forEach(function (r) { seen[r.id] = 1; });
     var extra = (js[1].results || []).filter(function (r) { return !seen[r.id]; });
-    return Promise.all(extra.map(function (r) { return dvOfficial(r.id).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
+    /* recent and upcoming films too: a festival premiere can be TMDB's main date while the real release is next year */
+    var recent = dvShift(today(), -30);
+    var mainP = Promise.all((js[0].results || []).map(function (r) {
+      if (!r.release_date || r.release_date < recent) return r;
+      return dvOfficial(r.id).then(function (d) { return !d ? r : d >= from && (!to || d <= to) ? (d === r.release_date ? r : Object.assign({}, r, { release_date: d })) : null; });
+    }));
+    return mainP.then(function (main) { js[0].results = main.filter(Boolean); }).then(function () { return Promise.all(extra.map(function (r) { return dvOfficial(r.id).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
       return { results: (js[0].results || []).concat(ok.filter(Boolean)), total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
-    });
+    }); });
   });
 }
 var dvOff = (function () { try { return JSON.parse(localStorage.getItem("fs-dvoff") || "{}"); } catch (e) { return {}; } })(), dvOffT = null;
@@ -8169,6 +8256,31 @@ async function wlRelRefresh() {
   if (changed && !$("view-discover").hidden && dv.tab === "find" && !dvQ.trim()) renderFind();
 }
 /* what's coming out in the next 7 days, most popular first */
+/* On a computer: the mouse wheel and click-and-drag scroll the sideways rows (stills, cast, trailers, films like this, out this week) */
+(function () {
+  var ROW = ".tprow, .dvweek";
+  document.addEventListener("wheel", function (e) {
+    var r = e.target.closest && e.target.closest(ROW); if (!r || e.ctrlKey || r.scrollWidth <= r.clientWidth + 2) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; /* trackpads already scroll sideways */
+    var max = r.scrollWidth - r.clientWidth, d = e.deltaY * (e.deltaMode === 1 ? 32 : 1);
+    if ((d < 0 && r.scrollLeft <= 0) || (d > 0 && r.scrollLeft >= max - 1)) return; /* at either end, let the page scroll */
+    e.preventDefault(); r.scrollLeft += d;
+  }, { passive: false });
+  var dr = null;
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    var r = e.target.closest && e.target.closest(ROW); if (!r || r.scrollWidth <= r.clientWidth + 2) return;
+    dr = { r: r, x: e.clientX, l: r.scrollLeft, moved: false };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!dr) return; var dx = e.clientX - dr.x;
+    if (!dr.moved && Math.abs(dx) > 6) { dr.moved = true; dr.r.classList.add("drag"); }
+    if (dr.moved) { dr.r.scrollLeft = dr.l - dx; e.preventDefault(); }
+  });
+  var end = function () { if (!dr) return; var was = dr; dr = null; if (was.moved) { setTimeout(function () { was.r.classList.remove("drag"); }, 0);
+    var eat = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", eat, { capture: true, once: true }); setTimeout(function () { document.removeEventListener("click", eat, true); }, 50); } };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+})();
 function dvWeekLoad() {
   if (!$("dvWeek")) return;
   if (dvWeek && Date.now() - dvWeekAt < 36e5) return dvWeekPaint();
