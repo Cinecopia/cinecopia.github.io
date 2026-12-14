@@ -2033,7 +2033,7 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tpshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 2px solid var(--edge); padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: var(--tile); cursor: pointer; box-shadow: none; }
 .tpshots img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tpsim button, .tpcast > div { flex: 0 0 100px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; box-shadow: none; }
-.tpcast > div { cursor: default; flex-basis: 86px; }
+.tpcast > div, .tpcast > button { flex: 0 0 86px; width: 86px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; font: inherit; box-shadow: none; }
 .tpsim img, .tpcast img, .tpnoface { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; border: 2px solid var(--edge); box-sizing: border-box; background: var(--tile); display: block; }
 .tpsim b, .tpcast b { font: 600 14px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tpsim small, .tpcast small { color: var(--muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2050,6 +2050,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .dvwhy { font-size: 13px; color: var(--muted); font-style: italic; }
 .dvfyhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 500 12.5px var(--f-mono); color: var(--muted); }
 .tpcast button { cursor: pointer; }
+.dvno { all: unset; cursor: pointer; font: 500 12px var(--f-mono); color: var(--muted); padding: 6px 4px; text-decoration: underline; text-underline-offset: 3px; }
 .tpwho { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 3px; }
 .tpwho:focus-visible { outline: 2px solid var(--link); }
 .tpban-p { height: 150px; background: none; }
@@ -7946,7 +7947,7 @@ function dvCards(list, src) {
       '<span class="dvmeta">' + esc([x.genres.slice(0, 2).join(", "), x.lang && x.lang !== "en" ? dvLangName(x.lang) : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="dvtags">' + (!x.fest && x.released && x.released <= today() ? dvRateHTML(x.id, x.rating, false) + dvRtHTML(x.id, x.released, x.name, false) + dvImHTML(x.id, x.released, false) : "") + "</span>" +
       (m ? '<button type="button" class="btn small dvmine" data-dvmine="' + i + '" data-src="' + src + '">' + esc(dvMineTxt(m)) + "</button>" :
-        '<div class="dvadd"><button type="button" class="btn small primary" data-dvadd="watch" data-src="' + src + '" data-i="' + i + '">+ Watchlist</button><button type="button" class="btn small" data-dvadd="seen" data-src="' + src + '" data-i="' + i + '">Watched it</button></div>') +
+        '<div class="dvadd"><button type="button" class="btn small primary" data-dvadd="watch" data-src="' + src + '" data-i="' + i + '">+ Watchlist</button><button type="button" class="btn small" data-dvadd="seen" data-src="' + src + '" data-i="' + i + '">Watched it</button>' + (src === "f" ? '<button type="button" class="dvno" data-dvno="' + x.id + '">Not for me</button>' : "") + "</div>") +
       "</div></article>";
   }).join("") + "</div>";
 }
@@ -8052,6 +8053,7 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-dvs]"))) { dv.sort = b.dataset.dvs; dvSave(); renderFind(); return; }
   if ((b = t.closest("#dvMore"))) { dvLoad(true); return; }
   if ((b = t.closest("#dvFyNew"))) { dvFyLoad(true); return; }
+  if ((b = t.closest("[data-dvno]"))) { dvFyNo[b.dataset.dvno] = Date.now(); try { localStorage.setItem("fs-dvfyno", JSON.stringify(dvFyNo)); } catch (e) {} dvFyPaint(); flashToast("Got it. It won't be suggested again."); return; }
   if ((b = t.closest("[data-dvadd]"))) { var x = dvSrcList(b.dataset.src)[+b.dataset.i]; if (!x) return; if (b.dataset.dvadd === "watch") { dvAddWatch(x); dvRepaint(); } else dvSeen(x); return; }
   if ((b = t.closest("[data-dvmine]"))) { var x2 = dvSrcList(b.dataset.src)[+b.dataset.dvmine], m = x2 && dvMine(x2); if (m) dvMineGo(m); return; }
   if ((b = t.closest("[data-dvopen]"))) {
@@ -8286,53 +8288,109 @@ async function dvImRun() {
   try { localStorage.setItem("fs-dvim", JSON.stringify(dvIm)); } catch (e) {} dvImPaint();
 }
 
-/* ---------- For you: films TMDB recommends from the ones you loved (4.5★ and up), minus anything you have ---------- */
-var dvFy = (function () { try { var c = JSON.parse(localStorage.getItem("fs-dvfy") || "null"); return c && Array.isArray(c.list) ? c : null; } catch (e) { return null; } })(), dvFyBusy = false;
-function dvFySeeds(shuffle) {
-  var loved = latestViews(films).filter(function (f) { var p = posterOf(f); return isRated(f) && filmStars(f) >= 4.5 && p && p.tmdbId; })
-    .sort(function (a, b) { return (b.watched || "").localeCompare(a.watched || ""); });
-  if (loved.length <= 12) return loved;
-  var recent = loved.slice(0, shuffle ? 4 : 6), rest = loved.slice(recent.length);
-  for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = rest[i]; rest[i] = rest[j]; rest[j] = t; } /* the rest picked at random */
-  return recent.concat(rest.slice(0, 12 - recent.length));
-}
-function dvFyLoad(shuffle) {
-  if (dvFyBusy) return; if (!getKey()) { $("dvFy").innerHTML = '<div class="empty-state dvempty">For you needs a TMDB key. Add one in ⚙ Settings.</div>'; return; }
-  var seeds = dvFySeeds(shuffle);
-  if (!seeds.length) { $("dvFy").innerHTML = '<div class="empty-state dvempty">Rate a few films 4.5★ or 5★ and picks based on them will show up here.</div>'; return; }
-  dvFyBusy = true; $("dvFy").innerHTML = '<p class="dvload">Finding films for you…</p>';
-  var cand = {}, q = seeds.slice(), today0 = today();
-  var w = async function () {
-    while (q.length) {
-      var f = q.shift(), p = posterOf(f), st = filmStars(f), name = parseTitle(f.title || "").q;
-      try {
-        var j = await tmdb("/movie/" + p.tmdbId + "/recommendations", {});
-        (j.results || []).forEach(function (r, i) {
-          if (!r.poster_path || !r.release_date || r.release_date > today0 || (r.vote_count || 0) < 50) return;
-          var c = cand[r.id] || (cand[r.id] = { r: r, score: 0, why: [] });
-          c.score += 1 + (st - 4.5) + (20 - Math.min(i, 20)) / 40; /* more of your favourites pointing at it, and higher up their lists, ranks it higher */
-          if (c.why.indexOf(name) < 0) c.why.push(name);
-        });
-      } catch (e) {}
-    }
-  };
-  Promise.all([w(), w(), w(), w()]).then(function () {
-    var list = Object.keys(cand).map(function (k) { return cand[k]; }).map(function (c) { var x = dvShape(c.r); x.why = c.why.slice(0, 2).join(" and "); x.score = c.score + (c.r.vote_average || 0) / 20; return x; })
-      .filter(function (x) { return !dvMine(x); }).sort(function (a, b) { return b.score - a.score; }).slice(0, 40);
-    dvFy = { at: Date.now(), n: seeds.length, list: list }; dvFyBusy = false;
-    try { localStorage.setItem("fs-dvfy", JSON.stringify(dvFy)); } catch (e) {}
-    if (!$("view-discover").hidden && dv.tab === "fy") dvFyPaint();
+/* ---------- For you: a recommender built on your whole diary ----------
+   1. Taste profile: for genres, directors, lead actors, keywords, language and decade, how far your ratings sit above or
+      below your own average (shrunk towards 0 when there are few films, so one film doesn't decide a genre).
+   2. Candidates: TMDB's recommendations for up to 30 of your best-rated films (4★+, weighted by stars and how recent),
+      films by the directors you rate highest, and recommendations for films you rated 2★ or less, which count against.
+   3. Score = agreement between your favourites (more of them, higher up their lists, higher stars) + fit with your
+      taste profile + quality (Letterboxd average when known, else TMDB's, damped for few votes).
+   4. Variety: picks that keep coming from the same favourite are pushed down, so one film can't fill the list.
+   Films in your diary or shelf, unreleased films and ones you marked "Not for me" are left out. */
+var TM_GENRE = { 28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History", 27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Science Fiction", 10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western" };
+var dvFy = (function () { try { var c = JSON.parse(localStorage.getItem("fs-dvfy2") || "null"); return c && Array.isArray(c.list) ? c : null; } catch (e) { return null; } })(), dvFyBusy = false, dvFyShown = [];
+var dvRecC = (function () { try { return JSON.parse(localStorage.getItem("fs-dvrec") || "{}"); } catch (e) { return {}; } })();
+var dvFyNo = (function () { try { return JSON.parse(localStorage.getItem("fs-dvfyno") || "{}"); } catch (e) { return {}; } })();
+function dvMetaOf(f) { var id = filmTmdbId(f); return (id && META.byId && META.byId[id]) || null; }
+function dvTaste() {
+  var rated = latestViews(films).filter(function (f) { return isRated(f); }), mu = 0;
+  rated.forEach(function (f) { mu += filmStars(f); }); mu = rated.length ? mu / rated.length : 3.5;
+  var acc = { g: {}, d: {}, a: {}, k: {}, l: {}, y: {} }, add = function (m, key, dv) { if (!key) return; var e = m[key] || (m[key] = { s: 0, n: 0 }); e.s += dv; e.n++; };
+  rated.forEach(function (f) {
+    var e = dvMetaOf(f), dv = filmStars(f) - mu; if (!e) return;
+    (e.g || []).forEach(function (x) { add(acc.g, x, dv); }); (e.d || []).forEach(function (x) { add(acc.d, x, dv); });
+    (e.a || []).slice(0, 3).forEach(function (x) { add(acc.a, x, dv); }); (e.k || []).forEach(function (x) { add(acc.k, x, dv); });
+    add(acc.l, e.ol, dv); if (e.y) add(acc.y, String(e.y).slice(0, 3), dv);
   });
+  var aff = {}; Object.keys(acc).forEach(function (t) { aff[t] = {}; var k = t === "g" || t === "l" || t === "y" ? 8 : 3; Object.keys(acc[t]).forEach(function (x) { var e = acc[t][x]; aff[t][x] = { v: e.s / (e.n + k), n: e.n }; }); });
+  return { mu: mu, rated: rated, aff: aff };
+}
+function dvSlim(r) { return { id: r.id, title: r.title || r.original_title || "", release_date: r.release_date || "", poster_path: r.poster_path || "", genre_ids: r.genre_ids || [], original_language: r.original_language || "", vote_average: r.vote_average || 0, vote_count: r.vote_count || 0 }; }
+function dvRecs(id) {
+  var c = dvRecC[id]; if (c && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.r);
+  return tmdb("/movie/" + id + "/recommendations", {}).then(function (j) { var r = (j.results || []).slice(0, 20).map(dvSlim); dvRecC[id] = { at: Date.now(), r: r }; return r; }).catch(function () { return []; });
+}
+function dvFySaveCache() {
+  var ks = Object.keys(dvRecC); if (ks.length > 160) ks.sort(function (a, b) { return dvRecC[a].at - dvRecC[b].at; }).slice(0, ks.length - 160).forEach(function (k) { delete dvRecC[k]; });
+  try { localStorage.setItem("fs-dvrec", JSON.stringify(dvRecC)); } catch (e) {}
+}
+async function dvFyLoad(shuffle) {
+  if (dvFyBusy) return; var el = $("dvFy");
+  if (!getKey()) { el.innerHTML = '<div class="empty-state dvempty">For you needs a TMDB key. Add one in ⚙ Settings.</div>'; return; }
+  var T = dvTaste(), td = today(), yr = +td.slice(0, 4);
+  var pos = T.rated.filter(function (f) { var p = filmTmdbId(f); return p && filmStars(f) >= 4; }).map(function (f) {
+    var age = f.watched ? yr - +f.watched.slice(0, 4) : 5, w = (filmStars(f) - 3.5) * (age <= 1 ? 1.4 : age <= 3 ? 1.15 : 1);
+    return { f: f, id: filmTmdbId(f), w: w, r: w * (shuffle ? 0.4 + Math.random() : 1) };
+  }).sort(function (a, b) { return b.r - a.r; }).slice(0, 30);
+  if (!pos.length) { el.innerHTML = '<div class="empty-state dvempty">Rate a few films 4★ or more and picks based on them will show up here.</div>'; return; }
+  var neg = T.rated.filter(function (f) { return filmTmdbId(f) && filmStars(f) <= 2; }).sort(function (a, b) { return filmStars(a) - filmStars(b); }).slice(0, 8)
+    .map(function (f) { return { f: f, id: filmTmdbId(f), w: -0.6 * (2.5 - filmStars(f)) }; });
+  dvFyBusy = true; el.innerHTML = '<p class="dvload">Reading your diary and finding films for you…</p>';
+  var cand = {}, mine = {};
+  latestViews(films).forEach(function (f) { var id = filmTmdbId(f); if (id) mine[id] = 1; });
+  var take = function (r, seed, pos2, extra) {
+    if (!r.poster_path || !r.release_date || r.release_date > td || r.vote_count < 40 || mine[r.id] || dvFyNo[r.id]) return;
+    var c = cand[r.id] || (cand[r.id] = { r: r, col: 0, from: {}, dir: null });
+    if (seed) { var s = seed.w * (1 - pos2 / 26); c.col += s; if (s > 0) c.from[seed.id] = (c.from[seed.id] || 0) + s; }
+    if (extra) c.dir = extra;
+  };
+  var q = pos.concat(neg), work = async function () { while (q.length) { var s = q.shift(), list = await dvRecs(s.id); list.forEach(function (r, i) { take(r, s, i); }); } };
+  await Promise.all([work(), work(), work(), work()]);
+  /* directors you rate highest: their other films */
+  var dirs = Object.keys(T.aff.d).map(function (n) { return { n: n, a: T.aff.d[n] }; }).filter(function (x) { return x.a.n >= 2 && x.a.v >= 0.3; }).sort(function (a, b) { return b.a.v - a.a.v; }).slice(0, 6);
+  await Promise.all(dirs.map(function (d) {
+    return tmdb("/search/person", { query: d.n }).then(function (j) { var p = (j.results || []).find(function (x) { return x.known_for_department === "Directing"; }) || (j.results || [])[0]; return p ? tmdb("/person/" + p.id + "/movie_credits", {}) : null; })
+      .then(function (cr) { if (!cr) return; (cr.crew || []).filter(function (c) { return c.job === "Director"; }).forEach(function (r) { take(dvSlim(r), null, 0, { n: d.n, a: d.a }); }); }).catch(function () {});
+  }));
+  dvFySaveCache();
+  /* score */
+  var A = T.aff, mean = function (l, m) { var s = 0, n = 0; l.forEach(function (x) { if (m[x]) { s += m[x].v; n++; } }); return n ? s / n : 0; };
+  var scored = Object.keys(cand).map(function (k) {
+    var c = cand[k], r = c.r, g = r.genre_ids.map(function (i) { return TM_GENRE[i]; }).filter(Boolean);
+    var fit = mean(g, A.g) * 1.2 + (A.l[r.original_language] ? A.l[r.original_language].v * 0.6 : 0) + (A.y[r.release_date.slice(0, 3)] ? A.y[r.release_date.slice(0, 3)].v * 0.5 : 0) + (c.dir ? c.dir.a.v * 1.5 : 0);
+    var lb = dvLbGet(String(r.id)), q = lb && lb.r ? (lb.r - 3.3) * 1.1 : ((r.vote_count * r.vote_average + 300 * 6.4) / (r.vote_count + 300) - 6.4) * 0.55;
+    var col = c.col > 0 ? Math.log(1 + c.col * 1.6) : c.col * 0.8;
+    if (c.col <= 0 && !c.dir) return null; /* only films one of your favourites or favourite directors points to */
+    var top = Object.keys(c.from).sort(function (a, b) { return c.from[b] - c.from[a]; });
+    return { c: c, g: g, score: col * 1.4 + fit + q, top: top };
+  }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
+  /* variety: each pick from the same favourite counts against the next one */
+  var used = {}, out = [], pool = scored.slice(0, 200);
+  while (out.length < 40 && pool.length) {
+    var bi = 0, bs = -1e9;
+    pool.forEach(function (s, i) { var pen = s.top.length ? (used[s.top[0]] || 0) * 0.45 : 0; if (s.c.dir) pen += (used["d:" + s.c.dir.n] || 0) * 0.45; if (s.score - pen > bs) { bs = s.score - pen; bi = i; } });
+    var s = pool.splice(bi, 1)[0]; if (s.top.length) used[s.top[0]] = (used[s.top[0]] || 0) + 1; if (s.c.dir) used["d:" + s.c.dir.n] = (used["d:" + s.c.dir.n] || 0) + 1; out.push(s);
+  }
+  var nameOf = {}; pos.forEach(function (p) { nameOf[p.id] = parseTitle(p.f.title || "").q; });
+  var list = out.map(function (s) {
+    var x = dvShape(s.c.r), favs = s.top.filter(function (id) { return nameOf[id]; }).slice(0, 2).map(function (id) { return nameOf[id]; });
+    var gs = s.g.filter(function (n) { return A.g[n] && A.g[n].v >= 0.12; }).slice(0, 2);
+    x.why = s.c.dir && (!favs.length || s.c.dir.a.v >= 0.5) ? "By " + s.c.dir.n + ", one of your top directors (avg ★ " + (T.mu + s.c.dir.a.v * (s.c.dir.a.n + 3) / s.c.dir.a.n).toFixed(1) + ")"
+      : favs.length ? "Because you loved " + favs.join(" and ") + (gs.length ? " · your kind of " + gs.join(" and ").toLowerCase() : "") : "Fits your taste in " + (gs.join(" and ") || "films").toLowerCase();
+    return x;
+  });
+  dvFy = { at: Date.now(), n: pos.length, list: list }; dvFyBusy = false;
+  try { localStorage.setItem("fs-dvfy2", JSON.stringify(dvFy)); } catch (e) {}
+  if (!$("view-discover").hidden && dv.tab === "fy") dvFyPaint();
 }
 function renderFy() { if (!dvFy || Date.now() - dvFy.at > 864e5) dvFyLoad(false); else dvFyPaint(); }
 function dvFyPaint() {
   var el = $("dvFy"); if (!el || !dvFy) return;
-  var list = dvFy.list.filter(function (x) { var m = dvMine(x); return !m || m.kind === "watch"; }); /* ones you've since watched drop out */
-  el.innerHTML = '<div class="dvfyhead"><span>Picks from ' + dvFy.n + (dvFy.n === 1 ? " film" : " films") + ' you rated 4.5★ or more</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
+  var list = dvFy.list.filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
+  el.innerHTML = '<div class="dvfyhead"><span>Built from your whole diary: ' + dvFy.n + (dvFy.n === 1 ? " favourite" : " favourites") + ', your top directors and your taste</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
     (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">Nothing new to suggest right now. Try Shuffle.</div>');
   dvFyShown = list; setTimeout(dvLbFill, 0);
 }
-var dvFyShown = [];
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
 
 /* ---------- A person's page: their films, which you've seen, and your average for them ---------- */
