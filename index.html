@@ -2050,6 +2050,8 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tppen { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,8,16,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); color: #fff; }
 .tppen svg { width: 15px; height: 15px; }
 html:has(.tpsheet) .picker { z-index: 70; }
+.barlink { cursor: pointer; } .barlink > span:first-child { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 3px; }
+.barlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .dvfyt { margin-bottom: 10px; } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
 .allhead { display: grid; gap: 8px; margin: 0 0 14px; font: 600 12.5px var(--f-mono); color: var(--muted); }
@@ -5545,8 +5547,10 @@ function renderTasteExtras0(fromMeta) {
   const paged = (box, list, per, key, draw) => { pgState[key] = clampPage(pgState[key] || 0, list.length, per);
     list.slice(pgState[key] * per, pgState[key] * per + per).forEach(draw);
     pager(box, pgState[key], Math.ceil(list.length / per), p => { pgState[key] = p; renderTasteExtras(true); }); };
-  paged(dB, dirs, 5, "dir", x => mkBar(dB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
-  paged(aB, acts, 5, "act", x => mkBar(aB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
+  const linkBar = (box, name, dept) => { const r = box.lastElementChild; if (!r) return; r.classList.add("barlink"); r.tabIndex = 0; r.setAttribute("role", "button"); r.setAttribute("aria-label", name + ": open their page");
+    const go = () => tpOpenPersonByName(name, dept); r.addEventListener("click", go); r.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); };
+  paged(dB, dirs, 5, "dir", x => { mkBar(dB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"); linkBar(dB, x.k, "Directing"); });
+  paged(aB, acts, 5, "act", x => { mkBar(aB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"); linkBar(aB, x.k, "Acting"); });
   if (!acts.length) aB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up actors…" : "No cast info yet."}</p>`;
   paged(gB, gens, 5, "gen", x => mkBar(gB, `${x.k} (${x.c})`, x.avg / 5, x.avg.toFixed(1) + "★"));
   if (!dirs.length) dB.innerHTML = `<p class="tmuted">${(metaBusy || metaPending()) ? "Looking up directors…" : "No director info yet."}</p>`;
@@ -8479,13 +8483,22 @@ function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : 
 /* ---------- A person's page: their films, which you've seen, and your average for them ---------- */
 var tpPCache = {}, tpCurKey = "";
 function tpOpenPerson(pid, push) {
-  if (!pid || !tpCard || !tpCard.isConnected) return;
-  if (push && tpCurKey) tpStack.push(tpCurKey);
+  if (!pid) return;
+  if (!tpCard || !tpCard.isConnected) { tpSheet(); push = false; }
+  if (push && tpCurKey) tpStack.push(tpCurKey); else if (!push) tpStack = [];
   $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
   if (tpPCache[pid]) return tpPersonPaint(tpPCache[pid]);
   tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>'; var card = tpCard;
   tmdb("/person/" + pid, { append_to_response: "movie_credits,external_ids" }).then(function (p) { tpPCache[pid] = p; if (card.isConnected && card === tpCard) tpPersonPaint(p); })
     .catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this person right now.</div>'; });
+}
+/* open a person's page from just their name (Taste lists): the best-known match in the right line of work */
+function tpOpenPersonByName(name, dept) {
+  tmdb("/search/person", { query: name }).then(function (j) {
+    var rs = (j.results || []).filter(function (r) { return looseName(r.name) === looseName(name); }); if (!rs.length) rs = j.results || [];
+    var r = rs.filter(function (x) { return x.known_for_department === dept; }).sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); })[0] || rs[0];
+    if (r) tpOpenPerson(r.id, false); else flashToast("Couldn't find " + name + " on TMDB");
+  }).catch(function () { flashToast("Couldn't reach TMDB"); });
 }
 function tpPersonPaint(p) {
   tpCur = null; tpCurKey = "p:" + p.id; var root = tpCard; root._tp = p;
@@ -8528,6 +8541,17 @@ function tpPersonPaint(p) {
 var tpStack = [], tpCache = {}, tpCur = null, tpCard = null, tpCloseFn = null, tpWantSim = false;
 function tpOpen(id, push) {
   if (!id) return; if (push && tpCurKey) tpStack.push(tpCurKey); if (!push) tpStack = [];
+  tpSheet();
+  $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
+  if (tpCache[id]) return tpPaint(tpCache[id]);
+  tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>';
+  var card = tpCard;
+  tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
+    tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
+  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
+}
+/* the sheet that film and people pages share */
+function tpSheet() {
   if (!tpCard || !tpCard.isConnected) {
     tpCloseFn = openSheet("Film details", function (c) {
       c.classList.add("tpsheet");
@@ -8536,13 +8560,6 @@ function tpOpen(id, push) {
       tpCard = document.createElement("div"); tpCard.className = "tpbody"; c.append(bk, tpCard);
     });
   }
-  $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
-  if (tpCache[id]) return tpPaint(tpCache[id]);
-  tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>';
-  var card = tpCard;
-  tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
-    tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
-  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
 }
 function dvClose() { if (tpCloseFn && tpCard && tpCard.isConnected) tpCloseFn(); tpCard = null; tpCur = null; var v = document.querySelector(".tpshot"); if (v) v.remove(); }
 async function tpOpenFor(name, year, id) {
