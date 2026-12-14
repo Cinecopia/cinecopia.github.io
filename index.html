@@ -2046,6 +2046,7 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 .tppen { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,8,16,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25); color: #fff; }
 .tppen svg { width: 15px; height: 15px; }
 html:has(.tpsheet) .picker { z-index: 70; }
+.filmlink { cursor: pointer; } .filmlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .barlink { cursor: pointer; } .barlink > span:first-child { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 3px; }
 .barlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .dvfyt { margin-bottom: 10px; } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
@@ -4926,6 +4927,11 @@ const normTM = new Map();
 const normT = s => { s = String(s || ""); let v = normTM.get(s); if (v === undefined) { v = s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim(); if (normTM.size > 20000) normTM.clear(); normTM.set(s, v); } return v; };
 const shelfKey = (name, year) => normT(name) + "|" + (year || "");
 const elLabel = n => n === "It" || n.includes("\u201cIt\u201d") ? "\u201cIt\u201d factor" : n;
+/* make a Taste row open the film's info page */
+function filmLink(el, f) {
+  if (!el || !f) return; el.classList.add("filmlink"); el.tabIndex = 0; el.setAttribute("role", "button");
+  const go = () => tpOpenFilm(f); el.addEventListener("click", go); el.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
 function mkBar(container, label, ratio, valText, title) {
   const r = document.createElement("div"); r.className = "bar"; if (title) r.title = title;
   const l = document.createElement("span"); l.textContent = label;
@@ -5510,8 +5516,8 @@ function renderTasteExtras0(fromMeta) {
     $("crowdLine").textContent = (Math.abs(ad) < 0.15 ? "You're right in line with the crowd on average." : `On average you rate films ${Math.abs(ad).toFixed(1)}★ ${ad > 0 ? "higher" : "lower"} than the crowd.`) + ` The crowd is the average of ${src}, converted to stars. Your hottest takes:`;
     const takes = diffs.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 25);
     crowdPage = clampPage(crowdPage, takes.length, 5);
-    takes.slice(crowdPage * 5, crowdPage * 5 + 5).forEach(x => trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★` + (x.c.parts.length > 1 ? ` (${x.c.parts.join(" · ")})` : x.c.parts.length ? ` (${String(x.c.parts[0]).split(" ")[0]})` : ""),
-      (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"));
+    takes.slice(crowdPage * 5, crowdPage * 5 + 5).forEach(x => (trow(cl, x.f.title || "Untitled", `You ${num(x.you)}★ · Crowd ${x.crowd.toFixed(1)}★` + (x.c.parts.length > 1 ? ` (${x.c.parts.join(" · ")})` : x.c.parts.length ? ` (${String(x.c.parts[0]).split(" ")[0]})` : ""),
+      (x.d >= 0 ? "+" : "−") + Math.abs(x.d).toFixed(1) + "★", x.d >= 0 ? "var(--hit)" : "var(--orange)"), filmLink(cl.lastElementChild, x.f)));
     pager(cl, crowdPage, Math.ceil(takes.length / 5), p => { crowdPage = p; renderTasteExtras(true); });
   }
 
@@ -5530,7 +5536,7 @@ function renderTasteExtras0(fromMeta) {
     const why = document.createElement("span"); why.className = "cwhy"; why.textContent = `your ${g.toLowerCase()} average: ${avgG.toFixed(1)}★`;
     tx.append(sm, b, why);
     const st = document.createElement("span"); st.className = "tdiff"; st.style.background = "var(--gold)"; st.textContent = num(filmStars(best)) + "★";
-    row.append(th, tx, st); gLead.appendChild(row);
+    row.append(th, tx, st); gLead.appendChild(row); filmLink(row, best);
   });
 
   // 6 · Directors, genres, decades
