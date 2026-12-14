@@ -2051,7 +2051,19 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .filmlink { cursor: pointer; } .filmlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .barlink { cursor: pointer; } .barlink > span:first-child { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-underline-offset: 3px; }
 .barlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.dvfyt { margin-bottom: 10px; } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.dvfyt { margin-bottom: 10px; }
+/* old Shelf parts in their new homes */
+#wlPart { display: flex; flex-direction: column; gap: 12px; } #wlPart[hidden] { display: none; }
+.wlgrid .dvcard.now { outline: 3px solid var(--gold); outline-offset: -1px; }
+.wlgrid .dvadd { align-items: center; } .wlgrid .wlx { margin-left: auto; }
+.wlgrid .snow { align-self: flex-start; }
+#dvTabs { display: flex; } #dvTabs button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+.toscore { padding: 0; overflow: hidden; } .toscore > summary { position: relative; list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 40px 12px 14px; font: 700 15px var(--f-display); }
+.toscore > summary::-webkit-details-marker { display: none; } .toscore > summary::after { content: "▾"; position: absolute; right: 16px; top: 12px; transition: transform .2s; } .toscore[open] > summary::after { transform: rotate(180deg); }
+.toscore > summary small { width: 100%; font: 500 12.5px var(--f-body); color: var(--muted); }
+.toscore #shelfPart { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+#view-diary.allmode #toScore, #view-diary.listsmode #toScore, #view-diary.listsmode .tools, #view-diary.listsmode #diaryChips, #view-diary.listsmode #otd, #view-diary.listsmode #metaNote, #view-diary.listsmode #diaryNotice { display: none !important; }
+#diarySwitch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
 .allhead { display: grid; gap: 8px; font: 600 12.5px var(--f-mono); color: var(--muted); }
 #view-diary.allmode #sort, #view-diary.allmode #otd, #view-diary.allmode #diaryLook, #view-diary.allmode #metaNote { display: none !important; }
@@ -2144,7 +2156,6 @@ html:has(.tpsheet) .picker { z-index: 70; }
   <nav class="tabs botnav" role="tablist" aria-label="Sections">
     <button role="tab" id="tab-scale" aria-selected="true" data-view="scale"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z"/></svg></span><span class="lb">Rate</span></button>
     <button role="tab" id="tab-diary" aria-selected="false" data-view="diary"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M9 7.5h7"/></svg><span class="count" id="diaryCount"></span></span><span class="lb">Diary</span></button>
-    <button role="tab" id="tab-shelf" aria-selected="false" data-view="shelf"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><path d="M16.2 7.3l3.6-1 3 13.6-3.7 1Z" transform="translate(-1.6 0)"/></svg><span class="count" id="shelfTabCount"></span></span><span class="lb">Shelf</span></button>
     <button role="tab" id="tab-taste" aria-selected="false" data-view="taste"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 5.5-3 9.5H7L4 8.5Z"/><path d="M12 8l3.5 2.5-1.3 4H9.8l-1.3-4Z"/></svg></span><span class="lb">Taste</span></button>
     <button role="tab" id="tab-discover" aria-selected="false" data-view="discover"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/></svg></span><span class="lb">Discover</span></button>
     <button role="tab" id="tab-friends" aria-selected="false" data-view="friends"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.7 2.7-6 6-6s6 2.3 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.8.1 4.5 2.2 4.5 5.4"/></svg></span><span class="lb">Friends</span><span class="count" id="duoCount"></span></button>
@@ -2258,7 +2269,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
-    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button></div>
+    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button></div>
     <div class="otd" id="otd" hidden></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
@@ -2273,17 +2284,9 @@ html:has(.tpsheet) .picker { z-index: 70; }
     <div class="chips" id="diaryChips" role="group" aria-label="Filter your diary"></div>
     <p class="tmuted metanote" id="metaNote" role="status" hidden></p>
     <div class="notice" id="diaryNotice" hidden></div>
-    <div class="list" id="list"></div>
-  </section>
-
-  <!-- SHELF -->
-  <section class="view" id="view-shelf" hidden>
-    <div class="switch" id="shelfSwitch" role="group" aria-label="Shelf or watchlist">
-      <button type="button" data-sub="shelf" aria-pressed="true">To score<span class="count" id="subShelfCount"></span></button>
-      <button type="button" data-sub="watch" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
-      <button type="button" data-sub="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button>
-    </div>
-    <div id="shelfPart" class="subpart">
+    <details class="panel toscore" id="toScore" hidden>
+      <summary><span>Not scored yet</span><span class="count" id="subShelfCount"></span><span id="shelfTabCount" hidden></span><small>Films from your Letterboxd import waiting for a Cinecopia score</small></summary>
+    <div id="shelfPart">
     <div class="tools" id="shelfTools" hidden>
       <input class="field" id="shelfSearch" type="search" placeholder="Search your shelf" aria-label="Search your shelf">
       <select class="field" id="shelfSort" aria-label="Sort shelf">
@@ -2298,33 +2301,15 @@ html:has(.tpsheet) .picker { z-index: 70; }
     <div class="slist" id="shelfList"></div>
     <div class="shelffoot" id="shelfFoot" hidden><button type="button" class="btn small" id="shelfClear">Clear shelf</button></div>
     </div>
-    <div id="wlPart" class="subpart" hidden>
-      <div class="panel">
-        <h2>Watchlist</h2>
-        <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist from ⚙ Settings. When you've seen it, tap <b>Watched it</b> to score it.</p>
-        <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
-        <p class="lbmsg" id="wlMsg" role="status"></p>
-        <button type="button" class="btn primary wlspin" id="wlSpin">Can't decide? Spin the wheel</button>
-      </div>
-      <div class="tools" id="wlTools" hidden>
-        <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
-        <select class="field" id="wlSort" aria-label="Sort watchlist">
-          <option value="added">Recently added</option>
-          <option value="old">Oldest added</option>
-          <option value="year">Release year</option>
-          <option value="short">Shortest first</option>
-          <option value="long">Longest first</option>
-          <option value="lb">Letterboxd score</option>
-          <option value="az">A–Z</option>
-        </select>
-      </div>
-      <p class="shelfcount" id="wlCount"></p>
-      <div class="slist" id="wlList"></div>
-      <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
-    </div>
-    <div id="listsPart" class="subpart" hidden>
+    </details>
+    <div class="list" id="list"></div>
+    <div id="listsPart" hidden>
       <div id="listsBody" class="slist"></div>
     </div>
+  </section>
+
+  <!-- SHELF -->
+  <section class="view" id="view-shelf" hidden>
   </section>
 
   <!-- TASTE -->
@@ -2463,6 +2448,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
     <div class="switch dvtabs" id="dvTabs" role="group" aria-label="Find films or news">
       <button type="button" data-dvt="find" aria-pressed="true">Find</button>
       <button type="button" data-dvt="fy" aria-pressed="false">For you</button>
+      <button type="button" data-dvt="wl" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
       <button type="button" data-dvt="news" aria-pressed="false">News</button>
     </div>
     <div id="dvFind">
@@ -2471,6 +2457,30 @@ html:has(.tpsheet) .picker { z-index: 70; }
       <div id="dvBrowse"></div>
     </div>
     <div id="dvFy" hidden></div>
+    <div id="wlPart" hidden>
+      <div class="panel">
+        <h2>Watchlist</h2>
+        <p>Films you want to see. Search to add one, or bring in your Letterboxd watchlist from ⚙ Settings. When you've seen it, tap <b>Watched it</b> to score it.</p>
+        <div class="fpick"><input class="field" id="wlAdd" type="search" placeholder="Add a film…" autocomplete="off" spellcheck="false" aria-label="Search a film to add to your watchlist" aria-autocomplete="list" aria-controls="wlSug"><div class="fsug" id="wlSug" role="listbox" hidden></div></div>
+        <p class="lbmsg" id="wlMsg" role="status"></p>
+        <button type="button" class="btn primary wlspin" id="wlSpin">Can't decide? Spin the wheel</button>
+      </div>
+      <div class="tools" id="wlTools" hidden>
+        <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
+        <select class="field" id="wlSort" aria-label="Sort watchlist">
+          <option value="added">Recently added</option>
+          <option value="old">Oldest added</option>
+          <option value="year">Release year</option>
+          <option value="short">Shortest first</option>
+          <option value="long">Longest first</option>
+          <option value="lb">Letterboxd score</option>
+          <option value="az">A–Z</option>
+        </select>
+      </div>
+      <p class="shelfcount" id="wlCount"></p>
+      <div class="slist" id="wlList"></div>
+      <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
+    </div>
     <div id="dvNews" hidden></div>
   </section>
 
@@ -3921,6 +3931,7 @@ document.addEventListener("pointerout", e => { const p = e.target.closest && e.t
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".custtag"); if (!t) return; e.preventDefault(); e.stopPropagation();
   const d = $(t.dataset.sec); showView("settings"); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); } });
 function showView(v) {
+  if (v === "shelf") { v = "discover"; dv.tab = "wl"; dvSave(); } /* the Shelf tab is gone: its watchlist lives in Discover */
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
@@ -3929,7 +3940,7 @@ function showView(v) {
   if (v === "shelf") { renderShelf(); renderWatchlist(); renderLists(); }
   if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
   if (v === "taste" && tasteDirty) renderTaste();
-  ["scale", "diary", "shelf", "taste", "discover", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
+  ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
   if (rate) setSystem(v);
   try { localStorage.setItem("fs-tab", v); } catch (e) {}
   window.scrollTo({ top: 0 });
@@ -4117,15 +4128,15 @@ $("whSpin").addEventListener("click", () => {
 });
 
 /* ---------- Ticket stub wall ---------- */
-let diaryView = "list"; try { var dv0 = localStorage.getItem("fs-dview"); if (dv0 === "stubs" || dv0 === "all") diaryView = dv0; } catch (e) {}
+let diaryView = "list"; try { var dv0 = localStorage.getItem("fs-dview"); if (dv0 === "stubs" || dv0 === "all" || dv0 === "lists") diaryView = dv0; } catch (e) {}
 /* Diary (your log, shown as a list or as ticket stubs) | All films (the poster wall) */
 var diaryLook = diaryView === "stubs" ? "stubs" : (function () { try { return localStorage.getItem("fs-dlook") === "stubs" ? "stubs" : "list"; } catch (e) { return "list"; } })();
 function paintDiarySwitch() {
-  document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === (diaryView === "all" ? "all" : "log"))));
+  document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === (diaryView === "all" || diaryView === "lists" ? diaryView : "log"))));
   document.querySelectorAll("#diaryLook button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.look === diaryLook)));
 }
-function setDiaryView(v) { diaryView = v; try { localStorage.setItem("fs-dview", v); if (v !== "all") localStorage.setItem("fs-dlook", v); } catch (e) {} if (v !== "all") diaryLook = v; paintDiarySwitch(); renderDiary(); }
-document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => setDiaryView(b.dataset.dv === "all" ? "all" : diaryLook)));
+function setDiaryView(v) { diaryView = v; var look = v === "list" || v === "stubs"; try { localStorage.setItem("fs-dview", v); if (look) localStorage.setItem("fs-dlook", v); } catch (e) {} if (look) diaryLook = v; paintDiarySwitch(); renderDiary(); }
+document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => setDiaryView(b.dataset.dv === "log" ? diaryLook : b.dataset.dv)));
 document.querySelectorAll("#diaryLook button").forEach(b => b.addEventListener("click", () => setDiaryView(b.dataset.look)));
 paintDiarySwitch();
 const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -4601,7 +4612,8 @@ function renderDiary() {
   else notice.hidden = true;
   if (!films.length) { $("otd").hidden = true; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
-  $("view-diary").classList.toggle("allmode", diaryView === "all");
+  $("view-diary").classList.toggle("allmode", diaryView === "all"); $("view-diary").classList.toggle("listsmode", diaryView === "lists"); $("listsPart").hidden = diaryView !== "lists";
+  if (diaryView === "lists") { $("otd").hidden = true; renderLists(); return; }
   renderDiaryChips(); if (diaryView === "all") $("otd").hidden = true; else renderOtd(q);
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
@@ -5002,7 +5014,7 @@ const metaNeeds = f => { const id = filmTmdbId(f); return id ? metaStale(META.by
 // repaint while it works (at most every 1.5s), so posters show up as they arrive
 function metaPaint(now) {
   clearTimeout(metaPaintTimer);
-  const go = () => { metaPaintT = Date.now(); if (!$("view-diary").hidden) renderDiary(); else diaryDirty = true; if (!$("view-shelf").hidden && shelfSub === "lists") renderLists(); };
+  const go = () => { metaPaintT = Date.now(); if (!$("view-diary").hidden) renderDiary(); else diaryDirty = true; if (!$("view-diary").hidden && diaryView === "lists") renderLists(); };
   const wait = 1500 - (Date.now() - metaPaintT); if (now || wait <= 0) go(); else metaPaintTimer = setTimeout(go, wait);
 }
 // Match a diary title to TMDB: exact year first, then any year, scored on title and year (Letterboxd years can be off by one).
@@ -6195,7 +6207,7 @@ async function scoreFromShelf(it, btn) {
 }
 function renderShelf() {
   const vis = shelfVisible(), list = $("shelfList"); list.replaceChildren();
-  $("shelfTabCount").textContent = vis.length ? String(vis.length) : ""; $("subShelfCount").textContent = vis.length ? String(vis.length) : "";
+  $("shelfTabCount").textContent = vis.length ? String(vis.length) : ""; $("subShelfCount").textContent = vis.length ? String(vis.length) : ""; $("toScore").hidden = !vis.length;
   $("shelfTools").hidden = !vis.length; $("shelfFoot").hidden = !vis.length;
   if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history in ⚙ Settings. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
   const q = normT($("shelfSearch").value), sort = $("shelfSort").value;
@@ -6265,17 +6277,17 @@ function dropFromWatchlist(title, k) {
   if (next.length !== watchlist.length) saveWatchlist(next);
 }
 function wlVisible() { const keys = diaryKeys(); return watchlist.filter(it => !inDiary(it, keys)); }
+/* where the old Shelf parts live now: Watchlist in Discover, Lists and "Not scored yet" in the Diary */
 function setShelfSub(v) {
-  shelfSub = v; document.querySelectorAll("#shelfSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sub === v)));
-  $("shelfPart").hidden = v !== "shelf"; $("wlPart").hidden = v !== "watch"; $("listsPart").hidden = v !== "lists";
-  try { localStorage.setItem("fs-shelf-sub", v); } catch (e) {}
-  v === "watch" ? renderWatchlist() : v === "lists" ? renderLists() : renderShelf();
+  shelfSub = v;
+  if (v === "watch") { dv.tab = "wl"; dvSave(); showView("discover"); }
+  else if (v === "lists") { showView("diary"); setDiaryView("lists"); }
+  else { showView("diary"); if (diaryView !== "list" && diaryView !== "stubs") setDiaryView(diaryLook); $("toScore").open = true; $("toScore").scrollIntoView({ block: "start" }); }
 }
-document.querySelectorAll("#shelfSwitch button").forEach(b => b.addEventListener("click", () => setShelfSub(b.dataset.sub)));
 function renderWatchlist() {
   const vis = wlVisible(); try { dvAlertDot(); } catch (e) {} $("subWlCount").textContent = vis.length ? String(vis.length) : "";
   if (vis.length) setTimeout(ensureWlMeta, 1200);
-  if ($("view-shelf").hidden || shelfSub !== "watch") return;
+  if ($("view-discover").hidden || dv.tab !== "wl") return;
   const list = $("wlList"); list.replaceChildren();
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
@@ -6294,25 +6306,25 @@ function renderWatchlist() {
   $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "") +
     (mins ? ` · ${Math.floor(mins / 60).toLocaleString("en-US")}h ${mins % 60}m in total` + (unknown ? ` (${unknown} not counted yet)` : "") : "");
   const PER = 50, tot = rows.length; wlPage = clampPage(wlPage, tot, PER);
+  /* Discover-style cards: poster, name, release · length, the three scores, Watched it and remove */
+  const grid = document.createElement("div"); grid.className = "dvgrid wlgrid"; list.appendChild(grid);
   rows.slice(wlPage * PER, wlPage * PER + PER).forEach(it => {
-    const now = forms.scale.wlKey === it.k;
-    const r = document.createElement("article"); r.className = "srow" + (now ? " now" : "");
-    const left = document.createElement("div"); left.className = "sleft";
-    const info = document.createElement("div"); info.className = "sinfo";
-    if (now) { const tag = document.createElement("span"); tag.className = "snow"; tag.textContent = "Scoring now"; info.append(tag); }
-    const t = document.createElement("div"); t.className = "stt tplink"; t.textContent = it.name; t.tabIndex = 0; t.setAttribute("role", "button");
-    const openT = () => { const p = cleanPoster(it.poster); tpOpenFor(it.name, it.year, (p && p.tmdbId) || it.tmdb); };
-    t.addEventListener("click", openT); t.addEventListener("keydown", e => { if (e.key === "Enter") openT(); });
-    const L = len(it), S = sc(it), lbc = wlId(it) && dvLbGet(String(wlId(it)));
-    const sub = document.createElement("div"); sub.className = "ssub"; sub.textContent = [it.year, L ? Math.floor(L / 60) + "h " + (L % 60) + "m" : "", S > 0 ? (lbc && lbc.r ? "LB ★" : "TMDB ★") + S.toFixed(1) : "", it.rel && it.rel > today() ? "out " + dvWhen(it.rel) : "", it.addedAt ? "added " + new Date(it.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
-    info.append(t, sub); left.append(info);
-    const act = document.createElement("div"); act.className = "sact";
-    const go = document.createElement("button"); go.type = "button"; go.className = "btn small primary"; go.textContent = now || readParked()[it.k] ? "Continue" : "Watched it";
-    go.addEventListener("click", () => scoreFromWatchlist(it, go));
-    const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from watchlist`);
-    x.addEventListener("click", () => { if (now) clearForm(); saveWatchlist(watchlist.filter(w => w.k !== it.k)); });
-    act.append(go, x); r.append(left, act); list.appendChild(r);
+    const now = forms.scale.wlKey === it.k, id = wlId(it), p = cleanPoster(it.poster), L = len(it), m = wlMeta(it);
+    const rel = it.rel || (it.year && +it.year < new Date().getFullYear() ? it.year + "-01-01" : "");
+    const out = rel && rel <= today(), card = document.createElement("article"); card.className = "dvcard" + (now ? " now" : "");
+    card.innerHTML = '<button type="button" class="dvposter" aria-label="' + esc(it.name) + ' details">' + (p && p.path ? '<img src="' + IMG + "w185" + esc(p.path) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
+      '<div class="dvinfo">' + (now ? '<span class="snow">Scoring now</span>' : "") + '<button type="button" class="dvname">' + esc(it.name) + "</button>" +
+      '<span class="dvwhen">' + esc(it.rel && it.rel > today() ? dvWhen(it.rel) : it.year || "") + "</span>" +
+      '<span class="dvmeta">' + esc([L ? Math.floor(L / 60) + "h " + (L % 60) + "m" : "", m && m.g ? m.g.slice(0, 2).join(", ") : ""].filter(Boolean).join(" · ")) + "</span>" +
+      (id && out ? '<span class="dvtags">' + dvRateHTML(id, m && m.vc >= 20 ? m.v : null, false) + dvRtHTML(id, rel, it.name, false) + dvImHTML(id, rel, false) + "</span>" : "") +
+      '<div class="dvadd"><button type="button" class="btn small primary wlgo">' + (now || readParked()[it.k] ? "Continue" : "Watched it") + '</button><button type="button" class="sx wlx" aria-label="Remove ' + esc(it.name) + ' from your watchlist">✕</button></div></div>';
+    const openT = () => tpOpenFor(it.name, it.year, id);
+    card.querySelector(".dvposter").addEventListener("click", openT); card.querySelector(".dvname").addEventListener("click", openT);
+    const go = card.querySelector(".wlgo"); go.addEventListener("click", () => scoreFromWatchlist(it, go));
+    card.querySelector(".wlx").addEventListener("click", () => { if (now) clearForm(); saveWatchlist(watchlist.filter(w => w.k !== it.k)); });
+    grid.appendChild(card);
   });
+  setTimeout(dvLbFill, 0);
   pager(list, wlPage, Math.ceil(tot / PER), p => { wlPage = p; renderWatchlist(); $("wlList").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
 }
 /* at your pace: how many films you've logged lately (the last 90 days, or the last year if that's quiet), applied to the whole watchlist */
@@ -6335,7 +6347,7 @@ var wlLbBusy = false;
 function wlLbFetch(rows) {
   if (wlLbBusy) return; var ids = rows.map(wlId).filter(function (id) { return id && !dvLbGet(String(id)); });
   if (!ids.length) return; wlLbBusy = true;
-  dvLbEnsure(ids).then(function () { wlLbBusy = false; if (!$("view-shelf").hidden && shelfSub === "watch" && $("wlSort").value === "lb") renderWatchlist(); });
+  dvLbEnsure(ids).then(function () { wlLbBusy = false; if (!$("view-discover").hidden && dv.tab === "wl" && $("wlSort").value === "lb") renderWatchlist(); });
 }
 async function scoreFromWatchlist(it, btn) {
   if (forms.scale.wlKey === it.k) { showView("scale"); return; }
@@ -6385,9 +6397,7 @@ $("wlClear").addEventListener("click", () => {
   wlClearArm = false; b.textContent = "Clear watchlist"; saveWatchlist([]);
 });
 watchlist = readWatchlist();
-try { const sv = localStorage.getItem("fs-shelf-sub"); if (sv === "watch" || sv === "shelf" || sv === "lists") shelfSub = sv; } catch (e) {}
-$("shelfPart").hidden = shelfSub !== "shelf"; $("wlPart").hidden = shelfSub !== "watch"; $("listsPart").hidden = shelfSub !== "lists";
-document.querySelectorAll("#shelfSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sub === shelfSub)));
+
 
 /* ---------- Rate together: blind scores, revealed together ----------
    Your entry carries duo { with: friend uid, name, at }; theirs carries duo { with: your uid, of: your entry id, name }.
@@ -6797,7 +6807,7 @@ function updateList(id, fn) { saveLists(lists.map(l => l.id === id ? { ...fn(l),
 
 function renderLists() {
   $("subListsCount").textContent = lists.length ? String(lists.length) : "";
-  if ($("view-shelf").hidden || shelfSub !== "lists") return;
+  if ($("view-diary").hidden || diaryView !== "lists") return;
   const box = $("listsBody"); box.replaceChildren();
   const L = listSel && lists.find(l => l.id === listSel);
   if (listSel && !L) listSel = null;
@@ -7958,7 +7968,7 @@ function dvMineTxt(m) { return m.kind === "diary" ? "In your diary · " + (isRat
 function dvMineGo(m) {
   dvClose();
   if (m.kind === "diary") openInDiary(m.f);
-  else if (m.kind === "watch") { showView("shelf"); setShelfSub("watch"); }
+  else if (m.kind === "watch") setShelfSub("watch");
   else scoreFromShelf(m.it, document.createElement("button"));
 }
 function dvAddWatch(x) {
@@ -7980,8 +7990,8 @@ function scoreFromDiscover(it) {
 
 function renderDiscover() {
   document.querySelectorAll("#dvTabs [data-dvt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dvt === dv.tab)); });
-  $("dvFind").hidden = dv.tab !== "find"; $("dvNews").hidden = dv.tab !== "news"; $("dvFy").hidden = dv.tab !== "fy";
-  if (dv.tab === "find") renderFind(); else if (dv.tab === "fy") renderFy(); else renderDvNews();
+  $("dvFind").hidden = dv.tab !== "find"; $("dvNews").hidden = dv.tab !== "news"; $("dvFy").hidden = dv.tab !== "fy"; $("wlPart").hidden = dv.tab !== "wl";
+  if (dv.tab === "find") renderFind(); else if (dv.tab === "fy") renderFy(); else if (dv.tab === "wl") renderWatchlist(); else renderDvNews();
   wlRelRefresh();
 }
 function renderFind() {
