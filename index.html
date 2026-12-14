@@ -8108,19 +8108,36 @@ function dvDiscover(from, to, base, page) {
     var recent = dvShift(today(), -30);
     var mainP = Promise.all((js[0].results || []).map(function (r) {
       if (!r.release_date || r.release_date < recent) return r;
-      return dvOfficial(r.id).then(function (d) { return !d ? r : d >= from && (!to || d <= to) ? (d === r.release_date ? r : Object.assign({}, r, { release_date: d })) : null; });
+      return dvOfficial(r.id, r.original_language).then(function (d) { return !d ? r : d >= from && (!to || d <= to) ? (d === r.release_date ? r : Object.assign({}, r, { release_date: d })) : null; });
     }));
-    return mainP.then(function (main) { js[0].results = main.filter(Boolean); }).then(function () { return Promise.all(extra.map(function (r) { return dvOfficial(r.id).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
+    return mainP.then(function (main) { js[0].results = main.filter(Boolean); }).then(function () { return Promise.all(extra.map(function (r) { return dvOfficial(r.id, r.original_language).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
       return { results: (js[0].results || []).concat(ok.filter(Boolean)), total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
     }); });
   });
 }
 var dvOff = (function () { try { return JSON.parse(localStorage.getItem("fs-dvoff") || "{}"); } catch (e) { return {}; } })(), dvOffT = null;
-function dvOfficial(id) {
-  var c = dvOff[id]; if (c && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+/* The official release from TMDB's per-country dates. One country's stale date (left over after a film was delayed, like
+   The Hunt for Gollum moving from Dec 2026 to Dec 2027) must not count: an early date only counts when at least one other
+   country releases within 45 days of it, or it's the film's home country (for English films, the US once it has a date). */
+var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR", "CO", "CL"], de: ["DE", "AT", "CH"], it: ["IT"], ja: ["JP"], ko: ["KR"], zh: ["CN", "TW", "HK"], cn: ["HK"],
+  hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
+  pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
+function dvOffPick(results, lang) {
+  var C = {}; (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) { var x = d.release_date.slice(0, 10); if (!C[r.iso_3166_1] || x < C[r.iso_3166_1]) C[r.iso_3166_1] = x; } }); });
+  var ds = Object.keys(C).map(function (c) { return { c: c, d: C[c] }; }).sort(function (a, b) { return a.d.localeCompare(b.d); });
+  if (ds.length <= 1) return ds.length ? ds[0].d : "";
+  var home = DV_HOME[lang] || (lang === "en" ? [] : []);
+  if (!lang || lang === "en") home = C.US ? ["US"] : ["US", "GB", "CA", "AU", "IE", "NZ"];
+  for (var i = 0; i < ds.length; i++) {
+    var e = ds[i], lim = dvShift(e.d, 45), near = ds.filter(function (o) { return o.d >= e.d && o.d <= lim; }).length;
+    if (near >= 2 || home.indexOf(e.c) >= 0) return e.d;
+  }
+  return ds[0].d;
+}
+function dvOfficial(id, lang) {
+  var c = dvOff[id]; if (c && c.v === 2 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
   return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
-    var ds = []; (j.results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) ds.push(d.release_date.slice(0, 10)); }); });
-    var d = ds.sort()[0] || ""; dvOff[id] = { d: d, at: Date.now() };
+    var d = dvOffPick(j.results, lang); dvOff[id] = { d: d, at: Date.now(), v: 2 };
     clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
     return d;
   }).catch(function () { return ""; });
@@ -8779,8 +8796,7 @@ function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""
 function tpX(o) { return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || "").slice(0, 4), released: o.release_date || "", poster: o.poster_path || "" }; }
 /* the official release: the first cinema or digital release anywhere (a festival premiere doesn't count); "" until that day */
 function tpOut(o) {
-  var ds = []; ((o.release_dates && o.release_dates.results) || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) ds.push(d.release_date.slice(0, 10)); }); });
-  var first = ds.sort()[0] || o.release_date || "";
+  var first = dvOffPick(o.release_dates && o.release_dates.results, o.original_language) || o.release_date || "";
   return first && first <= today() ? first : "";
 }
 function tpCert(o) {
