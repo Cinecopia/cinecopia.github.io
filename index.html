@@ -2108,12 +2108,13 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpring { flex: 1 1 0; min-width: 0; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 8px; border: 0; border-radius: 14px; background: #14181c; color: #fff; cursor: pointer; box-shadow: none; font: inherit; }
 .tpring.empty { display: none; }
 .tpring svg { width: 56px; height: 56px; }
+.wleta { margin: -4px 0 12px; font-size: 14px; color: var(--muted); line-height: 1.45; } .wleta b { color: var(--ink); }
 .tpring .rbg { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 5; }
 .tpring .rfg { fill: none; stroke-width: 5; stroke-linecap: round; }
 .tpring text { fill: #fff; font: 700 14px var(--f-mono); }
 .tpring b { font: 700 11px var(--f-mono); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tpring small { font: 500 10.5px var(--f-mono); opacity: .7; }
-.tpring.k-lb .rfg { stroke: #00e054; } .tpring.k-lb b { color: #00e054; }
+.tpring .rfg { stroke-linecap: butt; }
 .tpring.k-tm .rfg { stroke: #01b4e4; } .tpring.k-tm b { color: #01b4e4; }
 .tpring.k-rt .rfg { stroke: #fa320a; } .tpring.k-rt b { color: #ff5a36; } .tpring.k-bad .rfg { stroke: #0ac855; } .tpring.k-bad b { color: #2fd572; }
 .tpring.k-im .rfg { stroke: #f5c518; } .tpring.k-im b { color: #f5c518; }
@@ -6289,6 +6290,7 @@ function renderWatchlist() {
     sort === "short" ? ((len(a) || 1e9) - (len(b) || 1e9)) : sort === "long" ? (len(b) - len(a)) :
     sort === "lb" ? (sc(b) - sc(a)) : (b.addedAt || 0) - (a.addedAt || 0));
   const mins = rows.reduce((t, it) => t + len(it), 0), unknown = rows.filter(it => !len(it)).length;
+  wlEta(vis, len);
   $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "") +
     (mins ? ` · ${Math.floor(mins / 60).toLocaleString("en-US")}h ${mins % 60}m in total` + (unknown ? ` (${unknown} not counted yet)` : "") : "");
   const PER = 50, tot = rows.length; wlPage = clampPage(wlPage, tot, PER);
@@ -6312,6 +6314,21 @@ function renderWatchlist() {
     act.append(go, x); r.append(left, act); list.appendChild(r);
   });
   pager(list, wlPage, Math.ceil(tot / PER), p => { wlPage = p; renderWatchlist(); $("wlList").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
+}
+/* at your pace: how many films you've logged lately (the last 90 days, or the last year if that's quiet), applied to the whole watchlist */
+function wlEta(vis, len) {
+  var el = $("wlEta"); if (!el) { el = document.createElement("p"); el.id = "wlEta"; el.className = "wleta"; $("wlCount").after(el); }
+  var day = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  var win = 90, recent = films.filter(function (f) { return f.watched && f.watched >= day(90) && f.watched <= today(); });
+  if (recent.length < 5) { win = 365; recent = films.filter(function (f) { return f.watched && f.watched >= day(365) && f.watched <= today(); }); }
+  if (!vis.length || !recent.length) { el.hidden = true; return; }
+  var perWeek = recent.length / (win / 7), weeks = vis.length / perWeek, days = Math.round(weeks * 7);
+  var mins = vis.reduce(function (t, it) { return t + len(it); }, 0);
+  var span = days < 14 ? days + " days" : days < 60 ? Math.round(days / 7) + " weeks" : days < 730 ? Math.round(days / 30.4) + " months" : (function () { var m = Math.round(days / 30.4), y = Math.floor(m / 12), r = m % 12; return y + (y === 1 ? " year" : " years") + (r ? " " + r + (r === 1 ? " month" : " months") : ""); })();
+  var end = new Date(); end.setDate(end.getDate() + days);
+  var pace = perWeek >= 1 ? (Math.round(perWeek * 10) / 10) + " films a week" : (Math.round(perWeek * 52 / 12 * 10) / 10) + " films a month";
+  el.hidden = false;
+  el.innerHTML = "At your pace (" + pace + " " + (win === 90 ? "over the last 3 months" : "over the last year") + ") you'd finish it in about <b>" + span + "</b>, around " + end.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) + " if you add nothing new.";
 }
 function wlId(it) { return (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)] || 0; }
 var wlLbBusy = false;
@@ -8735,7 +8752,9 @@ function tpRingSet(el) {
   if (v == null) { el.innerHTML = ""; return; }
   var C = 2 * Math.PI * 22, f = Math.max(0, Math.min(1, v / max));
   el.setAttribute("aria-label", label + " " + shown + ", open the site");
-  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + shown + "</text></svg><b>" + label + "</b>" + (sub ? "<small>" + sub + "</small>" : "");
+  var arc = function (from, len, col) { return '<circle cx="28" cy="28" r="22" class="rfg"' + (col ? ' style="stroke:' + col + '"' : "") + ' stroke-dasharray="0 ' + from.toFixed(1) + " " + len.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/>'; };
+  var Lf = C * f, arcs = kind === "lb" ? arc(0, Lf / 3, "#ff8000") + arc(Lf / 3, Lf / 3, "#00e054") + arc(2 * Lf / 3, Lf / 3, "#40bcf4") : arc(0, Lf, "");
+  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/>' + arcs + '<text x="28" y="33" text-anchor="middle">' + shown + "</text></svg><b>" + (kind === "lb" ? '<span style="color:#ff8000">Letter</span><span style="color:#00e054">box</span><span style="color:#40bcf4">d</span>' : label) + "</b>" + (sub ? "<small>" + sub + "</small>" : "");
 }
 /* pick another poster for a film you have: it goes on every viewing, the watchlist, the shelf and lists, then the page shows it */
 /* the score pills on a film's page open that site's page for the film */
