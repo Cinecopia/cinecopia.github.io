@@ -7943,7 +7943,7 @@ function dvCards(list, src) {
     return '<article class="dvcard">' +
       '<button type="button" class="dvposter" data-dvopen="' + x.id + '" aria-label="' + esc(x.name) + ' details">' + (pp ? '<img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
       '<div class="dvinfo"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.name) + '</button><span class="dvwhen"' + (x.fest || x.late ? ' data-usrel="' + x.id + '"' : "") + ">" + esc(x.fest || x.late ? dvUsTxt(x.id) : dvWhen(x.released)) + "</span>" +
-      (x.why ? '<span class="dvwhy">Because you loved ' + esc(x.why) + "</span>" : "") +
+      (x.why ? '<span class="dvwhy">' + esc(x.why) + "</span>" : "") +
       '<span class="dvmeta">' + esc([x.genres.slice(0, 2).join(", "), x.lang && x.lang !== "en" ? dvLangName(x.lang) : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="dvtags">' + (!x.fest && x.released && x.released <= today() ? dvRateHTML(x.id, x.rating, false) + dvRtHTML(x.id, x.released, x.name, false) + dvImHTML(x.id, x.released, false) : "") + "</span>" +
       (m ? '<button type="button" class="btn small dvmine" data-dvmine="' + i + '" data-src="' + src + '">' + esc(dvMineTxt(m)) + "</button>" :
