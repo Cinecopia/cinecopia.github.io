@@ -2049,7 +2049,10 @@ html:has(.tpsheet), html:has(.tpsheet) body { overflow: hidden; }
 html:has(.tpsheet) .picker { z-index: 70; }
 .dvfyt { margin-bottom: 10px; } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
-.allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 14px; font: 600 12.5px var(--f-mono); color: var(--muted); }
+.allhead { display: grid; gap: 8px; margin: 4px 0 14px; font: 600 12.5px var(--f-mono); color: var(--muted); }
+.allgrp { display: flex; align-items: center; gap: 10px; } .allgrp .switch { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .allgrp .switch button { padding: 6px 2px; font-size: 12.5px; }
+#view-diary.allmode #sort, #view-diary.allmode #diaryChips, #view-diary.allmode #otd, #view-diary.allmode #metaNote { display: none !important; }
+#view-diary.allmode .tools { grid-template-columns: 1fr; }
 .allsec { margin-bottom: 18px; }
 .allh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--edge); }
 .allk { font: 700 19px var(--f-display); color: var(--ink); letter-spacing: .02em; }
@@ -4527,15 +4530,18 @@ var allGroup = (function () { try { return localStorage.getItem("fs-dallg") || "
 function allEsc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); } /* own escape: this runs before the main one is set up */
 function renderAllFilms(list, rows) {
   var seen = {}, one = [];
-  rows.forEach(function (f) { var r = rootOf(f); if (!seen[r]) { seen[r] = 1; one.push(f); } }); /* rows are already in your sort order */
+  rows.slice().sort(function (a, b) { return (b.watched || "").localeCompare(a.watched || ""); }).forEach(function (f) { var r = rootOf(f); if (!seen[r]) { seen[r] = 1; one.push(f); } }); /* latest viewing of each film */
+  /* inside a group: by your rating, then newest watched (in the rating tiers: newest watched) */
+  if (allGroup !== "rating") one.sort(function (a, b) { return (isRated(b) ? filmStars(b) : -1) - (isRated(a) ? filmStars(a) : -1) || (b.watched || "").localeCompare(a.watched || ""); });
   var key, label, order;
   var yearOf = function (f) { var e = metaOf(f), y = (e && e.y) || parseTitle(f.title || "").year; return +y || 0; };
   if (allGroup === "year") { key = function (f) { return (f.watched || "").slice(0, 4) || "—"; }; label = function (k) { return k === "—" ? "No date" : k; }; order = function (a, b) { return a === "—" ? 1 : b === "—" ? -1 : b.localeCompare(a); }; }
   else if (allGroup === "decade") { key = function (f) { var y = yearOf(f); return y ? String(Math.floor(y / 10) * 10) : "—"; }; label = function (k) { return k === "—" ? "Unknown year" : k + "s"; }; order = function (a, b) { return a === "—" ? 1 : b === "—" ? -1 : b.localeCompare(a); }; }
+  else if (allGroup === "genre") { key = function (f) { var e = metaOf(f); return (e && e.g && e.g[0]) || "—"; }; label = function (k) { return k === "—" ? "Genre unknown" : k; }; order = function (a, b) { return a === "—" ? 1 : b === "—" ? -1 : (groups[b].length - groups[a].length) || a.localeCompare(b); }; }
   else { key = function (f) { return isRated(f) ? String(filmStars(f)) : "—"; }; label = function (k) { if (k === "—") return "Seen, no rating"; var v = +k; return v === 0 ? "0★" : v < 1 ? "½★" : "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""); }; order = function (a, b) { return a === "—" ? 1 : b === "—" ? -1 : +b - +a; }; }
   var groups = {}; one.forEach(function (f) { var k = key(f); (groups[k] = groups[k] || []).push(f); });
   var head = document.createElement("div"); head.className = "allhead";
-  head.innerHTML = '<span>' + one.length + (one.length === 1 ? " film" : " films") + '</span><div class="dvchips" role="group" aria-label="Group by">' + [["rating", "By your rating"], ["year", "By year watched"], ["decade", "By decade"]].map(function (g) { return '<button type="button" data-allg="' + g[0] + '" aria-pressed="' + (allGroup === g[0]) + '">' + g[1] + "</button>"; }).join("") + "</div>";
+  head.innerHTML = '<div class="allgrp"><span>Group by</span><div class="switch" role="group" aria-label="Group by">' + [["rating", "Rating"], ["year", "Watched"], ["decade", "Decade"], ["genre", "Genre"]].map(function (g) { return '<button type="button" data-allg="' + g[0] + '" aria-pressed="' + (allGroup === g[0]) + '">' + g[1] + "</button>"; }).join("") + '</div></div><span class="allcount">' + one.length.toLocaleString("en-US") + (one.length === 1 ? " film" : " films") + "</span>";
   head.addEventListener("click", function (e) { var b = e.target.closest("[data-allg]"); if (!b) return; allGroup = b.dataset.allg; try { localStorage.setItem("fs-dallg", allGroup); } catch (er) {} renderDiary(); });
   list.appendChild(head);
   Object.keys(groups).sort(order).forEach(function (k) {
@@ -4565,6 +4571,8 @@ function renderDiary() {
   else notice.hidden = true;
   if (!films.length) { $("otd").hidden = true; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
+  $("view-diary").classList.toggle("allmode", diaryView === "all");
+  if (diaryView === "all") { $("otd").hidden = true; const hits = films.filter(f => !q || (f.title || "").toLowerCase().includes(q)); if (!hits.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = "No films match that search."; list.appendChild(e); return; } renderAllFilms(list, hits); return; }
   renderDiaryChips(); renderOtd(q);
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
@@ -4584,7 +4592,6 @@ function renderDiary() {
     sort === "low" ? rk(b) - rk(a) || filmStars(a) - filmStars(b) || tot(a) - tot(b) : sort === "az" ? (a.title || "").localeCompare(b.title || "") :
     (b.watched || "").localeCompare(a.watched || "") || b.createdAt - a.createdAt);
   if (!rows.length) { const e = document.createElement("div"); e.className = "empty-state"; e.textContent = diaryFiltered() ? "No films match those filters." : "No films match that search."; list.appendChild(e); return; }
-  if (diaryView === "all") { renderAllFilms(list, rows); return; }
   const gRanks = genreRanks();
   diaryRowsAll = rows.map(f => f.id); const fullRows = rows;
   // newest-first with no search: one page per month that has films (undated last); otherwise pages of 20
