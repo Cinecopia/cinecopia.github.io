@@ -1582,10 +1582,6 @@ article.entry.spot.held { animation: none; }
 .entry.big.pal:not(.five) { position: relative; padding-left: 27px; }
 .entry.big.pal:not(.five)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 13px; border-radius: 10px 0 0 10px; border-right: 2px solid var(--edge);
   background: linear-gradient(90deg, var(--pal3) 0 4.33px, var(--pal2) 4.33px 8.66px, var(--pal1) 8.66px 13px); }
-.ybarh { margin: 12px 0 6px; font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.ybar { display: flex; height: 46px; border: 2.5px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 3px 3px 0 var(--edge); background: var(--field); }
-.ybar[hidden] { display: none; }
-.ybar i { flex: 1 1 0; min-width: 1px; background: var(--line); opacity: .9; }
 /* rate together */
 .morelist { display: flex; flex-direction: column; }
 .moreitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 6px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
@@ -2392,8 +2388,6 @@ html:has(.tpsheet) .picker { z-index: 70; }
         <div class="yhead"><h2>Your year in film</h2><select class="field ypick" id="yearPick" aria-label="Pick a year"></select></div>
         <div class="ystats" id="yStats"></div>
         <div class="dist ymonths" id="yMonths"></div>
-        <p class="ybarh" id="yBarH" hidden></p>
-        <div class="ybar" id="yBar" role="img" hidden></div>
         <p class="tmuted" id="yNote"></p>
         <div class="lbbtns"><button type="button" class="btn primary" id="wrapBtn" hidden>Play your Wrapped</button></div>
       </div>
@@ -4337,18 +4331,6 @@ function setTicketPal(t, pal) {
 function applyPalettes() {
   document.querySelectorAll("article.entry[data-pp]").forEach(el => { const pal = palOf(el.dataset.pp); if (pal && !el.classList.contains("pal")) setEntryPal(el, pal); });
   document.querySelectorAll(".ticket[data-pp]:not(.tpal)").forEach(t => { const pal = palOf(t.dataset.pp); if (pal) setTicketPal(t, pal); });
-  if (!$("view-taste").hidden) paintYBar();
-}
-function paintYBar() {
-  const bar = $("yBar"); if (!bar) return; const yr = shownYear();
-  const list = films.filter(f => sysOf(f) === "scale" && (f.watched || "").startsWith(yr)).sort(viewOrder);
-  bar.replaceChildren(); bar.hidden = list.length < 2; $("yBarH").hidden = bar.hidden; if (bar.hidden) return;
-  let missing = 0;
-  list.forEach(f => { const pp = posterOf(f), pal = pp && palOf(pp.path), i = document.createElement("i");
-    if (pal) i.style.background = pal[0]; else { missing++; if (pp) wantPal(pp.path); }
-    i.title = `${f.title || "Untitled"} · ${fmtDate(f.watched)}`; bar.appendChild(i); });
-  $("yBarH").textContent = `Your ${yr} in colour` + (missing ? ` · reading ${missing} poster${missing === 1 ? "" : "s"}…` : "");
-  bar.setAttribute("aria-label", `A colour strip of the ${list.length} films you watched in ${yr}, in order`);
 }
 
 // Halftone of a poster as a mask: one dot per cell, bigger where the poster is darker, fading out to the left
@@ -5567,7 +5549,7 @@ function renderTasteExtras0(fromMeta) {
   // 7 · Year in film
   const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: isRated(f) ? filmStars(f) : 0 })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
     .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ""));
-  const yr = shownYear(), months = []; setTimeout(paintYBar, 0);
+  const yr = shownYear(), months = [];
   const yp = $("yearPick"), ys = yearChoices(); yp.replaceChildren(); (ys.length ? ys : [yr]).forEach(y => yp.appendChild(new Option(y, y))); yp.value = yr; yp.hidden = ys.length < 2;
   for (let k = 0; k < 12; k++) { const d = new Date(+yr, k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), lab: d.toLocaleDateString(undefined, { month: "narrow" }), short: d.toLocaleDateString(undefined, { month: "short" }), full: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }), c: 0, s: 0, rc: 0 }); }
   logs.forEach(x => { const m = months.find(mm => mm.key === x.d.slice(0, 7)); if (m) { m.c++; if (x.r) { m.s += x.r; m.rc++; } } });
