@@ -1092,7 +1092,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 #rows.quick .qrow { display: block; }
 #rows.quick .sub { display: none; }
 .qseg { display: grid !important; grid-template-columns: repeat(3, 1fr); width: 100%; }
-.qseg button { width: auto !important; }
+.qseg button { }
 @media (max-width: 460px) { .qrow { padding-left: 10px; } }
 .notebtn { font-family: var(--f-mono) !important; font-style: normal !important; font-size: 12px !important; }
 .notebtn.has { background: var(--gold) !important; color: var(--onchip) !important; }
@@ -2050,13 +2050,18 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .barlink:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .dvfyt { margin-bottom: 10px; } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
-.allhead { display: grid; gap: 8px; margin: 0 0 14px; font: 600 12.5px var(--f-mono); color: var(--muted); }
-.allgrp { display: flex; align-items: center; gap: 10px; } .allgrp .switch { flex: 1; display: flex; } .allgrp .switch button { flex: 1 1 auto; padding: 6px 6px; font-size: 12px; white-space: nowrap; }
-#view-diary.allmode #sort, #view-diary.allmode #otd { display: none !important; }
+.allhead { display: grid; gap: 8px; font: 600 12.5px var(--f-mono); color: var(--muted); }
+#view-diary.allmode #sort, #view-diary.allmode #otd, #view-diary.allmode #diaryLook, #view-diary.allmode #metaNote { display: none !important; }
+.dvlook { flex: none; display: flex; } .dvlook button { padding: 6px 10px; min-width: 40px; display: grid; place-items: center; font-size: 15px; } .dvlook svg { width: 17px; height: 17px; }
+/* All films: Filter and Group by in one card, each with its label on top, the count at its foot */
+#list > .allhead { background: var(--surface); border: 2.5px solid var(--edge); border-radius: 12px; padding: 12px; margin: 0 0 18px; box-shadow: 3px 3px 0 var(--edge); gap: 10px; }
+.allfl, .allgrp { display: grid; gap: 6px; }
+.allfl > span, .allgrp > span { font: 700 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.allgrp { padding-top: 10px; border-top: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent); }
+.allgrp .switch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.05fr) minmax(0, 1fr); } .allgrp .switch button { padding: 7px 2px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.allcount { font: 600 12px var(--f-mono); color: var(--muted); }
 /* in All films the two rows read as one panel: Filter (which films) above Group by (how they're laid out) */
-#view-diary.allmode #diaryChips { align-items: center; margin-bottom: 8px; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-#view-diary.allmode #diaryChips::before, .allgrp > span { content: "Filter"; flex: none; width: 64px; font: 600 12.5px var(--f-mono); color: var(--muted); }
-.allgrp > span { width: 64px; }
+#view-diary.allmode #diaryChips { align-items: center; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; margin: 0; padding: 0; }
 #view-diary.allmode .tools { grid-template-columns: 1fr; }
 .allsec { margin-bottom: 18px; }
 .allh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--edge); }
@@ -2233,7 +2238,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
-    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="list" aria-pressed="true">List</button><button type="button" data-dv="stubs" aria-pressed="false">🎟 Ticket stubs</button><button type="button" data-dv="all" aria-pressed="false">All films</button></div>
+    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button></div>
     <div class="otd" id="otd" hidden></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
@@ -2243,6 +2248,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
         <option value="low">Lowest score</option>
         <option value="az">A–Z</option>
       </select>
+      <div class="switch dvlook" id="diaryLook" role="group" aria-label="Show the diary as"><button type="button" data-look="list" aria-pressed="true" aria-label="As a list" title="As a list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button type="button" data-look="stubs" aria-pressed="false" aria-label="As ticket stubs" title="As ticket stubs">🎟</button></div>
     </div>
     <div class="chips" id="diaryChips" role="group" aria-label="Filter your diary"></div>
     <p class="tmuted metanote" id="metaNote" role="status" hidden></p>
@@ -4089,8 +4095,15 @@ $("whSpin").addEventListener("click", () => {
 
 /* ---------- Ticket stub wall ---------- */
 let diaryView = "list"; try { var dv0 = localStorage.getItem("fs-dview"); if (dv0 === "stubs" || dv0 === "all") diaryView = dv0; } catch (e) {}
-function paintDiarySwitch() { document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === diaryView))); }
-document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => { diaryView = b.dataset.dv; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch(); renderDiary(); }));
+/* Diary (your log, shown as a list or as ticket stubs) | All films (the poster wall) */
+var diaryLook = diaryView === "stubs" ? "stubs" : (function () { try { return localStorage.getItem("fs-dlook") === "stubs" ? "stubs" : "list"; } catch (e) { return "list"; } })();
+function paintDiarySwitch() {
+  document.querySelectorAll("#diarySwitch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dv === (diaryView === "all" ? "all" : "log"))));
+  document.querySelectorAll("#diaryLook button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.look === diaryLook)));
+}
+function setDiaryView(v) { diaryView = v; try { localStorage.setItem("fs-dview", v); if (v !== "all") localStorage.setItem("fs-dlook", v); } catch (e) {} if (v !== "all") diaryLook = v; paintDiarySwitch(); renderDiary(); }
+document.querySelectorAll("#diarySwitch button").forEach(b => b.addEventListener("click", () => setDiaryView(b.dataset.dv === "all" ? "all" : diaryLook)));
+document.querySelectorAll("#diaryLook button").forEach(b => b.addEventListener("click", () => setDiaryView(b.dataset.look)));
 paintDiarySwitch();
 const hashOf = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 // What the stub says: facts only your diary knows, never templates. Each comes with a weight;
@@ -4468,7 +4481,7 @@ function jumpToEntry(id, tries = 0) {
 function openInDiary(f) {
   document.querySelectorAll(".printov").forEach(x => x.remove());
   if ($("view-diary").hidden) showView("diary");
-  diaryView = "list"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
+  diaryView = "list"; diaryLook = "list"; try { localStorage.setItem("fs-dview", diaryView); localStorage.setItem("fs-dlook", diaryView); } catch (e) {} paintDiarySwitch();
   renderDiary(); let idx = diaryRowsAll.indexOf(f.id);
   if (idx < 0 && (diaryFiltered() || $("search").value)) { // hidden by a filter or search: clear them so the film shows
     $("search").value = ""; Object.keys(diaryFilter).forEach(k => diaryFilter[k] = typeof diaryFilter[k] === "boolean" ? false : ""); renderDiary(); idx = diaryRowsAll.indexOf(f.id); }
@@ -4480,7 +4493,7 @@ function openInDiary(f) {
 }
 let spotEntry = null; // keeps the highlight if the diary redraws right after jumping
 function showStub(f) {
-  diaryView = "stubs"; try { localStorage.setItem("fs-dview", diaryView); } catch (e) {} paintDiarySwitch();
+  diaryView = "stubs"; diaryLook = "stubs"; try { localStorage.setItem("fs-dview", diaryView); localStorage.setItem("fs-dlook", diaryView); } catch (e) {} paintDiarySwitch();
   renderDiary(); if (diaryPageIdx.has(f.id) && diaryPageIdx.get(f.id) !== diaryPage) { diaryPage = diaryPageIdx.get(f.id); renderDiary(); }
   const tk = document.querySelector(`.ticket[data-id="${CSS.escape(f.id)}"]`);
   if (tk) { tk.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); tk.classList.remove("spot"); void tk.offsetWidth; tk.classList.add("spot"); tk.focus({ preventScroll: true }); }
@@ -4534,6 +4547,7 @@ function renderAllFilms(list, rows) {
   var groups = {}; one.forEach(function (f) { var k = key(f); (groups[k] = groups[k] || []).push(f); });
   var head = document.createElement("div"); head.className = "allhead";
   head.innerHTML = '<div class="allgrp"><span>Group by</span><div class="switch" role="group" aria-label="Group by">' + [["rating", "Rating"], ["year", "Diary year"], ["decade", "Decade"], ["genre", "Genre"]].map(function (g) { return '<button type="button" data-allg="' + g[0] + '" aria-pressed="' + (allGroup === g[0]) + '">' + g[1] + "</button>"; }).join("") + '</div></div><span class="allcount">' + one.length.toLocaleString("en-US") + (one.length === 1 ? " film" : " films") + "</span>";
+  var fl = document.createElement("div"); fl.className = "allfl"; fl.innerHTML = "<span>Filter</span>"; fl.appendChild($("diaryChips")); head.prepend(fl);
   head.addEventListener("click", function (e) { var b = e.target.closest("[data-allg]"); if (!b) return; allGroup = b.dataset.allg; try { localStorage.setItem("fs-dallg", allGroup); } catch (er) {} renderDiary(); });
   list.appendChild(head);
   Object.keys(groups).sort(order).forEach(function (k) {
@@ -4554,6 +4568,7 @@ function renderAllFilms(list, rows) {
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
   if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
+  const chipsEl = $("diaryChips"); if (chipsEl.parentNode !== $("view-diary")) $("view-diary").insertBefore(chipsEl, $("metaNote"));
   const list = $("list"); list.replaceChildren();
   const notice = $("diaryNotice");
   if (dbState === "off") { notice.hidden = false; notice.textContent = "The diary isn't available in this view. Open the page signed in to save films."; return; }
