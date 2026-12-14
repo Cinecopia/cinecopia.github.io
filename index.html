@@ -8441,16 +8441,16 @@ async function dvFyLoad(shuffle) {
     if (s.lb && s.lb.n && s.lb.n < 200000) x.why += " · " + dvCount(s.lb.n) + " on Letterboxd";
     return x;
   };
-  dvFy = { at: Date.now(), n: pos.length, list: pick(scored).map(shape), gems: pick(scored.filter(gem)).map(shape) }; dvFyBusy = false;
+  dvFy = { v2: 1, at: Date.now(), n: pos.length, list: pick(scored.filter(function (x) { return !gem(x); })).map(shape), gems: pick(scored.filter(gem)).map(shape) }; /* two separate lists: well-known films, and the lesser-known ones */ dvFyBusy = false;
   try { localStorage.setItem("fs-dvfy2", JSON.stringify(dvFy)); } catch (e) {}
   if (!$("view-discover").hidden && dv.tab === "fy") dvFyPaint();
 }
-function renderFy() { if (!dvFy || !dvFy.gems || Date.now() - dvFy.at > 864e5) dvFyLoad(false); else dvFyPaint(); }
+function renderFy() { if (!dvFy || !dvFy.gems || !dvFy.v2 || Date.now() - dvFy.at > 864e5) dvFyLoad(false); else dvFyPaint(); }
 function dvFyPaint() {
   var el = $("dvFy"); if (!el || !dvFy) return;
   var gems = dv.fyt === "gems", list = (gems ? dvFy.gems || [] : dvFy.list).filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
   el.innerHTML = '<div class="switch dvfyt" role="group" aria-label="Which picks"><button type="button" data-fyt="top" aria-pressed="' + !gems + '">Top picks</button><button type="button" data-fyt="gems" aria-pressed="' + gems + '">Hidden gems</button></div>' +
-    (gems ? '<p class="dvfysub">Lesser-known films for you: under 200k ratings on Letterboxd</p>' : "") + '<div class="dvfyhead"><span>Built from your whole diary: ' + dvFy.n + (dvFy.n === 1 ? " favourite" : " favourites") + ', your top directors and your taste</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
+    '<p class="dvfysub">' + (gems ? "Lesser-known films for you: under 200k ratings on Letterboxd" : "Well-known films for you: 200k ratings or more on Letterboxd") + "</p>" + '<div class="dvfyhead"><span>Built from your whole diary: ' + dvFy.n + (dvFy.n === 1 ? " favourite" : " favourites") + ', your top directors and your taste</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
     (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">Nothing new to suggest right now. Try Shuffle.</div>');
   dvFyShown = list; setTimeout(dvLbFill, 0);
 }
