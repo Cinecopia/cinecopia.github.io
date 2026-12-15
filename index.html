@@ -89,6 +89,45 @@ body.modal-open { overflow: hidden; }
 .hplus { font: 700 20px var(--f-mono); color: var(--muted); }
 @media (max-width: 480px) { .hrow { grid-template-columns: repeat(3, minmax(0, 84px)); column-gap: 14px; } .hstage { padding-inline: 40px; } .hcur { width: 34px; } }
 @media (prefers-reduced-motion: reduce) { .hbulb { animation: none; } .hin { animation: none; } .hpost { transition: none; } }
+
+/* festive buttons (Spin the wheel's look): rainbow stripes, outlined cream text, a twinkle */
+.festive { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 9px 18px 9px 10px; border: 2.5px solid var(--edge); border-radius: 999px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(100deg, #c63226 0 20%, #c65211 20% 40%, #df9e0e 40% 60%, #3e97ad 60% 80%, #0474a4 80%); box-shadow: 3px 3px 0 var(--edge); color: #fff8ec; font: 800 16px/1 var(--f-display, var(--f-body)); transition: transform .15s, box-shadow .15s; }
+.festive .fst { text-shadow: 0 1px 0 #2a1512, 1px 0 0 #2a1512, 0 -1px 0 #2a1512, -1px 0 0 #2a1512, 1px 2px 0 #2a1512; white-space: nowrap; }
+.festive .wsk { color: #fff3b0; font-size: 13px; text-shadow: 0 0 6px #fff3b0; animation: wsk 1.6s ease-in-out infinite; }
+.festive:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--edge); } .festive:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+.festive:disabled { filter: grayscale(.7) brightness(.85); cursor: default; transform: none; }
+/* an admit-one ticket icon with a punch hole that gets punched when you save */
+.tkic { position: relative; width: 30px; height: 20px; flex: none; border: 2px solid #2a1512; border-radius: 3px; background: #fbf3dc; transform: rotate(-8deg);
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 4px, #000 4.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 4px, #000 4.5px) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle at 0 50%, #0000 4px, #000 4.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 4px, #000 4.5px) right / 51% 100% no-repeat; }
+.tkic::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px dashed #c63226; }
+.tkic i { position: absolute; right: 7px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: #2a1512; transform: scale(0); }
+.festive:hover .tkic { animation: tkwig .5s; } .savetk.punch .tkic i { animation: tkpunch .35s forwards; } .savetk.punch .tkic { animation: tkwig .35s; }
+@keyframes tkwig { 0%, 100% { transform: rotate(-8deg); } 40% { transform: rotate(6deg) scale(1.08); } 70% { transform: rotate(-12deg); } }
+@keyframes tkpunch { to { transform: scale(1); } }
+#save.festive { min-width: 210px; } .actions #save.festive { padding-top: 10px; padding-bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { .festive .wsk, .festive:hover .tkic, .savetk.punch .tkic, .savetk.punch .tkic i { animation: none; } .savetk.punch .tkic i { transform: scale(1); } }
+/* Friends before signing in */
+.frseat[hidden] { display: none; }
+.frseat { text-align: center; padding: 22px 18px 20px; border: 2.5px solid var(--edge); border-radius: 16px; background: var(--surface); box-shadow: 4px 4px 0 var(--edge); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.frseat .seats { width: min(220px, 70%); height: auto; }
+.frseat h2 { margin: 2px 0 0; font: 900 24px var(--f-display); color: var(--rose, var(--ink)); }
+.frseat p { margin: 0; max-width: 34em; line-height: 1.5; } .frseat .tmuted { font-size: 13px; }
+/* diary month: a flip-calendar card between the arrows */
+.mcal { position: relative; flex: 0 1 190px; min-width: 120px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 6px 12px 7px; cursor: pointer;
+  border: 2.5px solid var(--edge); border-radius: 10px; background: linear-gradient(var(--tile) 0 50%, var(--surface) 50%); box-shadow: 3px 3px 0 var(--edge); color: var(--ink); text-align: left; overflow: hidden; }
+.mcal::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid color-mix(in srgb, var(--edge) 45%, transparent); }
+.mcm { grid-row: 1 / 3; font: 900 22px/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcy { font: 700 11px/1.2 var(--f-mono); color: var(--muted); text-align: right; }
+.mcn { font: 700 11px/1.2 var(--f-mono); color: #fff8ec; background: #c63226; border-radius: 99px; padding: 1px 7px; text-align: center; white-space: nowrap; }
+.mcr { position: absolute; top: 50%; width: 6px; height: 12px; margin-top: -6px; border-radius: 3px; background: var(--edge); } .mcr.l { left: -3px; } .mcr.r { right: -3px; }
+.mcal select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.mcal:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mcal.flip .mcm, .mcal.flip .mcy, .mcal.flip .mcn { animation: mflip .4s cubic-bezier(.3, .7, .2, 1); }
+@keyframes mflip { from { opacity: 0; transform: rotateX(90deg); } to { opacity: 1; transform: none; } }
+.mpager .btn { border-radius: 50%; width: 36px; height: 36px; padding: 0; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .mcal.flip * { animation: none; } }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2289,7 +2328,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
         <button class="sb-later" id="bannerLater" type="button">Not now</button>
       </div>
     </div>
-    <p class="sysnote" id="sysnote"></p>
+    <p class="sysnote" id="sysnote" hidden></p>
     <div class="parked" id="parkedRow" hidden><span class="parkedlab">Unfinished</span><div class="parkedlist" id="parkedList"></div></div>
     <div class="editing" id="editingBar" hidden>Editing a diary entry <button type="button" id="cancelEdit">Cancel</button></div>
     <div class="editing shelfbar" id="rewatchBar" hidden><span id="rewatchText"></span> <button type="button" id="cancelRewatch">Cancel rewatch</button></div>
@@ -2369,7 +2408,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
           <div class="lbnote" id="lbnote" aria-live="polite"></div>
         </div>
         <div class="actions">
-          <button class="btn primary" id="save" type="button">Save to diary</button>
+          <button class="festive savetk" id="save" type="button">Save to diary</button>
           <button class="btn" id="logLight" type="button" hidden>Log without scoring</button>
           <button class="btn" id="copy" type="button">Copy breakdown</button>
           <a class="btn" id="lbLink" href="https://letterboxd.com/" target="_blank" rel="noopener" hidden>Find on Letterboxd ↗</a>
@@ -2601,7 +2640,22 @@ html:has(.tpsheet) .picker { z-index: 70; }
   </section>
 
   <section class="view" id="view-friends" hidden>
-    <div class="empty-state" id="frSignedOut"><strong>Friends need sync</strong>Sign in with Google in ⚙ Settings, then share your diary and add friends with their code. If you opened an invite link, your friend is added as soon as you sign in.</div>
+    <div class="frseat" id="frSignedOut">
+      <svg class="seats" viewBox="0 0 200 110" aria-hidden="true">
+        <g stroke="#2a1512" stroke-width="3" stroke-linejoin="round">
+          <rect x="18" y="14" width="70" height="58" rx="14" fill="#c63226"/><rect x="112" y="14" width="70" height="58" rx="14" fill="#0474a4"/>
+          <rect x="10" y="62" width="86" height="26" rx="9" fill="#a52a20"/><rect x="104" y="62" width="86" height="26" rx="9" fill="#035d84"/>
+          <rect x="4" y="50" width="12" height="44" rx="5" fill="#df9e0e"/><rect x="94" y="50" width="12" height="44" rx="5" fill="#df9e0e"/><rect x="184" y="50" width="12" height="44" rx="5" fill="#df9e0e"/>
+          <path d="M30 88v14M84 88v14M116 88v14M170 88v14" fill="none"/>
+        </g>
+        <g fill="#fbf3dc" stroke="#2a1512" stroke-width="2"><rect x="38" y="30" width="30" height="16" rx="3"/><rect x="132" y="30" width="30" height="16" rx="3"/></g>
+        <path d="M44 38h18M138 38h18" stroke="#2a1512" stroke-width="2" stroke-dasharray="3 2"/>
+      </svg>
+      <h2>Save me a seat</h2>
+      <p>Watch together, even apart: see your friends' diaries, compare tastes, and rate a film together, revealing both scores at once.</p>
+      <button type="button" class="festive" id="frSignGo"><span class="tkic" aria-hidden="true"><i></i></span><span class="fst">Sign in to add friends</span><span class="wsk" aria-hidden="true">✦</span></button>
+      <p class="tmuted">Opened a friend's invite link? You'll be friends as soon as you sign in.</p>
+    </div>
     <div id="frBody" class="subpart" hidden>
       <div id="frHome" class="subpart">
         <div class="panel">
@@ -3490,7 +3544,7 @@ function render() {
   $("logHint").textContent = (F.gut == null ? "Logs it as watched, with no rating." : `Logs it with your gut rating: ${F.gut === 0 ? "no stars" : num(F.gut) + "★"}.`) + (F.liked ? " Marked as liked." : "");
   renderParked();
   $("save").hidden = dbState === "off";
-  $("save").textContent = F.editingId ? "Update entry" : "Save to diary";
+  $("save").innerHTML = '<span class="tkic" aria-hidden="true"><i></i></span><span class="fst">' + (F.editingId ? "Update entry" : "Save to diary") + '</span><span class="wsk" aria-hidden="true">✦</span>';
   $("editingBar").hidden = !F.editingId;
   $("shelfBar").hidden = !(sys === "scale" && (F.shelfKey || F.wlKey) && !F.editingId);
   $("putBack").textContent = F.wlKey ? "Back to watchlist" : "Put back on shelf";
@@ -3914,7 +3968,8 @@ async function saveEntry(light) {
     setStatus(e && e.code === "quota_exceeded" ? "Your diary is full. Delete some old entries to save new ones." : "Couldn't save. Check your connection and try again.");
   } finally { saving = false; $("save").disabled = false; }
 }
-$("save").addEventListener("click", () => saveEntry(false));
+$("save").addEventListener("click", () => { const b = $("save"); b.classList.remove("punch"); void b.offsetWidth; b.classList.add("punch"); setTimeout(() => b.classList.remove("punch"), 700); saveEntry(false); });
+$("frSignGo").addEventListener("click", () => $("signInBtn").click());
 $("logLight").addEventListener("click", () => saveEntry(true));
 $("logBtn").addEventListener("click", () => saveEntry(true));
 $("scoreOpen").addEventListener("click", () => { forms[sys].open = true; render(); saveDraft(); requestAnimationFrame(() => $("strip").scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); });
@@ -4713,7 +4768,14 @@ function monthPager(container, pages, page, go, top) {
     if (y !== gy) { gy = y; const n = pages.filter(x => (yr(x.k) || "No date") === y).reduce((a, x) => a + x.ids.length, 0); grp = document.createElement("optgroup"); grp.label = `${y} · ${n} film${n === 1 ? "" : "s"}`; sel.appendChild(grp); }
     const o = new Option(`${name(p.k)}${yr(p.k) ? " " + yr(p.k) : ""} · ${p.ids.length}`, String(i)); grp.appendChild(o); });
   sel.value = String(page); sel.addEventListener("change", () => go(+sel.value));
-  nav.append(btn("«", yearJump(1), "Year earlier"), btn("‹", page + 1, "Earlier month"), sel, btn("›", page - 1, "Later month"), btn("»", yearJump(-1), "Year later"));
+  /* the month as a flip-calendar card; the (invisible) menu on top still opens the full month list */
+  const cal = document.createElement("label"); cal.className = "mcal" + (diaryPageLast !== page && top ? " flip" : "");
+  const ck = pages[page].k, n = pages[page].ids.length;
+  const short = ck === "none" ? "Undated" : new Date(+ck.slice(0, 4), +ck.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "short" }).replace(".", "");
+  cal.title = name(ck) + (yr(ck) ? " " + yr(ck) : "");
+  cal.innerHTML = `<span class="mcm">${esc(short)}</span><span class="mcy">${esc(yr(ck) || "")}</span><span class="mcn">${n} film${n === 1 ? "" : "s"}</span><i class="mcr l"></i><i class="mcr r"></i>`;
+  cal.appendChild(sel); if (top) diaryPageLast = page;
+  nav.append(btn("«", yearJump(1), "Year earlier"), btn("‹", page + 1, "Earlier month"), cal, btn("›", page - 1, "Later month"), btn("»", yearJump(-1), "Year later"));
   container.appendChild(nav);
 }
 // After saving: wait for the film to arrive in the diary (sync can take a moment), then show it
@@ -9228,6 +9290,7 @@ var HELP = {
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
   v = v || "scale"; var h = HELP[v];
+  if (v === "scale") { var sn = $("sysnote").cloneNode(true); sn.querySelectorAll("button").forEach(function (b) { b.remove(); }); h = [h[0], h[1] + "<p><b>Your scale:</b> " + sn.innerHTML + " You can change the elements in Settings → Your scale.</p>"]; }
   if (v === "diary") h = h[diaryView === "all" ? "all" : diaryView === "lists" ? "lists" : "log"];
   else if (v === "taste") h = h[tasteTab()];
   else if (v === "discover") h = h[dv.tab] || h.find;
