@@ -8155,11 +8155,13 @@ var dvOff = (function () { try { return JSON.parse(localStorage.getItem("fs-dvof
 var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR", "CO", "CL"], de: ["DE", "AT", "CH"], it: ["IT"], ja: ["JP"], ko: ["KR"], zh: ["CN", "TW", "HK"], cn: ["HK"],
   hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
   pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
+/* TMDB notes on one-off dates (a premiere, a festival or awards screening, a fan event) that aren't the film opening */
+var DV_EVENT = /premi|screening|festival|fest\b|event|preview|fan|q&a|qualif|special|gala|imax early|sneak/i;
 function dvOffPick(results, lang, primary) {
   /* C: each country's first wide cinema or digital release; W: its first cinema release, limited runs (type 2) included.
      Digital dates don't count for the home release: an early "digital" entry is usually an awards screener */
   var C = {}, W = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
-  (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date) return; var x = d.release_date.slice(0, 10);
+  (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date || DV_EVENT.test(d.note || "")) return; var x = d.release_date.slice(0, 10);
     if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type === 2 || d.type === 3) put(W, r.iso_3166_1, x); }); });
   /* English-language films: the US release, limited runs included (what Wikipedia and the trailers give) */
   if ((!lang || lang === "en") && W.US) return W.US;
@@ -8178,9 +8180,9 @@ function dvOffPick(results, lang, primary) {
   return ds[0].d;
 }
 function dvOfficial(id, lang, primary) {
-  var c = dvOff[id]; if (c && c.v === 5 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+  var c = dvOff[id]; if (c && c.v === 6 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
   return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
-    var d = dvOffPick(j.results, lang, primary); dvOff[id] = { d: d, at: Date.now(), v: 5 };
+    var d = dvOffPick(j.results, lang, primary); dvOff[id] = { d: d, at: Date.now(), v: 6 };
     clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
     return d;
   }).catch(function () { return ""; });
@@ -8910,7 +8912,8 @@ function tpPaint(o) {
   [["IL", "Israel"], ["US", "US"], ["GB", "UK"]].forEach(function (c) {
     var r = rel.find(function (z) { return z.iso_3166_1 === c[0]; }); if (!r) return;
     var th = first(r.release_dates.filter(function (d) { return d.type === 2 || d.type === 3; })), dg = first(r.release_dates.filter(function (d) { return d.type === 4; }));
-    if (th) rows.push([c[1] + " · cinemas", dvWhen(th.release_date.slice(0, 10))]); if (dg) rows.push([c[1] + " · digital", dvWhen(dg.release_date.slice(0, 10))]);
+    var lab = function (d) { return dvWhen(d.release_date.slice(0, 10)) + (d.note ? " (" + d.note + ")" : d.type === 2 ? " (limited)" : ""); };
+    if (th) rows.push([c[1] + " · cinemas", lab(th)]); if (dg) rows.push([c[1] + " · digital", lab(dg)]);
   });
   var crew = (o.credits && o.credits.crew) || [], who = function (re) { var s = [], ids = {}; crew.forEach(function (c) { if (re.test(c.job) && !ids[c.id]) { ids[c.id] = 1; s.push('<button type="button" class="tpwho" data-tpperson="' + c.id + '">' + esc(c.name) + "</button>"); } }); return s.slice(0, 3).join(", "); };
   [["Director", /^Director$/], ["Writing", /^(Screenplay|Writer|Story|Novel)$/], ["Cinematography", /^Director of Photography$/], ["Music", /^(Original Music Composer|Music)$/]].forEach(function (r) { var v = who(r[1]); if (v) rows.push([r[0], v, 1]); });
