@@ -1339,6 +1339,7 @@ article.entry.spot.held { animation: none; }
 .tk-el .eg-pie { width: 12px; height: 12px; flex: none; box-shadow: 0 0 0 1.5px currentColor; }
 .tk-note { font-size: 12.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; opacity: .95; white-space: pre-line; overflow-wrap: anywhere; }
 .wlspin { align-self: flex-start; }
+#wlTools .wldir { flex: none; white-space: nowrap; font-size: 13px; padding: 6px 10px; }
 .wheelov { position: fixed; inset: 0; z-index: 60; background: #1a0c09 !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; overflow-y: auto;
   padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: #1a0c09f2; color: #eee1d0; }
 .wheelov[hidden] { display: none; }
@@ -2470,14 +2471,13 @@ html:has(.tpsheet) .picker { z-index: 70; }
       <div class="tools" id="wlTools" hidden>
         <input class="field" id="wlSearch" type="search" placeholder="Search your watchlist" aria-label="Search your watchlist">
         <select class="field" id="wlSort" aria-label="Sort watchlist">
-          <option value="added">Recently added</option>
-          <option value="old">Oldest added</option>
-          <option value="year">Release year</option>
-          <option value="short">Shortest first</option>
-          <option value="long">Longest first</option>
+          <option value="added">Date added</option>
+          <option value="year">Release date</option>
+          <option value="len">Length</option>
           <option value="lb">Letterboxd score</option>
-          <option value="az">A–Z</option>
+          <option value="az">Title</option>
         </select>
+        <button type="button" class="btn wldir" id="wlDir" aria-label="Sort direction"></button>
       </div>
       <p class="shelfcount" id="wlCount"></p>
       <div class="slist" id="wlList"></div>
@@ -6373,16 +6373,20 @@ function renderWatchlist() {
   const list = $("wlList"); list.replaceChildren();
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
-  const q = normT($("wlSearch").value), sort = $("wlSort").value;
+  const q = normT($("wlSearch").value), sort = $("wlSort").value, up = wlUp(); paintWlDir();
   let rows = vis.filter(it => !q || normT(it.name).includes(q));
   /* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
   const len = it => { const m = wlMeta(it); return m && m.r ? m.r : 0; };
   const sc = it => { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; };
   if (sort === "lb") wlLbFetch(rows);
-  rows.sort((a, b) => sort === "old" ? (a.addedAt || 0) - (b.addedAt || 0) : sort === "az" ? a.name.localeCompare(b.name) :
-    sort === "year" ? (b.year || "").localeCompare(a.year || "") :
-    sort === "short" ? ((len(a) || 1e9) - (len(b) || 1e9)) : sort === "long" ? (len(b) - len(a)) :
-    sort === "lb" ? (sc(b) - sc(a)) : (b.addedAt || 0) - (a.addedAt || 0));
+  /* ascending or descending; films with no length, score or date always go last */
+  const val = it => sort === "az" ? null : sort === "year" ? (it.rel || (it.year ? it.year + "-12-31" : "")) : sort === "len" ? len(it) : sort === "lb" ? sc(it) : (it.addedAt || 0);
+  const has = v => !(v === "" || v === 0 || v === -1 || v == null);
+  rows.sort((a, b) => {
+    if (sort === "az") return (up ? 1 : -1) * a.name.localeCompare(b.name);
+    const x = val(a), y = val(b), hx = has(x), hy = has(y); if (hx !== hy) return hx ? -1 : 1; if (!hx) return a.name.localeCompare(b.name);
+    const c = typeof x === "string" ? x.localeCompare(y) : x - y; return up ? c : -c;
+  });
   const mins = rows.reduce((t, it) => t + len(it), 0), unknown = rows.filter(it => !len(it)).length;
   wlEta(vis, len);
   $("wlCount").textContent = `${vis.length} film${vis.length === 1 ? "" : "s"} to see` + (q ? ` · ${rows.length} match` : "") +
@@ -6472,7 +6476,14 @@ async function wlSearchTmdb(t) {
   } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = "Couldn't reach TMDB. Check your connection."; box.appendChild(m); box.hidden = false; }
 }
 $("wlSearch").addEventListener("input", () => { wlPage = 0; renderWatchlist(); });
-$("wlSort").addEventListener("change", () => { wlPage = 0; renderWatchlist(); });
+/* sort direction per sort: each starts the natural way (newest, shortest, highest score, A–Z) and remembers your flip */
+var WL_DIR0 = { added: false, year: false, len: true, lb: false, az: true }, wlDirs = (function () { try { return JSON.parse(localStorage.getItem("fs-wldir") || "{}"); } catch (e) { return {}; } })();
+function wlUp() { var s = $("wlSort").value; return s in wlDirs ? !!wlDirs[s] : !!WL_DIR0[s]; }
+function paintWlDir() { var s = $("wlSort").value, up = wlUp(), L = { added: ["Oldest first", "Newest first"], year: ["Oldest first", "Newest first"], len: ["Shortest first", "Longest first"], lb: ["Lowest first", "Highest first"], az: ["A–Z", "Z–A"] }[s] || ["Ascending", "Descending"];
+  var b = $("wlDir"); b.textContent = (up ? "↑ " : "↓ ") + (up ? L[0] : L[1]); b.setAttribute("aria-label", "Sorted " + (up ? L[0] : L[1]).toLowerCase() + ". Tap to reverse"); }
+try { var ws0 = localStorage.getItem("fs-wlsort"); if (ws0 && [].some.call($("wlSort").options, function (o) { return o.value === ws0; })) $("wlSort").value = ws0; } catch (e) {}
+$("wlSort").addEventListener("change", () => { wlPage = 0; try { localStorage.setItem("fs-wlsort", $("wlSort").value); } catch (e) {} renderWatchlist(); });
+$("wlDir").addEventListener("click", () => { wlDirs[$("wlSort").value] = !wlUp(); try { localStorage.setItem("fs-wldir", JSON.stringify(wlDirs)); } catch (e) {} wlPage = 0; renderWatchlist(); });
 $("wlClear").addEventListener("click", () => {
   const b = $("wlClear");
   if (!wlClearArm) { wlClearArm = true; b.textContent = "Tap again to clear the whole watchlist"; setTimeout(() => { wlClearArm = false; b.textContent = "Clear watchlist"; }, 4000); return; }
