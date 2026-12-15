@@ -43,7 +43,8 @@ body.modal-open { overflow: hidden; }
 .wccard h2 { margin: 0; font-size: 24px; }
 .wctext { margin: 0; font-size: 16px; line-height: 1.55; }
 .wcnote { margin: 0; font-size: 13px; color: var(--muted); } .wcnote.ok { font: 700 14px var(--f-body); color: var(--okc, var(--ink)); padding: 10px 0; }
-.wcgo { align-self: center; min-width: 220px; margin-top: 4px; }
+.wcgo { align-self: center; min-width: 200px; margin-top: 2px; }
+.wcnext { min-width: 96px; }
 .wcnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .wcdots { display: flex; gap: 7px; } .wcdots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width .2s, background .2s; }
 .wcdots i.on { width: 22px; border-radius: 4px; background: var(--accent); }
@@ -2216,8 +2217,8 @@ html:has(.tpsheet) .picker { z-index: 70; }
     <h2 id="wcTitle"></h2>
     <p class="wctext" id="wcText"></p>
     <p class="wcnote" id="wcNote" hidden></p>
-    <button type="button" class="btn primary wcgo" id="wcGo"></button>
-    <div class="wcnav"><button type="button" class="btn small" id="wcPrev">Back</button><span class="wcdots" id="wcDots"><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="btn small" id="wcNext">Next</button></div>
+    <button type="button" class="btn wcgo" id="wcGo"></button>
+    <div class="wcnav"><button type="button" class="btn small" id="wcPrev">Back</button><span class="wcdots" id="wcDots"><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="btn primary wcnext" id="wcNext">Next</button></div>
   </div>
 </div>
 
@@ -9178,7 +9179,7 @@ var WC = [
   { t: "Rate a film", b: "Give it gut stars in a tap, or score its 10 elements for a rating you can stand behind. Emotional pull adds how much it got to you.", a: "Rate your first film" },
   { t: "Coming from Letterboxd?", b: "Bring your whole history in: diary, ratings, watchlist and lists. Export it from Letterboxd (Settings → Data → Export), then choose the ZIP here.", a: "Import from Letterboxd" },
   { t: "Find what to watch", b: "Discover has new releases, picks based on your taste, your watchlist with a wheel for undecided nights, and film news.", a: "Explore Discover" },
-  { t: "Make it yours", b: "Your diary turns into ticket stubs, Taste shows your patterns, and Friends lets you compare and rate together. Stuck anywhere? Tap ? at the top.", a: "Start" }
+  { t: "Make it yours", b: "Your diary turns into ticket stubs, Taste shows your patterns, and Friends lets you compare and rate together. Stuck anywhere? Tap ? at the top.", a: "" }
 ];
 var wcI = 0;
 function welcomed() { try { return localStorage.getItem("fs-welcomed") === "1"; } catch (e) { return false; } }
@@ -9193,15 +9194,15 @@ function wcPaint() {
   var note = wcI === 0 ? (signed ? "✓ Signed in as " + (fbAuth.currentUser.email || fbAuth.currentUser.displayName || "you") : c.n) : "";
   $("wcNote").textContent = note; $("wcNote").hidden = !note;
   /* signed in already: no second "Next" here, the one at the bottom moves on */
-  $("wcGo").textContent = c.a; $("wcGo").hidden = !!(wcI === 0 && signed); $("wcNote").classList.toggle("ok", !!(wcI === 0 && signed));
+  $("wcGo").textContent = c.a; $("wcGo").hidden = !c.a || !!(wcI === 0 && signed); $("wcNote").classList.toggle("ok", !!(wcI === 0 && signed));
   $("wcArt").dataset.i = String(wcI);
   document.querySelectorAll("#wcDots i").forEach(function (d, i) { d.classList.toggle("on", i === wcI); });
-  $("wcPrev").disabled = wcI === 0; $("wcNext").textContent = wcI === WC.length - 1 ? "Done" : "Next";
+  $("wcPrev").disabled = wcI === 0; $("wcNext").textContent = wcI === WC.length - 1 ? "Start" : "Next";
 }
 function wcGoto(i) { wcI = Math.max(0, Math.min(WC.length - 1, i)); wcPaint(); }
 var wcPoll = null;
 function openWelcome() {
-  wcI = 0; wcPaint(); $("welcomeOv").hidden = false; document.body.classList.add("modal-open"); ($("wcGo").hidden ? $("wcNext") : $("wcGo")).focus();
+  wcI = 0; wcPaint(); $("welcomeOv").hidden = false; document.body.classList.add("modal-open"); $("wcNext").focus();
   clearInterval(wcPoll); wcPoll = setInterval(function () {
     if ($("welcomeOv").hidden) { clearInterval(wcPoll); return; }
     if (wcI === 0) wcPaint();
