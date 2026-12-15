@@ -42,7 +42,7 @@ body.modal-open { overflow: hidden; }
 .wcart { display: flex; justify-content: center; padding: 6px 0 2px; }
 .wccard h2 { margin: 0; font-size: 24px; }
 .wctext { margin: 0; font-size: 16px; line-height: 1.55; }
-.wcnote { margin: 0; font-size: 13px; color: var(--muted); }
+.wcnote { margin: 0; font-size: 13px; color: var(--muted); } .wcnote.ok { font: 700 14px var(--f-body); color: var(--okc, var(--ink)); padding: 10px 0; }
 .wcgo { align-self: center; min-width: 220px; margin-top: 4px; }
 .wcnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .wcdots { display: flex; gap: 7px; } .wcdots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width .2s, background .2s; }
@@ -9190,9 +9190,10 @@ function wcPaint() {
   var c = WC[wcI], signed = typeof fbAuth !== "undefined" && fbAuth && fbAuth.currentUser;
   $("wcStep").textContent = (wcI + 1) + " of " + WC.length;
   $("wcTitle").textContent = c.t; $("wcText").textContent = c.b;
-  var note = wcI === 0 ? (signed ? "Signed in as " + (fbAuth.currentUser.email || fbAuth.currentUser.displayName || "you") + "." : c.n) : "";
+  var note = wcI === 0 ? (signed ? "✓ Signed in as " + (fbAuth.currentUser.email || fbAuth.currentUser.displayName || "you") : c.n) : "";
   $("wcNote").textContent = note; $("wcNote").hidden = !note;
-  $("wcGo").textContent = wcI === 0 && signed ? "Next" : c.a;
+  /* signed in already: no second "Next" here, the one at the bottom moves on */
+  $("wcGo").textContent = c.a; $("wcGo").hidden = !!(wcI === 0 && signed); $("wcNote").classList.toggle("ok", !!(wcI === 0 && signed));
   $("wcArt").dataset.i = String(wcI);
   document.querySelectorAll("#wcDots i").forEach(function (d, i) { d.classList.toggle("on", i === wcI); });
   $("wcPrev").disabled = wcI === 0; $("wcNext").textContent = wcI === WC.length - 1 ? "Done" : "Next";
@@ -9200,7 +9201,7 @@ function wcPaint() {
 function wcGoto(i) { wcI = Math.max(0, Math.min(WC.length - 1, i)); wcPaint(); }
 var wcPoll = null;
 function openWelcome() {
-  wcI = 0; wcPaint(); $("welcomeOv").hidden = false; document.body.classList.add("modal-open"); $("wcGo").focus();
+  wcI = 0; wcPaint(); $("welcomeOv").hidden = false; document.body.classList.add("modal-open"); ($("wcGo").hidden ? $("wcNext") : $("wcGo")).focus();
   clearInterval(wcPoll); wcPoll = setInterval(function () {
     if ($("welcomeOv").hidden) { clearInterval(wcPoll); return; }
     if (wcI === 0) wcPaint();
