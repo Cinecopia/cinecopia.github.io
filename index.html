@@ -4109,25 +4109,27 @@ function whPool() {
 // Look up genre, runtime and year for watchlist films the app doesn't know yet
 // Look up genre, runtime and year for watchlist films. Runs 6 lookups at once, in the background,
 // whenever the watchlist changes or is opened, so the wheel's filters are ready before you spin.
+var wlNoPoster = 0;
+function wlShown() { return !$("view-discover").hidden && dv.tab === "wl"; }
 async function ensureWlMeta() {
   if (whMetaBusy || !getKey() || navigator.onLine === false) return;
-  const todo = wlVisible().filter(it => { const m = wlMeta(it); return !m || (m.r == null) || !m.g; });
-  if (!todo.length) return; whMetaBusy = true; let done = 0, last = Date.now();
+  const todo = wlVisible().filter(it => { const m = wlMeta(it); return META.byTitle[wlKeyT(it)] !== 0 && (!m || (m.r == null) || !m.g); });
+  if (!todo.length) return; whMetaBusy = true; let done = 0, got = 0, last = Date.now();
   const note = () => { if (!$("wheelOv").hidden) $("whNote").textContent = `Looking up your watchlist… ${done} of ${todo.length}`; };
   const one = async it => {
     let id = (cleanPoster(it.poster) || {}).tmdbId || META.byTitle[wlKeyT(it)];
     if (!id) { const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[wlKeyT(it)] = id; if (!id) return; }
     if (META.byId[id] && META.byId[id].ver === META_VER && META.byId[id].r != null) return;
-    META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" }));
+    META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" })); got++;
   };
   const queue = todo.slice();
   const worker = async () => { while (queue.length) { const it = queue.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") { queue.length = 0; } }
     done++; note();
-    if (Date.now() - last > 1500) { last = Date.now(); if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } } } };
+    if (Date.now() - last > 1500) { last = Date.now(); if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } else if (wlShown() && $("wheelOv").hidden) renderWatchlist(); } } };
   note();
   await Promise.all(Array.from({ length: 6 }, worker));
   whMetaBusy = false; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
-  $("whNote").textContent = ""; if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); }
+  $("whNote").textContent = ""; if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } else if (wlShown() && got) renderWatchlist();
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 /* 12 slices drawn at random, likelier films likelier to make the wheel; slice size follows the weight */
@@ -6377,12 +6379,13 @@ function renderWatchlist() {
   const list = $("wlList"); list.replaceChildren();
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
-  const q = normT($("wlSearch").value), sort = $("wlSort").value, up = wlUp(); paintWlDir();
+  const q = normT($("wlSearch").value), sort = $("wlSort").value, up = wlUp(); paintWlDir(); wlNoPoster = 0;
   let rows = vis.filter(it => !q || normT(it.name).includes(q));
   /* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
   const len = it => { const m = wlMeta(it); return m && m.r ? m.r : 0; };
   const sc = it => { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; };
   if (sort === "lb") wlLbFetch(rows);
+  if (wlNoPoster) setTimeout(ensureWlMeta, 0);
   /* ascending or descending; films with no length, score or date always go last */
   const val = it => sort === "az" ? null : sort === "year" ? (it.rel || (it.year ? it.year + "-12-31" : "")) : sort === "len" ? len(it) : sort === "lb" ? sc(it) : (it.addedAt || 0);
   const has = v => !(v === "" || v === 0 || v === -1 || v == null);
@@ -6399,7 +6402,8 @@ function renderWatchlist() {
   /* Discover-style cards: poster, name, release · length, the three scores, Watched it and remove */
   const grid = document.createElement("div"); grid.className = "dvgrid wlgrid"; list.appendChild(grid);
   rows.slice(wlPage * PER, wlPage * PER + PER).forEach(it => {
-    const now = forms.scale.wlKey === it.k, id = wlId(it), p = cleanPoster(it.poster), L = len(it), m = wlMeta(it);
+    const now = forms.scale.wlKey === it.k, id = wlId(it), L = len(it), m = wlMeta(it), p = cleanPoster(it.poster) || (m && m.p ? { path: m.p } : null); /* Letterboxd imports come without posters: use TMDB's */
+    if (!(p && p.path)) wlNoPoster++;
     const rel = it.rel || (it.year && +it.year < new Date().getFullYear() ? it.year + "-01-01" : "");
     const out = rel && rel <= today(), card = document.createElement("article"); card.className = "dvcard" + (now ? " now" : "");
     card.innerHTML = '<button type="button" class="dvposter" aria-label="' + esc(it.name) + ' details">' + (p && p.path ? '<img src="' + IMG + "w185" + esc(p.path) + '" alt="" loading="lazy" decoding="async">' : "") + "</button>" +
