@@ -1339,7 +1339,9 @@ article.entry.spot.held { animation: none; }
 .tk-el .eg-pie { width: 12px; height: 12px; flex: none; box-shadow: 0 0 0 1.5px currentColor; }
 .tk-note { font-size: 12.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; opacity: .95; white-space: pre-line; overflow-wrap: anywhere; }
 .wlhead { display: flex; align-items: flex-start; gap: 10px; }
-.wlhead .shelfcount { flex: 1; min-width: 0; }
+.wlhead { margin-bottom: 12px; align-items: center; }
+.wlsum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wlsum .shelfcount, .wlsum .wleta { margin: 0; font: 12px/1.45 var(--f-mono); color: var(--muted); }
 .wlspin { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .wlspin svg { width: 15px; height: 15px; }
 #wlTools .wldir { flex: none; white-space: nowrap; font-size: 13px; padding: 6px 10px; }
@@ -2488,7 +2490,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
         </select>
         <button type="button" class="btn wldir" id="wlDir" aria-label="Sort direction"></button>
       </div>
-      <div class="wlhead"><p class="shelfcount" id="wlCount"></p><button type="button" class="btn small wlspin" id="wlSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Spin the wheel</button></div>
+      <div class="wlhead"><div class="wlsum"><p class="shelfcount" id="wlCount"></p></div><button type="button" class="btn small wlspin" id="wlSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Spin the wheel</button></div>
       <div class="slist" id="wlList"></div>
       <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
     </div>
