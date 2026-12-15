@@ -8709,7 +8709,7 @@ var tpPCache = {}, tpCurKey = "";
 function tpOpenPerson(pid, push) {
   if (!pid) return;
   if (!tpCard || !tpCard.isConnected) { tpSheet(); push = false; }
-  if (push && tpCurKey) tpStack.push(tpCurKey); else if (!push) tpStack = [];
+  if (push && tpCurKey) { tpRemember(); tpStack.push(tpCurKey); } else if (!push) { tpStack = []; tpKeep = {}; }
   $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
   if (tpPCache[pid]) return tpPersonPaint(tpPCache[pid]);
   tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>'; var card = tpCard;
@@ -8728,7 +8728,11 @@ function tpPersonPaint(p) {
   tpCur = null; tpCurKey = "p:" + p.id; var root = tpCard; root._tp = p;
   var cr = p.movie_credits || {}, td = today(), groups = [];
   var dir = (cr.crew || []).filter(function (c) { return c.job === "Director"; }), wri = (cr.crew || []).filter(function (c) { return /^(Screenplay|Writer)$/.test(c.job); }), act = (cr.cast || []).filter(function (c) { return !/^(Self|Himself|Herself)\b/i.test(c.character || ""); });
-  var order = p.known_for_department === "Acting" ? [["Acting", act], ["Directed", dir], ["Writing", wri]] : p.known_for_department === "Writing" ? [["Writing", wri], ["Directed", dir], ["Acting", act]] : [["Directed", dir], ["Writing", wri], ["Acting", act]];
+  var job = function (re) { return (cr.crew || []).filter(function (c) { return re.test(c.job || ""); }); };
+  var dp = job(/^(Director of Photography|Cinematography)$/), mus = job(/^(Original Music Composer|Music|Composer)$/), edi = job(/^Editor$/);
+  var G = { Acting: ["Acting", act], Directing: ["Directed", dir], Writing: ["Writing", wri], Camera: ["Cinematography", dp], Sound: ["Music", mus], Editing: ["Editing", edi] };
+  /* their main job first, then the rest in a fixed order */
+  var order = [G[p.known_for_department] || G.Directing].concat(["Directing", "Writing", "Acting", "Camera", "Sound", "Editing"].map(function (k) { return G[k]; })).filter(function (g, i, a) { return a.indexOf(g) === i; });
   var all = {}, seen = {};
   order.forEach(function (g) {
     var u = {}, l = g[1].filter(function (r) { if (!r.poster_path || u[r.id]) return false; u[r.id] = 1; return true; }).sort(function (a, b) { return (b.release_date || "9").localeCompare(a.release_date || "9"); });
@@ -8743,7 +8747,7 @@ function tpPersonPaint(p) {
   var life = [p.birthday ? "Born " + dvParse(p.birthday).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "", p.place_of_birth || "", p.deathday ? "Died " + dvParse(p.deathday).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
   var h = (p.profile_path ? '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(p.profile_path) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' : "") +
     '<div class="tpban tpban-p"></div><div class="tphero">' + (p.profile_path ? '<img class="tppost" src="' + IMG + "w342" + esc(p.profile_path) + '" alt="">' : '<span class="tppost tpnoface tpinit">' + esc(String(p.name || "?").split(/\s+/).map(function (w) { return w[0] || ""; }).slice(0, 2).join("").toUpperCase()) + "</span>") +
-    '<div class="tphtxt"><h2>' + esc(p.name || "") + '</h2><span class="dvwhen">' + esc({ Directing: "Director", Acting: "Actor", Writing: "Writer", Sound: "Composer", Camera: "Cinematographer" }[p.known_for_department] || p.known_for_department || "") + '</span><span class="dvmeta">' + esc(life) + "</span></div></div>";
+    '<div class="tphtxt"><h2>' + esc(p.name || "") + '</h2><span class="dvwhen">' + esc({ Directing: "Director", Acting: "Actor", Writing: "Writer", Sound: "Composer", Camera: "Cinematographer", Editing: "Editor" }[p.known_for_department] || p.known_for_department || "") + '</span><span class="dvmeta">' + esc(life) + "</span></div></div>";
   h += '<div class="tpyou"><b>' + nSeen + "</b> of their " + released + " films in your diary" + (avg != null ? ' · your average <b>★ ' + avg.toFixed(1) + "</b>" + (stars.length < nSeen ? " (" + stars.length + " rated)" : "") : "") + "</div>";
   if (p.biography) h += '<section class="tpsec"><h3>About</h3><p class="tpabout tpbio">' + esc(p.biography) + "</p>" + (p.biography.length > 320 ? '<button type="button" class="tpmore" data-tpbio="1">Read more</button>' : "") + "</section>";
   var tile = function (r) {
@@ -8762,9 +8766,15 @@ function tpPersonPaint(p) {
 }
 
 /* ---------- A film's page: backdrop, about, trailers, stills, where to watch, cast, news, films like this, release info, links ---------- */
+var tpKeep = {}; /* per page in the back stack: scroll position and which "Show all" lists were open */
+function tpRemember() { if (!tpCurKey || !tpCard) return; tpKeep[tpCurKey] = { y: tpCard.scrollTop, all: [].map.call(tpCard.querySelectorAll("[data-tpall]"), function (b) { var gs = b.parentNode.querySelectorAll(".tpfilms"); return !!(gs[1] && !gs[1].hidden); }), bio: !!tpCard.querySelector(".tpbio.open") }; }
+function tpRestore(k) { var s = tpKeep[k]; if (!s) return; delete tpKeep[k];
+  [].forEach.call(tpCard.querySelectorAll("[data-tpall]"), function (b, i) { if (!s.all[i]) return; var gs = b.parentNode.querySelectorAll(".tpfilms"); gs[0].hidden = true; gs[1].hidden = false; b.textContent = "Show only the best known"; });
+  if (s.bio) { var bio = tpCard.querySelector(".tpbio"), bb = tpCard.querySelector("[data-tpbio]"); if (bio) bio.classList.add("open"); if (bb) bb.textContent = "Show less"; }
+  tpCard.scrollTop = s.y; requestAnimationFrame(function () { tpCard.scrollTop = s.y; }); }
 var tpStack = [], tpCache = {}, tpCur = null, tpCard = null, tpCloseFn = null, tpWantSim = false;
 function tpOpen(id, push) {
-  if (!id) return; if (push && tpCurKey) tpStack.push(tpCurKey); if (!push) tpStack = [];
+  if (!id) return; if (push && tpCurKey) { tpRemember(); tpStack.push(tpCurKey); } if (!push) { tpStack = []; tpKeep = {}; }
   tpSheet();
   $("tpBack").hidden = !tpStack.length; tpCard.scrollTop = 0;
   if (tpCache[id]) return tpPaint(tpCache[id]);
@@ -8926,7 +8936,7 @@ document.addEventListener("keydown", function (e) { var v = document.querySelect
 document.addEventListener("click", function (e) {
   var t = e.target, b; if (!t.closest || !t.closest(".tpsheet")) return;
   if ((b = t.closest("[data-tpsim]"))) { tpOpen(+b.dataset.tpsim, true); return; }
-  if ((b = t.closest("#tpBack"))) { var k = String(tpStack.pop() || ""), kid = +k.slice(2); if (k[0] === "p" && tpPCache[kid]) tpPersonPaint(tpPCache[kid]); else if (tpCache[kid]) tpPaint(tpCache[kid]); tpCard.scrollTop = 0; return; }
+  if ((b = t.closest("#tpBack"))) { var k = String(tpStack.pop() || ""), kid = +k.slice(2); tpCard.scrollTop = 0; if (k[0] === "p" && tpPCache[kid]) tpPersonPaint(tpPCache[kid]); else if (tpCache[kid]) tpPaint(tpCache[kid]); tpRestore(k); return; }
   if ((b = t.closest("[data-tpperson]"))) { tpOpenPerson(+b.dataset.tpperson, true); return; }
   if ((b = t.closest("[data-tpall]"))) { var gs = b.parentNode.querySelectorAll(".tpfilms"), open = gs[1].hidden; gs[0].hidden = open; gs[1].hidden = !open; b.textContent = open ? "Show only the best known" : "Show all " + gs[1].children.length + " (newest first)"; if (!open) b.parentNode.scrollIntoView({ block: "start" }); return; }
   if ((b = t.closest("[data-tpbio]"))) { var bio = b.previousElementSibling; bio.classList.toggle("open"); b.textContent = bio.classList.contains("open") ? "Show less" : "Read more"; return; }
