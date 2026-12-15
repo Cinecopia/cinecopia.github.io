@@ -5075,7 +5075,7 @@ META.byId = META.byId || {}; META.byTitle = META.byTitle || {};
 let metaBusy = false;
 function filmTmdbId(f) { const p = cleanPoster(f.poster); if (p && p.tmdbId) return p.tmdbId; return META.byTitle[normT(f.title)] || null; }
 const metaOf = f => { const id = filmTmdbId(f); return id ? META.byId[id] || null : null; };
-const META_VER = 5; // 5: lead actors, composer, cinematographer, original language (for stub facts)
+const META_VER = 6; // 5: lead actors, composer, cinematographer, original language (for stub facts); 6: wider cast (ca) for the Taste actors list
 function metaFromTmdb(m) {
   const g = (m.genres || []).map(x => x.name).slice(0, 4), kw = ((m.keywords && m.keywords.keywords) || []).map(k => k.name);
   return { ver: META_VER, v: m.vote_average || 0, vc: m.vote_count || 0, g, y: (m.release_date || "").slice(0, 4),
@@ -5084,6 +5084,7 @@ function metaFromTmdb(m) {
     t: (m.tagline || "").slice(0, 140), r: m.runtime || 0, p: m.poster_path || "", k: kw.slice(0, 8),
     c: ((m.credits && m.credits.cast) || []).filter(x => x.character && !/^(himself|herself|themselves|self)\b/i.test(x.character)).slice(0, 3).map(x => x.character.split(" / ")[0].replace(/\s*\(.*\)$/, "").slice(0, 40)),
     a: ((m.credits && m.credits.cast) || []).slice(0, 4).map(x => String(x.name || "").slice(0, 40)).filter(Boolean),
+    ca: ((m.credits && m.credits.cast) || []).slice(0, 15).map(x => String(x.name || "").slice(0, 40)).filter(Boolean),
     mu: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Original Music Composer" || c.job === "Music").map(c => c.name).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2),
     dp: ((m.credits && m.credits.crew) || []).filter(c => c.job === "Director of Photography").map(c => c.name).slice(0, 2),
     ol: m.original_language || "" };
@@ -5667,8 +5668,8 @@ function renderTasteExtras0(fromMeta) {
   // directors with 2+ films first (one film says little), best average first
   const dirs = agg(f => (metaOf(f) || {}).d || []).sort((a, b) => (b.c > 1) - (a.c > 1) || b.avg - a.avg || b.c - a.c);
   const gens = agg(f => (metaOf(f) || {}).g || []).sort((a, b) => b.avg - a.avg || b.c - a.c);
-  /* actors: the top four billed in each film; 3+ films first, then 2, since one or two films say little */
-  const acts = agg(f => (metaOf(f) || {}).a || []).sort((a, b) => Math.min(b.c, 3) - Math.min(a.c, 3) || b.avg - a.avg || b.c - a.c);
+  /* actors: the first 15 billed in each film (so supporting roles count too); 3+ films first, then 2, since one or two films say little */
+  const acts = agg(f => { const m = metaOf(f) || {}; return [...new Set(m.ca || m.a || [])]; }).sort((a, b) => Math.min(b.c, 3) - Math.min(a.c, 3) || b.avg - a.avg || b.c - a.c);
   const dB = $("dirBars"), aB = $("actBars"), gB = $("genreBars"), decB = $("decadeBars"); dB.replaceChildren(); aB.replaceChildren(); gB.replaceChildren(); decB.replaceChildren();
   const paged = (box, list, per, key, draw) => { pgState[key] = clampPage(pgState[key] || 0, list.length, per);
     list.slice(pgState[key] * per, pgState[key] * per + per).forEach(draw);
@@ -5688,7 +5689,7 @@ function renderTasteExtras0(fromMeta) {
   const decs = [...dec].sort((a, b) => a[0] - b[0]), dmax = Math.max(1, ...decs.map(d => d[1].c));
   paged(decB, decs, 6, "dec", ([k, e]) => mkBar(decB, `${k}s` + (e.rc ? ` · ${(e.s / e.rc).toFixed(1)}★` : ""), e.c / dmax, String(e.c), `${e.c} film${e.c === 1 ? "" : "s"}`));
   if (!decs.length) decB.innerHTML = `<p class="tmuted">No release years yet.</p>`;
-  $("peopleLine").textContent = "Average rating by director, actor (the top four billed) and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
+  $("peopleLine").textContent = "Average rating by director, actor (anyone in the first 15 of the cast) and genre (number of films in brackets). Decades count every film you've watched" + (shelfOnly.length ? ", including your Letterboxd shelf." : ".");
 
   // 7 · Year in film
   const logs = films.filter(f => sysOf(f) === "scale").map(f => ({ d: f.watched, r: isRated(f) ? filmStars(f) : 0 })).concat(shelfOnly.filter(it => it.date).map(it => ({ d: it.date, r: it.rating })))
