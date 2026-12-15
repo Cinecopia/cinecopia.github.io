@@ -26,6 +26,28 @@
 body { margin: 0; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
+
+/* help (?) and the welcome cards */
+.helpbtn { font: 800 19px/1 var(--f-display, var(--f-body)); }
+body.modal-open { overflow: hidden; }
+.helpov { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(20, 10, 8, .55); overscroll-behavior: contain; }
+@media (min-width: 640px) { .helpov { align-items: center; } }
+.helpcard, .wccard { width: min(520px, 100%); max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--ink); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: 4px 4px 0 var(--edge); padding: 16px 18px 18px; }
+.helphead { display: flex; align-items: center; gap: 10px; } .helphead h2 { flex: 1; margin: 0; font-size: 20px; }
+.helpbody { font-size: 15px; line-height: 1.55; } .helpbody ul { padding-left: 18px; margin: 8px 0; } .helpbody li { margin: 6px 0; } .helpbody p { margin: 8px 0; }
+.helpcard #helpWelcome { margin-top: 6px; }
+.wccard { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 16px 20px 18px; }
+.wctop { display: flex; justify-content: space-between; align-items: center; } .wcstep { font: 600 12px var(--f-mono); color: var(--muted); }
+.wcskip { border: 0; background: none; color: var(--muted); font: 700 14px var(--f-body); cursor: pointer; padding: 6px; }
+.wcart { display: flex; justify-content: center; padding: 6px 0 2px; }
+.wccard h2 { margin: 0; font-size: 24px; }
+.wctext { margin: 0; font-size: 16px; line-height: 1.55; }
+.wcnote { margin: 0; font-size: 13px; color: var(--muted); }
+.wcgo { align-self: center; min-width: 220px; margin-top: 4px; }
+.wcnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.wcdots { display: flex; gap: 7px; } .wcdots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width .2s, background .2s; }
+.wcdots i.on { width: 22px; border-radius: 4px; background: var(--accent); }
+.setwelcome { text-align: center; margin: 14px 0 0; }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2169,6 +2191,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
   <div class="top">
     <div class="brand"><i class="px" data-spr="rainbow" data-s="1" aria-hidden="true"></i><div class="word">Cinecopia</div></div>
     <span class="offpill" id="offPill" role="status" title="You're offline. Changes save on this device and sync when you're back online.">Offline</span>
+    <button class="themebtn helpbtn" id="helpBtn" type="button" aria-label="Help for this screen">?</button>
     <button class="themebtn" id="themeBtn" type="button" aria-label="Switch to dark theme"></button>
     <button class="themebtn setbtn" id="tab-settings" type="button" aria-selected="false" data-view="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
   </div>
@@ -2179,6 +2202,24 @@ html:has(.tpsheet) .picker { z-index: 70; }
     <button role="tab" id="tab-discover" aria-selected="false" data-view="discover"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/></svg></span><span class="lb">Discover</span></button>
     <button role="tab" id="tab-friends" aria-selected="false" data-view="friends"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.7 2.7-6 6-6s6 2.3 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.8.1 4.5 2.2 4.5 5.4"/></svg></span><span class="lb">Friends</span><span class="count" id="duoCount"></span></button>
   </nav>
+<div class="helpov" id="helpOv" hidden>
+  <div class="helpcard" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="helphead"><h2 id="helpTitle">Help</h2><button type="button" class="themebtn" id="helpClose" aria-label="Close help">✕</button></div>
+    <div class="helpbody" id="helpBody"></div>
+    <button type="button" class="btn small" id="helpWelcome">Show the welcome again</button>
+  </div>
+</div>
+<div class="helpov wcov" id="welcomeOv" hidden>
+  <div class="wccard" id="wcCard" role="dialog" aria-modal="true" aria-labelledby="wcTitle">
+    <div class="wctop"><span class="wcstep" id="wcStep"></span><button type="button" class="wcskip" id="wcSkip">Skip</button></div>
+    <div class="wcart" id="wcArt" aria-hidden="true"><i class="px" data-spr="rainbow" data-s="3"></i></div>
+    <h2 id="wcTitle"></h2>
+    <p class="wctext" id="wcText"></p>
+    <p class="wcnote" id="wcNote" hidden></p>
+    <button type="button" class="btn primary wcgo" id="wcGo"></button>
+    <div class="wcnav"><button type="button" class="btn small" id="wcPrev">Back</button><span class="wcdots" id="wcDots"><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="btn small" id="wcNext">Next</button></div>
+  </div>
+</div>
 
   <!-- RATE -->
   <section class="view" id="view-rate">
@@ -2659,6 +2700,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
       <div id="trashList" class="tlist"></div>
       <div class="rowline" id="trashFoot" hidden><button class="btn small" id="trashEmpty" type="button">Empty now</button></div>
     </details>
+    <p class="setwelcome"><button type="button" class="btn small" id="showWelcome">Show the welcome again</button></p>
     </div>
   </section>
 
@@ -9088,6 +9130,108 @@ if (hadDraft) setStatus("Picked up where you left off.");
 showView(startTab);
 renderDiary(); renderTaste();
 connect();
+
+/* ---------- Welcome (5 swipe cards on first sign-in) and the ? help for the current screen ---------- */
+var HELP = {
+  scale: ["Rate", "<p>Log a film you've watched. Type its title and pick it from the list.</p><ul><li><b>Gut stars</b>: a quick 0–5★ call, in halves.</li><li><b>Scoring</b>: rate its 10 elements (story, acting, look, sound…). <i>Full</i> asks two things per element, <i>Quick</i> one. Each element weighs the same, whatever the genre. Tap <b>i</b> for what an element means.</li><li><b>Emotional pull</b>: how much it got to you. It moves the final score by up to ½★.</li><li><b>Watched with</b> and notes go into your diary. <b>Rate together</b> lets a friend score it too; you both see the other's score once you've both finished.</li><li>Leave halfway and it waits under <b>Unfinished</b>.</li></ul>"],
+  diary: {
+    log: ["Diary", "<p>Every film you've logged, newest first, one month per page.</p><ul><li>Switch between a list and <b>ticket stubs</b> with the button by the sort. Tap a stub to flip it.</li><li>Tap a poster for the film's page; tap the film for your score, notes, rewatch and <b>More</b> (add to a list, change poster, delete).</li><li><b>Not scored yet</b> (under the list) holds films you logged without stars.</li></ul>"],
+    all: ["All films", "<p>Every film you've seen on one wall, each film once.</p><ul><li><b>Group by</b> rating, diary year, decade or genre.</li><li>The filter chips narrow it down (rated, rewatched, with notes…).</li><li>Tap a poster for the film's page.</li></ul>"],
+    lists: ["Lists", "<p>Your own collections: rankings, themes, marathons.</p><ul><li><b>New list</b>, then add films by searching, or from any diary film with <b>More → Add to a list</b>.</li><li>A <b>numbered</b> list is a ranking: move films with ↑ ↓.</li><li>Friends can see lists unless you mark them private. Letterboxd lists come in with your import.</li></ul>"]
+  },
+  taste: {
+    overview: ["Taste · Overview", "<p>The big picture of what you watch and how you rate.</p><ul><li><b>Hall of fame</b>: your 6 favourites. Tap a poster to pull it out, tap again for options.</li><li>Your average, how your gut calls compare with your full scores, and how your ratings spread.</li><li><b>Include Letterboxd history</b> adds your imported films to the numbers.</li></ul>"],
+    elements: ["Taste · Elements", "<p>How you score each of the 10 elements on average, and which ones decide whether you love a film.</p>"],
+    people: ["Taste · Genres & people", "<p>Your average by genre, director and actor (anyone in the first 15 of the cast). Directors and actors with 3 or more films come first. Tap a name for their page, a film for its page.</p><p><b>You vs the crowd</b> shows the films you rate furthest above or below everyone else.</p>"],
+    year: ["Taste · Your year", "<p>Your year in films: how many, your best, your busiest months, and a recap you can share.</p>"]
+  },
+  discover: {
+    find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
+    fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
+    wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, the time you have, and who you're watching with.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
+    news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
+  },
+  friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup, the bin for deleted films.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+};
+function helpFor() {
+  var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
+  v = v || "scale"; var h = HELP[v];
+  if (v === "diary") h = h[diaryView === "all" ? "all" : diaryView === "lists" ? "lists" : "log"];
+  else if (v === "taste") h = h[tasteTab()];
+  else if (v === "discover") h = h[dv.tab] || h.find;
+  return h;
+}
+function openHelp() {
+  var h = helpFor(), ov = $("helpOv");
+  $("helpTitle").textContent = h[0]; $("helpBody").innerHTML = h[1];
+  ov.hidden = false; document.body.classList.add("modal-open"); $("helpClose").focus();
+}
+function closeHelp() { $("helpOv").hidden = true; document.body.classList.remove("modal-open"); $("helpBtn").focus(); }
+$("helpBtn").addEventListener("click", openHelp);
+$("helpClose").addEventListener("click", closeHelp);
+$("helpOv").addEventListener("click", function (e) { if (e.target === $("helpOv")) closeHelp(); });
+$("helpWelcome").addEventListener("click", function () { closeHelp(); openWelcome(); });
+
+var WC = [
+  { t: "Welcome to Cinecopia", b: "Your film diary, rated your way. Log what you watch, score it, and see what your taste says about you.", a: "Sign in with Google", n: "Signing in keeps your diary safe and the same on every device." },
+  { t: "Rate a film", b: "Give it gut stars in a tap, or score its 10 elements for a rating you can stand behind. Emotional pull adds how much it got to you.", a: "Rate your first film" },
+  { t: "Coming from Letterboxd?", b: "Bring your whole history in: diary, ratings, watchlist and lists. Export it from Letterboxd (Settings → Data → Export), then choose the ZIP here.", a: "Import from Letterboxd" },
+  { t: "Find what to watch", b: "Discover has new releases, picks based on your taste, your watchlist with a wheel for undecided nights, and film news.", a: "Explore Discover" },
+  { t: "Make it yours", b: "Your diary turns into ticket stubs, Taste shows your patterns, and Friends lets you compare and rate together. Stuck anywhere? Tap ? at the top.", a: "Start" }
+];
+var wcI = 0;
+function welcomed() { try { return localStorage.getItem("fs-welcomed") === "1"; } catch (e) { return false; } }
+function markWelcomed() {
+  try { localStorage.setItem("fs-welcomed", "1"); } catch (e) {}
+  if (typeof cloud !== "undefined" && cloud && cloud.settings) cloud.settings.set({ welcomed: true }, { merge: true }).catch(function () {});
+}
+function wcPaint() {
+  var c = WC[wcI], signed = typeof fbAuth !== "undefined" && fbAuth && fbAuth.currentUser;
+  $("wcStep").textContent = (wcI + 1) + " of " + WC.length;
+  $("wcTitle").textContent = c.t; $("wcText").textContent = c.b;
+  var note = wcI === 0 ? (signed ? "Signed in as " + (fbAuth.currentUser.email || fbAuth.currentUser.displayName || "you") + "." : c.n) : "";
+  $("wcNote").textContent = note; $("wcNote").hidden = !note;
+  $("wcGo").textContent = wcI === 0 && signed ? "Next" : c.a;
+  $("wcArt").dataset.i = String(wcI);
+  document.querySelectorAll("#wcDots i").forEach(function (d, i) { d.classList.toggle("on", i === wcI); });
+  $("wcPrev").disabled = wcI === 0; $("wcNext").textContent = wcI === WC.length - 1 ? "Done" : "Next";
+}
+function wcGoto(i) { wcI = Math.max(0, Math.min(WC.length - 1, i)); wcPaint(); }
+var wcPoll = null;
+function openWelcome() {
+  wcI = 0; wcPaint(); $("welcomeOv").hidden = false; document.body.classList.add("modal-open"); $("wcGo").focus();
+  clearInterval(wcPoll); wcPoll = setInterval(function () {
+    if ($("welcomeOv").hidden) { clearInterval(wcPoll); return; }
+    if (wcI === 0) wcPaint();
+    if (films.length && !welcomed()) { markWelcomed(); closeWelcome(); } /* an existing account on a new device: its diary just arrived */
+  }, 1000);
+}
+function closeWelcome() { $("welcomeOv").hidden = true; document.body.classList.remove("modal-open"); clearInterval(wcPoll); markWelcomed(); }
+$("wcSkip").addEventListener("click", closeWelcome);
+$("wcPrev").addEventListener("click", function () { wcGoto(wcI - 1); });
+$("wcNext").addEventListener("click", function () { if (wcI === WC.length - 1) closeWelcome(); else wcGoto(wcI + 1); });
+$("wcGo").addEventListener("click", function () {
+  var signed = typeof fbAuth !== "undefined" && fbAuth && fbAuth.currentUser;
+  if (wcI === 0) { if (signed) wcGoto(1); else $("signInBtn").click(); return; }
+  closeWelcome();
+  if (wcI === 1) { showView("scale"); setTimeout(function () { $("title").focus(); }, 50); }
+  else if (wcI === 2) { showView("settings"); var sec = $("secLbImport"); if (sec) { sec.open = true; setTimeout(function () { sec.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); } }
+  else if (wcI === 3) { dv.tab = "find"; dvSave(); showView("discover"); }
+});
+(function () {
+  var sx = 0, sy = 0;
+  $("wcCard").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $("wcCard").addEventListener("touchend", function (e) { var c = e.changedTouches[0], dx = c.clientX - sx, dy = c.clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) wcGoto(wcI + (dx < 0 ? 1 : -1)); }, { passive: true });
+})();
+document.addEventListener("keydown", function (e) {
+  if (!$("welcomeOv").hidden) { if (e.key === "ArrowRight") wcGoto(wcI + 1); else if (e.key === "ArrowLeft") wcGoto(wcI - 1); else if (e.key === "Escape") closeWelcome(); }
+  else if (!$("helpOv").hidden && e.key === "Escape") closeHelp();
+});
+$("showWelcome").addEventListener("click", openWelcome);
+/* first visit: welcome anyone with an empty diary who hasn't seen it; anyone who already has films has clearly started */
+setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcomed(); return; } openWelcome(); }, 900);
 </script>
 
 </body>
