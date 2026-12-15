@@ -7036,17 +7036,20 @@ function renderListDetail(box, L) {
   box.append(back, top);
   if (!L.items.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Empty list</strong>Search above, or tap <b>More → Add to a list</b> on any film in your diary."; box.appendChild(e); return; }
   const tot = L.items.length; listPage = clampPage(listPage, tot, LIST_PER);
-  const missing = [], grid = document.createElement("div"); grid.className = "dvgrid wlgrid lcards"; box.appendChild(grid);
+  const missing = [], needMeta = [], grid = document.createElement("div"); grid.className = "dvgrid wlgrid lcards"; box.appendChild(grid);
   L.items.slice(listPage * LIST_PER, listPage * LIST_PER + LIST_PER).forEach((it, j) => {
     const i = listPage * LIST_PER + j, film = listFilm(it, fm), pp = itemPoster(it, film); if (!pp) missing.push(it.k);
     /* Discover-style card: poster and title open the film page (which links on to your diary) */
     const id = (pp && pp.tmdbId) || (cleanPoster(it.poster) || {}).tmdbId || (film && filmTmdbId(film)) || 0, m = id ? META.byId[id] : null;
     const card = document.createElement("article"); card.className = "dvcard";
     const L2 = m && m.r ? Math.floor(m.r / 60) + "h " + (m.r % 60) + "m" : "";
+    if (id && !(m && m.r && m.g)) needMeta.push(id);
+    const rel = it.year ? it.year + "-01-01" : "", out = !!film || (it.year && +it.year < new Date().getFullYear()) || (m && m.y && +m.y < new Date().getFullYear());
     card.innerHTML = '<button type="button" class="dvposter" aria-label="' + esc(it.name) + ' details">' + (pp ? '<img src="' + IMG + "w185" + esc(pp.path) + '" alt="" loading="lazy" decoding="async">' : "") + (L.ranked ? '<span class="lrankb">' + (i + 1) + "</span>" : "") + "</button>" +
       '<div class="dvinfo"><button type="button" class="dvname">' + esc(it.name) + "</button>" +
       '<span class="dvwhen">' + esc(it.year || "") + "</span>" +
       '<span class="dvmeta">' + esc([L2, m && m.g ? m.g.slice(0, 2).join(", ") : ""].filter(Boolean).join(" · ")) + "</span>" +
+      (id && out ? '<span class="dvtags">' + dvRateHTML(id, m && m.vc >= 20 ? m.v : null, false) + dvRtHTML(id, rel, it.name, false) + dvImHTML(id, rel, false) + "</span>" : "") +
       '<span class="lseen' + (film ? " on" : "") + '">' + esc(film ? (isRated(film) ? "Your rating " + starTxt(film) : "Watched") : "Not seen yet") + "</span>" +
       (it.note ? '<p class="lnote">' + esc(it.note) + "</p>" : "") +
       '<div class="dvadd"></div></div>';
@@ -7062,6 +7065,18 @@ function renderListDetail(box, L) {
   });
   pager(box, listPage, Math.ceil(tot / LIST_PER), p => { listPage = p; renderLists(); $("listsPart").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
   if (missing.length) listPosters(L.id, missing);
+  setTimeout(dvLbFill, 0); /* Letterboxd, Rotten Tomatoes and IMDb scores, as in Discover */
+  if (needMeta.length) listMeta(L.id, needMeta);
+}
+/* runtime and genres for the films on the page you're looking at (lists imported from Letterboxd have none yet) */
+var listMetaBusy = false;
+async function listMeta(lid, ids) {
+  if (listMetaBusy || !getKey() || navigator.onLine === false) return; listMetaBusy = true; let got = 0;
+  try { const q = ids.slice(0, 50); await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) { const id = q.shift();
+    try { META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" })); got++; } catch (e) { if (e && e.code === "badkey") q.length = 0; } } })); }
+  finally { listMetaBusy = false; }
+  if (!got) return; try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (e) {}
+  if (!$("view-diary").hidden && diaryView === "lists" && listSel === lid) renderLists();
 }
 // Letterboxd lists come without posters: look them up for the page you're on, then save once
 async function listPosters(id, keys) {
