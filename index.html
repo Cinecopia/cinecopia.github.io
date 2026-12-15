@@ -1903,17 +1903,16 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
   html.fx .wr-fx { animation: grainjit .55s steps(4) infinite; }
 }
 /* ---------- Discover ---------- */
-/* Section tabs (Diary, Taste, Discover): plain text tabs with a sliding underline, pinned under the top bar.
-   Small option toggles (sort, view, mode) stay as pill switches. */
-.utabs { position: sticky; top: calc(var(--hdr-h, 0px) - 6px); z-index: 4; display: flex; align-items: stretch;
-  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 14px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
-  background: var(--bg); border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 0; box-shadow: none; gap: 0; }
-.utabs > button { flex: 1 1 auto; white-space: nowrap; position: relative; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font: 700 14px/1.2 var(--f-body); padding: 12px 2px 11px; cursor: pointer; }
-.utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--ink); background: none; box-shadow: none; }
-.utabs .count { font: 500 11px var(--f-mono); margin-left: 4px; opacity: .75; }
-.uind { position: absolute; left: 0; bottom: -1.5px; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--accent); transition: transform .28s cubic-bezier(.3, .7, .2, 1), width .28s; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .uind { transition: none; } }
-@media (max-width: 420px) { .utabs > button { font-size: 13px; padding-inline: 4px; } }
+/* Section tabs (Diary, Taste, Discover): one boxed bar (the Taste tab's original style), pinned under the top bar,
+   with the dark pill sliding to the section you pick. Small option toggles (sort, view, mode) stay as pill switches. */
+.utabs { position: sticky; top: var(--hdr-h, 0px); z-index: 5; display: flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+  border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
+.utabs > button { flex: 1 1 0; min-width: max-content; white-space: nowrap; position: relative; z-index: 1; border: 0; border-radius: 8px; padding: 9px 4px; background: none; box-shadow: none; color: var(--muted); font: 700 12.5px/1.15 var(--f-body); cursor: pointer; transition: color .2s; }
+.utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--surface); background: none; box-shadow: none; }
+.utabs .count { font: 500 11px var(--f-mono); margin-left: 4px; opacity: .8; }
+.uind { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; width: 0; border-radius: 8px; background: var(--ink); transition: transform .28s cubic-bezier(.3, .7, .2, 1), width .28s; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .uind, .utabs > button { transition: none; } }
+@media (max-width: 420px) { .utabs { gap: 2px; } .utabs > button { padding-inline: 6px; font-size: 12px; } }
 .dvq { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--field); box-shadow: 3px 3px 0 var(--edge); margin-bottom: 16px; }
 .dvq > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .dvq input, .dvq input:focus { flex: 1; min-width: 0; border: 0; background: none; outline: none; box-shadow: none; color: var(--ink); font: 17px var(--f-body); padding: 11px 0; }
@@ -8115,12 +8114,11 @@ function scoreFromDiscover(it) {
   setStatus(back ? "Back to “" + F.title + "”. Your scoring so far is still here." : "Scoring “" + F.title + "”. Give it a gut rating first." + (parked ? " Your other film is waiting under Unfinished." : ""));
 }
 
-/* the underline sits under the selected label and slides from word to word; works for every .utabs bar */
+/* the dark pill sits behind the selected section and slides between them; works for every .utabs bar */
 function uInd(bar) {
   var ind = bar && bar.querySelector(".uind"), b = bar && bar.querySelector('button[aria-pressed="true"], button[aria-selected="true"]'); if (!ind || !b) return;
   var r = b.getBoundingClientRect(), br = bar.getBoundingClientRect(); if (!r.width) return;
-  var rg = document.createRange(); rg.selectNodeContents(b); var tw = rg.getBoundingClientRect().width || b.scrollWidth;
-  var w = Math.min(r.width - 6, Math.max(28, tw + 6)), x = r.left - br.left + (r.width - w) / 2;
+  var w = r.width, x = r.left - br.left - bar.clientLeft;
   ind.style.width = w + "px"; ind.style.transform = "translateX(" + x + "px)";
 }
 function dvInd() { uInd($("dvTabs")); }
