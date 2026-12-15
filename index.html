@@ -1406,7 +1406,17 @@ article.entry.spot.held { animation: none; }
 .wlsum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .wlsum .shelfcount, .wlsum .wleta { margin: 0; font: 12px/1.45 var(--f-mono); color: var(--muted); }
 .wlspin { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; margin-left: auto; }
-#wlTools .wlspin { font-size: 13px; padding: 6px 10px; }
+/* Spin the wheel: the app's rainbow stripes, a little wheel that spins on hover/tap, twinkling sparkle */
+.wlspin { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 2.5px solid var(--edge); border-radius: 999px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(100deg, #c63226 0 20%, #c65211 20% 40%, #df9e0e 40% 60%, #3e97ad 60% 80%, #0474a4 80%); box-shadow: 3px 3px 0 var(--edge); color: #fff8ec; font: 800 14px/1 var(--f-display, var(--f-body)); letter-spacing: .01em; transition: transform .15s, box-shadow .15s; }
+.wlspin .wst { text-shadow: 0 1px 0 #2a1512, 1px 0 0 #2a1512, 0 -1px 0 #2a1512, -1px 0 0 #2a1512, 1px 2px 0 #2a1512; white-space: nowrap; }
+.wlspin .wsw { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid #2a1512; background: conic-gradient(#c63226 0 60deg, #c65211 0 120deg, #df9e0e 0 180deg, #d9a37f 0 240deg, #3e97ad 0 300deg, #0474a4 0); position: relative; transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+.wlspin .wsw i { position: absolute; inset: 8.5px; border-radius: 50%; background: #fbf3dc; border: 1.5px solid #2a1512; }
+.wlspin .wsk { color: #fff3b0; font-size: 13px; text-shadow: 0 0 6px #fff3b0; animation: wsk 1.6s ease-in-out infinite; }
+@keyframes wsk { 0%, 100% { opacity: .35; transform: scale(.8) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+.wlspin:hover .wsw, .wlspin:focus-visible .wsw, .wlspin:active .wsw { transform: rotate(360deg); }
+.wlspin:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--edge); } .wlspin:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+@media (prefers-reduced-motion: reduce) { .wlspin .wsk { animation: none; } .wlspin .wsw { transition: none; } }
 /* search | sort on top, direction (left) and Spin the wheel (right) under them */
 #wlTools:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 #wlTools .wldir { justify-self: start; } #wlTools .wlspin { justify-self: end; margin: 0; }
@@ -2581,7 +2591,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
           <option value="az">Title</option>
         </select>
         <button type="button" class="btn wldir" id="wlDir" aria-label="Sort direction"></button>
-        <button type="button" class="btn small wlspin" id="wlSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Spin the wheel</button>
+        <button type="button" class="wlspin" id="wlSpin"><span class="wsw" aria-hidden="true"><i></i></span><span class="wst">Spin the wheel</span><span class="wsk" aria-hidden="true">✦</span></button>
       </div>
       <div class="wlhead"><div class="wlsum"><p class="shelfcount" id="wlCount"></p></div></div>
       <div class="slist" id="wlList"></div>
