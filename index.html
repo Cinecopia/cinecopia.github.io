@@ -8156,10 +8156,11 @@ var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR",
   hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
   pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
 function dvOffPick(results, lang, primary) {
-  /* C: each country's first wide cinema or digital release; W: the same counting limited cinema runs (type 2) too */
+  /* C: each country's first wide cinema or digital release; W: its first cinema release, limited runs (type 2) included.
+     Digital dates don't count for the home release: an early "digital" entry is usually an awards screener */
   var C = {}, W = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
   (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date) return; var x = d.release_date.slice(0, 10);
-    if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type >= 2 && d.type <= 4) put(W, r.iso_3166_1, x); }); });
+    if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type === 2 || d.type === 3) put(W, r.iso_3166_1, x); }); });
   /* English-language films: the US release, limited runs included (what Wikipedia and the trailers give) */
   if ((!lang || lang === "en") && W.US) return W.US;
   /* an English film with no US cinema date listed yet: TMDB's own main date, not whichever country happens to be first */
@@ -8177,9 +8178,9 @@ function dvOffPick(results, lang, primary) {
   return ds[0].d;
 }
 function dvOfficial(id, lang, primary) {
-  var c = dvOff[id]; if (c && c.v === 4 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+  var c = dvOff[id]; if (c && c.v === 5 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
   return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
-    var d = dvOffPick(j.results, lang, primary); dvOff[id] = { d: d, at: Date.now(), v: 4 };
+    var d = dvOffPick(j.results, lang, primary); dvOff[id] = { d: d, at: Date.now(), v: 5 };
     clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
     return d;
   }).catch(function () { return ""; });
