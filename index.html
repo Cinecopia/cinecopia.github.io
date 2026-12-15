@@ -49,6 +49,44 @@ body.modal-open { overflow: hidden; }
 .wcdots { display: flex; gap: 7px; } .wcdots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width .2s, background .2s; }
 .wcdots i.on { width: 22px; border-radius: 4px; background: var(--accent); }
 .setwelcome { text-align: center; margin: 14px 0 0; }
+
+/* Hall of fame: marquee + stage */
+.hofstage { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.hmarq { position: relative; padding: 9px; border-radius: 14px 14px 4px 4px; background: #2a1512; border: 2.5px solid var(--edge);
+  background-image: radial-gradient(circle, #ffd76a 0 2.6px, #ffd76a55 3.4px, transparent 4.2px); background-size: 15px 15px; background-position: 3px 3px; animation: hbulbs 1.2s steps(2) infinite; }
+@keyframes hbulbs { to { background-position: 10.5px 3px; } }
+.hmin { background: #fbf3dc; border: 2px solid #2a1512; border-radius: 6px; padding: 8px 10px 9px; text-align: center; display: flex; flex-direction: column; gap: 2px; min-height: 76px; justify-content: center; }
+.hnow { font: 700 10.5px var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: #c63226; }
+.hmt { font: 900 clamp(19px, 5.6vw, 28px)/1.05 var(--f-display); letter-spacing: .02em; text-transform: uppercase; color: #1d0f0c; overflow-wrap: anywhere; }
+.hmsub { font: 600 12px var(--f-mono); color: #6b4a36; }
+.hstage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 64px 16px; overflow: hidden;
+  background: radial-gradient(ellipse 60% 90% at 50% 0%, #ffe9a855, transparent 70%), linear-gradient(#1a0b09, #2b1410 70%, #3a1d14);
+  border: 2.5px solid var(--edge); border-top: 0; border-bottom-width: 6px; border-bottom-color: #6b3b1f; }
+.hcur { position: absolute; top: 0; bottom: 0; width: 58px; z-index: 2; background: repeating-linear-gradient(90deg, #7d1414 0 7px, #a51f1f 7px 13px, #5e0d0d 13px 18px); box-shadow: inset 0 -14px 18px #0007; }
+.hcur.l { left: 0; border-radius: 0 0 40px 0; } .hcur.r { right: 0; border-radius: 0 0 0 40px; }
+.hcur::after { content: ""; position: absolute; top: 46%; width: 12px; height: 26px; border-radius: 6px; background: #e3b341; box-shadow: 0 1px 0 #0006; }
+.hcur.l::after { right: 6px; } .hcur.r::after { left: 6px; }
+.hspot { position: absolute; left: 50%; top: -10px; width: 260px; height: 120%; transform: translateX(-50%); background: radial-gradient(ellipse 50% 60% at 50% 30%, #fff4cc33, transparent 70%); pointer-events: none; }
+.hbig { position: relative; z-index: 1; width: min(46vw, 190px); aspect-ratio: 2 / 3; padding: 0; border: 3px solid #e3b341; border-radius: 4px; background: #1d140c; overflow: hidden; cursor: pointer; box-shadow: 0 10px 24px #000a; }
+.hbig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hbig.sel { outline: 3px solid #fbf3dc; outline-offset: 3px; }
+.hbignone { display: flex; align-items: center; justify-content: center; height: 100%; padding: 10px; color: #fbf3dc; font: 800 15px/1.2 var(--f-display); text-align: center; }
+.hstars { position: relative; z-index: 1; min-height: 16px; font: 700 12.5px var(--f-mono); color: #f6d27a; }
+.hin { animation: hin .45s cubic-bezier(.25, .8, .3, 1); }
+@keyframes hin { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.hmt.hin { animation-name: hflip; } @keyframes hflip { from { opacity: 0; transform: rotateX(80deg); } to { opacity: 1; transform: none; } }
+.hrow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.hslot { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink); text-align: left; min-width: 0; }
+.hpost { position: relative; display: block; aspect-ratio: 2 / 3; border: 2px solid var(--edge); border-radius: 4px; overflow: hidden; background: var(--tile); transition: transform .2s, box-shadow .2s; }
+.hpost img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hno { position: absolute; left: 3px; top: 3px; min-width: 18px; padding: 0 4px; border-radius: 4px; background: #1d0f0c; color: #fbf3dc; font: 700 11px/1.5 var(--f-mono); text-align: center; }
+.hslot.on .hpost { border-color: #e3b341; box-shadow: 0 0 0 2px #e3b341; transform: translateY(-3px); }
+.hslot.sel .hpost { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hname { font: 700 12px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.hslot.empty .hpost { border-style: dashed; display: flex; align-items: center; justify-content: center; } .hslot.empty .hname { color: var(--muted); font-weight: 600; }
+.hplus { font: 700 20px var(--f-mono); color: var(--muted); }
+@media (max-width: 480px) { .hrow { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hstage { padding-inline: 48px; } .hcur { width: 42px; } }
+@media (prefers-reduced-motion: reduce) { .hmarq { animation: none; } .hin { animation: none; } .hpost { transition: none; } }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5998,57 +6036,57 @@ function hofPoster(key, f, name) {
       setFavorites(favorites(), true, { [key]: { ...(favInfo()[key] || {}), t: (favInfo()[key] || {}).t || (f ? f.title : r.title || name), p: r.path, id: r.tmdbId } }); }).catch(() => {}); }
   return null;
 }
+/* Hall of fame: a cinema marquee with the film's title in lights over a stage, the film's poster under a spotlight
+   between velvet curtains, and your six below; tap one to put it on stage, tap the poster on stage for its options */
+let hofHover = -1;
+function hofNameOf(key, f) { const fi = favInfo(); return f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : ""); }
 function renderHof() {
-  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hofshelf";
-  const fv = favorites(), fi = favInfo();
-  const nameOf = (key, f) => f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : "");
+  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hofstage";
+  const fv = favorites(); if (!fv[hofCur]) hofCur = 0;
+  const marq = document.createElement("div"); marq.className = "hmarq"; marq.innerHTML = '<div class="hmin"><span class="hnow"></span><b class="hmt"></b><span class="hmsub"></span></div>';
+  const stage = document.createElement("div"); stage.className = "hstage";
+  stage.innerHTML = '<i class="hcur l" aria-hidden="true"></i><i class="hcur r" aria-hidden="true"></i><i class="hspot" aria-hidden="true"></i><button type="button" class="hbig"></button><span class="hstars"></span>';
+  const row = document.createElement("div"); row.className = "hrow";
   for (let i = 0; i < HOF_MAX; i++) {
-    const key = fv[i], f = key ? hofFilm(key) : null, name = key ? nameOf(key, f) : "", pt = parseTitle(name);
-    const b = document.createElement("button"); b.type = "button"; b.className = "hofbook" + (key ? "" : " empty"); b.dataset.i = i; b.style.setProperty("--k", i);
-    if (!key) { b.innerHTML = `<span class="hplus" aria-hidden="true">+</span><span class="hspine">Add no. ${i + 1}</span>`; b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
+    const key = fv[i], f = key ? hofFilm(key) : null, name = key ? hofNameOf(key, f) : "", pt = parseTitle(name);
+    const b = document.createElement("button"); b.type = "button"; b.className = "hslot" + (key ? "" : " empty"); b.dataset.i = i;
+    if (!key) { b.innerHTML = `<span class="hpost"><span class="hplus" aria-hidden="true">+</span></span><span class="hname">Add no. ${i + 1}</span>`; b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
       b.addEventListener("click", () => openHofPick(Math.min(i, fv.length))); }
     else {
-      // a collector's edition case: gold foil, poster inside, numbered spine; a gold disc waits behind it
-      const pp = hofPoster(key, f, name), cs = document.createElement("span"), art = document.createElement("span"); cs.className = "case"; art.className = "art";
-      if (pp) { const im = document.createElement("img"); im.alt = ""; im.src = IMG + "w342" + pp.path; im.addEventListener("error", () => { im.remove(); b.classList.add("noimg"); }); art.appendChild(im); } else b.classList.add("noimg");
-      const t = document.createElement("span"); t.className = "htitle"; t.textContent = pt.q || name; art.appendChild(t);
-      const sn = document.createElement("span"); sn.className = "snum"; sn.textContent = String(i + 1).padStart(3, "0");
-      const sp = document.createElement("span"); sp.className = "hspine"; sp.textContent = pt.q || name;
-      const pl = document.createElement("span"); pl.className = "plate"; pl.textContent = i === 0 ? "Hall of fame" : `No. ${String(i + 1).padStart(3, "0")}`;
-      cs.append(art, sn, sp, pl);
-      // a LaserDisc with a printed label: title, director and year, its number in the collection
-      const dk = document.createElement("span"); dk.className = "disc"; dk.setAttribute("aria-hidden", "true");
-      const lab = document.createElement("span"); lab.className = "dlab"; lab.style.setProperty("--lab", ["#c63226", "#c65211", "#0474a4", "#3e97ad", "#b8860b", "#8a3b2c", "#5b6b2e"][i % 7]);
-      const dir = ((f && metaOf(f)) || {}).d, yr = pt.year || ((f && metaOf(f)) || {}).y || "";
-      const lb = document.createElement("b"), l1 = document.createElement("small"), hole = document.createElement("i"), l2 = document.createElement("small");
-      lb.textContent = pt.q || name; l1.textContent = (dir && dir[0]) || ""; l2.className = "side"; l2.textContent = [yr, `No. ${String(i + 1).padStart(3, "0")}`].filter(Boolean).join(" · ");
-      lab.append(lb, l1, hole, l2); dk.appendChild(lab);
-      b.append(dk, cs);
-      b.setAttribute("aria-label", `Number ${i + 1}: ${name}${f ? "" : " (not in your diary yet)"}. Tap for options`);
-      // first tap pulls a poster out; tapping the open one shows its options
-      b.addEventListener("click", () => { closeHofPick(); if (hofCur !== i && hofHover === i) { hofCur = i; hofSel = i; hofOpen(i); paintHofActs(); return; } // already pulled out by hover: one click selects
-      if (hofCur !== i) { hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); return; } hofSel = hofSel === i ? -1 : i; hofOpen(i); paintHofActs(); });
+      const pp = hofPoster(key, f, name), ps = document.createElement("span"); ps.className = "hpost";
+      if (pp) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + pp.path; im.addEventListener("error", () => im.remove()); ps.appendChild(im); }
+      const nb = document.createElement("span"); nb.className = "hno"; nb.textContent = String(i + 1); ps.appendChild(nb);
+      const nm = document.createElement("span"); nm.className = "hname"; nm.textContent = pt.q || name;
+      b.append(ps, nm); b.setAttribute("aria-label", `Number ${i + 1}: ${name}. Put it on stage`);
+      b.addEventListener("click", () => { closeHofPick(); if (hofCur === i) { hofSel = hofSel === i ? -1 : i; paintHofActs(); return; } hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); });
     }
-    b.addEventListener("pointerenter", e => { if (key && e.pointerType === "mouse") { hofHover = i; hofOpen(i); } });
-    b.addEventListener("focus", () => { if (key) hofOpen(i); });
-    grid.appendChild(b);
+    row.appendChild(b);
   }
-  grid.onpointerleave = e => { if (e.pointerType === "mouse") { hofHover = -1; hofOpen(hofCur); } };
-  if (!fv[hofCur]) hofCur = 0; hofOpen(hofCur, true);
-  paintHofActs();
+  stage.querySelector(".hbig").addEventListener("click", () => { if (!favorites()[hofCur]) { openHofPick(0); return; } hofSel = hofSel === hofCur ? -1 : hofCur; paintHofActs(); });
+  grid.append(marq, stage, row);
+  hofOpen(hofCur, true); paintHofActs();
 }
-// swing one poster face-out; the rest stand spine-on
-let hofHover = -1;
+/* put film i on stage: the marquee letters change and the poster comes up under the spotlight */
 function hofOpen(i, instant) {
-  const g = $("hofGrid"); if (!g) return; const fv = favorites(); if (!fv[i]) i = 0;
-  if (instant) g.classList.add("still");
-  g.querySelectorAll(".hofbook").forEach(b => { const k = +b.dataset.i; b.classList.toggle("open", k === i && !!fv[k]); b.classList.toggle("sel", k === hofSel); });
-  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("still")));
+  const g = $("hofGrid"); if (!g || !g.querySelector(".hstage")) return; const fv = favorites(); if (!fv[i]) i = 0;
+  const key = fv[i], f = key ? hofFilm(key) : null, name = key ? hofNameOf(key, f) : "", pt = parseTitle(name), m = f ? metaOf(f) : null;
+  const big = g.querySelector(".hbig"), mt = g.querySelector(".hmt");
+  g.querySelectorAll(".hslot").forEach(b => { const k = +b.dataset.i; b.classList.toggle("on", k === i && !!key); b.setAttribute("aria-pressed", String(k === i && !!key)); });
+  g.querySelector(".hnow").textContent = key ? (i === 0 ? "No. 1 · Now showing" : `No. ${i + 1} · Now showing`) : "Coming soon";
+  mt.textContent = key ? (pt.q || name) : "Your hall of fame";
+  const yr = pt.year || (m && m.y) || "", dir = m && m.d && m.d[0];
+  g.querySelector(".hmsub").textContent = key ? [dir, yr].filter(Boolean).join(" · ") : "Add your six favourite films";
+  const pp = key ? hofPoster(key, f, name) : null;
+  big.innerHTML = pp ? `<img src="${IMG}w342${esc(pp.path)}" alt="">` : `<span class="hbignone">${key ? esc(pt.q || name) : "+ Add your no. 1"}</span>`;
+  big.setAttribute("aria-label", key ? `${name}, number ${i + 1}. Options` : "Add a film as number 1");
+  g.querySelector(".hstars").textContent = f && isRated(f) ? "Your rating " + starTxt(f) : key && !f ? "Not in your diary yet" : "";
+  if (!instant) { [big, mt].forEach(el => { el.classList.remove("hin"); void el.offsetWidth; el.classList.add("hin"); }); }
 }
 function paintHofActs() {
   const fv = favorites();
   const act = $("hofAct"); act.replaceChildren(); act.hidden = hofSel < 0 || !fv[hofSel];
-  $("hofGrid").querySelectorAll(".hofbook").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
+  $("hofGrid").querySelectorAll(".hslot").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
+  const hb = $("hofGrid").querySelector(".hbig"); if (hb) hb.classList.toggle("sel", hofSel >= 0 && hofSel === hofCur);
   if (!act.hidden) {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
     const move = d => { const a = favorites(), j = hofSel + d; if (j < 0 || j >= a.length) return; [a[hofSel], a[j]] = [a[j], a[hofSel]]; hofSel = j; hofCur = j; setFavorites(a, true); };
@@ -6063,7 +6101,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Hover or tap a poster to pull it out; tap it again for options${n < HOF_MAX ? ", or tap an empty slot to add one" : ""}.` : "Your six films of all time. Tap a slot to add one from your diary.";
+  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Tap a film to put it on stage, and the poster on stage for options${n < HOF_MAX ? "; tap an empty slot to add one" : ""}.` : "Your six films of all time. Tap a slot to add one from your diary or any film.";
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
