@@ -1167,7 +1167,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 @keyframes veil { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fivebanner { animation: none; } .marquee.flick { animation: none; } }
 .pcol { min-width: 0; }
-#diarySwitch { align-self: flex-start; }
+
 .daterow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .daterow .field { flex: 1; min-width: 0; }
 .rwbtn[aria-pressed="true"] { color: var(--surface) !important; background: var(--teal); }
@@ -1453,9 +1453,6 @@ article.entry.spot.held { animation: none; }
 .hofshelf.still .hofbook, .hofshelf.still .hofbook * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .hofbook, .hofbook * { transition: none !important; animation: none !important; } }
 /* (older golden-ticket layout below is no longer used) */
-.ttabs { position: sticky; top: var(--hdr-h, 0px); z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 3px 3px 0 var(--edge); }
-.ttabs button { border: 0; border-radius: 8px; padding: 9px 4px; background: none; color: var(--muted); font: 700 12.5px/1.15 var(--f-body); cursor: pointer; }
-.ttabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
 #view-taste[data-tt="overview"] [data-tt]:not([data-tt="overview"]),
 #view-taste[data-tt="elements"] [data-tt]:not([data-tt="elements"]),
 #view-taste[data-tt="people"] [data-tt]:not([data-tt="people"]),
@@ -1906,13 +1903,17 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
   html.fx .wr-fx { animation: grainjit .55s steps(4) infinite; }
 }
 /* ---------- Discover ---------- */
-/* Discover sections: plain text tabs with a sliding underline, pinned under the top bar; swipe sideways to switch */
-.dvtabs { position: sticky; top: calc(var(--hdr-h, 0px) - 6px); z-index: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 14px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); }
-.dvtabs button { position: relative; border: 0; background: none; color: var(--muted); font: 700 14px/1.2 var(--f-body); padding: 12px 2px 11px; cursor: pointer; white-space: nowrap; }
-.dvtabs button[aria-pressed="true"] { color: var(--ink); }
-.dvtabs .count { font: 500 11px var(--f-mono); margin-left: 4px; opacity: .75; }
-.dvind { position: absolute; left: 0; bottom: -1.5px; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--accent); transition: transform .28s cubic-bezier(.3, .7, .2, 1), width .28s; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .dvind { transition: none; } }
+/* Section tabs (Diary, Taste, Discover): plain text tabs with a sliding underline, pinned under the top bar.
+   Small option toggles (sort, view, mode) stay as pill switches. */
+.utabs { position: sticky; top: calc(var(--hdr-h, 0px) - 6px); z-index: 4; display: flex; align-items: stretch;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 14px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  background: var(--bg); border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 0; box-shadow: none; gap: 0; }
+.utabs > button { flex: 1 1 auto; white-space: nowrap; position: relative; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font: 700 14px/1.2 var(--f-body); padding: 12px 2px 11px; cursor: pointer; }
+.utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--ink); background: none; box-shadow: none; }
+.utabs .count { font: 500 11px var(--f-mono); margin-left: 4px; opacity: .75; }
+.uind { position: absolute; left: 0; bottom: -1.5px; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--accent); transition: transform .28s cubic-bezier(.3, .7, .2, 1), width .28s; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .uind { transition: none; } }
+@media (max-width: 420px) { .utabs > button { font-size: 13px; padding-inline: 4px; } }
 .dvq { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 2.5px solid var(--edge); border-radius: 12px; background: var(--field); box-shadow: 3px 3px 0 var(--edge); margin-bottom: 16px; }
 .dvq > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .dvq input, .dvq input:focus { flex: 1; min-width: 0; border: 0; background: none; outline: none; box-shadow: none; color: var(--ink); font: 17px var(--f-body); padding: 11px 0; }
@@ -2077,7 +2078,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .toscore > summary small { width: 100%; font: 500 12.5px var(--f-body); color: var(--muted); }
 .toscore #shelfPart { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 #view-diary.allmode #toScore, #view-diary.listsmode #toScore, #view-diary.listsmode .tools, #view-diary.listsmode #diaryChips, #view-diary.listsmode #otd, #view-diary.listsmode #metaNote, #view-diary.listsmode #diaryNotice { display: none !important; }
-#diarySwitch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
 .allhead { display: grid; gap: 8px; font: 600 12.5px var(--f-mono); color: var(--muted); }
 #view-diary.allmode #sort, #view-diary.allmode #otd, #view-diary.allmode #diaryLook, #view-diary.allmode #metaNote { display: none !important; }
@@ -2283,7 +2284,7 @@ html:has(.tpsheet) .picker { z-index: 70; }
 
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
-    <div class="switch" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button></div>
+    <div class="utabs" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button><span class="uind" aria-hidden="true"></span></div>
     <div class="otd" id="otd" hidden></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
@@ -2328,11 +2329,12 @@ html:has(.tpsheet) .picker { z-index: 70; }
 
   <!-- TASTE -->
   <section class="view" id="view-taste" hidden>
-    <div class="ttabs" id="tasteTabs" role="tablist" aria-label="Taste sections">
+    <div class="utabs" id="tasteTabs" role="tablist" aria-label="Taste sections">
       <button type="button" role="tab" data-ttb="overview">Overview</button>
       <button type="button" role="tab" data-ttb="elements">Elements</button>
       <button type="button" role="tab" data-ttb="people">Genres &amp; people</button>
       <button type="button" role="tab" data-ttb="year">Your year</button>
+      <span class="uind" aria-hidden="true"></span>
     </div>
     <div class="panel hof" id="hofPanel" data-tt="overview">
       <h2>Hall of fame</h2>
@@ -2459,12 +2461,12 @@ html:has(.tpsheet) .picker { z-index: 70; }
   <!-- FRIENDS -->
   <!-- DISCOVER -->
   <section class="view" id="view-discover" hidden>
-    <div class="dvtabs" id="dvTabs" role="group" aria-label="Discover sections">
+    <div class="utabs dvtabs" id="dvTabs" role="group" aria-label="Discover sections">
       <button type="button" data-dvt="find" aria-pressed="true">Find</button>
       <button type="button" data-dvt="fy" aria-pressed="false">For you</button>
       <button type="button" data-dvt="wl" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
       <button type="button" data-dvt="news" aria-pressed="false">News</button>
-      <span class="dvind" aria-hidden="true"></span>
+      <span class="uind" aria-hidden="true"></span>
     </div>
     <div id="dvFind">
       <label class="dvq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dvQ" type="search" placeholder="Search any film by name" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search any film by name"><button type="button" class="dvclr" id="dvQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
@@ -8113,15 +8115,23 @@ function scoreFromDiscover(it) {
   setStatus(back ? "Back to “" + F.title + "”. Your scoring so far is still here." : "Scoring “" + F.title + "”. Give it a gut rating first." + (parked ? " Your other film is waiting under Unfinished." : ""));
 }
 
-/* the underline sits under the label (not the whole quarter), so it slides from word to word */
-function dvInd() {
-  var bar = $("dvTabs"), ind = bar && bar.querySelector(".dvind"), b = bar && bar.querySelector('[aria-pressed="true"]'); if (!ind || !b) return;
+/* the underline sits under the selected label and slides from word to word; works for every .utabs bar */
+function uInd(bar) {
+  var ind = bar && bar.querySelector(".uind"), b = bar && bar.querySelector('button[aria-pressed="true"], button[aria-selected="true"]'); if (!ind || !b) return;
   var r = b.getBoundingClientRect(), br = bar.getBoundingClientRect(); if (!r.width) return;
-  var w = Math.min(r.width - 8, Math.max(28, b.scrollWidth - 4)), x = r.left - br.left + (r.width - w) / 2;
+  var rg = document.createRange(); rg.selectNodeContents(b); var tw = rg.getBoundingClientRect().width || b.scrollWidth;
+  var w = Math.min(r.width - 6, Math.max(28, tw + 6)), x = r.left - br.left + (r.width - w) / 2;
   ind.style.width = w + "px"; ind.style.transform = "translateX(" + x + "px)";
 }
-window.addEventListener("resize", function () { if (!$("view-discover").hidden) dvInd(); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!$("view-discover").hidden) dvInd(); });
+function dvInd() { uInd($("dvTabs")); }
+(function () {
+  var bars = document.querySelectorAll(".utabs"), all = function () { bars.forEach(uInd); };
+  var mo = new MutationObserver(function (ms) { ms.forEach(function (m) { var bar = m.target.closest && m.target.closest(".utabs"); if (bar) uInd(bar); }); });
+  bars.forEach(function (bar) { mo.observe(bar, { attributes: true, subtree: true, attributeFilter: ["aria-pressed", "aria-selected"] }); });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function (es) { es.forEach(function (e) { uInd(e.target); }); }); bars.forEach(function (bar) { ro.observe(bar); }); }
+  window.addEventListener("resize", all);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+})();
 /* swipe sideways anywhere in Discover to move to the next or previous section; rows that scroll sideways keep their own swipe */
 (function () {
   var sx = 0, sy = 0, ok = false, ORDER = ["find", "fy", "wl", "news"];
