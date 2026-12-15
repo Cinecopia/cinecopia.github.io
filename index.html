@@ -8290,22 +8290,26 @@ function dvAlertsSeen() {
 async function wlRelRefresh() {
   if (wlRelBusy || !getKey() || navigator.onLine === false) return;
   var at = {}, y = new Date().getFullYear(), now = Date.now(), got = {};
-  try { at = JSON.parse(localStorage.getItem("fs-wlrel") || "{}"); } catch (e) {}
+  /* fs-wlrel2: release dates switched to the official (US / home country) date; the one-off recheck after that switch is not a "date changed" */
+  var fresh = false; try { var raw = localStorage.getItem("fs-wlrel2"); fresh = raw == null && localStorage.getItem("fs-wlrel") != null; at = JSON.parse(raw || "{}"); } catch (e) {}
   var todo = wlVisible().filter(function (it) { return (!it.year || +it.year >= y - 1) && (!at[it.k] || now - at[it.k] > 7 * 864e5); }).slice(0, 40);
   if (!todo.length) return; wlRelBusy = true;
   var one = async function (it) {
     var id = (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)];
     if (!id) { var d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; if (!id) { at[it.k] = now; return; } }
-    var m = await tmdb("/movie/" + id, {}); got[it.k] = { rel: m.release_date || "", id: id }; at[it.k] = now;
+    /* the same official date the rest of Discover uses (the US date for English films), not TMDB's earliest date anywhere */
+    var m = await tmdb("/movie/" + id, { append_to_response: "release_dates" });
+    got[it.k] = { rel: dvOffPick(m.release_dates && m.release_dates.results, m.original_language) || m.release_date || "", id: id }; at[it.k] = now;
   };
   var q = todo.slice(), w = async function () { while (q.length) { var it = q.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") q.length = 0; } } };
   await Promise.all([w(), w(), w(), w()]); wlRelBusy = false;
-  try { localStorage.setItem("fs-wlrel", JSON.stringify(at)); } catch (e) {}
+  try { localStorage.setItem("fs-wlrel2", JSON.stringify(at)); } catch (e) {}
+  if (fresh) try { localStorage.removeItem("fs-wlrel"); } catch (e) {}
   var changed = false, td = today();
   var next = watchlist.map(function (it) {
     var g = got[it.k]; if (!g) return it; var n = Object.assign({}, it);
     if (!n.tmdb) { n.tmdb = g.id; changed = true; }
-    if (g.rel !== (it.rel || "") || !("rel" in it)) { if ("rel" in it) n.relChange = { from: it.rel || "", to: g.rel, at: td }; n.rel = g.rel; changed = true; }
+    if (g.rel !== (it.rel || "") || !("rel" in it)) { if ("rel" in it && !fresh) n.relChange = { from: it.rel || "", to: g.rel, at: td }; n.rel = g.rel; changed = true; }
     return n;
   });
   if (changed) saveWatchlist(next);
