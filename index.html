@@ -2071,6 +2071,11 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .wlgrid .dvcard.now { outline: 3px solid var(--gold); outline-offset: -1px; }
 .wlgrid .dvadd { align-items: center; } .wlgrid .wlx { margin-left: auto; }
 .wlgrid .snow { align-self: flex-start; }
+.lcards .dvposter { position: relative; }
+.lrankb { position: absolute; left: 4px; top: 4px; min-width: 22px; padding: 1px 5px; border-radius: 6px; background: var(--ink); color: var(--surface); font: 700 12px/1.4 var(--f-mono); text-align: center; }
+.lseen { font: 600 12px var(--f-mono); color: var(--muted); } .lseen.on { color: var(--okc); }
+.lcards .lnote { margin: 2px 0 0; font-size: 13px; color: var(--muted); font-style: italic; }
+.lcards .mv { min-width: 34px; }
 #dvTabs { display: flex; } #dvTabs button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .toscore { padding: 0; overflow: hidden; } .toscore > summary { position: relative; list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 40px 12px 14px; font: 700 15px var(--f-display); }
 .toscore > summary::-webkit-details-marker { display: none; } .toscore > summary::after { content: "▾"; position: absolute; right: 16px; top: 12px; transition: transform .2s; } .toscore[open] > summary::after { transform: rotate(180deg); }
@@ -7031,28 +7036,29 @@ function renderListDetail(box, L) {
   box.append(back, top);
   if (!L.items.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Empty list</strong>Search above, or tap <b>More → Add to a list</b> on any film in your diary."; box.appendChild(e); return; }
   const tot = L.items.length; listPage = clampPage(listPage, tot, LIST_PER);
-  const missing = [];
+  const missing = [], grid = document.createElement("div"); grid.className = "dvgrid wlgrid lcards"; box.appendChild(grid);
   L.items.slice(listPage * LIST_PER, listPage * LIST_PER + LIST_PER).forEach((it, j) => {
     const i = listPage * LIST_PER + j, film = listFilm(it, fm), pp = itemPoster(it, film); if (!pp) missing.push(it.k);
-    const r = document.createElement("article"); r.className = "srow";
-    const left = document.createElement("div"); left.className = "sleft";
-    if (L.ranked) { const n = document.createElement("span"); n.className = "lrank"; n.textContent = String(i + 1); left.appendChild(n); }
-    if (pp) { const im = new Image(); im.className = "sthumb"; im.alt = ""; im.loading = "lazy"; im.src = IMG + "w92" + pp.path; im.addEventListener("error", () => im.replaceWith(Object.assign(document.createElement("i"), { className: "sthumb" }))); left.appendChild(im); }
-    else { const ph = document.createElement("i"); ph.className = "sthumb"; left.appendChild(ph); }
-    const info = document.createElement("div"); info.className = "sinfo" + (film ? " click" : "");
-    const t = document.createElement("div"); t.className = "stt"; t.textContent = it.name;
-    const s2 = document.createElement("div"); s2.className = "ssub"; s2.textContent = [it.year, film ? (isRated(film) ? starTxt(film) : "watched") : "not seen yet"].filter(Boolean).join(" · ");
-    info.append(t, s2);
-    if (it.note) { const nt = document.createElement("p"); nt.className = "lnote"; nt.textContent = it.note; info.appendChild(nt); }
-    if (film) { info.title = "Open in your diary"; info.addEventListener("click", () => openInDiary(film)); }
-    left.appendChild(info);
-    const act = document.createElement("div"); act.className = "sact";
+    /* Discover-style card: poster and title open the film page (which links on to your diary) */
+    const id = (pp && pp.tmdbId) || (cleanPoster(it.poster) || {}).tmdbId || (film && filmTmdbId(film)) || 0, m = id ? META.byId[id] : null;
+    const card = document.createElement("article"); card.className = "dvcard";
+    const L2 = m && m.r ? Math.floor(m.r / 60) + "h " + (m.r % 60) + "m" : "";
+    card.innerHTML = '<button type="button" class="dvposter" aria-label="' + esc(it.name) + ' details">' + (pp ? '<img src="' + IMG + "w185" + esc(pp.path) + '" alt="" loading="lazy" decoding="async">' : "") + (L.ranked ? '<span class="lrankb">' + (i + 1) + "</span>" : "") + "</button>" +
+      '<div class="dvinfo"><button type="button" class="dvname">' + esc(it.name) + "</button>" +
+      '<span class="dvwhen">' + esc(it.year || "") + "</span>" +
+      '<span class="dvmeta">' + esc([L2, m && m.g ? m.g.slice(0, 2).join(", ") : ""].filter(Boolean).join(" · ")) + "</span>" +
+      '<span class="lseen' + (film ? " on" : "") + '">' + esc(film ? (isRated(film) ? "Your rating " + starTxt(film) : "Watched") : "Not seen yet") + "</span>" +
+      (it.note ? '<p class="lnote">' + esc(it.note) + "</p>" : "") +
+      '<div class="dvadd"></div></div>';
+    const openT = () => tpOpenFor(it.name, it.year, id);
+    card.querySelector(".dvposter").addEventListener("click", openT); card.querySelector(".dvname").addEventListener("click", openT);
+    const act = card.querySelector(".dvadd");
     const mv = (txt, d, lab) => { const b = document.createElement("button"); b.type = "button"; b.className = "mv"; b.textContent = txt; b.setAttribute("aria-label", lab); b.disabled = i + d < 0 || i + d >= tot;
       b.addEventListener("click", () => updateList(L.id, l => { const a = l.items.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; return { ...l, items: a }; })); return b; };
     if (L.ranked) act.append(mv("↑", -1, `Move ${it.name} up`), mv("↓", 1, `Move ${it.name} down`));
-    const x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from this list`);
+    const x = document.createElement("button"); x.type = "button"; x.className = "sx wlx"; x.textContent = "✕"; x.setAttribute("aria-label", `Remove ${it.name} from this list`);
     x.addEventListener("click", () => updateList(L.id, l => ({ ...l, items: l.items.filter(y => y.k !== it.k) })));
-    act.appendChild(x); r.append(left, act); box.appendChild(r);
+    act.appendChild(x); grid.appendChild(card);
   });
   pager(box, listPage, Math.ceil(tot / LIST_PER), p => { listPage = p; renderLists(); $("listsPart").scrollIntoView({ block: "start" }); window.scrollBy(0, -90); });
   if (missing.length) listPosters(L.id, missing);
