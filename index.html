@@ -8156,21 +8156,28 @@ var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR",
   hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
   pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
 function dvOffPick(results, lang) {
-  var C = {}; (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if ((d.type === 3 || d.type === 4) && d.release_date) { var x = d.release_date.slice(0, 10); if (!C[r.iso_3166_1] || x < C[r.iso_3166_1]) C[r.iso_3166_1] = x; } }); });
+  /* C: each country's first wide cinema or digital release; W: the same counting limited cinema runs (type 2) too */
+  var C = {}, W = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
+  (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date) return; var x = d.release_date.slice(0, 10);
+    if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type >= 2 && d.type <= 4) put(W, r.iso_3166_1, x); }); });
+  /* English-language films: the US release, limited runs included (what Wikipedia and the trailers give) */
+  if ((!lang || lang === "en") && W.US) return W.US;
+  /* other films: their home country's release, so a Korean film counts from its Korean opening */
+  var home = (DV_HOME[lang] || []).filter(function (c) { return W[c]; }).map(function (c) { return W[c]; }).sort()[0];
+  if (home) return home;
   var ds = Object.keys(C).map(function (c) { return { c: c, d: C[c] }; }).sort(function (a, b) { return a.d.localeCompare(b.d); });
   if (ds.length <= 1) return ds.length ? ds[0].d : "";
-  var home = DV_HOME[lang] || (lang === "en" ? [] : []);
-  if (!lang || lang === "en") home = C.US ? ["US"] : ["US", "GB", "CA", "AU", "IE", "NZ"];
+  /* otherwise the first date at least two countries share within 45 days, so one country's stale date doesn't count */
   for (var i = 0; i < ds.length; i++) {
     var e = ds[i], lim = dvShift(e.d, 45), near = ds.filter(function (o) { return o.d >= e.d && o.d <= lim; }).length;
-    if (near >= 2 || home.indexOf(e.c) >= 0) return e.d;
+    if (near >= 2) return e.d;
   }
   return ds[0].d;
 }
 function dvOfficial(id, lang) {
-  var c = dvOff[id]; if (c && c.v === 2 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+  var c = dvOff[id]; if (c && c.v === 3 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
   return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
-    var d = dvOffPick(j.results, lang); dvOff[id] = { d: d, at: Date.now(), v: 2 };
+    var d = dvOffPick(j.results, lang); dvOff[id] = { d: d, at: Date.now(), v: 3 };
     clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
     return d;
   }).catch(function () { return ""; });
