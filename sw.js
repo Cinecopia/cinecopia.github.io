@@ -1,9 +1,9 @@
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v8";
+const VERSION = "cinecopia-v9";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png"];
-const MAX_POSTERS = 600;
+const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -36,7 +36,8 @@ async function cacheFirst(req, name, max) {
   if (hit) return hit;
   try {
     const res = await fetch(req);
-    if (res && (res.ok || res.type === "opaque")) { await c.put(req, res.clone()); if (max) trim(name, max); }
+    /* saving a copy must never stop the picture from showing: when storage is full, the save fails quietly and old copies are dropped */
+    if (res && (res.ok || res.type === "opaque")) c.put(req, res.clone()).then(() => max && trim(name, max)).catch(() => trim(name, Math.floor((max || 200) / 2)).catch(() => {}));
     return res;
   } catch (e) { return Response.error(); }
 }
