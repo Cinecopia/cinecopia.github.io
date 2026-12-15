@@ -1405,7 +1405,11 @@ article.entry.spot.held { animation: none; }
 .wlhead { margin-bottom: 12px; align-items: center; }
 .wlsum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .wlsum .shelfcount, .wlsum .wleta { margin: 0; font: 12px/1.45 var(--f-mono); color: var(--muted); }
-.wlspin { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wlspin { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; margin-left: auto; }
+#wlTools .wlspin { font-size: 13px; padding: 6px 10px; }
+/* search | sort on top, direction (left) and Spin the wheel (right) under them */
+#wlTools:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+#wlTools .wldir { justify-self: start; } #wlTools .wlspin { justify-self: end; margin: 0; }
 .wlspin svg { width: 15px; height: 15px; }
 #wlTools .wldir { flex: none; white-space: nowrap; font-size: 13px; padding: 6px 10px; }
 .wheelov { position: fixed; inset: 0; z-index: 60; background: #1a0c09 !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; overflow-y: auto;
@@ -2577,8 +2581,9 @@ html:has(.tpsheet) .picker { z-index: 70; }
           <option value="az">Title</option>
         </select>
         <button type="button" class="btn wldir" id="wlDir" aria-label="Sort direction"></button>
+        <button type="button" class="btn small wlspin" id="wlSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Spin the wheel</button>
       </div>
-      <div class="wlhead"><div class="wlsum"><p class="shelfcount" id="wlCount"></p></div><button type="button" class="btn small wlspin" id="wlSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Spin the wheel</button></div>
+      <div class="wlhead"><div class="wlsum"><p class="shelfcount" id="wlCount"></p></div></div>
       <div class="slist" id="wlList"></div>
       <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
     </div>
@@ -6561,7 +6566,8 @@ function wlEta(vis, len) {
   var end = new Date(); end.setDate(end.getDate() + days);
   var pace = perWeek >= 1 ? (Math.round(perWeek * 10) / 10) + " films a week" : (Math.round(perWeek * 52 / 12 * 10) / 10) + " films a month";
   el.hidden = false;
-  el.innerHTML = "At your pace (" + pace + " " + (win === 90 ? "over the last 3 months" : "over the last year") + ") you'd finish it in about <b>" + span + "</b>, around " + end.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) + " if you add nothing new.";
+  el.innerHTML = "At your pace (" + pace + ") you'd finish in about <b>" + span + "</b>, around " + end.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) + ".";
+  el.title = "Your pace over the " + (win === 90 ? "last 3 months" : "last year") + ", if you add nothing new";
 }
 function wlId(it) { return (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)] || 0; }
 var wlLbBusy = false;
