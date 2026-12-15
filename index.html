@@ -8844,7 +8844,10 @@ function tpOut(o) {
 }
 function tpCert(o) {
   var rs = (o.release_dates && o.release_dates.results) || [];
-  for (var cc of ["IL", "US"]) { var r = rs.find(function (x) { return x.iso_3166_1 === cc; }), c = r && r.release_dates.map(function (d) { return d.certification; }).find(Boolean); if (c) return c; }
+  for (var cc of ["IL", "US"]) { var r = rs.find(function (x) { return x.iso_3166_1 === cc; }), c = r && r.release_dates.map(function (d) { return d.certification; }).find(Boolean);
+    /* Israeli ratings come in Hebrew ("הותר לבני 12 ומעלה"): show them as 12+ / All ages */
+    if (c && /[\u0590-\u05FF]/.test(c)) { var age = c.match(/\d+/); c = age ? age[0] + "+" : /לכל|כל הגילאים/.test(c) ? "All ages" : ""; }
+    if (c) return c; }
   return "";
 }
 function tpPaint(o) {
