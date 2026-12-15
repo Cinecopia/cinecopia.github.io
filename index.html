@@ -8155,13 +8155,15 @@ var dvOff = (function () { try { return JSON.parse(localStorage.getItem("fs-dvof
 var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR", "CO", "CL"], de: ["DE", "AT", "CH"], it: ["IT"], ja: ["JP"], ko: ["KR"], zh: ["CN", "TW", "HK"], cn: ["HK"],
   hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
   pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
-function dvOffPick(results, lang) {
+function dvOffPick(results, lang, primary) {
   /* C: each country's first wide cinema or digital release; W: the same counting limited cinema runs (type 2) too */
   var C = {}, W = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
   (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date) return; var x = d.release_date.slice(0, 10);
     if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type >= 2 && d.type <= 4) put(W, r.iso_3166_1, x); }); });
   /* English-language films: the US release, limited runs included (what Wikipedia and the trailers give) */
   if ((!lang || lang === "en") && W.US) return W.US;
+  /* an English film with no US cinema date listed yet: TMDB's own main date, not whichever country happens to be first */
+  if ((!lang || lang === "en") && primary) return primary;
   /* other films: their home country's release, so a Korean film counts from its Korean opening */
   var home = (DV_HOME[lang] || []).filter(function (c) { return W[c]; }).map(function (c) { return W[c]; }).sort()[0];
   if (home) return home;
@@ -8174,10 +8176,10 @@ function dvOffPick(results, lang) {
   }
   return ds[0].d;
 }
-function dvOfficial(id, lang) {
-  var c = dvOff[id]; if (c && c.v === 3 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
+function dvOfficial(id, lang, primary) {
+  var c = dvOff[id]; if (c && c.v === 4 && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.d);
   return tmdb("/movie/" + id + "/release_dates", {}).then(function (j) {
-    var d = dvOffPick(j.results, lang); dvOff[id] = { d: d, at: Date.now(), v: 3 };
+    var d = dvOffPick(j.results, lang, primary); dvOff[id] = { d: d, at: Date.now(), v: 4 };
     clearTimeout(dvOffT); dvOffT = setTimeout(function () { try { localStorage.setItem("fs-dvoff", JSON.stringify(dvOff)); } catch (e) {} }, 500);
     return d;
   }).catch(function () { return ""; });
@@ -8291,20 +8293,23 @@ async function wlRelRefresh() {
   if (wlRelBusy || !getKey() || navigator.onLine === false) return;
   var at = {}, y = new Date().getFullYear(), now = Date.now(), got = {};
   /* fs-wlrel2: release dates switched to the official (US / home country) date; the one-off recheck after that switch is not a "date changed" */
-  var fresh = false; try { var raw = localStorage.getItem("fs-wlrel2"); fresh = raw == null && localStorage.getItem("fs-wlrel") != null; at = JSON.parse(raw || "{}"); } catch (e) {}
-  var todo = wlVisible().filter(function (it) { return (!it.year || +it.year >= y - 1) && (!at[it.k] || now - at[it.k] > 7 * 864e5); }).slice(0, 40);
+  var fresh = false; try { var raw = localStorage.getItem("fs-wlrel3"); fresh = raw == null && (localStorage.getItem("fs-wlrel") != null || localStorage.getItem("fs-wlrel2") != null); at = JSON.parse(raw || "{}"); } catch (e) {}
+  /* films closest to release first (an "out today" alert matters most); the one-off recheck does them all at once */
+  var td0 = today(), near = function (it) { return it.rel ? Math.abs(dvParse(it.rel) - dvParse(td0)) : 9e15; };
+  var todo = wlVisible().filter(function (it) { return (!it.year || +it.year >= y - 1) && (!at[it.k] || now - at[it.k] > 7 * 864e5); })
+    .sort(function (a, b) { return near(a) - near(b); }).slice(0, fresh || !localStorage.getItem("fs-wlrel3") ? 400 : 40);
   if (!todo.length) return; wlRelBusy = true;
   var one = async function (it) {
     var id = (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)];
     if (!id) { var d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; if (!id) { at[it.k] = now; return; } }
     /* the same official date the rest of Discover uses (the US date for English films), not TMDB's earliest date anywhere */
     var m = await tmdb("/movie/" + id, { append_to_response: "release_dates" });
-    got[it.k] = { rel: dvOffPick(m.release_dates && m.release_dates.results, m.original_language) || m.release_date || "", id: id }; at[it.k] = now;
+    got[it.k] = { rel: dvOffPick(m.release_dates && m.release_dates.results, m.original_language, m.release_date) || m.release_date || "", id: id }; at[it.k] = now;
   };
   var q = todo.slice(), w = async function () { while (q.length) { var it = q.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") q.length = 0; } } };
   await Promise.all([w(), w(), w(), w()]); wlRelBusy = false;
-  try { localStorage.setItem("fs-wlrel2", JSON.stringify(at)); } catch (e) {}
-  if (fresh) try { localStorage.removeItem("fs-wlrel"); } catch (e) {}
+  try { localStorage.setItem("fs-wlrel3", JSON.stringify(at)); } catch (e) {}
+  if (fresh) try { localStorage.removeItem("fs-wlrel"); localStorage.removeItem("fs-wlrel2"); } catch (e) {}
   var changed = false, td = today();
   var next = watchlist.map(function (it) {
     var g = got[it.k]; if (!g) return it; var n = Object.assign({}, it);
@@ -8850,7 +8855,7 @@ function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""
 function tpX(o) { return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || "").slice(0, 4), released: o.release_date || "", poster: o.poster_path || "" }; }
 /* the official release: the first cinema or digital release anywhere (a festival premiere doesn't count); "" until that day */
 function tpOut(o) {
-  var first = dvOffPick(o.release_dates && o.release_dates.results, o.original_language) || o.release_date || "";
+  var first = dvOffPick(o.release_dates && o.release_dates.results, o.original_language, o.release_date) || o.release_date || "";
   return first && first <= today() ? first : "";
 }
 function tpCert(o) {
