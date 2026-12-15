@@ -4110,10 +4110,22 @@ function whPool() {
 // Look up genre, runtime and year for watchlist films. Runs 6 lookups at once, in the background,
 // whenever the watchlist changes or is opened, so the wheel's filters are ready before you spin.
 var wlNoPoster = 0;
+/* A saved poster TMDB has since deleted or replaced stops loading: ask TMDB for the film's current poster and save it on the entry */
+async function wlPosterFix(it, im) {
+  try {
+    const id = wlId(it); if (!id || !getKey()) return;
+    const d = await tmdb("/movie/" + id, {}); const np = d && d.poster_path; if (!np) return;
+    const old = cleanPoster(it.poster); if (old && old.path === np) return;
+    im.src = IMG + "w185" + np; if (META.byId[id]) META.byId[id].p = np;
+    wlFixQ[it.k] = { path: np, tmdbId: id }; clearTimeout(wlFixT);
+    wlFixT = setTimeout(() => { const q = wlFixQ; wlFixQ = {}; saveWatchlist(watchlist.map(w => q[w.k] ? { ...w, poster: q[w.k] } : w)); }, 2500); /* one save for a batch of fixes */
+  } catch (e) {}
+}
+var wlFixQ = {}, wlFixT = null;
 function wlShown() { return !$("view-discover").hidden && dv.tab === "wl"; }
 async function ensureWlMeta() {
   if (whMetaBusy || !getKey() || navigator.onLine === false) return;
-  const todo = wlVisible().filter(it => { const m = wlMeta(it); return META.byTitle[wlKeyT(it)] !== 0 && (!m || (m.r == null) || !m.g); });
+  const todo = wlVisible().filter(it => { const m = wlMeta(it); return META.byTitle[wlKeyT(it)] !== 0 && (!m || (m.r == null) || !m.g || (!m.p && m.ver !== META_VER)); });
   if (!todo.length) return; whMetaBusy = true; let done = 0, got = 0, last = Date.now();
   const note = () => { if (!$("wheelOv").hidden) $("whNote").textContent = `Looking up your watchlist… ${done} of ${todo.length}`; };
   const one = async it => {
@@ -6414,6 +6426,7 @@ function renderWatchlist() {
       '<div class="dvadd"><button type="button" class="btn small primary wlgo">' + (now || readParked()[it.k] ? "Continue" : "Watched it") + '</button><button type="button" class="sx wlx" aria-label="Remove ' + esc(it.name) + ' from your watchlist">✕</button></div></div>';
     const openT = () => tpOpenFor(it.name, it.year, id);
     card.querySelector(".dvposter").addEventListener("click", openT); card.querySelector(".dvname").addEventListener("click", openT);
+    const im = card.querySelector(".dvposter img"); if (im) im.addEventListener("error", () => wlPosterFix(it, im), { once: true });
     const go = card.querySelector(".wlgo"); go.addEventListener("click", () => scoreFromWatchlist(it, go));
     card.querySelector(".wlx").addEventListener("click", () => { if (now) clearForm(); saveWatchlist(watchlist.filter(w => w.k !== it.k)); });
     grid.appendChild(card);
