@@ -5091,7 +5091,7 @@ function metaFromTmdb(m) {
 }
 const metaStale = e => !e || e.ver !== META_VER || !!(BUILTIN_OMDB_KEY.trim() && e.i && !e.oc);
 function metaPending() { return films.some(f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); }); }
-let metaN = 0, metaPaintT = 0, metaPaintTimer = null;
+let metaN = 0, metaPaintT = 0, metaPaintTimer = null, metaVis = false;
 const metaNeeds = f => { const id = filmTmdbId(f); return id ? metaStale(META.byId[id]) : !(normT(f.title) in META.byTitle); };
 // repaint while it works (at most every 1.5s), so posters show up as they arrive
 function metaPaint(now) {
@@ -5164,7 +5164,11 @@ async function ensureMeta() {
     }
     const m = await tmdb(`/movie/${id}`, { append_to_response: "credits,external_ids,keywords" });
     const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || "";
-    const e = metaFromTmdb(m); META.byId[id] = e; if (mine) metaPaint(); // poster first; crowd ratings can follow
+    const e = metaFromTmdb(m); META.byId[id] = e;
+    /* only redraw the diary when something it shows changed (a refresh that just adds cast must not rebuild the page
+       every second and a half, which restarted every poster loading on it) */
+    const seen = !old || old.p !== e.p || String(old.g) !== String(e.g) || String(old.y) !== String(e.y) || String(old.d) !== String(e.d);
+    if (seen) { metaVis = true; if (mine) metaPaint(); } // poster first; crowd ratings can follow
     try { const o = await omdb(imdbId); if (o) { e.o = o; e.oc = true; } } catch (err) {}
   };
   const worker = async () => {
@@ -5173,7 +5177,7 @@ async function ensureMeta() {
       try { await one(f, mine); fails = 0; }
       catch (err) { tried.delete(f.id); if (err && (err.code === "nokey" || err.code === "badkey")) { stop = true; break; }
         if (++fails >= 8) { stop = true; break; } await new Promise(r => setTimeout(r, 1200 * Math.min(fails, 5))); tried.add(f.id); }
-      if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} metaPaint(); note(); }
+      if (++metaN % 20 === 0) { try { localStorage.setItem(LS_META, JSON.stringify(META)); } catch (err) {} if (metaVis) { metaVis = false; metaPaint(); } note(); }
     }
   };
   note();
