@@ -2285,6 +2285,34 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpshot button { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 0; padding: 0; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.14); border-radius: 50%; cursor: pointer; box-shadow: none; }
 .tpsp { left: 10px; } .tpsn { right: 10px; }
 .tplink { cursor: pointer; } .tplink:hover { text-decoration: underline; }
+
+/* Each tab gets one colour of the rainbow as its accent: the bottom bar button, the section tabs, and the headings.
+   Rate red, Diary orange, Taste gold, Discover teal, Friends blue, Settings peach. */
+:root { --vac: #c63226; --vac-ink: #fff8ec; --vac-text: #c63226; }
+:root[data-view="diary"] { --vac: #c65211; --vac-ink: #fff8ec; --vac-text: #b4470e; }
+:root[data-view="taste"] { --vac: #df9e0e; --vac-ink: #2a1512; --vac-text: #9a6400; }
+:root[data-view="discover"] { --vac: #3e97ad; --vac-ink: #fff8ec; --vac-text: #1f7186; }
+:root[data-view="friends"] { --vac: #0474a4; --vac-ink: #fff8ec; --vac-text: #0474a4; }
+:root[data-view="settings"] { --vac: #d9a37f; --vac-ink: #2a1512; --vac-text: #a35a30; }
+:root[data-theme="dark"] { --vac-text: #f07a63; }
+:root[data-theme="dark"][data-view="diary"] { --vac: #e0702e; --vac-ink: #2a1512; --vac-text: #f39a5b; }
+:root[data-theme="dark"][data-view="taste"] { --vac-text: #f2bc3c; }
+:root[data-theme="dark"][data-view="discover"] { --vac: #5bb6cc; --vac-ink: #2a1512; --vac-text: #7fcadc; }
+:root[data-theme="dark"][data-view="friends"] { --vac: #3b9fd4; --vac-ink: #10202a; --vac-text: #7cc0e6; }
+:root[data-theme="dark"][data-view="settings"] { --vac-text: #e8b896; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --vac-text: #f07a63; }
+  :root:not([data-theme="light"])[data-view="diary"] { --vac: #e0702e; --vac-ink: #2a1512; --vac-text: #f39a5b; }
+  :root:not([data-theme="light"])[data-view="taste"] { --vac-text: #f2bc3c; }
+  :root:not([data-theme="light"])[data-view="discover"] { --vac: #5bb6cc; --vac-ink: #2a1512; --vac-text: #7fcadc; }
+  :root:not([data-theme="light"])[data-view="friends"] { --vac: #3b9fd4; --vac-ink: #10202a; --vac-text: #7cc0e6; }
+  :root:not([data-theme="light"])[data-view="settings"] { --vac-text: #e8b896; } }
+:root[data-view] { --head: var(--vac-text); }
+.brand { color: #c63226; } :root[data-theme="dark"] .brand { color: #df9e0e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand { color: #df9e0e; } }
+nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--vac) !important; color: var(--vac-ink) !important; transition: background .25s; }
+html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px color-mix(in srgb, var(--vac) 55%, transparent), 3px 3px 0 var(--edge) !important; }
+.uind { background: var(--vac) !important; }
+.utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--vac-ink) !important; }
 </style>
 
 </head>
@@ -4118,6 +4146,7 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
   const d = $(t.dataset.sec); showView("settings"); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" })); } });
 function showView(v) {
   if (v === "shelf") { v = "discover"; dv.tab = "wl"; dvSave(); } /* the Shelf tab is gone: its watchlist lives in Discover */
+  document.documentElement.dataset.view = v === "mine" ? "scale" : v; /* each tab has its own rainbow accent */
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
