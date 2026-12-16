@@ -672,19 +672,20 @@ body {
   --rainbow: linear-gradient(var(--red) 0 3px, var(--orng) 3px 6px, var(--peach) 6px 9px, var(--teal) 9px 12px, var(--blue) 12px 15px);
 }
 :root[data-theme="dark"] {
+  /* layers get lighter the nearer they are: page, then cards, then boxes and tiles on the cards (as in light mode) */
   color-scheme: dark;
-  --bg: #1c100d; --bg-2: #26150f; --surface: #2a1813; --surface-2: #36201a; --field: #22130f;
+  --bg: #1a0f0c; --bg-2: #26150f; --surface: #301c16; --surface-2: #3d251e; --field: #3a241d;
   --ink: #eee1d0; --muted: #c4a088; --line: #0c0504; --edge: #0c0504; --placeholder: #8a6a58;
   --head: #df9e0e; --accent: #d9a37f; --link: #6fc0d4; --okc: #a3d98a;
-  --tile: #3d2620; --starempty: #4a2d24; --sun: #df9e0e2a;
+  --tile: #482d25; --starempty: #573629; --sun: #df9e0e2a;
   --pop: 4px 4px 0 #0c0504;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   color-scheme: dark;
-  --bg: #1c100d; --bg-2: #26150f; --surface: #2a1813; --surface-2: #36201a; --field: #22130f;
+  --bg: #1a0f0c; --bg-2: #26150f; --surface: #301c16; --surface-2: #3d251e; --field: #3a241d;
   --ink: #eee1d0; --muted: #c4a088; --line: #0c0504; --edge: #0c0504; --placeholder: #8a6a58;
   --head: #df9e0e; --accent: #d9a37f; --link: #6fc0d4; --okc: #a3d98a;
-  --tile: #3d2620; --starempty: #4a2d24; --sun: #df9e0e2a;
+  --tile: #482d25; --starempty: #573629; --sun: #df9e0e2a;
   --pop: 4px 4px 0 #0c0504;
 } }
 
