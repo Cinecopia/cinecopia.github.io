@@ -2709,7 +2709,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
   </section>
 
   <section class="view" id="view-friends" hidden>
-    <div class="frseat" id="frSignedOut">
+    <div class="frseat" id="frSignedOut" hidden>
       <svg class="seats" viewBox="0 0 200 110" aria-hidden="true">
         <g stroke="#2a1512" stroke-width="3" stroke-linejoin="round">
           <rect x="18" y="14" width="70" height="58" rx="14" fill="#c63226"/><rect x="112" y="14" width="70" height="58" rx="14" fill="#0474a4"/>
@@ -7501,7 +7501,7 @@ async function startSync() {
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
-    fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); });
+    fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); renderFriends(); });
   } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
 }
 /* ---------- Friends ---------- */
@@ -7635,6 +7635,8 @@ function renderFriendList() {
 try { if (new URLSearchParams(location.search).get("tab") === "friends") setTimeout(() => { showView("friends"); history.replaceState(null, "", location.pathname); }, 300); } catch (e) {}
 function renderFriends() {
   if ($("view-friends").hidden) return;
+  /* until sign-in has been checked, show neither: a signed-in friend list shouldn't flash the "Save me a seat" invite */
+  if (!cloud && typeof fbAuth !== "undefined" && fbAuth && !authKnown) { $("frSignedOut").hidden = true; $("frBody").hidden = true; return; }
   const on = !!cloud; $("frSignedOut").hidden = on; $("frBody").hidden = !on; if (!on) return;
   $("frCode").textContent = cloud.uid;
   if (myProfile) { $("frHide").checked = !myProfile.shared; if (document.activeElement !== $("frName")) $("frName").value = myProfile.name || ""; }
