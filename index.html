@@ -4255,7 +4255,7 @@ function renderDiaryChips() {
   const pill = (key, label, opts, opt2) => {
     const cur = DF[key] || "", hit = flatOf(opts).find(o => o[0] === cur), b = document.createElement("button"); b.type = "button";
     const txt = cur ? ((opt2 && opt2.short) ? opt2.short(cur, hit) : String(hit ? hit[1] : cur).replace(/\s*\(\d+\)\s*$/, "")) : label;
-    b.className = "dpill dvpill" + (cur ? " on" : ""); b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = cur ? label + ": " + txt : label;
+    b.className = "dpill dvpill" + (cur ? " on" : ""); b.dataset.dkey = key; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = cur ? label + ": " + txt : label;
     b.innerHTML = '<span></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>'; b.firstChild.textContent = txt;
     const all = [["", "Any " + label.toLowerCase()]].concat(opts);
     b.addEventListener("click", () => pillMenu(b, all, cur, v => { DF[key] = v; diaryPage = 0; renderDiary(); }, opt2 && opt2.search));
@@ -4283,6 +4283,7 @@ function renderDiaryChips() {
     t.setAttribute("aria-pressed", String(DF.rw)); t.addEventListener("click", () => { DF.rw = !DF.rw; diaryPage = 0; renderDiary(); });
     box.appendChild(t);
   }
+  const om = $("dvMenu"); if (om && om.dataset.dkey) { const nb = box.querySelector(`.dpill[data-dkey="${om.dataset.dkey}"]`); if (nb) { nb.setAttribute("aria-expanded", "true"); requestAnimationFrame(() => dvMenuPlace(nb, om)); } else dvMenuClose(); }
   if (diaryFiltered()) {
     const c = document.createElement("button"); c.type = "button"; c.className = "chipclear"; c.textContent = "Clear filters";
     c.addEventListener("click", () => { Object.assign(DF, { year: "", stars: "", genre: "", dir: "", with: "", where: "", rw: false }); diaryPage = 0; renderDiary(); });
@@ -9151,17 +9152,18 @@ function pillMenu(btn, opts, cur, onPick, search) {
   if (search) { var inp = document.createElement("input"); inp.type = "search"; inp.className = "field dvmsearch"; inp.placeholder = search; inp.setAttribute("aria-label", search); inp.dataset.noclear = "1";
     inp.addEventListener("input", function () { paint(inp.value); }); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { var f = list.querySelector("button"); if (f) f.click(); } });
     m.appendChild(inp); }
-  paint(""); m.appendChild(list); document.body.appendChild(m); btn.setAttribute("aria-expanded", "true"); dvMenuPlace(btn, m);
+  paint(""); m.appendChild(list); if (btn.dataset.dkey) m.dataset.dkey = btn.dataset.dkey; document.body.appendChild(m); btn.setAttribute("aria-expanded", "true"); dvMenuPlace(btn, m);
   if (search) inp.focus({ preventScroll: true });
   else { var on = m.querySelector('[aria-checked="true"]') || m.querySelector("button"); if (on) { on.focus({ preventScroll: true }); m.scrollTop = Math.max(0, on.offsetTop - m.clientHeight / 2 + on.offsetHeight / 2); } }
 }
 function dvMenuPlace(btn, m) {
   var r = btn.getBoundingClientRect(), w = m.offsetWidth, left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
-  if (r.bottom < 0 || r.top > innerHeight) { dvMenuClose(); return; }
+  if ((r.bottom < 0 || r.top > innerHeight) && !m.querySelector(".dvmsearch")) { dvMenuClose(); return; }
   /* below the pill, or above it when there's more room there */
   var bar = document.querySelector(".view:not([hidden]) .utabs"), below = innerHeight - r.bottom - 14, above = r.top - 14 - (bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0);
   if (below < Math.min(m.offsetHeight, 220) && above > below) { m.style.maxHeight = Math.max(160, above) + "px"; m.style.top = Math.max(8, r.top - 6 - Math.min(m.offsetHeight, above)) + "px"; }
   else { m.style.maxHeight = Math.max(160, below) + "px"; m.style.top = (r.bottom + 6) + "px"; }
+  if (m.querySelector(".dvmsearch")) { var vh = window.visualViewport ? visualViewport.height : innerHeight, t = Math.min(Math.max(8, parseFloat(m.style.top)), vh - 180); m.style.top = t + "px"; m.style.maxHeight = Math.max(160, vh - t - 10) + "px"; }
   m.style.left = left + "px";
 }
 document.addEventListener("click", function (e) { if ($("dvMenu") && !e.target.closest("#dvMenu, [data-dvmenu], .dpill")) dvMenuClose(); }, true);
@@ -9170,7 +9172,8 @@ document.addEventListener("keydown", function (e) { var m = $("dvMenu"); if (!m)
   else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var it = [].slice.call(m.querySelectorAll("button")), i = it.indexOf(document.activeElement); it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length].focus(); } });
 /* the menu follows its pill while the page scrolls, and closes once the pill has scrolled away */
 addEventListener("scroll", function (e) { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); if (!m || (e.target && e.target.nodeType === 1 && m.contains(e.target))) return; if (b) dvMenuPlace(b, m); else dvMenuClose(); }, { passive: true, capture: true });
-addEventListener("resize", function () { if ($("dvMenu")) dvMenuClose(); });
+/* the phone keyboard opening (the Director search) resizes the window: move the menu, don't close it */
+addEventListener("resize", function () { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); if (m && b) dvMenuPlace(b, m); });
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
 var dvTr = null, dvTrAt = 0, dvTrBusy = false;
 try { var trc = JSON.parse(localStorage.getItem("fs-dvtr") || "null"); if (trc && trc.v === 1) { dvTr = trc.items; dvTrAt = trc.at; } } catch (e) {}
