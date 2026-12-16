@@ -8409,16 +8409,20 @@ var DV_HOME = { en: ["US"], fr: ["FR", "BE", "CA", "CH"], es: ["ES", "MX", "AR",
   hi: ["IN"], ta: ["IN"], te: ["IN"], ml: ["IN"], kn: ["IN"], pt: ["BR", "PT"], ru: ["RU"], tr: ["TR"], he: ["IL"], sv: ["SE"], da: ["DK"], no: ["NO"], nb: ["NO"], fi: ["FI"], nl: ["NL", "BE"],
   pl: ["PL"], th: ["TH"], id: ["ID"], fa: ["IR"], ar: ["EG", "SA", "AE", "LB"], is: ["IS"], ro: ["RO"], hu: ["HU"], cs: ["CZ"], el: ["GR"], uk: ["UA"] };
 /* TMDB notes on one-off dates (a premiere, a festival or awards screening, a fan event) that aren't the film opening */
-function dvPickV() { return 7; } /* bump when the release-date rule changes: cached dates (Discover, watchlist) are worked out again */
-var DV_EVENT = /premi|screening|festival|fest\b|event|preview|fan|q&a|qualif|special|gala|early|advance|sneak/i;
+function dvPickV() { return 8; } /* bump when the release-date rule changes: cached dates (Discover, watchlist) are worked out again */
+/* whole phrases only: a loose match on "premi" or "special" also caught real openings ("Premium Large Format", "Special engagement") */
+var DV_EVENT = /\bpremiere|\bscreening|\bfestival|\bfilm fest\b|\bfan (event|first|screening)|\bearly access|\bearly screening|\badvance (screening|showing)|\bpreview|\bsneak|\bq ?& ?a\b|\bqualif|\bgala\b/i;
 function dvOffPick(results, lang, primary) {
   /* C: each country's first wide cinema or digital release; W: its first cinema release, limited runs (type 2) included.
      Digital dates don't count for the home release: an early "digital" entry is usually an awards screener */
-  var C = {}, W = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
-  (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date || DV_EVENT.test(d.note || "")) return; var x = d.release_date.slice(0, 10);
+  var C = {}, W = {}, E = {}, put = function (M, c, x) { if (!M[c] || x < M[c]) M[c] = x; };
+  (results || []).forEach(function (r) { (r.release_dates || []).forEach(function (d) { if (!d.release_date) return; var x = d.release_date.slice(0, 10);
+    if (DV_EVENT.test(d.note || "")) { if (d.type === 2 || d.type === 3) put(E, r.iso_3166_1, x); return; }
     if (d.type === 3 || d.type === 4) put(C, r.iso_3166_1, x); if (d.type === 2 || d.type === 3) put(W, r.iso_3166_1, x); }); });
   /* English-language films: the US release, limited runs included (what Wikipedia and the trailers give) */
   if ((!lang || lang === "en") && W.US) return W.US;
+  /* only special screenings listed for the US so far: better than another country's date */
+  if ((!lang || lang === "en") && E.US && !primary) return E.US;
   /* an English film with no US cinema date listed yet: TMDB's own main date, not whichever country happens to be first */
   if ((!lang || lang === "en") && primary) return primary;
   /* other films: their home country's release, so a Korean film counts from its Korean opening */
