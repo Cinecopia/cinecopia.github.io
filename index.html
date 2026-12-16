@@ -2313,6 +2313,15 @@ nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--vac) !impor
 html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px color-mix(in srgb, var(--vac) 55%, transparent), 3px 3px 0 var(--edge) !important; }
 .uind { background: var(--vac) !important; }
 .utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--vac-ink) !important; }
+
+/* One inner edge for every card: text inside a card starts 16px in, the same in Rate, Taste, Settings and the rest.
+   Section labels outside cards start at the page edge, like the cards themselves. */
+.stat, .gut { padding-left: 16px; padding-right: 16px; }
+.ehead { padding-left: 16px; padding-right: 16px; }
+.sub { padding-left: calc(16px + 1.8rem + 12px); }
+.row { padding-left: 16px; }
+.setzone { margin-left: 0; margin-right: 0; }
+.setsec > summary { padding-left: 0; padding-right: 0; }
 </style>
 
 </head>
