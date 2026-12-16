@@ -8397,7 +8397,12 @@ function dvDiscover(from, to, base, page) {
       return dvOfficial(r.id, r.original_language).then(function (d) { return !d ? r : d >= from && (!to || d <= to) ? (d === r.release_date ? r : Object.assign({}, r, { release_date: d })) : null; });
     }));
     return mainP.then(function (main) { js[0].results = main.filter(Boolean); }).then(function () { return Promise.all(extra.map(function (r) { return dvOfficial(r.id, r.original_language).then(function (d) { return d && d >= from && (!to || d <= to) ? Object.assign({}, r, { release_date: d }) : null; }); })).then(function (ok) {
-      return { results: (js[0].results || []).concat(ok.filter(Boolean)), total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
+      /* merge both lists in the asked order: films found through their US release (e.g. one with preview screenings
+         elsewhere first, like Dune: Part Three) were tacked on at the end and fell off short lists such as Out this week */
+      var all = (js[0].results || []).concat(ok.filter(Boolean)), sb = String(base.sort_by || ""), key = sb.split(".")[0], desc = /\.desc$/.test(sb);
+      var val = function (r) { return key === "primary_release_date" || key === "release_date" ? (r.release_date || "") : key === "vote_average" ? (+r.vote_average || 0) : key === "vote_count" ? (+r.vote_count || 0) : (+r.popularity || 0); };
+      if (sb) all.sort(function (x, y) { var a = val(x), b = val(y); var c = typeof a === "string" ? a.localeCompare(b) : a - b; return desc ? -c : c; });
+      return { results: all, total_pages: Math.max(js[0].total_pages || 1, js[1].total_pages || 1) };
     }); });
   });
 }
