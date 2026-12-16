@@ -2374,6 +2374,20 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .dvmlist { display: flex; flex-direction: column; }
 .dvmgroup { padding: 8px 12px 4px; font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 #dvMenu:has(.dvmsearch) { min-width: 230px; }
+
+/* film page on a wider screen: scores on the right of the genres and buttons, instead of a row of their own */
+.tpmid { display: contents; }
+@media (min-width: 600px) {
+  .tpmid.hasrings { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; align-items: start; padding-right: 18px; }
+  .tpmid.hasrings > .tppills { grid-column: 1; grid-row: 1; }
+  .tpmid.hasrings > .tpadd { grid-column: 1; grid-row: 2; }
+  .tpmid.hasrings > .tprings { grid-column: 2; grid-row: 1 / 3; padding: 12px 0 0; align-self: center; gap: 8px; }
+  .tpmid.hasrings > .tprings { gap: 6px !important; }
+  .tpmid.hasrings .tpring { flex: none; width: 92px; padding: 8px 3px 7px; }
+  .tpmid.hasrings .tpring svg { width: 48px; height: 48px; }
+  .tpmid.hasrings .tpring b { font-size: 11px; letter-spacing: 0; white-space: normal; text-align: center; line-height: 1.15; }
+  .tpmid.hasrings .tpring small { font-size: 10.5px; }
+}
 </style>
 
 </head>
@@ -9341,11 +9355,14 @@ function tpPaint(o) {
   var h = '<div class="tpban"' + (o.backdrop_path ? ' style="--ban:url(\'' + IMG + "w1280" + esc(o.backdrop_path) + '\')"' : "") + "></div>" +
     '<div class="tphero">' + (m ? '<button type="button" class="tppostbtn" data-tpposter="1" aria-label="Change poster" title="Change poster">' + (pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : '<span class="tppost"></span>') + '<span class="tppen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>' : pp ? '<img class="tppost" src="' + IMG + "w342" + esc(pp) + '" alt="">' : "") +
     '<div class="tphtxt"><h2>' + esc(x.name) + '</h2><span class="dvwhen">' + esc(dvWhen(x.released)) + '</span><span class="dvmeta">' + esc([rt, tpCert(o), o.original_language && o.original_language !== "en" ? dvLangName(o.original_language) : ""].filter(Boolean).join(" · ")) + "</span></div></div>";
-  h += '<div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + "</div>" + (tpOut(o) ? tpRingsHTML(o) : "");
+  /* genres, scores and the add buttons: stacked on a phone; on a wider screen the scores sit on the right of the other two */
+  var rings = tpOut(o) ? tpRingsHTML(o) : "";
+  h += '<div class="tpmid' + (rings ? " hasrings" : "") + '"><div class="tppills">' + (o.genres || []).map(function (g) { return "<i>" + esc(g.name) + "</i>"; }).join("") + "</div>" + rings;
   /* add it, or open it if it's already yours */
   if (!m) h += '<div class="tpadd"><button type="button" class="btn primary" data-tpadd="watch">+ Watchlist</button><button type="button" class="btn" data-tpadd="seen">Watched it</button></div>';
   else if (m.kind === "watch") h += '<div class="tpadd"><button type="button" class="btn" data-tpmine="1">On your watchlist</button><button type="button" class="btn primary" data-tpadd="seenwl">Watched it</button></div>';
   else h += '<div class="tpadd"><button type="button" class="btn dvmine" data-tpmine="1">' + esc(dvMineTxt(m) + (m.kind === "diary" ? " · Open" : "")) + "</button></div>";
+  h += "</div>";
   /* when you watched it: every viewing, newest first, with your stars for each */
   if (m && m.kind === "diary") {
     var vs = viewsOf(rootOf(m.f)).filter(function (f) { return f.watched; }).sort(function (a, b) { return b.watched.localeCompare(a.watched); });
