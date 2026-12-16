@@ -2346,6 +2346,23 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .trpub { font: 500 12px var(--f-mono); color: var(--muted); }
 .trmine { font: 700 12px var(--f-mono); color: var(--okc); text-align: right; flex: none; max-width: 90px; }
 .dvtrload { padding: 20px 0; text-align: center; }
+
+/* Find filters: one row of dropdown pills */
+.dvpills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; overscroll-behavior-x: contain; }
+.dvpills::-webkit-scrollbar { display: none; }
+.dvpill { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 14px; border: 2px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 13px var(--f-mono); white-space: nowrap; cursor: pointer; box-shadow: 2px 2px 0 var(--edge); }
+.dvpill svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.dvpill[aria-expanded="true"] svg { transform: rotate(180deg); }
+.dvpill.on { background: var(--vac, var(--gold)); color: var(--vac-ink, var(--onchip)); }
+.dvpill:active { transform: translate(2px, 2px); box-shadow: none; }
+.dvmenu { position: fixed; z-index: 65; min-width: 170px; max-width: min(280px, calc(100vw - 16px)); max-height: 50vh; max-height: 50svh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 6px;
+  background: var(--surface); border: 2.5px solid var(--edge); border-radius: 14px; box-shadow: 4px 4px 0 var(--edge); animation: dvmenuIn .14s ease-out; }
+@keyframes dvmenuIn { from { opacity: 0; transform: translateY(-4px); } }
+.dvmenu button { text-align: left; padding: 9px 12px 9px 30px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 500 14px var(--f-body); cursor: pointer; position: relative; }
+.dvmenu button:hover, .dvmenu button:focus-visible { background: color-mix(in srgb, var(--ink) 9%, transparent); outline: none; }
+.dvmenu button[aria-checked="true"] { font-weight: 800; }
+.dvmenu button[aria-checked="true"]::before { content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--vac, var(--accent)); }
+@media (prefers-reduced-motion: reduce) { .dvmenu { animation: none; } }
 </style>
 
 </head>
@@ -8321,6 +8338,7 @@ window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); windo
 var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.13.4";
 var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
+var DV_SORTS = [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]];
 var DV_RANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
 /* Letterboxd averages mostly sit between 3 and 4, so the steps are finer there */
 var DV_MIN = [["", "Any Letterboxd rating"], ["2", "Letterboxd 2★ and up"], ["2.5", "Letterboxd 2.5★ and up"], ["3", "Letterboxd 3★ and up"], ["3.25", "Letterboxd 3.25★ and up"], ["3.5", "Letterboxd 3.5★ and up"], ["3.75", "Letterboxd 3.75★ and up"], ["4", "Letterboxd 4★ and up"], ["4.25", "Letterboxd 4.25★ and up"]];
@@ -8434,10 +8452,17 @@ function renderFind() {
   setTimeout(dvAlertsSeen, 1500); /* seeing the watchlist alerts clears the dot */
   var chip = function (a, v, l, on) { return '<button type="button" ' + a + '="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + "</button>"; };
   var sel = function (id, list, v, lab) { return '<select class="field" id="' + id + '" aria-label="' + lab + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
-  var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvchips dvrange" role="group" aria-label="Release date">' + DV_RANGE.map(function (r) { return chip("data-dvr", r[0], r[1], dv.range === r[0]); }).join("") + "</div>" +
-    (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") +
-    '<div class="dvsel">' + sel("dvGenre", DV_GEN, dv.genre, "Genre") + sel("dvLang", DV_LANG, dv.lang, "Language") + sel("dvMin", DV_MIN, dv.min, "Minimum Letterboxd rating") + "</div>" +
-    '<div class="dvsort" role="group" aria-label="Sort"><span>Sort by</span><div class="switch">' + [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]].map(function (s) { return '<button type="button" data-dvs="' + s[0] + '" aria-pressed="' + (dv.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>" +
+  /* filters: one row of dropdown pills, each opening a small menu (a pill that's set shows in colour) */
+  var lab = function (list, v) { var o = list.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : list[0][1]; };
+  var pill = function (k, text, on) { return '<button type="button" class="dvpill' + (on ? " on" : "") + '" data-dvmenu="' + k + '" aria-haspopup="menu" aria-expanded="false">' + esc(text) + '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'; };
+  var minShort = dv.min ? "LB " + dv.min + "★+" : "LB rating";
+  var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvpills" role="toolbar" aria-label="Filters">' +
+    pill("range", dv.range === "pick" ? "Dates" : lab(DV_RANGE, dv.range), true) +
+    pill("genre", dv.genre ? lab(DV_GEN, dv.genre) : "Genre", !!dv.genre) +
+    pill("lang", dv.lang ? lab(DV_LANG, dv.lang) : "Language", !!dv.lang) +
+    pill("min", minShort, !!dv.min) +
+    pill("sort", "Sort: " + lab(DV_SORTS, dv.sort), false) + "</div>" +
+    (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") + "</div>" +
     '<div id="dvRes"></div>';
   $("dvBrowse").innerHTML = h;
   dvLoad(false); dvWeekLoad();
@@ -8724,6 +8749,10 @@ document.addEventListener("click", function (e) {
     return;
   }
   if ((b = t.closest("#dvNRetry"))) { dvNews = null; renderDvNews(); return; }
+  if ((b = t.closest("[data-dvmenu]"))) { dvMenuOpen(b); return; }
+  if ((b = t.closest("[data-dvpick]"))) { var kv = b.dataset.dvpick.split("|"), k = kv[0], v = kv[1]; dvMenuClose();
+    if (k === "range") dv.range = v; else if (k === "genre") dv.genre = v; else if (k === "lang") dv.lang = v; else if (k === "min") dv.min = v; else if (k === "sort") dv.sort = v;
+    dvSave(); renderFind(); return; }
   if ((b = t.closest("[data-trs]"))) { dv.trs = b.dataset.trs; dvSave(); dvTrPaint(); return; }
   if ((b = t.closest("#dvTrRetry"))) { dvTr = null; renderDvTr(true); return; }
   if ((b = t.closest("[data-tradd]"))) { var tx = (dvTr || [])[+b.dataset.tradd]; if (tx) { dvAddWatch(dvShape({ id: tx.id, title: tx.title, release_date: tx.date, poster_path: tx.poster, genre_ids: tx.g || [] })); dvTrPaint(); } return; }
@@ -9091,6 +9120,33 @@ function dvFyPaint() {
 }
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
 
+/* the small menu under a filter pill */
+function dvMenuClose() { var m = $("dvMenu"); if (m) m.remove(); document.querySelectorAll(".dvpill[aria-expanded='true']").forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); }
+function dvMenuOpen(btn) {
+  var k = btn.dataset.dvmenu, was = btn.getAttribute("aria-expanded") === "true"; dvMenuClose(); if (was) return;
+  var list = k === "range" ? DV_RANGE : k === "genre" ? DV_GEN : k === "lang" ? DV_LANG : k === "min" ? DV_MIN : DV_SORTS;
+  var cur = k === "range" ? dv.range : k === "genre" ? dv.genre : k === "lang" ? dv.lang : k === "min" ? dv.min : dv.sort;
+  var m = document.createElement("div"); m.id = "dvMenu"; m.className = "dvmenu"; m.setAttribute("role", "menu");
+  m.innerHTML = list.map(function (o) { return '<button type="button" role="menuitemradio" aria-checked="' + (o[0] === cur) + '" data-dvpick="' + k + "|" + esc(o[0]) + '">' + esc(o[1]) + "</button>"; }).join("");
+  $("view-discover").appendChild(m); btn.setAttribute("aria-expanded", "true"); dvMenuPlace(btn, m);
+  var on = m.querySelector('[aria-checked="true"]') || m.firstChild; if (on) { on.focus({ preventScroll: true }); m.scrollTop = Math.max(0, on.offsetTop - m.clientHeight / 2 + on.offsetHeight / 2); }
+}
+function dvMenuPlace(btn, m) {
+  var r = btn.getBoundingClientRect(), w = m.offsetWidth, left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+  if (r.bottom < 0 || r.top > innerHeight) { dvMenuClose(); return; }
+  /* below the pill, or above it when there's more room there */
+  var below = innerHeight - r.bottom - 14, above = r.top - 14 - (($("dvTabs") || {}).getBoundingClientRect ? $("dvTabs").getBoundingClientRect().bottom : 0);
+  if (below < Math.min(m.offsetHeight, 220) && above > below) { m.style.maxHeight = Math.max(160, above) + "px"; m.style.top = Math.max(8, r.top - 6 - Math.min(m.offsetHeight, above)) + "px"; }
+  else { m.style.maxHeight = Math.max(160, below) + "px"; m.style.top = (r.bottom + 6) + "px"; }
+  m.style.left = left + "px";
+}
+document.addEventListener("click", function (e) { if ($("dvMenu") && !e.target.closest("#dvMenu, [data-dvmenu]")) dvMenuClose(); }, true);
+document.addEventListener("keydown", function (e) { var m = $("dvMenu"); if (!m) return;
+  if (e.key === "Escape") { var b = document.querySelector(".dvpill[aria-expanded='true']"); dvMenuClose(); if (b) b.focus(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var it = [].slice.call(m.querySelectorAll("button")), i = it.indexOf(document.activeElement); it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length].focus(); } });
+/* the menu follows its pill while the page scrolls, and closes once the pill has scrolled away */
+addEventListener("scroll", function (e) { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true']"); if (!m || (e.target && e.target.nodeType === 1 && m.contains(e.target))) return; if (b) dvMenuPlace(b, m); else dvMenuClose(); }, { passive: true, capture: true });
+addEventListener("resize", function () { if ($("dvMenu")) dvMenuClose(); });
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
 var dvTr = null, dvTrAt = 0, dvTrBusy = false;
 try { var trc = JSON.parse(localStorage.getItem("fs-dvtr") || "null"); if (trc && trc.v === 1) { dvTr = trc.items; dvTrAt = trc.at; } } catch (e) {}
