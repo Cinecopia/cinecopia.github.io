@@ -1934,7 +1934,7 @@ body { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 }
 /* motion effects */
 @keyframes flick { 0% { filter: brightness(1.35) contrast(1.1); transform: translateY(1.5px); } 18% { filter: brightness(.82); transform: translateY(-1px); } 34% { filter: brightness(1.18); transform: none; } 52% { filter: brightness(.94); } 100% { filter: none; transform: none; } }
-nav.tabs button.flick { animation: flick .42s steps(6, end); }
+nav.tabs button.flick { animation: flick .42s steps(10, end); } /* 24 fps */
 .reelspin { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 16%, var(--gold) 17% 100%); border: 1.5px solid var(--edge); position: relative; flex: none; }
 .reelspin::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 2.5px dotted var(--edge); }
 @media (prefers-reduced-motion: no-preference) { .reelspin { animation: reelspin 1.1s linear infinite; } @keyframes reelspin { to { transform: rotate(360deg); } } }
@@ -1969,13 +1969,13 @@ html.night .etkw:not(.seen) { filter: drop-shadow(0 0 9px rgba(242,193,90,.55));
 /* 5/5 diary cards: a light grain over the whole card */
 .entry.big.five::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; background: var(--grain); background-size: 140px 140px; opacity: .2; mix-blend-mode: multiply; }
 html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter: invert(1); }
-@media (prefers-reduced-motion: no-preference) { html.fx .entry.big.five::after { animation: grainjit .55s steps(4) infinite; } }
+@media (prefers-reduced-motion: no-preference) { html.fx .entry.big.five::after { animation: grainjit .167s steps(4) infinite; } /* 24 fps */ }
 /* printing a ticket: grain and scratches run over the slot while it prints, then fade */
 .pwin { position: relative; }
 .printov .pwin::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0;
   background: repeating-linear-gradient(90deg, transparent 0 41px, rgba(255,255,255,.35) 41px 42px, transparent 42px 97px, rgba(0,0,0,.25) 97px 98px, transparent 98px 150px), var(--grain);
   background-size: 150px 100%, 140px 140px; mix-blend-mode: overlay; }
-@media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .3s steps(3) 6; } }
+@media (prefers-reduced-motion: no-preference) { .printov:not(.still) .pwin::after { animation: printgrain 1.9s ease-out forwards, printjit .125s steps(3) 14.4; } /* 24 fps */ }
 @keyframes printgrain { 0% { opacity: .95; } 60% { opacity: .8; } 100% { opacity: 0; } }
 @keyframes printjit { 0% { background-position: 0 0, 0 0; } 33% { background-position: 17px 0, -19px 13px; } 66% { background-position: -11px 0, 15px -9px; } 100% { background-position: 6px 0, -7px -17px; } }
 /* Ink-printed poster: halftone dots of the poster in the stub's own ink colour (mask made per poster on this device) */
@@ -2030,7 +2030,7 @@ html.night .entry.big.five::after { mix-blend-mode: screen; opacity: .12; filter
   background: var(--grain); background-size: 140px 140px; mix-blend-mode: multiply; }
 .wr-fx { inset: 0; opacity: .3; box-shadow: inset 0 0 70px 18px rgba(26,12,9,.9); }
 @media (prefers-reduced-motion: no-preference) {
-  html.fx .wr-fx { animation: grainjit .55s steps(4) infinite; }
+  html.fx .wr-fx { animation: grainjit .167s steps(4) infinite; } /* 24 fps */
 }
 /* ---------- Discover ---------- */
 /* Section tabs (Diary, Taste, Discover): one boxed bar (the Taste tab's original style), pinned under the top bar,
