@@ -9107,7 +9107,7 @@ async function dvFyLoad(shuffle) {
     var x = dvShape(s.c.r), favs = s.top.filter(function (id) { return nameOf[id]; }).slice(0, 2).map(function (id) { return nameOf[id]; });
     var gs = s.g.filter(function (n) { return A.g[n] && A.g[n].v >= 0.12; }).slice(0, 2);
     x.why = s.c.dir && (!favs.length || s.c.dir.a.v >= 0.5) ? "By " + s.c.dir.n + ", one of your top directors (avg ★ " + (T.mu + s.c.dir.a.v * (s.c.dir.a.n + 3) / s.c.dir.a.n).toFixed(1) + ")"
-      : favs.length ? "Because you loved " + favs.join(" and ") + (gs.length ? " · your kind of " + gs.join(" and ").toLowerCase() : "") : "Fits your taste in " + (gs.join(" and ") || "films").toLowerCase();
+      : favs.length ? "Because you loved " + favs.join(" and ") : gs.length ? "You rate " + gs.join(" and ").toLowerCase() + " highly" : "Close to the films you rate highest";
     if (s.lb && s.lb.n && s.lb.n < 200000) x.why += " · " + dvCount(s.lb.n) + " on Letterboxd";
     return x;
   };
@@ -9117,6 +9117,8 @@ async function dvFyLoad(shuffle) {
 }
 function renderFy() { if (!dvFy || !dvFy.gems || !dvFy.v2 || Date.now() - dvFy.at > 864e5) dvFyLoad(false); else dvFyPaint(); }
 function dvFyPaint() {
+  /* picks saved before the wording changed: drop the old "your kind of …" ending */
+  if (dvFy) [dvFy.top, dvFy.gems, dvFy.list].forEach(function (l) { (l || []).forEach(function (x) { if (x && x.why) x.why = x.why.replace(/ · your kind of [^·]*/i, "").replace(/^Fits your taste in ([^·]+?)(?=\s*·|$)/i, function (_, g) { return g === "films" ? "Close to the films you rate highest" : "You rate " + g + " highly"; }); }); });
   var el = $("dvFy"); if (!el || !dvFy) return;
   var gems = dv.fyt === "gems", list = (gems ? dvFy.gems || [] : dvFy.list).filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
   el.innerHTML = '<div class="switch dvfyt" role="group" aria-label="Which picks"><button type="button" data-fyt="top" aria-pressed="' + !gems + '">Top picks</button><button type="button" data-fyt="gems" aria-pressed="' + gems + '">Hidden gems</button></div>' +
