@@ -2348,11 +2348,13 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .dvtrload { padding: 20px 0; text-align: center; }
 
 /* Find filters: one row of dropdown pills */
-.dvpills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; overscroll-behavior-x: contain; }
-.dvpills::-webkit-scrollbar { display: none; }
-.dvpill { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 14px; border: 2px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 13px var(--f-mono); white-space: nowrap; cursor: pointer; box-shadow: 2px 2px 0 var(--edge); }
-.dvpill svg { width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.dvpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; min-width: 0; max-width: 100%; } /* never scrolls sideways; on a very narrow screen a pill moves to a second line rather than being cut */
+.dvfilt { grid-template-columns: minmax(0, 1fr); }
+.dvpill { flex: none; min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 7px 9px 7px 11px; border: 2px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink); font: 700 13.5px var(--f-body); white-space: nowrap; cursor: pointer; box-shadow: 2px 2px 0 var(--edge); }
+.dvpill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dvpill svg { flex: none; width: 10px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .dvpill[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (max-width: 430px) { .dvpill { font-size: 13px; padding: 6px 6px 6px 9px; gap: 3px; box-shadow: 1.5px 1.5px 0 var(--edge); } .dvpill svg { width: 8px; } .dvpills { gap: 4px; } }
 .dvpill.on { background: var(--vac, var(--gold)); color: var(--vac-ink, var(--onchip)); }
 .dvpill:active { transform: translate(2px, 2px); box-shadow: none; }
 .dvmenu { position: fixed; z-index: 65; min-width: 170px; max-width: min(280px, calc(100vw - 16px)); max-height: 50vh; max-height: 50svh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 6px;
@@ -8454,14 +8456,16 @@ function renderFind() {
   var sel = function (id, list, v, lab) { return '<select class="field" id="' + id + '" aria-label="' + lab + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
   /* filters: one row of dropdown pills, each opening a small menu (a pill that's set shows in colour) */
   var lab = function (list, v) { var o = list.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : list[0][1]; };
-  var pill = function (k, text, on) { return '<button type="button" class="dvpill' + (on ? " on" : "") + '" data-dvmenu="' + k + '" aria-haspopup="menu" aria-expanded="false">' + esc(text) + '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'; };
-  var minShort = dv.min ? "LB " + dv.min + "★+" : "LB rating";
+  var pill = function (k, text, on, full) { return '<button type="button" class="dvpill' + (on ? " on" : "") + '" data-dvmenu="' + k + '" aria-haspopup="menu" aria-expanded="false" title="' + esc(full || text) + '"><span>' + esc(text) + '</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'; };
+  /* short labels so all five fit on one line, no sideways scrolling */
+  var minShort = dv.min ? dv.min + "★+" : "LB ★";
+  var RSHORT = { soon: "Soon", month: "This month", out: "Lately", year: "This year", next: "Next year", any: "Any time", pick: "Dates" };
   var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvpills" role="toolbar" aria-label="Filters">' +
-    pill("range", dv.range === "pick" ? "Dates" : lab(DV_RANGE, dv.range), true) +
+    pill("range", RSHORT[dv.range] || lab(DV_RANGE, dv.range), true, "Release: " + lab(DV_RANGE, dv.range)) +
     pill("genre", dv.genre ? lab(DV_GEN, dv.genre) : "Genre", !!dv.genre) +
-    pill("lang", dv.lang ? lab(DV_LANG, dv.lang) : "Language", !!dv.lang) +
-    pill("min", minShort, !!dv.min) +
-    pill("sort", "Sort: " + lab(DV_SORTS, dv.sort), false) + "</div>" +
+    pill("lang", dv.lang ? lab(DV_LANG, dv.lang) : "Lang", !!dv.lang, dv.lang ? lab(DV_LANG, dv.lang) : "Language") +
+    pill("min", minShort, !!dv.min, lab(DV_MIN, dv.min)) +
+    pill("sort", { date: "Newest", pop: "Popular", rating: "Top rated" }[dv.sort] || "Sort", false, "Sort: " + lab(DV_SORTS, dv.sort)) + "</div>" +
     (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") + "</div>" +
     '<div id="dvRes"></div>';
   $("dvBrowse").innerHTML = h;
