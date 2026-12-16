@@ -2331,7 +2331,8 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .trcard .tpvid.playing iframe { width: 100%; height: 100%; border: 0; display: block; }
 .trtag { position: absolute; left: 10px; top: 10px; padding: 2px 8px; border-radius: 99px; background: #000a; color: #fff; font: 700 11px var(--f-mono); }
 .trinfo { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.trpost { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; border: 1.5px solid var(--edge); flex: none; }
+.trpostb { padding: 0; border: 0; background: none; cursor: pointer; flex: none; display: block; }
+.trpost { display: block; width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; border: 1.5px solid var(--edge); flex: none; }
 .trtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .trtext .dvname { text-align: left; }
 .trpub { font: 500 12px var(--f-mono); color: var(--muted); }
@@ -9119,7 +9120,7 @@ function dvTrPaint() {
       return '<button type="button" data-trs="' + s[0] + '" aria-pressed="' + (sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div>" +
     '<div class="trlist">' + list.map(function (o) { var x = o.x, m = dvMine({ id: x.id, name: x.title, year: (x.date || "").slice(0, 4) });
       return '<article class="trcard"><button type="button" class="tpvid trvid" data-yt="' + esc(x.key) + '" aria-label="Play the trailer for ' + esc(x.title) + '"><img src="https://i.ytimg.com/vi/' + esc(x.key) + '/hqdefault.jpg" alt="" loading="lazy"><span class="tpplay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' + (x.type === "Teaser" ? '<span class="trtag">Teaser</span>' : "") + "</button>" +
-        '<div class="trinfo">' + (x.poster ? '<img class="trpost" src="' + IMG + "w92" + esc(x.poster) + '" alt="" loading="lazy">' : "") + '<div class="trtext"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.title) + '</button><span class="dvwhen">Out ' + esc(dvWhen(x.date)) + '</span><span class="trpub">Trailer ' + esc(ago(x.pub)) + "</span></div>" +
+        '<div class="trinfo">' + (x.poster ? '<button type="button" class="trpostb" data-dvopen="' + x.id + '" aria-label="' + esc(x.title) + ' details"><img class="trpost" src="' + IMG + "w92" + esc(x.poster) + '" alt="" loading="lazy"></button>' : "") + '<div class="trtext"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.title) + '</button><span class="dvwhen">Out ' + esc(dvWhen(x.date)) + '</span><span class="trpub">Trailer ' + esc(ago(x.pub)) + "</span></div>" +
         (m ? '<span class="trmine">' + (m.kind === "watch" ? "On your watchlist" : "In your films") + "</span>" : '<button type="button" class="btn small primary" data-tradd="' + o.i + '">+ Watchlist</button>') + "</div></article>"; }).join("") + "</div>";
 }
 
