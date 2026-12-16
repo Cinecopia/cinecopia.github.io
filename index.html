@@ -2402,6 +2402,11 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .wlfilt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 12px; }
 .wlfilt[hidden] { display: none; }
 .wlfn { font: 600 12px var(--f-mono); color: var(--muted); margin-left: 2px; }
+
+/* a second, plain way out at the bottom of the wheel */
+.whdone { flex: none; margin: 6px 0 auto; padding: 8px 22px; border-radius: 999px; border: 2px solid #eee1d0; background: none; color: #eee1d0; font: 600 13px var(--f-mono); cursor: pointer; }
+#wheelOv .whres { margin-bottom: 0; }
+.whdone:hover { background: #eee1d0; color: #1a0c09; }
 </style>
 
 </head>
@@ -2708,6 +2713,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
     <p class="whnote" id="whNote" aria-live="polite"></p>
     <div class="whwrap"><div class="whpin" aria-hidden="true"></div><div id="whWheel" class="whwheel"></div><button type="button" class="whhub" id="whSpin">SPIN</button></div>
     <div class="whres" id="whRes" aria-live="polite"></div>
+    <button type="button" class="whdone" id="whDone">Close</button>
   </div>
 
   <div class="wrapped" id="wrapped" role="dialog" aria-modal="true" aria-label="Your year in film" hidden>
@@ -4489,7 +4495,7 @@ function openWheel() {
 function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) drawWheel(); }).catch(() => {}); }
 function closeWheel() { $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
 $("wlSpin").addEventListener("click", openWheel);
-$("whClose").addEventListener("click", closeWheel);
+$("whClose").addEventListener("click", closeWheel); $("whDone").addEventListener("click", closeWheel);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden) closeWheel(); });
 $("whSpin").addEventListener("click", () => {
   if (whBusy || !whSlices.length) return; whBusy = true; $("whRes").replaceChildren();
