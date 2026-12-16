@@ -128,6 +128,19 @@ body.modal-open { overflow: hidden; }
 @keyframes mflip { from { opacity: 0; transform: rotateX(90deg); } to { opacity: 1; transform: none; } }
 .mpager .btn { border-radius: 50%; width: 36px; height: 36px; padding: 0; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .mcal.flip * { animation: none; } }
+
+/* clear button for text boxes + the dissolve */
+.inclr { position: fixed; z-index: 60; display: grid; place-items: center; padding: 0; border: 2px solid var(--edge); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 1.5px 1.5px 0 var(--edge); animation: inclrIn .18s ease-out; }
+.inclr[hidden] { display: none; }
+.inclr svg { width: 60%; height: 60%; stroke: currentColor; stroke-width: 3; stroke-linecap: round; fill: none; }
+.inclr:hover { background: var(--ink); color: var(--surface); }
+@keyframes inclrIn { from { transform: scale(.4); opacity: 0; } }
+input.hasclr { padding-right: 40px !important; }
+input[type="search"]::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+input.dissolving { color: transparent !important; animation: dissolveTx .34s ease-in forwards; }
+@keyframes dissolveTx { 0% { text-shadow: 0 0 0 var(--ink); letter-spacing: 0; } 100% { text-shadow: 0 -6px 12px transparent; letter-spacing: .18em; } }
+.speck { position: fixed; z-index: 61; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none; animation: speck .7s ease-out forwards; }
+@keyframes speck { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9263,6 +9276,45 @@ if (hadDraft) setStatus("Picked up where you left off.");
 showView(startTab);
 renderDiary(); renderTaste();
 connect();
+
+/* ---------- Clear (✕) for text boxes: the text dissolves into drifting specks, then the box is empty ---------- */
+var inClr = (function () {
+  var btn = document.createElement("button"); btn.type = "button"; btn.className = "inclr"; btn.hidden = true; btn.setAttribute("aria-label", "Clear");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'; document.body.appendChild(btn);
+  var cur = null, hideT = 0;
+  var ok = function (el) { return el && el.tagName === "INPUT" && /^(text|search|)$/.test(el.getAttribute("type") || "") && !el.readOnly && !el.disabled && !el.closest(".dvq, [data-noclear]") && el.id !== "dvQ"; };
+  var place = function () {
+    if (!cur || !cur.value || !document.contains(cur) || cur.offsetParent === null) { btn.hidden = true; return; }
+    var r = cur.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { btn.hidden = true; return; }
+    var sz = Math.min(28, r.height - 8); btn.style.width = btn.style.height = sz + "px";
+    btn.style.left = (r.right - sz - 7) + "px"; btn.style.top = (r.top + (r.height - sz) / 2) + "px"; btn.hidden = false;
+    cur.classList.add("hasclr");
+  };
+  document.addEventListener("focusin", function (e) { if (ok(e.target)) { clearTimeout(hideT); if (cur && cur !== e.target) cur.classList.remove("hasclr"); cur = e.target; place(); } });
+  document.addEventListener("input", function (e) { if (e.target === cur) place(); });
+  document.addEventListener("focusout", function (e) { if (e.target === cur) hideT = setTimeout(function () { if (document.activeElement !== cur) { btn.hidden = true; if (cur) cur.classList.remove("hasclr"); } }, 180); });
+  addEventListener("scroll", function () { if (!btn.hidden) place(); }, { passive: true, capture: true }); addEventListener("resize", function () { if (!btn.hidden) place(); });
+  btn.addEventListener("pointerdown", function (e) { e.preventDefault(); }); /* keep the keyboard open */
+  btn.addEventListener("click", function () { if (cur) dissolveClear(cur); });
+  return { place: place };
+})();
+function dissolveClear(el, done) {
+  var finish = function () { el.value = ""; el.classList.remove("dissolving"); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); if (done) done(); else el.focus(); inClr.place(); };
+  if (!el.value || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  /* specks rise from where the letters are */
+  var cs = getComputedStyle(el), r = el.getBoundingClientRect(), cv = dissolveClear.cv || (dissolveClear.cv = document.createElement("canvas")).getContext("2d");
+  cv.font = cs.font; var pl = parseFloat(cs.paddingLeft) || 10, tw = Math.min(cv.measureText(el.value).width, r.width - pl - 40), n = Math.max(6, Math.min(18, Math.round(tw / 9)));
+  var cols = ["#c63226", "#c65211", "#df9e0e", "#3e97ad", "#0474a4", cs.color];
+  for (var i = 0; i < n; i++) {
+    var d = document.createElement("i"); d.className = "speck"; d.setAttribute("aria-hidden", "true");
+    d.style.left = (r.left + pl + Math.random() * tw) + "px"; d.style.top = (r.top + r.height / 2 + (Math.random() - .5) * r.height * .35) + "px";
+    d.style.background = cols[i % cols.length]; d.style.setProperty("--dx", ((Math.random() - .5) * 30).toFixed(1) + "px"); d.style.setProperty("--dy", (-14 - Math.random() * 22).toFixed(1) + "px");
+    d.style.animationDelay = (Math.random() * 120).toFixed(0) + "ms"; document.body.appendChild(d); setTimeout(function (x) { x.remove(); }, 760, d);
+  }
+  el.classList.add("dissolving"); setTimeout(finish, 340);
+}
+/* Discover's own search clear dissolves too */
+$("dvQClr").addEventListener("click", function (e) { var q = $("dvQ"); if (!q.value) return; e.stopImmediatePropagation(); dissolveClear(q, function () { q.focus(); }); }, true);
 
 /* ---------- Welcome (5 swipe cards on first sign-in) and the ? help for the current screen ---------- */
 var HELP = {
