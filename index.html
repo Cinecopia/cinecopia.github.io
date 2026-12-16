@@ -2308,9 +2308,9 @@ html:has(.tpsheet) .picker { z-index: 70; }
   :root:not([data-theme="light"])[data-view="settings"] { --vac-text: #e8b896; } }
 :root[data-view] { --head: var(--vac-text); }
 /* the scoring elements keep the theme's own heading colour (yellow in dark mode), whatever the tab accent */
-.elem .ehead .name, .ehead .name { color: #c63226; }
-:root[data-theme="dark"] .ehead .name { color: #df9e0e; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ehead .name { color: #df9e0e; } }
+.elem .ehead .name, .ehead .name, .gutlabel b { color: #c63226; }
+:root[data-theme="dark"] .ehead .name, :root[data-theme="dark"] .gutlabel b { color: #df9e0e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ehead .name, :root:not([data-theme="light"]) .gutlabel b { color: #df9e0e; } }
 .brand { color: #c63226; } :root[data-theme="dark"] .brand { color: #df9e0e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand { color: #df9e0e; } }
 nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--vac) !important; color: var(--vac-ink) !important; transition: background .25s; }
