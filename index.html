@@ -8157,8 +8157,24 @@ async function tmdb(path, params) {
   for (let tries = 0; r.status === 429 && tries < 3; tries++) { await new Promise(res => setTimeout(res, 1200 * (tries + 1))); r = await fetch(url, { headers }); }
   if (r.status === 401) throw { code: "badkey" };
   if (!r.ok) throw { code: "http" };
-  return r.json();
+  const j = await r.json();
+  if (path === "/search/movie" && params && params.query && Array.isArray(j.results)) {
+    /* no exact title on the first page (popular namesakes can fill it): look at the second page too */
+    if (!params.page && j.total_pages > 1 && String(params.query).trim().length >= 3 && searchRank(j.results, params.query).every(r => searchTier(r, params.query))) {
+      try { const j2 = await tmdb(path, Object.assign({}, params, { page: 2 })); const seen = new Set(j.results.map(r => r.id)); j.results = j.results.concat((j2.results || []).filter(r => !seen.has(r.id))); } catch (e) {}
+    }
+    j.results = searchRank(j.results, params.query);
+  }
+  return j;
 }
+/* TMDB ranks title searches by popularity, so "Spider" came back as a row of Spider-Man films with Cronenberg's Spider far down.
+   Exact title matches go first, then titles starting with the words typed; within each group TMDB's own order stays. */
+function searchRank(res, q) {
+  if (!srNorm(q)) return res;
+  return res.map((r, i) => [searchTier(r, q), i, r]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+}
+function srNorm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9\u0590-\u05ff\u0400-\u04ff]+/g, " ").trim().replace(/^the /, ""); }
+function searchTier(r, q) { const t = srNorm(q), a = srNorm(r.title), b = srNorm(r.original_title); if (a === t || b === t) return 0; if ((a + " ").startsWith(t + " ") || (b + " ").startsWith(t + " ")) return 1; return 2; }
 function renderPoster() {
   const F = forms[sys], btn = $("poster"), pp = cleanPoster(F.poster);
   btn.replaceChildren(); btn.classList.toggle("has", !!pp);
