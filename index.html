@@ -2388,6 +2388,12 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
   .tpmid.hasrings .tpring b { font-size: 11px; letter-spacing: 0; white-space: normal; text-align: center; line-height: 1.15; }
   .tpmid.hasrings .tpring small { font-size: 10.5px; }
 }
+
+.rowarr { position: absolute; z-index: 3; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 2px solid var(--edge); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 2px 2px 0 var(--edge); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.rowarr.l { left: 6px; } .rowarr.r { right: 6px; }
+.rowarr[hidden] { display: none; }
+.rowarr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+*:hover > .rowarr, .rowarr:focus-visible { opacity: 1; }
 </style>
 
 </head>
@@ -8701,16 +8707,24 @@ async function wlRelRefresh() {
   if (changed && !$("view-discover").hidden && dv.tab === "find" && !dvQ.trim()) renderFind();
 }
 /* what's coming out in the next 7 days, most popular first */
-/* On a computer: the mouse wheel and click-and-drag scroll the sideways rows (stills, cast, trailers, films like this, out this week) */
+/* On a computer, the sideways rows (stills, cast, trailers, films like this, out this week) scroll with click-and-drag,
+   Shift + wheel or a trackpad, and with ‹ › buttons that show on hover. The plain mouse wheel always scrolls the page:
+   turning it into sideways scrolling stopped the page whenever the pointer passed over a row. */
 (function () {
   var ROW = ".tprow, .dvweek";
-  document.addEventListener("wheel", function (e) {
-    var r = e.target.closest && e.target.closest(ROW); if (!r || e.ctrlKey || r.scrollWidth <= r.clientWidth + 2) return;
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; /* trackpads already scroll sideways */
-    var max = r.scrollWidth - r.clientWidth, d = e.deltaY * (e.deltaMode === 1 ? 32 : 1);
-    if ((d < 0 && r.scrollLeft <= 0) || (d > 0 && r.scrollLeft >= max - 1)) return; /* at either end, let the page scroll */
-    e.preventDefault(); r.scrollLeft += d;
-  }, { passive: false });
+  var arrows = function (r) {
+    if (r._arr || !matchMedia("(hover: hover) and (pointer: fine)").matches) return; r._arr = true;
+    var wrap = r.parentElement; if (getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+    ["l", "r"].forEach(function (side) { var b = document.createElement("button"); b.type = "button"; b.className = "rowarr " + side; b.setAttribute("aria-label", side === "l" ? "Scroll left" : "Scroll right");
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (side === "l" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>';
+      b.addEventListener("click", function (e) { e.stopPropagation(); r.scrollBy({ left: (side === "l" ? -1 : 1) * Math.max(160, r.clientWidth * .8), behavior: "smooth" }); });
+      b._row = r; wrap.appendChild(b); });
+    var upd = function () { var max = r.scrollWidth - r.clientWidth; wrap.querySelectorAll(".rowarr").forEach(function (b) { if (b._row !== r) return;
+      b.hidden = max < 4 || (b.classList.contains("l") ? r.scrollLeft < 4 : r.scrollLeft > max - 4);
+      var rr = r.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); b.style.top = (rr.top - wr.top + rr.height / 2 - 18) + "px"; }); };
+    r.addEventListener("scroll", upd, { passive: true }); upd(); r._upd = upd;
+  };
+  document.addEventListener("mouseover", function (e) { var r = e.target.closest && e.target.closest(ROW); if (r) { arrows(r); if (r._upd) r._upd(); } }, { passive: true });
   var dr = null;
   document.addEventListener("pointerdown", function (e) {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
