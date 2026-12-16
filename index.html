@@ -2322,6 +2322,21 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .row { padding-left: 16px; }
 .setzone { margin-left: 0; margin-right: 0; }
 .setsec > summary { padding-left: 0; padding-right: 0; }
+
+/* Discover · Trailers */
+.trsort { margin-bottom: 12px; }
+.trlist { display: flex; flex-direction: column; gap: 16px; }
+.trcard { background: var(--surface); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: var(--pop); overflow: hidden; }
+.trcard .trvid, .trcard .tpvid.playing { display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; border: 0; border-bottom: 2.5px solid var(--edge); border-radius: 0; }
+.trcard .tpvid.playing iframe { width: 100%; height: 100%; border: 0; display: block; }
+.trtag { position: absolute; left: 10px; top: 10px; padding: 2px 8px; border-radius: 99px; background: #000a; color: #fff; font: 700 11px var(--f-mono); }
+.trinfo { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.trpost { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; border: 1.5px solid var(--edge); flex: none; }
+.trtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trtext .dvname { text-align: left; }
+.trpub { font: 500 12px var(--f-mono); color: var(--muted); }
+.trmine { font: 700 12px var(--f-mono); color: var(--okc); text-align: right; flex: none; max-width: 90px; }
+.dvtrload { padding: 20px 0; text-align: center; }
 </style>
 
 </head>
@@ -2654,6 +2669,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
     <div class="utabs dvtabs" id="dvTabs" role="group" aria-label="Discover sections">
       <button type="button" data-dvt="find" aria-pressed="true">Find</button>
       <button type="button" data-dvt="fy" aria-pressed="false">For you</button>
+      <button type="button" data-dvt="tr" aria-pressed="false">Trailers</button>
       <button type="button" data-dvt="wl" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
       <button type="button" data-dvt="news" aria-pressed="false">News</button>
       <span class="uind" aria-hidden="true"></span>
@@ -2687,6 +2703,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
       <div class="slist" id="wlList"></div>
       <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
     </div>
+    <div id="dvTr" hidden></div>
     <div id="dvNews" hidden></div>
   </section>
 
@@ -8380,7 +8397,7 @@ function dvInd() { uInd($("dvTabs")); }
 })();
 /* swipe sideways anywhere in Discover to move to the next or previous section; rows that scroll sideways keep their own swipe */
 (function () {
-  var sx = 0, sy = 0, ok = false, ORDER = ["find", "fy", "wl", "news"];
+  var sx = 0, sy = 0, ok = false, ORDER = ["find", "fy", "tr", "wl", "news"];
   document.addEventListener("touchstart", function (e) {
     ok = false; var v = $("view-discover"); if (!v || v.hidden || e.touches.length !== 1) return;
     var t = e.target; if (!t.closest || !t.closest("#view-discover") || t.closest(".tprow, .dvweek, .dvchips, .dvrange, .dvnchips, input, select, textarea, .wheelov, .tpsheet, [data-noswipe]")) return;
@@ -8396,8 +8413,8 @@ function dvInd() { uInd($("dvTabs")); }
 function renderDiscover() {
   document.querySelectorAll("#dvTabs [data-dvt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dvt === dv.tab)); });
   dvInd();
-  $("dvFind").hidden = dv.tab !== "find"; $("dvNews").hidden = dv.tab !== "news"; $("dvFy").hidden = dv.tab !== "fy"; $("wlPart").hidden = dv.tab !== "wl";
-  if (dv.tab === "find") renderFind(); else if (dv.tab === "fy") renderFy(); else if (dv.tab === "wl") renderWatchlist(); else renderDvNews();
+  $("dvFind").hidden = dv.tab !== "find"; $("dvNews").hidden = dv.tab !== "news"; $("dvFy").hidden = dv.tab !== "fy"; $("wlPart").hidden = dv.tab !== "wl"; $("dvTr").hidden = dv.tab !== "tr";
+  if (dv.tab === "find") renderFind(); else if (dv.tab === "fy") renderFy(); else if (dv.tab === "wl") renderWatchlist(); else if (dv.tab === "tr") renderDvTr(); else renderDvNews();
   wlRelRefresh();
 }
 function renderFind() {
@@ -8696,6 +8713,11 @@ document.addEventListener("click", function (e) {
     return;
   }
   if ((b = t.closest("#dvNRetry"))) { dvNews = null; renderDvNews(); return; }
+  if ((b = t.closest("[data-trs]"))) { dv.trs = b.dataset.trs; dvSave(); dvTrPaint(); return; }
+  if ((b = t.closest("#dvTrRetry"))) { dvTr = null; renderDvTr(true); return; }
+  if ((b = t.closest("[data-tradd]"))) { var tx = (dvTr || [])[+b.dataset.tradd]; if (tx) { dvAddWatch(dvShape({ id: tx.id, title: tx.title, release_date: tx.date, poster_path: tx.poster, genre_ids: tx.g || [] })); dvTrPaint(); } return; }
+  if ((b = t.closest("#dvTr [data-yt]"))) { var yt = b.dataset.yt; document.querySelectorAll("#dvTr .tpvid.playing").forEach(function (f) { f.outerHTML = f.dataset.back; });
+    var back = b.outerHTML; b.outerHTML = '<div class="tpvid trvid playing" data-back="' + esc(back) + '"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
 });
 document.addEventListener("change", function (e) {
   var t = e.target; if (!t.closest || !t.closest("#view-discover")) return;
@@ -9058,6 +9080,49 @@ function dvFyPaint() {
 }
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
 
+/* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
+var dvTr = null, dvTrAt = 0, dvTrBusy = false;
+try { var trc = JSON.parse(localStorage.getItem("fs-dvtr") || "null"); if (trc && trc.v === 1) { dvTr = trc.items; dvTrAt = trc.at; } } catch (e) {}
+function renderDvTr(force) {
+  var el = $("dvTr"); if (!el) return;
+  if (dvTr && !force && Date.now() - dvTrAt < 6 * 36e5) { dvTrPaint(); return; }
+  if (dvTr) dvTrPaint(); else el.innerHTML = '<p class="tmuted dvtrload">Finding trailers…</p>';
+  if (dvTrBusy || !getKey()) { if (!getKey()) el.innerHTML = '<p class="tmuted">Add your TMDB key in Settings to see trailers.</p>'; return; }
+  dvTrBusy = true;
+  var from = dvDay(1), to = dvDay(365), base = { sort_by: "popularity.desc", include_adult: "false" };
+  Promise.all([1, 2, 3].map(function (pg) { return dvDiscover(from, to, base, pg).catch(function () { return { results: [] }; }); })).then(function (js) {
+    var seen = {}, films = [];
+    js.forEach(function (j) { (j.results || []).forEach(function (r) { if (!seen[r.id] && r.release_date && r.release_date >= from) { seen[r.id] = 1; films.push(r); } }); });
+    films.sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); }); films = films.slice(0, 40);
+    var out = [], q = films.slice();
+    var work = function () { var r = q.shift(); if (!r) return Promise.resolve();
+      return tmdb("/movie/" + r.id + "/videos", { language: "en-US" }).then(function (j) {
+        var v = ((j && j.results) || []).filter(function (x) { return x.site === "YouTube" && /Trailer|Teaser/.test(x.type); })
+          .sort(function (a, b) { return (b.official - a.official) || ((a.type === "Trailer" ? 0 : 1) - (b.type === "Trailer" ? 0 : 1)) || String(b.published_at).localeCompare(String(a.published_at)); })[0];
+        if (v) out.push({ id: r.id, title: r.title || r.original_title, date: r.release_date, poster: r.poster_path || "", pop: r.popularity || 0, g: r.genre_ids || [], key: v.key, name: v.name, type: v.type, pub: (v.published_at || "").slice(0, 10) });
+      }).catch(function () {}).then(work); };
+    return Promise.all([work(), work(), work(), work()]).then(function () {
+      out.sort(function (a, b) { return b.pop - a.pop; });
+      dvTr = out; dvTrAt = Date.now(); try { localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: dvTrAt, items: out })); } catch (e) {}
+    });
+  }).catch(function () { if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">Couldn\'t load trailers. <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
+    .then(function () { dvTrBusy = false; if (dvTr && !$("dvTr").hidden) dvTrPaint(); });
+}
+function dvTrPaint() {
+  var el = $("dvTr"); if (!el || !dvTr) return; var sort = dv.trs || "pop";
+  var list = dvTr.map(function (x, i) { return { x: x, i: i }; });
+  if (sort === "new") list.sort(function (a, b) { return String(b.x.pub).localeCompare(String(a.x.pub)); });
+  else if (sort === "soon") list.sort(function (a, b) { return String(a.x.date).localeCompare(String(b.x.date)); });
+  if (!list.length) { el.innerHTML = '<p class="tmuted">No trailers found right now.</p>'; return; }
+  var ago = function (d) { if (!d) return ""; var n = Math.round((dvParse(today()) - dvParse(d)) / 864e5); return n <= 0 ? "new today" : n === 1 ? "yesterday" : n < 14 ? n + " days ago" : n < 60 ? Math.round(n / 7) + " weeks ago" : dvParse(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
+  el.innerHTML = '<div class="dvsort trsort" role="group" aria-label="Order"><span>Order</span><div class="switch">' + [["pop", "Popular"], ["new", "Newest"], ["soon", "Out soonest"]].map(function (s) {
+      return '<button type="button" data-trs="' + s[0] + '" aria-pressed="' + (sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div>" +
+    '<div class="trlist">' + list.map(function (o) { var x = o.x, m = dvMine({ id: x.id, name: x.title, year: (x.date || "").slice(0, 4) });
+      return '<article class="trcard"><button type="button" class="tpvid trvid" data-yt="' + esc(x.key) + '" aria-label="Play the trailer for ' + esc(x.title) + '"><img src="https://i.ytimg.com/vi/' + esc(x.key) + '/hqdefault.jpg" alt="" loading="lazy"><span class="tpplay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' + (x.type === "Teaser" ? '<span class="trtag">Teaser</span>' : "") + "</button>" +
+        '<div class="trinfo">' + (x.poster ? '<img class="trpost" src="' + IMG + "w92" + esc(x.poster) + '" alt="" loading="lazy">' : "") + '<div class="trtext"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.title) + '</button><span class="dvwhen">Out ' + esc(dvWhen(x.date)) + '</span><span class="trpub">Trailer ' + esc(ago(x.pub)) + "</span></div>" +
+        (m ? '<span class="trmine">' + (m.kind === "watch" ? "On your watchlist" : "In your films") + "</span>" : '<button type="button" class="btn small primary" data-tradd="' + o.i + '">+ Watchlist</button>') + "</div></article>"; }).join("") + "</div>";
+}
+
 /* ---------- A person's page: their films, which you've seen, and your average for them ---------- */
 var tpPCache = {}, tpCurKey = "";
 function tpOpenPerson(pid, push) {
@@ -9382,6 +9447,7 @@ var HELP = {
     find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
     fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
     wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, the time you have, and who you're watching with.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
+    tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
