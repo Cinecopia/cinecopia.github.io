@@ -2313,25 +2313,6 @@ nav.tabs.botnav button[aria-selected="true"] .ic { background: var(--vac) !impor
 html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px color-mix(in srgb, var(--vac) 55%, transparent), 3px 3px 0 var(--edge) !important; }
 .uind { background: var(--vac) !important; }
 .utabs > button[aria-pressed="true"], .utabs > button[aria-selected="true"] { color: var(--vac-ink) !important; }
-
-/* Fewer lines: the main cards keep their bold outline; what sits inside them doesn't need its own.
-   Secondary buttons become soft tinted pills, text boxes get a thin quiet edge, posters lose their frames,
-   and Settings sections are separated by space instead of dashed rules. */
-.btn:not(.primary):not(.festive), .peek, .seg button:not([aria-pressed="true"]) {
-  border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
-.btn:not(.primary):not(.festive):hover, .peek:hover, .seg button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ink) 14%, transparent) !important; }
-.btn.danger:not(.primary) { background: color-mix(in srgb, var(--miss) 12%, transparent) !important; }
-.btn:disabled:not(.primary) { opacity: .45; }
-.field, .tools select, .copybox { border-width: 1.5px !important; border-color: color-mix(in srgb, var(--ink) 22%, transparent) !important; }
-.field:focus, .field:focus-visible, .tools select:focus { border-color: var(--vac, var(--accent)) !important; outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--vac, var(--accent)) 25%, transparent) !important; }
-.entry .eposter, .dvposter, .hpost { border-color: transparent !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--edge) 30%, transparent) !important; }
-.hslot.on .hpost { box-shadow: 0 0 0 2.5px #e3b341 !important; }
-.setsec { border-top: 0 !important; } .setsec + .setsec { margin-top: 4px; }
-.chip:not(.on):not([aria-pressed="true"]) { border-color: transparent !important; box-shadow: none !important; background-color: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
-.chip.on, .chip[aria-pressed="true"] { box-shadow: none !important; }
-.dvchips button:not([aria-pressed="true"]), #wherePick button:not([aria-pressed="true"]), #withPick button:not([aria-pressed="true"]) { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
-.dvchips button[aria-pressed="true"], #wherePick button[aria-pressed="true"], #withPick button[aria-pressed="true"] { box-shadow: none !important; }
-.dvsel select { border-width: 1.5px !important; border-color: color-mix(in srgb, var(--ink) 22%, transparent) !important; box-shadow: none !important; }
 </style>
 
 </head>
