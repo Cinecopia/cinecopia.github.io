@@ -9118,7 +9118,7 @@ async function dvFyLoad(shuffle) {
 function renderFy() { if (!dvFy || !dvFy.gems || !dvFy.v2 || Date.now() - dvFy.at > 864e5) dvFyLoad(false); else dvFyPaint(); }
 function dvFyPaint() {
   /* picks saved before the wording changed: drop the old "your kind of …" ending */
-  if (dvFy) [dvFy.top, dvFy.gems, dvFy.list].forEach(function (l) { (l || []).forEach(function (x) { if (x && x.why) x.why = x.why.replace(/ · your kind of [^·]*/i, "").replace(/^Fits your taste in ([^·]+?)(?=\s*·|$)/i, function (_, g) { return g === "films" ? "Close to the films you rate highest" : "You rate " + g + " highly"; }); }); });
+  if (dvFy) [dvFy.top, dvFy.gems, dvFy.list].forEach(function (l) { (l || []).forEach(function (x) { if (x && x.why) x.why = x.why.replace(/ · your kind of [^·]*?(?=\s*·|$)/i, "").replace(/^Fits your taste in ([^·]+?)(?=\s*·|$)/i, function (_, g) { return g === "films" ? "Close to the films you rate highest" : "You rate " + g + " highly"; }); }); });
   var el = $("dvFy"); if (!el || !dvFy) return;
   var gems = dv.fyt === "gems", list = (gems ? dvFy.gems || [] : dvFy.list).filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
   el.innerHTML = '<div class="switch dvfyt" role="group" aria-label="Which picks"><button type="button" data-fyt="top" aria-pressed="' + !gems + '">Top picks</button><button type="button" data-fyt="gems" aria-pressed="' + gems + '">Hidden gems</button></div>' +
