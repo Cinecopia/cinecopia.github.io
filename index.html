@@ -2674,8 +2674,8 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
     <div class="utabs dvtabs" id="dvTabs" role="group" aria-label="Discover sections">
       <button type="button" data-dvt="find" aria-pressed="true">Find</button>
       <button type="button" data-dvt="fy" aria-pressed="false">For you</button>
-      <button type="button" data-dvt="tr" aria-pressed="false">Trailers</button>
       <button type="button" data-dvt="wl" aria-pressed="false">Watchlist<span class="count" id="subWlCount"></span></button>
+      <button type="button" data-dvt="tr" aria-pressed="false">Trailers</button>
       <button type="button" data-dvt="news" aria-pressed="false">News</button>
       <span class="uind" aria-hidden="true"></span>
     </div>
@@ -8404,7 +8404,7 @@ function dvInd() { uInd($("dvTabs")); }
 })();
 /* swipe sideways anywhere in Discover to move to the next or previous section; rows that scroll sideways keep their own swipe */
 (function () {
-  var sx = 0, sy = 0, ok = false, ORDER = ["find", "fy", "tr", "wl", "news"];
+  var sx = 0, sy = 0, ok = false, ORDER = ["find", "fy", "wl", "tr", "news"]; /* finding films, then yours, then what's coming */
   document.addEventListener("touchstart", function (e) {
     ok = false; var v = $("view-discover"); if (!v || v.hidden || e.touches.length !== 1) return;
     var t = e.target; if (!t.closest || !t.closest("#view-discover") || t.closest(".tprow, .dvweek, .dvchips, .dvrange, .dvnchips, input, select, textarea, .wheelov, .tpsheet, [data-noswipe]")) return;
