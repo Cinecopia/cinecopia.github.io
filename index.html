@@ -2394,6 +2394,14 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .rowarr[hidden] { display: none; }
 .rowarr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 *:hover > .rowarr, .rowarr:focus-visible { opacity: 1; }
+
+/* the wheel's ✕ stays in the corner while the overlay scrolls (a short window used to scroll it out of sight) */
+#wheelOv > #whClose { position: fixed; z-index: 62; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; background: #1a0c09; }
+#wheelOv > #whClose:hover { background: #eee1d0; color: #1a0c09; }
+
+.wlfilt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 12px; }
+.wlfilt[hidden] { display: none; }
+.wlfn { font: 600 12px var(--f-mono); color: var(--muted); margin-left: 2px; }
 </style>
 
 </head>
@@ -2756,6 +2764,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
         <button type="button" class="btn wldir" id="wlDir" aria-label="Sort direction"></button>
         <button type="button" class="wlspin" id="wlSpin"><span class="wsw" aria-hidden="true"><i></i></span><span class="wst">Spin the wheel</span><span class="wsk" aria-hidden="true">✦</span></button>
       </div>
+      <div class="wlfilt" id="wlFilt" hidden></div>
       <div class="wlhead"><div class="wlsum"><p class="shelfcount" id="wlCount"></p></div></div>
       <div class="slist" id="wlList"></div>
       <div class="shelffoot" id="wlFoot" hidden><button type="button" class="btn small" id="wlClear">Clear watchlist</button></div>
@@ -4478,7 +4487,7 @@ function openWheel() {
 }
 /* Letterboxd averages for the watchlist, so slice sizes can use them; redraws once they arrive */
 function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) drawWheel(); }).catch(() => {}); }
-function closeWheel() { if (whBusy) return; $("wheelOv").hidden = true; document.body.style.overflow = ""; }
+function closeWheel() { $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
 $("wlSpin").addEventListener("click", openWheel);
 $("whClose").addEventListener("click", closeWheel);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden) closeWheel(); });
@@ -6702,10 +6711,11 @@ function renderWatchlist() {
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
   const q = normT($("wlSearch").value), sort = $("wlSort").value, up = wlUp(); paintWlDir(); wlNoPoster = 0;
-  let rows = vis.filter(it => !q || normT(it.name).includes(q));
   /* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
   const len = it => { const m = wlMeta(it); return m && m.r ? m.r : 0; };
   const sc = it => { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; };
+  paintWlFilt(vis, len, sc);
+  let rows = vis.filter(it => (!q || normT(it.name).includes(q)) && wlPass(it, len, sc));
   if (sort === "lb") wlLbFetch(rows);
   if (wlNoPoster) setTimeout(ensureWlMeta, 0);
   /* ascending or descending; films with no length, score or date always go last */
@@ -9204,6 +9214,53 @@ document.addEventListener("keydown", function (e) { var m = $("dvMenu"); if (!m)
 addEventListener("scroll", function (e) { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); if (!m || (e.target && e.target.nodeType === 1 && m.contains(e.target))) return; if (b) dvMenuPlace(b, m); else dvMenuClose(); }, { passive: true, capture: true });
 /* the phone keyboard opening (the Director search) resizes the window: move the menu, don't close it */
 addEventListener("resize", function () { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); if (m && b) dvMenuPlace(b, m); });
+/* ---------- Watchlist filters: dropdown pills like the Diary's (genre, decade, length, language, out yet, Letterboxd rating) ---------- */
+var WLF = (function () { try { return Object.assign({ genre: "", dec: "", len: "", lang: "", out: "", lb: "" }, JSON.parse(localStorage.getItem("fs-wlf") || "{}")); } catch (e) { return { genre: "", dec: "", len: "", lang: "", out: "", lb: "" }; } })();
+function wlfSave() { try { localStorage.setItem("fs-wlf", JSON.stringify(WLF)); } catch (e) {} }
+var WLF_LEN = [["short", "Under 1h 45m"], ["mid", "1h 45m – 2h 15m"], ["long", "Over 2h 15m"]];
+var WLF_OUT = [["out", "Out already"], ["soon", "Not out yet"]];
+var WLF_LB = [["4", "4★ and up"], ["3.5", "3.5★ and up"], ["3", "3★ and up"]];
+function wlYear(it) { var m = wlMeta(it); return +(it.year || (m && m.y) || 0); }
+function wlPass(it, len, sc) {
+  if (!WLF) return true; /* (before the filters have loaded during start-up) */
+  var m = wlMeta(it), y = wlYear(it), L = len(it), td = today();
+  if (WLF.genre && !(m && (m.g || []).indexOf(WLF.genre) >= 0)) return false;
+  if (WLF.dec && !(y && String(Math.floor(y / 10) * 10) === WLF.dec)) return false;
+  if (WLF.len && !(L && (WLF.len === "short" ? L < 105 : WLF.len === "mid" ? L >= 105 && L <= 135 : L > 135))) return false;
+  if (WLF.lang && !(m && m.ol === WLF.lang)) return false;
+  if (WLF.out) { var out = it.rel ? it.rel <= td : y ? y < new Date().getFullYear() || y === new Date().getFullYear() && !it.rel : true; if ((WLF.out === "out") !== out) return false; }
+  if (WLF.lb && !(sc(it) >= +WLF.lb)) return false;
+  return true;
+}
+function paintWlFilt(vis, len, sc) {
+  var box = $("wlFilt"); box.hidden = !vis.length || !WLF; box.replaceChildren(); if (!vis.length || !WLF) return;
+  var count = function (arr) { var m = new Map(); arr.forEach(function (k) { if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort(function (a, b) { return b[1] - a[1] || String(a[0]).localeCompare(String(b[0])); }); };
+  var metas = vis.map(wlMeta);
+  var genres = count(metas.flatMap(function (m) { return (m && m.g) || []; })).map(function (e) { return [e[0], e[0] + " (" + e[1] + ")"]; });
+  var decs = count(vis.map(function (it) { var y = wlYear(it); return y ? String(Math.floor(y / 10) * 10) : ""; })).sort(function (a, b) { return b[0] - a[0]; }).map(function (e) { return [e[0], e[0] + "s (" + e[1] + ")"]; });
+  var langs = count(metas.map(function (m) { return m && m.ol; })).map(function (e) { return [e[0], dvLangName(e[0]) + " (" + e[1] + ")"]; });
+  var pill = function (key, label, opts, short) {
+    var cur = WLF[key] || "", hit = opts.filter(function (o) { return o[0] === cur; })[0], b = document.createElement("button"); b.type = "button";
+    var txt = cur ? (short ? short(cur, hit) : String(hit ? hit[1] : cur).replace(/\s*\(\d+\)\s*$/, "")) : label;
+    b.className = "dpill dvpill" + (cur ? " on" : ""); b.dataset.dkey = "wl-" + key; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = label + (cur ? ": " + txt : "");
+    b.innerHTML = '<span></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>'; b.firstChild.textContent = txt;
+    b.addEventListener("click", function () { pillMenu(b, [["", "Any " + label.toLowerCase()]].concat(opts), cur, function (v) { WLF[key] = v; wlfSave(); wlPage = 0; renderWatchlist(); }); });
+    box.appendChild(b);
+  };
+  if (genres.length || WLF.genre) pill("genre", "Genre", genres);
+  if (decs.length || WLF.dec) pill("dec", "Decade", decs, function (v) { return v + "s"; });
+  pill("len", "Length", WLF_LEN, function (v) { return { short: "< 1h 45m", mid: "1h 45m–2h 15m", long: "> 2h 15m" }[v]; });
+  if (langs.length > 1 || WLF.lang) pill("lang", "Language", langs);
+  pill("out", "Released", WLF_OUT);
+  pill("lb", "LB rating", WLF_LB, function (v) { return v + "★+"; });
+  if (Object.keys(WLF).some(function (k) { return WLF[k]; })) {
+    var c = document.createElement("button"); c.type = "button"; c.className = "chipclear"; c.textContent = "Clear filters";
+    c.addEventListener("click", function () { Object.keys(WLF).forEach(function (k) { WLF[k] = ""; }); wlfSave(); wlPage = 0; renderWatchlist(); }); box.appendChild(c);
+    var shown = vis.filter(function (it) { return wlPass(it, len, sc); }).length, n = document.createElement("span"); n.className = "wlfn"; n.textContent = shown + " of " + vis.length; box.appendChild(n);
+  }
+  if (WLF.lb) wlLbFetch(vis);
+  var om = $("dvMenu"); if (om && om.dataset.dkey && om.dataset.dkey.indexOf("wl-") === 0) { var nb = box.querySelector('.dpill[data-dkey="' + om.dataset.dkey + '"]'); if (nb) { nb.setAttribute("aria-expanded", "true"); requestAnimationFrame(function () { dvMenuPlace(nb, om); }); } else dvMenuClose(); }
+}
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
 var dvTr = null, dvTrAt = 0, dvTrBusy = false;
 try { var trc = JSON.parse(localStorage.getItem("fs-dvtr") || "null"); if (trc && trc.v === 1) { dvTr = trc.items; dvTrAt = trc.at; } } catch (e) {}
