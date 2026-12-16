@@ -2365,6 +2365,15 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 .dvmenu button[aria-checked="true"] { font-weight: 800; }
 .dvmenu button[aria-checked="true"]::before { content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--vac, var(--accent)); }
 @media (prefers-reduced-motion: reduce) { .dvmenu { animation: none; } }
+
+/* Diary filters: the same dropdown pills as Discover, wrapping instead of scrolling sideways */
+#diaryChips { display: flex !important; flex-wrap: wrap !important; overflow: visible !important; gap: 6px !important; padding: 2px 0 4px !important; margin: 0 !important; grid-template-columns: none !important; }
+#diaryChips .dvpill { width: auto !important; max-width: 100%; }
+.dvpill.dtoggle { padding-right: 12px; }
+.dvmsearch { margin: 2px 2px 6px; width: auto; font-size: 15px; padding: 8px 10px; }
+.dvmlist { display: flex; flex-direction: column; }
+.dvmgroup { padding: 8px 12px 4px; font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+#dvMenu:has(.dvmsearch) { min-width: 230px; }
 </style>
 
 </head>
@@ -4241,44 +4250,36 @@ function renderDiaryChips() {
   const box = $("diaryChips"), DF = diaryFilter; box.replaceChildren();
   if (!films.length) return;
   const count = arr => { const m = new Map(); arr.forEach(k => m.set(k, (m.get(k) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))); };
-  const chip = (key, label, opts) => {
-    const sel = document.createElement("select"); sel.className = "chip" + (DF[key] ? " on" : ""); sel.setAttribute("aria-label", label);
-    sel.appendChild(new Option(label, ""));
-    const flat = []; opts.forEach(o => { if (o.group) { const og = document.createElement("optgroup"); og.label = o.group; o.items.forEach(([v, t]) => { og.appendChild(new Option(t, v)); flat.push(v); }); sel.appendChild(og); } else { sel.appendChild(new Option(o[1], o[0])); flat.push(o[0]); } });
-    if (DF[key] && !flat.includes(DF[key])) sel.appendChild(new Option(DF[key], DF[key]));
-    sel.value = DF[key];
-    sel.addEventListener("change", () => { DF[key] = sel.value; diaryPage = 0; renderDiary(); });
-    box.appendChild(sel);
+  /* each filter is a dropdown pill (same as Discover's): the set ones show their choice in colour */
+  const flatOf = opts => opts.flatMap(o => o.group ? o.items : [o]);
+  const pill = (key, label, opts, opt2) => {
+    const cur = DF[key] || "", hit = flatOf(opts).find(o => o[0] === cur), b = document.createElement("button"); b.type = "button";
+    const txt = cur ? ((opt2 && opt2.short) ? opt2.short(cur, hit) : String(hit ? hit[1] : cur).replace(/\s*\(\d+\)\s*$/, "")) : label;
+    b.className = "dpill dvpill" + (cur ? " on" : ""); b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = cur ? label + ": " + txt : label;
+    b.innerHTML = '<span></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>'; b.firstChild.textContent = txt;
+    const all = [["", "Any " + label.toLowerCase()]].concat(opts);
+    b.addEventListener("click", () => pillMenu(b, all, cur, v => { DF[key] = v; diaryPage = 0; renderDiary(); }, opt2 && opt2.search));
+    box.appendChild(b);
   };
+  const chip = (key, label, opts) => pill(key, label, opts);
   const years = [...new Set(films.map(f => (f.watched || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
   chip("year", "Year", years.map(y => [y, y]));
   // stars: an exact rating ("=3.5", with how many films have it) or a floor ("3.5" = 3.5★ and up)
   const sc = new Map(); films.filter(isRated).forEach(f => { const v = filmStars(f); sc.set(v, (sc.get(v) || 0) + 1); });
   const exact = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0].filter(v => sc.has(v) || DF.stars === "=" + v).map(v => ["=" + v, `${num(v)}★ (${sc.get(v) || 0})`]);
-  chip("stars", "Stars", [{ group: "Exactly", items: exact }, { group: "And up", items: [4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), `${num(v)}★ and up`]) }]);
+  pill("stars", "Stars", [{ group: "Exactly", items: exact }, { group: "And up", items: [4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(v => [String(v), `${num(v)}★ and up`]) }],
+    { short: v => v[0] === "=" ? num(+v.slice(1)) + "★" : num(+v) + "★+" });
   const genres = count(films.flatMap(f => (metaOf(f) || {}).g || [])).map(([g, c]) => [g, `${g} (${c})`]);
   if (genres.length || DF.genre) chip("genre", "Genre", genres);
   // director: type to search every director in your diary (suggestions show how many of their films you've logged)
   const dirAll = count(films.flatMap(f => (metaOf(f) || {}).d || []));
-  if (dirAll.length || DF.dir) {
-    const wrap = document.createElement("span"); wrap.className = "chipin";
-    const inp = document.createElement("input"); inp.type = "search"; inp.className = "chip" + (DF.dir ? " on" : ""); inp.placeholder = "Director"; inp.value = DF.dir || "";
-    inp.setAttribute("aria-label", "Filter by director"); inp.setAttribute("list", "dirList"); inp.autocomplete = "off"; inp.enterKeyHint = "search";
-    const dl = document.createElement("datalist"); dl.id = "dirList"; dirAll.forEach(([d, c]) => { const o = document.createElement("option"); o.value = d; o.label = `${c} film${c === 1 ? "" : "s"}`; dl.appendChild(o); });
-    const apply = () => { const v = inp.value.trim(), lv = v.toLowerCase();
-      const hit = !v ? "" : (dirAll.find(([d]) => d.toLowerCase() === lv) || dirAll.find(([d]) => d.toLowerCase().includes(lv)) || [null])[0];
-      if (v && !hit) { inp.classList.add("nomatch"); return; }
-      inp.classList.remove("nomatch"); if ((hit || "") === (DF.dir || "")) { inp.value = hit || ""; return; } DF.dir = hit || ""; diaryPage = 0; renderDiary(); };
-    inp.addEventListener("change", apply); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
-    inp.addEventListener("input", () => { inp.classList.remove("nomatch"); if (!inp.value && DF.dir) apply(); else if (dirAll.some(([d]) => d === inp.value)) apply(); });
-    wrap.append(inp, dl); box.appendChild(wrap);
-  }
+  if (dirAll.length || DF.dir) pill("dir", "Director", dirAll.map(([d, c]) => [d, `${d} (${c})`]), { search: "Find a director" });
   const comp = count(films.flatMap(f => Array.isArray(f.with) ? f.with.map(n => n.toLowerCase()) : [])).map(([k, c]) => { const nm = films.flatMap(f => f.with || []).find(n => n.toLowerCase() === k) || k; return [k, `\u2068${nm}\u2069 (${c})`]; });
   if (comp.length || DF.with) chip("with", "With", [["solo", "Solo"], ...comp]);
   const whs = count(films.map(f => cleanWhere(f.where)).filter(Boolean)).map(([k, c]) => [k, `${WHERE[k]} (${c})`]);
   if (whs.length || DF.where) chip("where", "Where", whs);
   if (films.some(isRewatch)) {
-    const t = document.createElement("button"); t.type = "button"; t.className = "chip" + (DF.rw ? " on" : ""); t.textContent = "Rewatched";
+    const t = document.createElement("button"); t.type = "button"; t.className = "dvpill dtoggle" + (DF.rw ? " on" : ""); t.textContent = "Rewatched";
     t.setAttribute("aria-pressed", String(DF.rw)); t.addEventListener("click", () => { DF.rw = !DF.rw; diaryPage = 0; renderDiary(); });
     box.appendChild(t);
   }
@@ -9125,7 +9126,7 @@ function dvFyPaint() {
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
 
 /* the small menu under a filter pill */
-function dvMenuClose() { var m = $("dvMenu"); if (m) m.remove(); document.querySelectorAll(".dvpill[aria-expanded='true']").forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); }
+function dvMenuClose() { var m = $("dvMenu"); if (m) m.remove(); document.querySelectorAll(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']").forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); }
 function dvMenuOpen(btn) {
   var k = btn.dataset.dvmenu, was = btn.getAttribute("aria-expanded") === "true"; dvMenuClose(); if (was) return;
   var list = k === "range" ? DV_RANGE : k === "genre" ? DV_GEN : k === "lang" ? DV_LANG : k === "min" ? DV_MIN : DV_SORTS;
@@ -9135,21 +9136,40 @@ function dvMenuOpen(btn) {
   $("view-discover").appendChild(m); btn.setAttribute("aria-expanded", "true"); dvMenuPlace(btn, m);
   var on = m.querySelector('[aria-checked="true"]') || m.firstChild; if (on) { on.focus({ preventScroll: true }); m.scrollTop = Math.max(0, on.offsetTop - m.clientHeight / 2 + on.offsetHeight / 2); }
 }
+/* a pill's small menu outside Discover: groups of [value, label], optional search box on top */
+function pillMenu(btn, opts, cur, onPick, search) {
+  var was = btn.getAttribute("aria-expanded") === "true"; dvMenuClose(); if (was) return;
+  var m = document.createElement("div"); m.id = "dvMenu"; m.className = "dvmenu"; m.setAttribute("role", "menu");
+  var add = function (box, v, t) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(v === cur)); b.textContent = t; b.dataset.v = v;
+    b.addEventListener("click", function () { dvMenuClose(); onPick(v); }); box.appendChild(b); };
+  var list = document.createElement("div"); list.className = "dvmlist";
+  var paint = function (q) { list.replaceChildren(); q = (q || "").toLowerCase();
+    opts.forEach(function (o) { if (o.group) { var items = o.items.filter(function (x) { return !q || x[1].toLowerCase().indexOf(q) >= 0; }); if (!items.length) return;
+      var h = document.createElement("span"); h.className = "dvmgroup"; h.textContent = o.group; list.appendChild(h); items.forEach(function (x) { add(list, x[0], x[1]); }); }
+      else if (!q || o[1].toLowerCase().indexOf(q) >= 0) add(list, o[0], o[1]); });
+    if (!list.firstChild) { var e = document.createElement("span"); e.className = "dvmgroup"; e.textContent = "No match"; list.appendChild(e); } };
+  if (search) { var inp = document.createElement("input"); inp.type = "search"; inp.className = "field dvmsearch"; inp.placeholder = search; inp.setAttribute("aria-label", search); inp.dataset.noclear = "1";
+    inp.addEventListener("input", function () { paint(inp.value); }); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { var f = list.querySelector("button"); if (f) f.click(); } });
+    m.appendChild(inp); }
+  paint(""); m.appendChild(list); document.body.appendChild(m); btn.setAttribute("aria-expanded", "true"); dvMenuPlace(btn, m);
+  if (search) inp.focus({ preventScroll: true });
+  else { var on = m.querySelector('[aria-checked="true"]') || m.querySelector("button"); if (on) { on.focus({ preventScroll: true }); m.scrollTop = Math.max(0, on.offsetTop - m.clientHeight / 2 + on.offsetHeight / 2); } }
+}
 function dvMenuPlace(btn, m) {
   var r = btn.getBoundingClientRect(), w = m.offsetWidth, left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
   if (r.bottom < 0 || r.top > innerHeight) { dvMenuClose(); return; }
   /* below the pill, or above it when there's more room there */
-  var below = innerHeight - r.bottom - 14, above = r.top - 14 - (($("dvTabs") || {}).getBoundingClientRect ? $("dvTabs").getBoundingClientRect().bottom : 0);
+  var bar = document.querySelector(".view:not([hidden]) .utabs"), below = innerHeight - r.bottom - 14, above = r.top - 14 - (bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0);
   if (below < Math.min(m.offsetHeight, 220) && above > below) { m.style.maxHeight = Math.max(160, above) + "px"; m.style.top = Math.max(8, r.top - 6 - Math.min(m.offsetHeight, above)) + "px"; }
   else { m.style.maxHeight = Math.max(160, below) + "px"; m.style.top = (r.bottom + 6) + "px"; }
   m.style.left = left + "px";
 }
-document.addEventListener("click", function (e) { if ($("dvMenu") && !e.target.closest("#dvMenu, [data-dvmenu]")) dvMenuClose(); }, true);
+document.addEventListener("click", function (e) { if ($("dvMenu") && !e.target.closest("#dvMenu, [data-dvmenu], .dpill")) dvMenuClose(); }, true);
 document.addEventListener("keydown", function (e) { var m = $("dvMenu"); if (!m) return;
-  if (e.key === "Escape") { var b = document.querySelector(".dvpill[aria-expanded='true']"); dvMenuClose(); if (b) b.focus(); }
+  if (e.key === "Escape") { var b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); dvMenuClose(); if (b) b.focus(); }
   else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var it = [].slice.call(m.querySelectorAll("button")), i = it.indexOf(document.activeElement); it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length].focus(); } });
 /* the menu follows its pill while the page scrolls, and closes once the pill has scrolled away */
-addEventListener("scroll", function (e) { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true']"); if (!m || (e.target && e.target.nodeType === 1 && m.contains(e.target))) return; if (b) dvMenuPlace(b, m); else dvMenuClose(); }, { passive: true, capture: true });
+addEventListener("scroll", function (e) { var m = $("dvMenu"), b = document.querySelector(".dvpill[aria-expanded='true'], .dpill[aria-expanded='true']"); if (!m || (e.target && e.target.nodeType === 1 && m.contains(e.target))) return; if (b) dvMenuPlace(b, m); else dvMenuClose(); }, { passive: true, capture: true });
 addEventListener("resize", function () { if ($("dvMenu")) dvMenuClose(); });
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
 var dvTr = null, dvTrAt = 0, dvTrBusy = false;
