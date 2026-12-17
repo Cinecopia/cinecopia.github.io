@@ -693,14 +693,21 @@ html, body { overflow-x: clip; }
 html { background: var(--bg); }
 body {
   color: var(--ink);
-  /* paper: fine grain, faint fibres and soft mottling over a grainy warm gradient */
+  background: transparent; /* the paper lives on a fixed layer below (body::after), so scrolling never repaints it */
+}
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0 0.1 0 0 0 0.24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.18 .42' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.32 0 0 0 0 0.22 0 0 0 0.1 -0.01'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.4 0 0 0 0 0.28 0 0 0 0.35 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
+    url("paper-light.png") 0 0 / 384px 384px,
     radial-gradient(120% 420px at 50% -80px, var(--sun), transparent 70%),
-    linear-gradient(165deg, color-mix(in srgb, var(--peach) 38%, var(--bg)) 0%, var(--bg) 45%, color-mix(in srgb, var(--orng) 13%, var(--bg)) 100%);
-  background-color: var(--bg);
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--peach) 62%, var(--bg)) 0%,
+      color-mix(in srgb, var(--peach) 44%, var(--bg)) 16%,
+      color-mix(in srgb, var(--peach) 24%, var(--bg)) 34%,
+      color-mix(in srgb, var(--peach) 8%, var(--bg)) 50%,
+      color-mix(in srgb, var(--salmon) 10%, var(--bg)) 66%,
+      color-mix(in srgb, var(--salmon) 24%, var(--bg)) 84%,
+      color-mix(in srgb, var(--orng) 26%, var(--bg)) 100%),
+    var(--bg);
 }
 body::before { background: var(--bg); }
 ::selection { background: var(--gold); color: var(--onchip); }
@@ -2422,12 +2429,18 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 nav.tabs.botnav { transform: translateZ(0); backface-visibility: hidden; }
 
 /* paper in the dark */
-html.night body { background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.18 .42' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0 0.68 0 0 0 0.06 -0.01'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.02 0 0 0 0 0.01 0 0 0 0.55 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
+html.night body { background: transparent; }
+html.night body::after { background:
+    url("paper-dark.png") 0 0 / 384px 384px,
     radial-gradient(120% 420px at 50% -80px, var(--sun), transparent 70%),
-    linear-gradient(165deg, color-mix(in srgb, var(--red) 16%, var(--bg)) 0%, var(--bg) 45%, color-mix(in srgb, var(--orng) 9%, var(--bg)) 100%); background-color: var(--bg); }
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--red) 30%, var(--bg)) 0%,
+      color-mix(in srgb, var(--red) 20%, var(--bg)) 18%,
+      color-mix(in srgb, var(--red) 9%, var(--bg)) 38%,
+      var(--bg) 55%,
+      color-mix(in srgb, var(--orng) 9%, var(--bg)) 75%,
+      color-mix(in srgb, var(--orng) 20%, var(--bg)) 100%),
+    var(--bg); }
 </style>
 
 </head>
