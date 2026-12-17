@@ -7219,7 +7219,12 @@ function openSheet(label, build) {
   const x = document.createElement("button"); x.type = "button"; x.className = "shx"; x.textContent = "✕"; x.setAttribute("aria-label", "Close");
   const close = () => { ov.remove(); document.removeEventListener("keydown", esc); if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true }); };
   const esc = e => { if (e.key === "Escape") close(); };
-  x.addEventListener("click", close); ov.addEventListener("click", e => { if (e.target === ov) close(); }); document.addEventListener("keydown", esc);
+  x.addEventListener("click", close); document.addEventListener("keydown", esc);
+  /* the backdrop closes the sheet only for a tap that both started and ended on it, and not in the first moment after opening
+     (a stray click from the tap that opened it was closing film pages straight away) */
+  const born = Date.now(); let downOnOv = false;
+  ov.addEventListener("pointerdown", e => { downOnOv = e.target === ov; });
+  ov.addEventListener("click", e => { if (e.target === ov && downOnOv && Date.now() - born > 400) close(); downOnOv = false; });
   card.appendChild(x); build(card, close); ov.appendChild(card); document.body.appendChild(ov); x.focus({ preventScroll: true });
   return close;
 }
