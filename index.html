@@ -9467,7 +9467,9 @@ async function tpOpenFor(name, year, id) {
   } catch (e) { flashToast("Couldn't reach TMDB"); }
 }
 function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""); tpWantSim = !!sim; tpOpenFor(t.q, t.year, pp && pp.tmdbId); }
-function tpX(o) { return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || "").slice(0, 4), released: o.release_date || "", poster: o.poster_path || "" }; }
+/* the date the film page shows is worked out exactly as on the Find cards (dvOfficial), not TMDB's main date, which can be a festival premiere */
+function tpX(o) { var rel = dvOffPick(o.release_dates && o.release_dates.results, o.original_language) || o.release_date || "";
+  return { id: o.id, name: String(o.title || o.original_title || "Untitled"), year: (o.release_date || rel).slice(0, 4) /* TMDB's year, which the diary and watchlist match on */, released: rel, poster: o.poster_path || "" }; }
 /* the official release: the first cinema or digital release anywhere (a festival premiere doesn't count); "" until that day */
 function tpOut(o) {
   var first = dvOffPick(o.release_dates && o.release_dates.results, o.original_language, o.release_date) || o.release_date || "";
