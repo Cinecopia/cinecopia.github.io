@@ -2422,11 +2422,13 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 
 /* sheets: never cut off at the top. A sheet taller than the window scrolls inside the dark backdrop,
    and the film page can't be nudged up inside itself (clip instead of hidden) */
+@media (hover: hover) and (pointer: fine) { /* computers only: phones keep the sheet as it was (this broke film pages in the installed phone app) */
 .sheetov { overflow-y: auto; place-items: safe center; }
 .sheet.tpsheet { overflow: clip; max-height: min(92vh, 980px, calc(100vh - 32px)); max-height: min(92dvh, 980px, calc(100dvh - 32px)); }
+}
 
 /* own compositor layer for the bottom bar: Chrome on Mac sometimes stopped painting it while scrolling */
-nav.tabs.botnav { transform: translateZ(0); backface-visibility: hidden; }
+@media (hover: hover) and (pointer: fine) { nav.tabs.botnav { transform: translateZ(0); backface-visibility: hidden; } }
 
 /* paper in the dark */
 html.night body { background: transparent; }
