@@ -4465,14 +4465,14 @@ var wlFixQ = {}, wlFixT = null;
 function wlShown() { return !$("view-discover").hidden && dv.tab === "wl"; }
 async function ensureWlMeta() {
   if (whMetaBusy || !getKey() || navigator.onLine === false) return;
-  const todo = wlVisible().filter(it => { const m = wlMeta(it); return META.byTitle[wlKeyT(it)] !== 0 && (!m || (m.r == null) || !m.g || (!m.p && m.ver !== META_VER)); });
+  const todo = wlVisible().filter(it => { const m = wlMeta(it); return META.byTitle[wlKeyT(it)] !== 0 && (!m || (m.r == null) || !m.g || (!m.p && (m.ver !== META_VER || !m.at || Date.now() - m.at > 3 * 864e5))); }); /* no poster yet: ask again every 3 days */
   if (!todo.length) return; whMetaBusy = true; let done = 0, got = 0, last = Date.now();
   const note = () => { if (!$("wheelOv").hidden) $("whNote").textContent = `Looking up your watchlist… ${done} of ${todo.length}`; };
   const one = async it => {
     let id = (cleanPoster(it.poster) || {}).tmdbId || META.byTitle[wlKeyT(it)];
     if (!id) { const d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; META.byTitle[wlKeyT(it)] = id; if (!id) return; }
-    if (META.byId[id] && META.byId[id].ver === META_VER && META.byId[id].r != null) return;
-    META.byId[id] = metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" })); got++;
+    const k0 = META.byId[id]; if (k0 && k0.ver === META_VER && k0.r != null && (k0.p || (k0.at && Date.now() - k0.at < 3 * 864e5))) return;
+    META.byId[id] = Object.assign(metaFromTmdb(await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords" })), { at: Date.now() }); got++;
   };
   const queue = todo.slice();
   const worker = async () => { while (queue.length) { const it = queue.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") { queue.length = 0; } }
@@ -8736,6 +8736,7 @@ function dvAlertsHTML() {
   var al = dvAlerts(); if (!al.length) return "";
   return '<section class="dvsec"><h3>Your watchlist</h3><div class="dvalerts">' + al.map(function (a) {
     var p = cleanPoster(a.it.poster), id = (p && p.tmdbId) || a.it.tmdb || "";
+    if (!p) { var mm = wlMeta(a.it); if (mm && mm.p) p = { path: mm.p }; } /* no saved poster: the one Cinecopia looked up */
     return '<button type="button" class="dvalert ' + a.c + (a.seen ? "" : " new") + '" data-dvopen="' + esc(String(id)) + '" data-dvwl="' + esc(a.it.k) + '">' + (p ? '<img src="' + IMG + "w92" + esc(p.path) + '" alt="">' : "") + "<span><b>" + esc(a.it.name) + "</b><small>" + esc(a.t) + "</small></span></button>";
   }).join("") + "</div></section>";
 }
@@ -8762,7 +8763,7 @@ async function wlRelRefresh() {
     if (!id) { var d = await tmdb("/search/movie", { query: it.name, include_adult: "false", primary_release_year: it.year || undefined }); id = (d.results && d.results[0] && d.results[0].id) || 0; if (!id) { at[it.k] = now; return; } }
     /* the same official date the rest of Discover uses (the US date for English films), not TMDB's earliest date anywhere */
     var m = await tmdb("/movie/" + id, { append_to_response: "release_dates" });
-    got[it.k] = { rel: dvOffPick(m.release_dates && m.release_dates.results, m.original_language, m.release_date) || m.release_date || "", id: id }; at[it.k] = now;
+    got[it.k] = { rel: dvOffPick(m.release_dates && m.release_dates.results, m.original_language, m.release_date) || m.release_date || "", id: id, p: m.poster_path || "" }; at[it.k] = now;
   };
   var q = todo.slice(), w = async function () { while (q.length) { var it = q.shift(); try { await one(it); } catch (e) { if (e && e.code === "badkey") q.length = 0; } } };
   await Promise.all([w(), w(), w(), w()]); wlRelBusy = false;
@@ -8772,6 +8773,8 @@ async function wlRelRefresh() {
   var next = watchlist.map(function (it) {
     var g = got[it.k]; if (!g) return it; var n = Object.assign({}, it);
     if (!n.tmdb) { n.tmdb = g.id; changed = true; }
+    /* upcoming films often get their poster late: save it on the entry when this weekly check finds one */
+    if (g.p && !cleanPoster(it.poster)) { n.poster = { path: g.p, tmdbId: g.id }; if (META.byId[g.id]) META.byId[g.id].p = g.p; changed = true; }
     if (g.rel !== (it.rel || "") || !("rel" in it)) { if ("rel" in it && !fresh) n.relChange = { from: it.rel || "", to: g.rel, at: td }; n.rel = g.rel; changed = true; }
     return n;
   });
