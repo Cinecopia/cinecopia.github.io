@@ -2450,6 +2450,15 @@ html.night body::after { background:
 .dvpophead h3 { margin: 0; }
 .dvpopsw button { font-size: 11.5px; padding: 4px 10px; }
 .dvpopmsg { margin: 4px 0 0; font-size: 13px; }
+
+/* poster palette */
+.tpin.pal { background: linear-gradient(180deg, color-mix(in srgb, var(--palbg) 16%, transparent), transparent 720px); }
+.tpin.pal .tpsec h3 { color: var(--palacc); }
+.tpin.pal .tppills i:not(.dvrate) { background: color-mix(in srgb, var(--palacc) 15%, transparent); color: var(--palacc); }
+.tppal { display: flex; height: 12px; margin: 12px 18px 0; border-radius: 99px; overflow: hidden; border: 2px solid var(--edge); animation: palin .5s ease-out both; }
+.tppal span { min-width: 10px; }
+@keyframes palin { from { opacity: 0; transform: scaleX(.6); } }
+@media (prefers-reduced-motion: reduce) { .tppal { animation: none; } }
 </style>
 
 </head>
@@ -9539,6 +9548,52 @@ function tpCert(o) {
     if (c) return c; }
   return "";
 }
+/* Poster palette: the poster's main colours as a strip under the title, and the page tinted with them
+   (headings, genre pills and a wash at the top). A small copy of the poster is read on a canvas; TMDB's images allow that. */
+var tpPalCache = {};
+function tpPalOf(img) {
+  var W = 36, H = 54, c = document.createElement("canvas"); c.width = W; c.height = H;
+  var g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  var d = g.getImageData(0, 0, W, H).data, B = {};
+  for (var i = 0; i < d.length; i += 4) {
+    var r = d[i], gg = d[i + 1], b = d[i + 2], k = (r >> 4) + "," + (gg >> 4) + "," + (b >> 4), e = B[k] || (B[k] = { n: 0, r: 0, g: 0, b: 0 });
+    e.n++; e.r += r; e.g += gg; e.b += b;
+  }
+  var all = Object.keys(B).map(function (k) { var e = B[k]; return { n: e.n, c: [e.r / e.n, e.g / e.n, e.b / e.n] }; }), tot = W * H;
+  all.forEach(function (e) { var h = tpHsl(e.c); e.s = h[1]; e.l = h[2]; e.w = e.n * (0.35 + e.s * (1 - Math.abs(e.l - 0.5))); });
+  all.sort(function (a, b) { return b.w - a.w; });
+  var pick = [];
+  all.forEach(function (e) {
+    if (pick.length >= 5) return;
+    var near = pick.filter(function (p) { return Math.hypot(p.c[0] - e.c[0], p.c[1] - e.c[1], p.c[2] - e.c[2]) < 58; })[0];
+    if (near) near.n += e.n; else pick.push({ n: e.n, c: e.c, s: e.s, l: e.l });
+  });
+  if (!pick.length) return null;
+  var acc = pick.slice().sort(function (a, b) { return (b.s * Math.sqrt(b.n)) - (a.s * Math.sqrt(a.n)); })[0];
+  pick.sort(function (a, b) { return a.l - b.l; });
+  return { cols: pick.map(function (p) { return { hex: tpHex(p.c), share: p.n / tot }; }), acc: acc.c, grey: acc.s < 0.18 };
+}
+function tpHsl(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = 0, h = 0, d = mx - mn;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [h, Math.min(1, s), l]; }
+function tpHex(c) { return "#" + c.map(function (v) { return ("0" + Math.round(v).toString(16)).slice(-2); }).join(""); }
+function tpPalApply(root, pal) {
+  var tin = root.querySelector(".tpin"); if (!tin || !pal) return;
+  var night = document.documentElement.classList.contains("night"), h = tpHsl(pal.acc);
+  /* headings in the accent colour, kept readable: dark enough on cream, light enough on the dark theme */
+  var acc = "hsl(" + Math.round(h[0]) + " " + Math.round((pal.grey ? h[1] : Math.max(h[1], 0.45)) * 100) + "% " + Math.round((night ? Math.max(h[2], 0.7) : Math.min(h[2], 0.34)) * 100) + "%)";
+  tin.style.setProperty("--palacc", acc); tin.style.setProperty("--palbg", tpHex(pal.acc)); tin.classList.add("pal");
+  var hero = tin.querySelector(".tphero"); if (!hero || tin.querySelector(".tppal")) return;
+  var strip = document.createElement("div"); strip.className = "tppal"; strip.setAttribute("role", "img"); strip.setAttribute("aria-label", "Poster colours");
+  strip.innerHTML = pal.cols.map(function (c) { return '<span style="background:' + c.hex + ";flex:" + Math.max(0.6, Math.sqrt(c.share) * 10).toFixed(2) + '" title="' + c.hex + '"></span>'; }).join("");
+  hero.after(strip);
+}
+function tpPalette(root, pp) {
+  if (tpPalCache[pp]) return tpPalApply(root, tpPalCache[pp]);
+  var im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
+  im.onload = function () { try { var pal = tpPalOf(im); tpPalCache[pp] = pal; if (root.isConnected) tpPalApply(root, pal); } catch (e) {} };
+  im.src = IMG + "w92" + pp;
+}
 function tpPaint(o) {
   var tt = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id; if (tt && !dvImId[o.id]) dvImId[o.id] = tt;
   tpCur = o; tpCurKey = "m:" + o.id; var root = tpCard; root._tp = o;
@@ -9598,7 +9653,7 @@ function tpPaint(o) {
   if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
   h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
   if (pp) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(pp) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
-  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpNews(o, root); dvLbFill();
+  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpNews(o, root); dvLbFill(); if (pp) tpPalette(root, pp);
   if (tpWantSim) { tpWantSim = false; var s = root.querySelector(".tpsimsec"); if (s) setTimeout(function () { root.scrollTo({ top: s.offsetTop - 10, behavior: calm() ? "auto" : "smooth" }); }, 120); }
 }
 function tpNews(o, root) {
