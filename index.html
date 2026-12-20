@@ -2448,7 +2448,6 @@ html.night body::after { background:
 
 .dvpophead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .dvpophead h3 { margin: 0; }
-.dvpopsw button { font-size: 11.5px; padding: 4px 10px; }
 .dvpopmsg { margin: 4px 0 0; font-size: 13px; }
 
 /* poster palette */
@@ -8843,9 +8842,9 @@ function dvWeekLoad() {
 }
 /* Popular this week: a rolling window of the last 7 days, refetched each new day.
    TMDB: its trending list (activity on TMDB). Letterboxd: its "Popular this week" (what members log), read by the news worker,
-   then each film's details from TMDB. The choice is kept in fs-dvpopsrc. */
+   then each film's details from TMDB. */
 var dvPop = null, dvPopErr = "", dvPopBusy = false;
-function dvPopSrc() { try { return localStorage.getItem("fs-dvpopsrc") === "lb" ? "lb" : "tmdb"; } catch (e) { return "tmdb"; } }
+function dvPopSrc() { return "tmdb"; } /* a Letterboxd option was tried, but Letterboxd blocks the worker */
 function dvPopKey() { return dvPopSrc() === "lb" ? "fs-dvpop-lb" : "fs-dvpop"; }
 function dvPopLoad() {
   if (!$("dvPop")) return;
@@ -8870,21 +8869,13 @@ function dvPopPaint() {
   var src = dvPopSrc();
   if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem(dvPopKey()) || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
   var from = dvParse(dvDay(-6)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  var sw = '<div class="switch dvpopsw" role="group" aria-label="Source">' + [["tmdb", "TMDB"], ["lb", "Letterboxd"]].map(function (o) {
-    return '<button type="button" data-popsrc="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
   var body = dvPop && dvPop.length ? '<div class="dvweek">' + dvPop.map(function (x) {
       var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
       return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
     }).join("") + "</div>"
     : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr === "old" ? "Letterboxd's list needs the newest news worker. It installs itself if self-updating is set up; otherwise paste worker/cinecopia-news-worker.js into Cloudflare." : dvPopErr ? "Couldn't load " + (src === "lb" ? "Letterboxd's" : "TMDB's") + " list right now." : dvPop ? "Nothing to show." : "") + "</p>";
-  el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3>" + sw + "</div>" + body + "</section>";
+  el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
 }
-document.addEventListener("click", function (e) {
-  var b = e.target.closest && e.target.closest("[data-popsrc]"); if (!b) return;
-  var v = b.dataset.popsrc; if (v === dvPopSrc()) return;
-  try { localStorage.setItem("fs-dvpopsrc", v); } catch (er) {}
-  dvPop = null; dvPopErr = ""; dvPopBusy = false; dvPopLoad();
-});
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
   var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, pp: dvPosterFor(x, m), wish: m && m.kind === "watch" ? 1 : 0 }; })
