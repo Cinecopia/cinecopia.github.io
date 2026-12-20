@@ -2445,6 +2445,11 @@ html.night body::after { background:
     var(--bg); }
 
 .dvsec h3 .dvsub { font: 500 11px var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 6px; }
+
+.dvpophead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.dvpophead h3 { margin: 0; }
+.dvpopsw button { font-size: 11.5px; padding: 4px 10px; }
+.dvpopmsg { margin: 4px 0 0; font-size: 13px; }
 </style>
 
 </head>
@@ -8434,7 +8439,7 @@ function paintOnline() {
 window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
-var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.13.4";
+var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.20.1";
 var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_SORTS = [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]];
@@ -8826,31 +8831,50 @@ function dvWeekLoad() {
     .then(function (j) { dvWeek = (j.results || []).filter(function (r) { return r.poster_path && r.release_date; }).map(dvShape); dvWeekAt = Date.now(); dvWeekPaint(); })
     .catch(function () { dvWeek = []; dvWeekPaint(); });
 }
-/* Popular this week: TMDB's trending list, a rolling window of the last 7 days that TMDB recounts daily.
-   Kept for the day it was fetched, so each new day brings that day's list (today and the 6 days before). */
-var dvPop = null;
+/* Popular this week: a rolling window of the last 7 days, refetched each new day.
+   TMDB: its trending list (activity on TMDB). Letterboxd: its "Popular this week" (what members log), read by the news worker,
+   then each film's details from TMDB. The choice is kept in fs-dvpopsrc. */
+var dvPop = null, dvPopErr = "", dvPopBusy = false;
+function dvPopSrc() { try { return localStorage.getItem("fs-dvpopsrc") === "lb" ? "lb" : "tmdb"; } catch (e) { return "tmdb"; } }
+function dvPopKey() { return dvPopSrc() === "lb" ? "fs-dvpop-lb" : "fs-dvpop"; }
 function dvPopLoad() {
   if (!$("dvPop")) return;
-  if (!dvPop) try { var c = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (c && c.day === today() && Array.isArray(c.items)) dvPop = c.items; } catch (e) {}
+  var src = dvPopSrc(), key = dvPopKey();
+  if (!dvPop) try { var c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.day === today() && Array.isArray(c.items)) dvPop = c.items; } catch (e) {}
   if (dvPop) return dvPopPaint();
-  if (!getKey()) return;
-  tmdb("/trending/movie/week", { language: "en-US" }).then(function (j) {
-    dvPop = (j.results || []).filter(function (r) { return r.poster_path && !r.adult; }).map(dvShape).slice(0, 20);
-    try { localStorage.setItem("fs-dvpop", JSON.stringify({ day: today(), items: dvPop })); } catch (e) {}
-    dvPopPaint();
-  }).catch(function () {});
+  if (!getKey() || dvPopBusy) return dvPopPaint();
+  dvPopBusy = true; dvPopErr = ""; dvPopPaint();
+  var got = src === "lb"
+    ? fetch(NEWS_URL + "/lbpop").then(function (r) { if (r.status === 404) throw { code: "old" }; if (!r.ok) throw { code: "lb" }; return r.json(); })
+        .then(function (j) { return Promise.all((j.films || []).slice(0, 20).map(function (f) { return tmdb("/movie/" + f.tmdb, { language: "en-US" }).catch(function () { return null; }); })); })
+    : tmdb("/trending/movie/week", { language: "en-US" }).then(function (j) { return j.results || []; });
+  got.then(function (rs) {
+    if (dvPopSrc() !== src) return;
+    dvPop = rs.filter(function (r) { return r && r.poster_path && !r.adult; }).map(dvShape).slice(0, 20);
+    try { localStorage.setItem(key, JSON.stringify({ day: today(), items: dvPop })); } catch (e) {}
+  }).catch(function (e) { if (dvPopSrc() === src) dvPopErr = e && e.code === "old" ? "old" : "fail"; })
+    .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
-  if (dvPop && !dvPop.length) { el.innerHTML = ""; return; }
-  if (dvPop && JSON.parse(localStorage.getItem("fs-dvpop") || "{}").day !== today()) { dvPop = null; dvPopLoad(); return; } /* a new day: a new week */
-  if (!dvPop) return;
+  var src = dvPopSrc();
+  if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem(dvPopKey()) || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
   var from = dvParse(dvDay(-6)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  el.innerHTML = '<section class="dvsec"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3><div class=\"dvweek\">" + dvPop.map(function (x) {
-    var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
-    return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
-  }).join("") + "</div></section>";
+  var sw = '<div class="switch dvpopsw" role="group" aria-label="Source">' + [["tmdb", "TMDB"], ["lb", "Letterboxd"]].map(function (o) {
+    return '<button type="button" data-popsrc="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
+  var body = dvPop && dvPop.length ? '<div class="dvweek">' + dvPop.map(function (x) {
+      var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
+      return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
+    }).join("") + "</div>"
+    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr === "old" ? "Letterboxd's list needs the newest news worker. It installs itself if self-updating is set up; otherwise paste worker/cinecopia-news-worker.js into Cloudflare." : dvPopErr ? "Couldn't load " + (src === "lb" ? "Letterboxd's" : "TMDB's") + " list right now." : dvPop ? "Nothing to show." : "") + "</p>";
+  el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3>" + sw + "</div>" + body + "</section>";
 }
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-popsrc]"); if (!b) return;
+  var v = b.dataset.popsrc; if (v === dvPopSrc()) return;
+  try { localStorage.setItem("fs-dvpopsrc", v); } catch (er) {}
+  dvPop = null; dvPopErr = ""; dvPopBusy = false; dvPopLoad();
+});
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
   var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, pp: dvPosterFor(x, m), wish: m && m.kind === "watch" ? 1 : 0 }; })

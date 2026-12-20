@@ -6,7 +6,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.13.4";
+const WORKER_VERSION = "2026.12.20.1";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
 // Routes (all GET):
@@ -14,6 +14,7 @@ const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
 //   /rt?t=The%20Matrix&y=1999   Rotten Tomatoes critics' score (Tomatometer %) for one film, found through RT's search
 //   /imdb?ids=tt0133093,tt1375666   IMDb ratings (out of 10) and vote counts for up to 25 IMDb ids
+//   /lbpop       Letterboxd's "Popular this week" (a rolling 7 days): up to 20 films with their TMDB ids, most popular first
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -69,6 +70,37 @@ async function lb(url) {
   const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 20), out = {};
   for (let i = 0; i < ids.length; i += 5) { const part = ids.slice(i, i + 5), got = await Promise.all(part.map(lbOne)); part.forEach((id, k) => { out[id] = got[k]; }); }
   return { ratings: out };
+}
+
+/* Letterboxd's popular-this-week list. The list page gives film slugs in order; each film's page names its TMDB id.
+   Only slugs and the TMDB id are read, so small redesigns of the list page don't break it. */
+const LB_UA = { "User-Agent": "Mozilla/5.0 (compatible; Cinecopia/1.0; +https://cinecopia.github.io)" };
+function lbSlugs(x) {
+  const out = [], seen = new Set(), re = /data-(?:film|item|target)-slug="([a-z0-9-]+)"|data-(?:target|film|item)-link="\/film\/([a-z0-9-]+)\/"|href="\/film\/([a-z0-9-]+)\/"/g;
+  let m; while ((m = re.exec(x))) { const s = m[1] || m[2] || m[3]; if (s && !seen.has(s)) { seen.add(s); out.push(s); } }
+  return out;
+}
+async function lbFilm(slug) {
+  try {
+    const r = await fetch("https://letterboxd.com/film/" + slug + "/", { headers: LB_UA, cf: { cacheEverything: true, cacheTtl: 7 * 86400 } });
+    if (!r.ok) return null;
+    const x = await r.text();
+    const id = (x.match(/data-tmdb-id="(\d+)"/) || x.match(/themoviedb\.org\/movie\/(\d+)/) || [])[1];
+    const t = (x.match(/<meta property="og:title" content="([^"]+)"/) || [])[1];
+    return id ? { slug, tmdb: +id, name: t ? ent(t) : "" } : null;
+  } catch (e) { return null; }
+}
+async function lbPop() {
+  let slugs = [];
+  for (const u of ["https://letterboxd.com/films/ajax/popular/this/week/", "https://letterboxd.com/films/popular/this/week/"]) {
+    try { const r = await fetch(u, { headers: LB_UA, cf: { cacheEverything: true, cacheTtl: 6 * 3600 } }); if (r.ok) slugs = lbSlugs(await r.text()); } catch (e) {}
+    if (slugs.length >= 8) break;
+  }
+  slugs = slugs.slice(0, 20);
+  if (!slugs.length) throw Object.assign(new Error("Couldn't read Letterboxd's list"), { status: 502 });
+  const films = [];
+  for (let i = 0; i < slugs.length; i += 5) films.push(...await Promise.all(slugs.slice(i, i + 5).map(lbFilm)));
+  return { films: films.filter(Boolean) };
 }
 
 /* Rotten Tomatoes: its search page lists films with their year and Tomatometer, so the film is matched by title and year */
@@ -149,6 +181,7 @@ async function handle(url, env) {
   if (p === "/lb") return lb(url);
   if (p === "/rt") return rt(url);
   if (p === "/imdb") return imdb(url);
+  if (p === "/lbpop") return lbPop();
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
   if (p === "/selfupdate") return selfUpdate(env);
   if (p === "" || p === "/") return { ok: true, service: "cinecopia-news", version: WORKER_VERSION };
@@ -164,7 +197,7 @@ export default {
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" || p === "/imdb" ? 43200 : 0; /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" || p === "/imdb" ? 43200 : p === "/lbpop" ? 21600 : 0; /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
