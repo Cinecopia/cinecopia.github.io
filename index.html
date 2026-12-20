@@ -2459,6 +2459,48 @@ html.night body::after { background:
 @keyframes palin { from { opacity: 0; transform: scaleX(.6); } }
 @media (prefers-reduced-motion: reduce) { .tppal { animation: none; } }
 
+
+/* Hall of fame: a hand of tickets */
+.hfanbox { margin-top: 6px; }
+.hfan { position: relative; --w: 120px; touch-action: manipulation; }
+.hfan.fanned { cursor: pointer; }
+.hsway { position: absolute; inset: 0; transform-origin: 50% 120%; }
+.hfan.fanned.dealt .hsway { animation: hsway 7s ease-in-out infinite; }
+@keyframes hsway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.htk { position: absolute; left: 0; top: 0; width: var(--w); padding: 0; border: 2.5px solid var(--edge); border-radius: 9px; background: #fbf3dc; color: #2a1512; cursor: pointer; overflow: hidden;
+  transform-origin: 50% 100%; transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0)) translateY(var(--lift, 0px)) scale(var(--sc, 1));
+  transition: transform .62s cubic-bezier(.22, 1.25, .36, 1), box-shadow .3s; box-shadow: 3px 4px 0 var(--edge), 0 10px 24px #0000002e; text-align: left; font: inherit; }
+.hfan.dealing .htk { transform: translate(calc(50% * 0 + var(--tx, 0)), calc(var(--ty, 0) + 260px)) rotate(0deg) scale(.7); transition: none; opacity: 0; }
+.hfan.noanim .htk { transition: none !important; }
+.hfan .htk { opacity: 1; transition-property: transform, box-shadow, opacity; }
+@media (hover: hover) { .hfan.fanned .htk:hover { --lift: -16px; --sc: 1.04; z-index: 30 !important; } .hfan.spread .htk:hover { --lift: -4px; } }
+.htk.sel { --lift: -8px; --sc: 1.03; box-shadow: 0 0 0 3px #e3b341, 3px 6px 0 var(--edge), 0 14px 30px #0000003a; z-index: 30 !important; }
+.htkp { position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; background: #2a1b16; }
+.htkp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.htknone { display: flex; align-items: center; justify-content: center; height: 100%; padding: 8px; text-align: center; color: #fbf3dc; font: 700 13px/1.2 var(--f-display); }
+/* the stub: a perforated tear line with notches, the number and the title */
+.htks { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 7px 9px 8px; border-top: 2px dashed #2a151266; }
+.htks::before, .htks::after { content: ""; position: absolute; top: -8px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--edge); }
+.htks::before { left: -10px; } .htks::after { right: -10px; }
+.htkn { font: 700 9.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: #c63226; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.htkt { font: 800 13px/1.15 var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.htkr { font: 700 10.5px var(--f-mono); color: #b07a12; letter-spacing: 1px; }
+.htk.first { border-color: #b8860b; }
+.htk.first .htks { background: linear-gradient(100deg, #f7e2a6, #fff6d8 45%, #f0cf7a); }
+.htk.empty { background: transparent; border-style: dashed; box-shadow: none; }
+.htk.empty .htkp { background: transparent; display: flex; align-items: center; justify-content: center; }
+.htk.empty .htks { color: var(--muted); border-top-color: transparent; } .htk.empty .htks::before, .htk.empty .htks::after { display: none; }
+/* No. 1: a foil glint that sweeps across now and then, and three twinkles above the hand */
+.hshine { position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 38%, #fff8 46%, #ffffffd0 50%, #fff8 54%, transparent 62%); transform: translateX(-120%); pointer-events: none; mix-blend-mode: soft-light; }
+.hfan.dealt .hshine { animation: hshine 5.5s ease-in-out 1s infinite; }
+@keyframes hshine { 0%, 62% { transform: translateX(-120%); } 82%, 100% { transform: translateX(120%); } }
+.hspark { position: absolute; top: 4px; width: 10px; height: 10px; pointer-events: none; opacity: 0; background: #e3b341; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.hfan.spread .hspark { display: none; }
+.hspark.s0 { left: 22%; } .hspark.s1 { left: 50%; top: -6px; width: 13px; height: 13px; } .hspark.s2 { left: 76%; }
+.hfan.dealt .hspark { animation: hspark 2.8s ease-in-out infinite; } .hspark.s1 { animation-delay: .9s !important; } .hspark.s2 { animation-delay: 1.8s !important; }
+@keyframes hspark { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(.5) rotate(90deg); } }
+.hfanbar { display: flex; justify-content: center; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .htk { transition: none; } .hfan .hsway, .hfan .hshine, .hfan .hspark { animation: none !important; } }
 </style>
 
 </head>
@@ -6305,32 +6347,90 @@ function hofPoster(key, f, name) {
    between velvet curtains, and your six below; tap one to put it on stage, tap the poster on stage for its options */
 let hofHover = -1;
 function hofNameOf(key, f) { const fi = favInfo(); return f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : ""); }
+/* Hall of fame as a hand of tickets: your six fanned like cards, No. 1 on top. They're dealt in when the section
+   first shows; tap the fan to spread them out, tap a ticket for its options, "Fan them" to gather them again. */
+var hofSpread = false, hofDealt = false, hofFanRO = null;
+function hofStill() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function renderHof() {
-  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hofstage";
-  const fv = favorites(); if (!fv[hofCur]) hofCur = 0;
-  const marq = document.createElement("div"); marq.className = "hmarq"; marq.innerHTML = '<div class="hmin"><span class="hnow"></span><b class="hmt"></b><span class="hmsub"></span></div>';
-  const stage = document.createElement("div"); stage.className = "hstage";
-  stage.innerHTML = '<i class="hcur l" aria-hidden="true"></i><i class="hcur r" aria-hidden="true"></i><i class="hspot" aria-hidden="true"></i><button type="button" class="hbig"></button><span class="hstars"></span>';
-  const row = document.createElement("div"); row.className = "hrow";
-  for (let i = 0; i < HOF_MAX; i++) {
+  const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hfanbox";
+  const fv = favorites(); if (!fv.length) hofSpread = true;
+  const fan = document.createElement("div"); fan.className = "hfan" + (hofSpread ? " spread" : " fanned");
+  const sway = document.createElement("div"); sway.className = "hsway"; fan.appendChild(sway);
+  const n = hofSpread ? HOF_MAX : fv.length;
+  for (let i = 0; i < n; i++) {
     const key = fv[i], f = key ? hofFilm(key) : null, name = key ? hofNameOf(key, f) : "", pt = parseTitle(name);
-    const b = document.createElement("button"); b.type = "button"; b.className = "hslot" + (key ? "" : " empty"); b.dataset.i = i;
-    if (!key) { b.innerHTML = `<span class="hpost"><span class="hplus" aria-hidden="true">+</span></span><span class="hname">Add no. ${i + 1}</span>`; b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
-      b.addEventListener("click", () => openHofPick(Math.min(i, fv.length))); }
-    else {
-      const pp = hofPoster(key, f, name), ps = document.createElement("span"); ps.className = "hpost";
-      if (pp) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = IMG + "w185" + pp.path; im.addEventListener("error", () => im.remove()); ps.appendChild(im); }
-      const nb = document.createElement("span"); nb.className = "hno"; nb.textContent = String(i + 1); ps.appendChild(nb);
-      const nm = document.createElement("span"); nm.className = "hname"; nm.textContent = pt.q || name;
-      b.append(ps, nm); b.setAttribute("aria-label", `Number ${i + 1}: ${name}. Put it on stage`);
-      b.addEventListener("click", () => { closeHofPick(); if (hofCur === i) { hofSel = hofSel === i ? -1 : i; paintHofActs(); return; } hofCur = i; hofSel = -1; hofOpen(i); paintHofActs(); });
+    const b = document.createElement("button"); b.type = "button"; b.className = "htk" + (key ? "" : " empty") + (i === 0 && key ? " first" : ""); b.dataset.i = i;
+    b.style.zIndex = String(20 - i);
+    if (!key) {
+      b.innerHTML = `<span class="htkp"><span class="hplus" aria-hidden="true">+</span></span><span class="htks"><span class="htkn">No. ${i + 1}</span><span class="htkt">Add a film</span></span>`;
+      b.setAttribute("aria-label", `Add a film as number ${i + 1}`);
+      b.addEventListener("click", e => { e.stopPropagation(); openHofPick(Math.min(i, fv.length)); });
+    } else {
+      const pp = hofPoster(key, f, name), yr = pt.year || (f && metaOf(f) && metaOf(f).y) || "";
+      b.innerHTML = `<span class="htkp">${pp ? `<img src="${IMG}w342${esc(pp.path)}" alt="" loading="lazy">` : `<span class="htknone">${esc(pt.q || name)}</span>`}${i === 0 ? '<i class="hshine" aria-hidden="true"></i>' : ""}</span>` +
+        `<span class="htks"><span class="htkn">No. ${i + 1}${yr ? ` · ${esc(String(yr))}` : ""}</span><span class="htkt">${esc(pt.q || name)}</span>${f && isRated(f) ? `<span class="htkr">${esc(starTxt(f))}</span>` : ""}</span>`;
+      const im = b.querySelector("img"); if (im) im.addEventListener("error", () => { im.replaceWith(Object.assign(document.createElement("span"), { className: "htknone", textContent: pt.q || name })); });
+      b.setAttribute("aria-label", `Number ${i + 1}: ${name}` + (hofSpread ? ". Options" : ". Spread the tickets"));
+      b.addEventListener("click", e => { e.stopPropagation(); if (!hofSpread) { hofSpreadTo(true); return; } closeHofPick(); hofSel = hofSel === i ? -1 : i; hofCur = i; paintHofActs(); });
     }
-    row.appendChild(b);
+    sway.appendChild(b);
   }
-  stage.querySelector(".hbig").addEventListener("click", () => { if (!favorites()[hofCur]) { openHofPick(0); return; } hofSel = hofSel === hofCur ? -1 : hofCur; paintHofActs(); });
-  grid.append(marq, stage, row);
-  hofBulbs(marq); if (window.ResizeObserver) { if (hofRO) hofRO.disconnect(); hofRO = new ResizeObserver(() => hofBulbs(marq)); hofRO.observe(marq); }
-  hofOpen(hofCur, true); paintHofActs();
+  if (fv.length) for (let k = 0; k < 6 && n === fv.length && fv.length >= 1 && k < 3; k++) { const sp = document.createElement("i"); sp.className = "hspark s" + k; sp.setAttribute("aria-hidden", "true"); sway.appendChild(sp); }
+  fan.addEventListener("click", () => { if (!hofSpread && fv.length) hofSpreadTo(true); });
+  const bar = document.createElement("div"); bar.className = "hfanbar";
+  if (fv.length) { const t = document.createElement("button"); t.type = "button"; t.className = "btn small hfantog"; t.textContent = hofSpread ? "Fan them" : "Spread them";
+    t.addEventListener("click", () => hofSpreadTo(!hofSpread)); bar.appendChild(t); }
+  grid.append(fan, bar);
+  const deal = !hofDealt && !hofSpread && !hofStill(); hofDealt = true;
+  hofLayout(deal);
+  if (window.ResizeObserver) { if (hofFanRO) hofFanRO.disconnect(); let w0 = grid.clientWidth; hofFanRO = new ResizeObserver(() => { if (Math.abs(grid.clientWidth - w0) > 2) { w0 = grid.clientWidth; hofLayout(false); } }); hofFanRO.observe(grid); }
+  paintHofActs();
+}
+function hofSpreadTo(on) {
+  hofSpread = on; if (!on) { hofSel = -1; closeHofPick(); }
+  const fv = favorites(), grid = $("hofGrid"), fan = grid && grid.querySelector(".hfan");
+  /* the same tickets glide between fan and grid; empty slots are added or dropped around them */
+  if (!fan || fv.length === HOF_MAX) {
+    if (fan) { fan.classList.toggle("spread", on); fan.classList.toggle("fanned", !on); grid.querySelectorAll(".htk").forEach((b, i) => b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/\. (Options|Spread the tickets)$/, on ? ". Options" : ". Spread the tickets")));
+      const t = grid.querySelector(".hfantog"); if (t) t.textContent = on ? "Fan them" : "Spread them"; hofLayout(false); paintHofActs(); }
+    else renderHof();
+    return;
+  }
+  renderHof(); /* not all six filled: rebuild (with or without the empty slots), then let the cards travel from the old shape */
+  const g2 = $("hofGrid"), f2 = g2.querySelector(".hfan"); if (hofStill() || !f2) return;
+  f2.classList.toggle("spread", !on); f2.classList.toggle("fanned", on); hofLayout(false, true);
+  void f2.offsetWidth; f2.classList.toggle("spread", on); f2.classList.toggle("fanned", !on); hofLayout(false);
+}
+/* place every ticket: fanned like a hand of cards (No. 1 on the left and on top), or spread in a 3 × 2 grid */
+function hofLayout(deal, instant) {
+  const grid = $("hofGrid"), fan = grid && grid.querySelector(".hfan"); if (!fan) return;
+  const W = grid.clientWidth || 340, cards = [...fan.querySelectorAll(".htk")], spread = fan.classList.contains("spread"), n = cards.length;
+  const cols = W >= 620 ? 6 : 3, gap = 12;
+  const w = spread ? Math.min(150, Math.floor((W - gap * (cols - 1)) / cols)) : Math.min(126, Math.floor(W * 0.32));
+  fan.style.setProperty("--w", w + "px");
+  const h = Math.max(Math.round(w * 1.5) + 50, ...cards.map(c => c.offsetHeight)); /* measured: the stub's height depends on the font */
+  if (spread) {
+    const rows = Math.ceil(n / cols), totalW = cols * w + (cols - 1) * gap, x0 = (W - totalW) / 2;
+    fan.style.height = rows * h + (rows - 1) * gap + 8 + "px";
+    cards.forEach((b, i) => { const c = i % cols, r = Math.floor(i / cols);
+      b.style.setProperty("--tx", x0 + c * (w + gap) + "px"); b.style.setProperty("--ty", r * (h + gap) + 4 + "px"); b.style.setProperty("--rot", "0deg");
+      b.style.transitionDelay = instant ? "0s" : (i * 0.035) + "s"; });
+  } else {
+    /* keep the whole hand inside the panel: tilted cards swing out by about their height × sin(tilt) */
+    const spanDeg = Math.min(W < 500 ? 24 : 30, 6 * (n - 1)), swing = h * Math.sin(spanDeg / 2 * Math.PI / 180);
+    const mid = (n - 1) / 2, step = Math.max(14, Math.min(w * 0.36, (W - w - 2 * swing - 8) / Math.max(1, n - 1)));
+    fan.style.height = h + 46 + "px";
+    cards.forEach((b, i) => { const d = i - mid, rot = n > 1 ? (d / mid || 0) * spanDeg / 2 : 0;
+      b.style.setProperty("--tx", W / 2 - w / 2 + d * step + "px"); b.style.setProperty("--ty", 18 + Math.pow(Math.abs(d), 2) * 3.2 + "px"); b.style.setProperty("--rot", rot.toFixed(2) + "deg");
+      b.style.transitionDelay = instant ? "0s" : (i * 0.025) + "s"; });
+  }
+  if (instant) { fan.classList.add("noanim"); void fan.offsetWidth; requestAnimationFrame(() => fan.classList.remove("noanim")); }
+  if (deal) {
+    /* dealt from below, last ticket first so No. 1 lands on top */
+    fan.classList.add("dealing");
+    cards.forEach((b, i) => { b.style.transitionDelay = ((n - 1 - i) * 0.11 + 0.05) + "s"; });
+    requestAnimationFrame(() => requestAnimationFrame(() => { fan.classList.remove("dealing"); setTimeout(() => { fan.classList.add("dealt"); cards.forEach(b => { b.style.transitionDelay = "0s"; }); }, (n * 0.11 + 0.7) * 1000); }));
+  } else { fan.classList.add("dealt"); clearTimeout(hofLayout.t); hofLayout.t = setTimeout(() => cards.forEach(b => { b.style.transitionDelay = "0s"; }), 900); }
 }
 /* lay the bulbs round the marquee frame at an even spacing that fits its size exactly */
 var hofRO = null, hofBW = 0;
@@ -6364,7 +6464,7 @@ function hofOpen(i, instant) {
 function paintHofActs() {
   const fv = favorites();
   const act = $("hofAct"); act.replaceChildren(); act.hidden = hofSel < 0 || !fv[hofSel];
-  $("hofGrid").querySelectorAll(".hslot").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
+  $("hofGrid").querySelectorAll(".hslot, .htk").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
   const hb = $("hofGrid").querySelector(".hbig"); if (hb) hb.classList.toggle("sel", hofSel >= 0 && hofSel === hofCur);
   if (!act.hidden) {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
@@ -6380,7 +6480,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = n ? `${n} of ${HOF_MAX}. Tap a film to put it on stage, and the poster on stage for options${n < HOF_MAX ? "; tap an empty slot to add one" : ""}.` : "Your six films of all time. Tap a slot to add one from your diary or any film.";
+  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket for its options${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap the tickets to spread them out.`;
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
