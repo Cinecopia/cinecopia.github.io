@@ -9592,7 +9592,10 @@ function tpPalette(root, pp) {
   if (tpPalCache[pp]) return tpPalApply(root, tpPalCache[pp]);
   var im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
   im.onload = function () { try { var pal = tpPalOf(im); tpPalCache[pp] = pal; if (root.isConnected) tpPalApply(root, pal); } catch (e) {} };
-  im.src = IMG + "w92" + pp;
+  /* not the w92 copy the page's wash already loaded without CORS: the browser would reuse that cached copy and refuse to let the canvas read it */
+  var tries = [IMG + "w154" + pp, IMG + "w154" + pp + "?pal=1"];
+  im.onerror = function () { var u = tries.shift(); if (u) im.src = u; };
+  im.src = tries.shift();
 }
 function tpPaint(o) {
   var tt = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id; if (tt && !dvImId[o.id]) dvImId[o.id] = tt;
