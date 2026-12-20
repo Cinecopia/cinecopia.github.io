@@ -2459,6 +2459,18 @@ html.night body::after { background:
 .tppal span { min-width: 10px; }
 @keyframes palin { from { opacity: 0; transform: scaleX(.6); } }
 @media (prefers-reduced-motion: reduce) { .tppal { animation: none; } }
+
+/* reviews on the film page */
+.tprev { padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.tprev:first-of-type { border-top: 0; padding-top: 2px; }
+.tprev header { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.tprev header b { font: 600 14px var(--f-body); }
+.tprevst { color: var(--gold); font-size: 13px; letter-spacing: 1px; }
+.tprev header small { color: var(--muted); font: 500 11px var(--f-mono); margin-left: auto; }
+.tprevtx { margin: 0; font-size: 14.5px; line-height: 1.5; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.tprev.open .tprevtx { -webkit-line-clamp: unset; display: block; }
+.tprevmore { border: 0; background: none; padding: 4px 0 0; color: var(--palacc, var(--muted)); font: 600 12px var(--f-mono); cursor: pointer; box-shadow: none; }
+.tprevall { margin-top: 8px; }
 </style>
 
 </head>
@@ -9508,7 +9520,7 @@ function tpOpen(id, push) {
   if (tpCache[id]) return tpPaint(tpCache[id]);
   tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>';
   var card = tpCard;
-  tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
+  tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids,reviews", include_image_language: "en,null" }).then(function (o) {
     tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
   }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
 }
@@ -9597,6 +9609,26 @@ function tpPalette(root, pp) {
   im.onerror = function () { var u = tries.shift(); if (u) im.src = u; };
   im.src = tries.shift();
 }
+/* Reviews from TMDB's members: the newest three, each folded to a few lines with "More" to open it, and a link to the rest */
+function tpRevText(t) { return String(t || "").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|\*|_|~~|#+ )/g, "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim(); }
+function tpReviewsHTML(o) {
+  var all = ((o.reviews && o.reviews.results) || []).filter(function (r) { return tpRevText(r.content).length > 40; });
+  if (!all.length) return "";
+  all.sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+  var html = all.slice(0, 3).map(function (r) {
+    var ad = r.author_details || {}, rt = typeof ad.rating === "number" ? ad.rating / 2 : null, txt = tpRevText(r.content);
+    var when = r.created_at ? dvParse(r.created_at.slice(0, 10)).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+    var stars = rt == null ? "" : '<span class="tprevst" title="' + rt + ' out of 5">' + "★".repeat(Math.floor(rt)) + (rt % 1 ? "½" : "") + "</span>";
+    return '<article class="tprev"><header><b>' + esc(r.author || ad.username || "Someone") + "</b>" + stars + "<small>" + esc(when) + "</small></header>" +
+      '<p class="tprevtx">' + esc(txt) + "</p>" + (txt.length > 320 ? '<button type="button" class="tprevmore">More</button>' : "") + "</article>";
+  }).join("");
+  var more = (o.reviews.total_results || all.length) > 3 ? '<a class="btn small tprevall" href="https://www.themoviedb.org/movie/' + o.id + '/reviews" target="_blank" rel="noopener">All ' + (o.reviews.total_results || all.length) + " reviews on TMDB ↗</a>" : "";
+  return '<section class="tpsec tprevs"><h3>Reviews</h3>' + html + more + "</section>";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest(".tprevmore"); if (!b) return;
+  var a = b.closest(".tprev"), open = a.classList.toggle("open"); b.textContent = open ? "Less" : "More";
+});
 function tpPaint(o) {
   var tt = (o.external_ids && o.external_ids.imdb_id) || o.imdb_id; if (tt && !dvImId[o.id]) dvImId[o.id] = tt;
   tpCur = o; tpCurKey = "m:" + o.id; var root = tpCard; root._tp = o;
@@ -9635,6 +9667,7 @@ function tpPaint(o) {
   var cast = ((o.credits && o.credits.cast) || []).slice(0, 15);
   if (cast.length) h += sec("Cast", '<div class="tprow tpcast">' + cast.map(function (c) { return '<button type="button" data-tpperson="' + c.id + '">' + (c.profile_path ? '<img src="' + IMG + "w185" + esc(c.profile_path) + '" alt="" loading="lazy">' : '<span class="tpnoface"></span>') + "<b>" + esc(c.name) + "</b><small>" + esc(c.character || "") + "</small></button>"; }).join("") + "</div>");
   h += '<section class="tpsec tpnews" hidden><h3>News</h3><div></div></section>';
+  h += tpReviewsHTML(o);
   var simL = (o.recommendations && o.recommendations.results) || []; if (simL.length < 6) simL = simL.concat((o.similar && o.similar.results) || []);
   var ss = new Set(); simL = simL.filter(function (s) { return s.poster_path && s.id !== o.id && !ss.has(s.id) && ss.add(s.id); }).slice(0, 14);
   if (simL.length) h += sec("Films like this", '<div class="tprow tpsim">' + simL.map(function (s) { return '<button type="button" data-tpsim="' + s.id + '"><img src="' + IMG + "w185" + esc(s.poster_path) + '" alt="" loading="lazy"><b>' + esc(s.title || s.original_title) + "</b><small>" + esc((s.release_date || "").slice(0, 4)) + "</small></button>"; }).join("") + "</div>", "tpsimsec");
