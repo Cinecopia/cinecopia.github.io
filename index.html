@@ -2443,6 +2443,8 @@ html.night body::after { background:
       color-mix(in srgb, var(--orng) 9%, var(--bg)) 75%,
       color-mix(in srgb, var(--orng) 20%, var(--bg)) 100%),
     var(--bg); }
+
+.dvsec h3 .dvsub { font: 500 11px var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 6px; }
 </style>
 
 </head>
@@ -8555,7 +8557,7 @@ function renderFind() {
   /* short labels so all five fit on one line, no sideways scrolling */
   var minShort = dv.min ? dv.min + "★+" : "LB ★";
   var RSHORT = { soon: "Soon", month: "This month", out: "Lately", year: "This year", next: "Next year", any: "Any time", pick: "Dates" };
-  var h = dvAlertsHTML() + '<div id="dvWeek"></div><div class="dvfilt"><div class="dvpills" role="toolbar" aria-label="Filters">' +
+  var h = dvAlertsHTML() + '<div id="dvWeek"></div><div id="dvPop"></div><div class="dvfilt"><div class="dvpills" role="toolbar" aria-label="Filters">' +
     pill("range", RSHORT[dv.range] || lab(DV_RANGE, dv.range), true, "Release: " + lab(DV_RANGE, dv.range)) +
     pill("genre", dv.genre ? lab(DV_GEN, dv.genre) : "Genre", !!dv.genre) +
     pill("lang", dv.lang ? lab(DV_LANG, dv.lang) : "Lang", !!dv.lang, dv.lang ? lab(DV_LANG, dv.lang) : "Language") +
@@ -8564,7 +8566,7 @@ function renderFind() {
     (dv.range === "pick" ? '<div class="dvpick"><label><span>From</span><input class="field" id="dvFrom" type="date" value="' + esc(dv.from) + '"></label><label><span>To</span><input class="field" id="dvTo" type="date" value="' + esc(dv.to) + '"></label></div>' : "") + "</div>" +
     '<div id="dvRes"></div>';
   $("dvBrowse").innerHTML = h;
-  dvLoad(false); dvWeekLoad();
+  dvLoad(false); dvWeekLoad(); dvPopLoad();
 }
 /* Films by date: a film counts when it was first released inside the dates, or when it premiered at a festival up to a year
    earlier and opened in US cinemas inside the dates. Another country's later release, a streaming release or a re-release of
@@ -8703,7 +8705,7 @@ function dvCards(list, src) {
       "</div></article>";
   }).join("") + "</div>";
 }
-function dvRepaint() { dvPaint(); if (dvQ.trim()) dvPaintSearch(); dvWeekPaint(); if (dv.tab === "fy" && dvFy) dvFyPaint(); }
+function dvRepaint() { dvPaint(); if (dvQ.trim()) dvPaintSearch(); dvWeekPaint(); dvPopPaint(); if (dv.tab === "fy" && dvFy) dvFyPaint(); }
 /* search by name: while there's text in the box, only results show (the box itself is never redrawn, so the phone keyboard stays open) */
 function dvPaintSearch() {
   var el = $("dvSearch"), q = dvQ.trim();
@@ -8823,6 +8825,31 @@ function dvWeekLoad() {
   dvDiscover(today(), dvDay(7), { sort_by: "popularity.desc", include_adult: "false" }, 1)
     .then(function (j) { dvWeek = (j.results || []).filter(function (r) { return r.poster_path && r.release_date; }).map(dvShape); dvWeekAt = Date.now(); dvWeekPaint(); })
     .catch(function () { dvWeek = []; dvWeekPaint(); });
+}
+/* Popular this week: TMDB's trending list, a rolling window of the last 7 days that TMDB recounts daily.
+   Kept for the day it was fetched, so each new day brings that day's list (today and the 6 days before). */
+var dvPop = null;
+function dvPopLoad() {
+  if (!$("dvPop")) return;
+  if (!dvPop) try { var c = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (c && c.day === today() && Array.isArray(c.items)) dvPop = c.items; } catch (e) {}
+  if (dvPop) return dvPopPaint();
+  if (!getKey()) return;
+  tmdb("/trending/movie/week", { language: "en-US" }).then(function (j) {
+    dvPop = (j.results || []).filter(function (r) { return r.poster_path && !r.adult; }).map(dvShape).slice(0, 20);
+    try { localStorage.setItem("fs-dvpop", JSON.stringify({ day: today(), items: dvPop })); } catch (e) {}
+    dvPopPaint();
+  }).catch(function () {});
+}
+function dvPopPaint() {
+  var el = $("dvPop"); if (!el) return;
+  if (dvPop && !dvPop.length) { el.innerHTML = ""; return; }
+  if (dvPop && JSON.parse(localStorage.getItem("fs-dvpop") || "{}").day !== today()) { dvPop = null; dvPopLoad(); return; } /* a new day: a new week */
+  if (!dvPop) return;
+  var from = dvParse(dvDay(-6)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  el.innerHTML = '<section class="dvsec"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3><div class=\"dvweek\">" + dvPop.map(function (x) {
+    var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
+    return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
+  }).join("") + "</div></section>";
 }
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
@@ -9698,7 +9725,7 @@ var HELP = {
     year: ["Taste · Your year", "<p>Your year in films: how many, your best, your busiest months, and a recap you can share.</p>"]
   },
   discover: {
-    find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
+    find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Popular this week</b>: the most-watched films of the last 7 days, refreshed every day.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
     fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
     wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, the time you have, and who you're watching with.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
     tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],
