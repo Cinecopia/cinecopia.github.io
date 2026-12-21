@@ -2501,6 +2501,10 @@ html.night body::after { background:
 @keyframes hspark { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(.5) rotate(90deg); } }
 .hfanbar { display: flex; justify-content: center; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .htk { transition: none; } .hfan .hsway, .hfan .hshine, .hfan .hspark { animation: none !important; } }
+
+.tpring.k-pop .rfg { stroke: #c08cff; } .tpring.k-pop b { color: #c9a0ff; }
+.tpring.rpop { cursor: default; }
+.tpring.rpop small { opacity: .85; }
 </style>
 
 </head>
@@ -9150,7 +9154,7 @@ function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
 }
 function dvLbSet(el) { if (el.classList.contains("tpring")) return tpRingSet(el); var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; dvLbSet(el); return el.outerHTML; }
-function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
+function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); document.querySelectorAll("[data-pop]").forEach(tpPopSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
 function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (dvLbOff() || dvLbFail[x.id]) && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
@@ -9240,7 +9244,7 @@ function dvImHTML(id, released, long) {
   if (!released || released > today()) return "";
   var t = document.createElement("i"); t.className = "dvrate dvim"; t.dataset.im = id; if (long) t.dataset.long = "1"; t.innerHTML = dvImTxt(t); return t.outerHTML;
 }
-function dvImPaint() { document.querySelectorAll("[data-im]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvImTxt(el); }); }
+function dvImPaint() { document.querySelectorAll("[data-pop]").forEach(tpPopSet); document.querySelectorAll("[data-im]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvImTxt(el); }); }
 function dvImFill() { clearTimeout(dvImT); dvImT = setTimeout(dvImRun, 90); }
 async function dvImRun() {
   dvImPaint(); if (dvImDown || navigator.onLine === false) return;
@@ -9765,8 +9769,24 @@ function tpNews(o, root) {
 function tpRingsHTML(o) {
   var name = o.title || o.original_title || "", y = (tpOut(o) || "").slice(0, 4), tm = o.vote_count >= 20 ? o.vote_average : "";
   var t = function (attrs, cls) { return '<button type="button" class="tpring ' + cls + '" ' + attrs + "></button>"; };
-  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + "</div>";
+  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + t('data-pop="' + o.id + '" data-pv="' + (+o.popularity || 0) + '" data-vc="' + (+o.vote_count || 0) + '"', "rpop") + "</div>";
   var box = document.createElement("div"); box.innerHTML = h; box.querySelectorAll(".tpring").forEach(tpRingSet); return box.innerHTML;
+}
+/* Popularity ring: all-time reach (how many people rated it: Letterboxd, else IMDb, else TMDB) on a log scale,
+   with this week's buzz underneath (its place in the trending list, or TMDB's activity score in words) */
+function tpPopSet(el) {
+  var id = el.dataset.pop, lb = dvLbGet(id), im = dvImGet(id), vc = +el.dataset.vc || 0, pv = +el.dataset.pv || 0, n = 0, src = "", top = 3e6;
+  if (lb && lb.n) { n = lb.n; src = "Letterboxd"; } else if (im && im.n) { n = im.n; src = "IMDb"; } else if (vc) { n = vc; src = "TMDB"; top = 4e4; }
+  el.className = "tpring rpop" + (n ? " k-pop" : " empty"); if (!n) { el.innerHTML = ""; return; }
+  var sc = top / 3e6, tier = n >= 1e6 * sc ? "Massive" : n >= 2.5e5 * sc ? "Huge" : n >= 5e4 * sc ? "Well known" : n >= 1e4 * sc ? "Known" : n >= 1e3 * sc ? "Cult" : "Hidden gem";
+  var f = Math.max(0.04, Math.min(1, Math.log10(Math.max(1, n)) / Math.log10(top)));
+  var pop = dvPop; if (!pop) try { var pc = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (pc && pc.day === today()) pop = pc.items; } catch (e) {}
+  var rank = pop ? pop.findIndex(function (x) { return String(x.id) === String(id); }) : -1;
+  var buzz = rank >= 0 ? "#" + (rank + 1) + " this week" : pv >= 150 ? "Huge buzz now" : pv >= 50 ? "Big buzz now" : pv >= 15 ? "Some buzz now" : "Quiet this week";
+  var C = 2 * Math.PI * 22;
+  el.setAttribute("aria-label", "Popularity: " + dvCount(n) + " " + src + " ratings, " + tier + ". " + buzz);
+  el.title = dvCount(n) + " ratings on " + src;
+  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + dvCount(n) + "</text></svg><b>" + tier + "</b><small>" + buzz + "</small>";
 }
 function tpRingSet(el) {
   var v = null, max = 1, shown = "", label = "", sub = "", kind = "";
@@ -9775,6 +9795,7 @@ function tpRingSet(el) {
     else if ((dvLbOff() || dvLbFail[el.dataset.lbr] || c) && tm) { v = tm; max = 10; shown = tm.toFixed(1); label = "TMDB"; kind = "tm"; } }
   else if (el.dataset.rt) { var r = dvRtGet(el.dataset.rt); if (r && r.v != null) { v = r.v; max = 100; shown = r.v + "%"; label = "Rotten Tomatoes"; sub = r.v >= 60 ? "Fresh" : "Rotten"; kind = r.v >= 60 ? "rt" : "rt bad"; } }
   else if (el.dataset.im) { var m = dvImGet(el.dataset.im); if (m && m.v != null) { v = m.v; max = 10; shown = (+m.v).toFixed(1); label = "IMDb"; sub = m.n ? dvCount(m.n) + " ratings" : ""; kind = "im"; } }
+  else if (el.dataset.pop) return tpPopSet(el);
   el.className = "tpring " + (el.dataset.lbr ? "rlb" : el.dataset.rt ? "rrt" : "rim") + (kind ? " k-" + kind.replace(" ", " k-") : " empty") + (kind === "lb" ? " lbok" : "");
   if (v == null) { el.innerHTML = ""; return; }
   var C = 2 * Math.PI * 22, f = Math.max(0, Math.min(1, v / max));
