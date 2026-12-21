@@ -9769,7 +9769,7 @@ function tpNews(o, root) {
 function tpRingsHTML(o) {
   var name = o.title || o.original_title || "", y = (tpOut(o) || "").slice(0, 4), tm = o.vote_count >= 20 ? o.vote_average : "";
   var t = function (attrs, cls) { return '<button type="button" class="tpring ' + cls + '" ' + attrs + "></button>"; };
-  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + t('data-pop="' + o.id + '" data-pv="' + (+o.popularity || 0) + '" data-vc="' + (+o.vote_count || 0) + '"', "rpop") + "</div>";
+  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + t('data-pop="' + o.id + '" data-rel="' + esc(tpOut(o) || o.release_date || "") + '" data-pv="' + (+o.popularity || 0) + '" data-vc="' + (+o.vote_count || 0) + '"', "rpop") + "</div>";
   var box = document.createElement("div"); box.innerHTML = h; box.querySelectorAll(".tpring").forEach(tpRingSet); return box.innerHTML;
 }
 /* Popularity ring: all-time reach (how many people rated it: Letterboxd, else IMDb, else TMDB) on a log scale,
@@ -9782,11 +9782,13 @@ function tpPopSet(el) {
   var f = Math.max(0.04, Math.min(1, Math.log10(Math.max(1, n)) / Math.log10(top)));
   var pop = dvPop; if (!pop) try { var pc = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (pc && pc.day === today()) pop = pc.items; } catch (e) {}
   var rank = pop ? pop.findIndex(function (x) { return String(x.id) === String(id); }) : -1;
-  var buzz = rank >= 0 ? "#" + (rank + 1) + " this week" : pv >= 150 ? "Huge buzz now" : pv >= 50 ? "Big buzz now" : pv >= 15 ? "Some buzz now" : "Quiet this week";
+  /* TMDB's activity score runs high for famous older films all the time, so for anything out over a year only a real spike counts */
+  var rel = el.dataset.rel || "", recent = rel && rel >= dvDay(-365);
+  var buzz = rank >= 0 ? "#" + (rank + 1) + " this week" : recent ? (pv >= 150 ? "Huge buzz now" : pv >= 50 ? "Big buzz now" : pv >= 15 ? "Some buzz now" : "Quiet this week") : pv >= 120 ? "Trending again" : "";
   var C = 2 * Math.PI * 22;
-  el.setAttribute("aria-label", "Popularity: " + dvCount(n) + " " + src + " ratings, " + tier + ". " + buzz);
+  el.setAttribute("aria-label", "Popularity " + Math.round(f * 100) + " out of 100: " + dvCount(n) + " " + src + " ratings, " + tier + (buzz ? ". " + buzz : ""));
   el.title = dvCount(n) + " ratings on " + src;
-  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + dvCount(n) + "</text></svg><b>" + tier + "</b><small>" + buzz + "</small>";
+  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + Math.round(f * 100) + "</text></svg><b>" + tier + "</b><small>" + (buzz || "Popularity") + "</small>";
 }
 function tpRingSet(el) {
   var v = null, max = 1, shown = "", label = "", sub = "", kind = "";
