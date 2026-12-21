@@ -9772,23 +9772,21 @@ function tpRingsHTML(o) {
   var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + t('data-pop="' + o.id + '" data-rel="' + esc(tpOut(o) || o.release_date || "") + '" data-pv="' + (+o.popularity || 0) + '" data-vc="' + (+o.vote_count || 0) + '"', "rpop") + "</div>";
   var box = document.createElement("div"); box.innerHTML = h; box.querySelectorAll(".tpring").forEach(tpRingSet); return box.innerHTML;
 }
-/* Popularity ring: all-time reach (how many people rated it: Letterboxd, else IMDb, else TMDB) on a log scale,
-   with this week's buzz underneath (its place in the trending list, or TMDB's activity score in words) */
+/* "Talked about now" ring: only this week's activity counts. TMDB's activity score on a log scale
+   (about 2 = nobody, 400+ = everybody), and films in this week's popular list rank at the top. */
 function tpPopSet(el) {
-  var id = el.dataset.pop, lb = dvLbGet(id), im = dvImGet(id), vc = +el.dataset.vc || 0, pv = +el.dataset.pv || 0, n = 0, src = "", top = 3e6;
-  if (lb && lb.n) { n = lb.n; src = "Letterboxd"; } else if (im && im.n) { n = im.n; src = "IMDb"; } else if (vc) { n = vc; src = "TMDB"; top = 4e4; }
-  el.className = "tpring rpop" + (n ? " k-pop" : " empty"); if (!n) { el.innerHTML = ""; return; }
-  var sc = top / 3e6, tier = n >= 1e6 * sc ? "Massive" : n >= 2.5e5 * sc ? "Huge" : n >= 5e4 * sc ? "Well known" : n >= 1e4 * sc ? "Known" : n >= 1e3 * sc ? "Cult" : "Hidden gem";
-  var f = Math.max(0.04, Math.min(1, Math.log10(Math.max(1, n)) / Math.log10(top)));
+  var id = el.dataset.pop, pv = +el.dataset.pv || 0;
   var pop = dvPop; if (!pop) try { var pc = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (pc && pc.day === today()) pop = pc.items; } catch (e) {}
   var rank = pop ? pop.findIndex(function (x) { return String(x.id) === String(id); }) : -1;
-  /* TMDB's activity score runs high for famous older films all the time, so for anything out over a year only a real spike counts */
-  var rel = el.dataset.rel || "", recent = rel && rel >= dvDay(-365);
-  var buzz = rank >= 0 ? "#" + (rank + 1) + " this week" : recent ? (pv >= 150 ? "Huge buzz now" : pv >= 50 ? "Big buzz now" : pv >= 15 ? "Some buzz now" : "Quiet this week") : pv >= 120 ? "Trending again" : "";
-  var C = 2 * Math.PI * 22;
-  el.setAttribute("aria-label", "Popularity " + Math.round(f * 100) + " out of 100: " + dvCount(n) + " " + src + " ratings, " + tier + (buzz ? ". " + buzz : ""));
-  el.title = dvCount(n) + " ratings on " + src;
-  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + Math.round(f * 100) + "</text></svg><b>" + tier + "</b><small>" + (buzz || "Popularity") + "</small>";
+  if (!pv && rank < 0) { el.className = "tpring rpop empty"; el.innerHTML = ""; return; }
+  var sc = Math.round(Math.max(0, Math.min(100, (Math.log10(Math.max(pv, 1)) - Math.log10(2)) / (Math.log10(400) - Math.log10(2)) * 100)));
+  if (rank >= 0) sc = Math.max(sc, 99 - rank);
+  var word = sc >= 85 ? "Huge buzz" : sc >= 70 ? "Big buzz" : sc >= 55 ? "Some buzz" : sc >= 35 ? "Quiet" : "Very quiet";
+  el.className = "tpring rpop k-pop";
+  var C = 2 * Math.PI * 22, f = Math.max(0.03, sc / 100);
+  el.setAttribute("aria-label", "Talked about now: " + sc + " out of 100, " + word + (rank >= 0 ? ", number " + (rank + 1) + " this week" : ""));
+  el.title = "How much people are looking at this film this week (TMDB activity)";
+  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + sc + "</text></svg><b>" + word + "</b><small>" + (rank >= 0 ? "#" + (rank + 1) + " this week" : "Talked about now") + "</small>";
 }
 function tpRingSet(el) {
   var v = null, max = 1, shown = "", label = "", sub = "", kind = "";
