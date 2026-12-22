@@ -2502,9 +2502,6 @@ html.night body::after { background:
 .hfanbar { display: flex; justify-content: center; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .htk { transition: none; } .hfan .hsway, .hfan .hshine, .hfan .hspark { animation: none !important; } }
 
-.tpring.k-pop .rfg { stroke: #c08cff; } .tpring.k-pop b { color: #c9a0ff; }
-.tpring.rpop { cursor: default; }
-.tpring.rpop small { opacity: .85; }
 </style>
 
 </head>
@@ -9154,7 +9151,7 @@ function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
 }
 function dvLbSet(el) { if (el.classList.contains("tpring")) return tpRingSet(el); var h = dvRateTxt(el); el.innerHTML = h; el.classList.toggle("lbok", h.indexOf("lbw") >= 0); }
 function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id + '" data-tm="' + (tm || "") + '"' + (long ? ' data-long="1"' : "") + "></i>"; var t = document.createElement("div"); t.innerHTML = h; var el = t.firstChild; dvLbSet(el); return el.outerHTML; }
-function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); document.querySelectorAll("[data-pop]").forEach(tpPopSet); }
+function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
 function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (dvLbOff() || dvLbFail[x.id]) && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
@@ -9244,7 +9241,7 @@ function dvImHTML(id, released, long) {
   if (!released || released > today()) return "";
   var t = document.createElement("i"); t.className = "dvrate dvim"; t.dataset.im = id; if (long) t.dataset.long = "1"; t.innerHTML = dvImTxt(t); return t.outerHTML;
 }
-function dvImPaint() { document.querySelectorAll("[data-pop]").forEach(tpPopSet); document.querySelectorAll("[data-im]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvImTxt(el); }); }
+function dvImPaint() { document.querySelectorAll("[data-im]").forEach(function (el) { if (el.classList.contains("tpring")) return tpRingSet(el); el.innerHTML = dvImTxt(el); }); }
 function dvImFill() { clearTimeout(dvImT); dvImT = setTimeout(dvImRun, 90); }
 async function dvImRun() {
   dvImPaint(); if (dvImDown || navigator.onLine === false) return;
@@ -9769,24 +9766,8 @@ function tpNews(o, root) {
 function tpRingsHTML(o) {
   var name = o.title || o.original_title || "", y = (tpOut(o) || "").slice(0, 4), tm = o.vote_count >= 20 ? o.vote_average : "";
   var t = function (attrs, cls) { return '<button type="button" class="tpring ' + cls + '" ' + attrs + "></button>"; };
-  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + t('data-pop="' + o.id + '" data-rel="' + esc(tpOut(o) || o.release_date || "") + '" data-pv="' + (+o.popularity || 0) + '" data-vc="' + (+o.vote_count || 0) + '"', "rpop") + "</div>";
+  var h = '<div class="tprings">' + t('data-lbr="' + o.id + '" data-tm="' + tm + '" data-long="1"', "rlb") + t('data-rt="' + o.id + '" data-t="' + esc(name) + '" data-y="' + y + '" data-long="1"', "rrt") + t('data-im="' + o.id + '" data-long="1"', "rim") + "</div>";
   var box = document.createElement("div"); box.innerHTML = h; box.querySelectorAll(".tpring").forEach(tpRingSet); return box.innerHTML;
-}
-/* "Talked about now" ring: only this week's activity counts. TMDB's activity score on a log scale
-   (about 2 = nobody, 400+ = everybody), and films in this week's popular list rank at the top. */
-function tpPopSet(el) {
-  var id = el.dataset.pop, pv = +el.dataset.pv || 0;
-  var pop = dvPop; if (!pop) try { var pc = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (pc && pc.day === today()) pop = pc.items; } catch (e) {}
-  var rank = pop ? pop.findIndex(function (x) { return String(x.id) === String(id); }) : -1;
-  if (!pv && rank < 0) { el.className = "tpring rpop empty"; el.innerHTML = ""; return; }
-  var sc = Math.round(Math.max(0, Math.min(100, (Math.log10(Math.max(pv, 1)) - Math.log10(2)) / (Math.log10(400) - Math.log10(2)) * 100)));
-  if (rank >= 0) sc = Math.max(sc, 99 - rank);
-  var word = sc >= 85 ? "Huge buzz" : sc >= 70 ? "Big buzz" : sc >= 55 ? "Some buzz" : sc >= 35 ? "Quiet" : "Very quiet";
-  el.className = "tpring rpop k-pop";
-  var C = 2 * Math.PI * 22, f = Math.max(0.03, sc / 100);
-  el.setAttribute("aria-label", "Talked about now: " + sc + " out of 100, " + word + (rank >= 0 ? ", number " + (rank + 1) + " this week" : ""));
-  el.title = "How much people are looking at this film this week (TMDB activity)";
-  el.innerHTML = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rbg"/><circle cx="28" cy="28" r="22" class="rfg" stroke-dasharray="' + (C * f).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">' + sc + "</text></svg><b>" + word + "</b><small>" + (rank >= 0 ? "#" + (rank + 1) + " this week" : "Talked about now") + "</small>";
 }
 function tpRingSet(el) {
   var v = null, max = 1, shown = "", label = "", sub = "", kind = "";
@@ -9795,7 +9776,6 @@ function tpRingSet(el) {
     else if ((dvLbOff() || dvLbFail[el.dataset.lbr] || c) && tm) { v = tm; max = 10; shown = tm.toFixed(1); label = "TMDB"; kind = "tm"; } }
   else if (el.dataset.rt) { var r = dvRtGet(el.dataset.rt); if (r && r.v != null) { v = r.v; max = 100; shown = r.v + "%"; label = "Rotten Tomatoes"; sub = r.v >= 60 ? "Fresh" : "Rotten"; kind = r.v >= 60 ? "rt" : "rt bad"; } }
   else if (el.dataset.im) { var m = dvImGet(el.dataset.im); if (m && m.v != null) { v = m.v; max = 10; shown = (+m.v).toFixed(1); label = "IMDb"; sub = m.n ? dvCount(m.n) + " ratings" : ""; kind = "im"; } }
-  else if (el.dataset.pop) return tpPopSet(el);
   el.className = "tpring " + (el.dataset.lbr ? "rlb" : el.dataset.rt ? "rrt" : "rim") + (kind ? " k-" + kind.replace(" ", " k-") : " empty") + (kind === "lb" ? " lbok" : "");
   if (v == null) { el.innerHTML = ""; return; }
   var C = 2 * Math.PI * 22, f = Math.max(0, Math.min(1, v / max));
