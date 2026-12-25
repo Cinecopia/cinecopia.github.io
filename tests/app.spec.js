@@ -469,11 +469,15 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
     expect(url.searchParams.get("apikey")).toBe("good-key");
     if (url.pathname === "/user") return reply(200, { username: "sample" });
     expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
-    bodies.push(new URLSearchParams(req.postData()).getAll("ids"));
-    return reply(200, [{ ids: { tmdb: 501 }, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { ids: { tmdb: 503 }, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+    const ids = new URLSearchParams(req.postData()).getAll("ids");
+    if (ids.join() === "603") return reply(200, [{ id: 603, ratings: [{ source: "letterboxd", value: 8.4, score: 84 }] }]); // the test film when a key is saved
+    bodies.push(ids);
+    return reply(200, [{ id: 501, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { id: 502, ratings: [{ source: "letterboxd", value: 7, score: null }] }, { id: 503, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
   });
+  // a "no rating" saved by the version that misread the answers is asked for again
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 1 } })));
   await openWatchlist(page);
-  await page.locator("#settingsBtn, [data-view=settings]").first().click();
+  await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
   await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
   await page.locator("#mdbKey").fill("bad-key");
@@ -482,12 +486,13 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
   expect(await page.evaluate(() => mdbKey())).toBe("");
   await page.locator("#mdbKey").fill(" good-key ");
   await page.locator("#mdbSave").click();
-  await expect(page.locator("#mdbMsg")).toContainText("Saved on this device");
+  await expect(page.locator("#mdbMsg")).toContainText("Test: The Matrix has ★ 4.2");
   await expect(page.locator("#sumMdb")).toHaveText("On, with your MDBList key");
   await tabs(page).locator('[data-view="discover"]').click();
   const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
   await expect(rate(501)).toContainText("4.1");
   await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(502)).toContainText("3.5");
   await expect(rate(503)).toContainText("TMDB");
   const ids = bodies.flat();
   expect(ids).toEqual(expect.arrayContaining(["501", "502", "503", "504"]));
@@ -502,6 +507,16 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
     return { out, got, gone };
   });
   expect(sent).toEqual({ out: [{ mdbKey: "good-key" }], got: "from-account", gone: "" });
+});
+
+test("saving a key says why when no rating comes back", async ({ page }) => {
+  await openApp(page);
+  await page.route("https://api.mdblist.com/tmdb/movie/**", route => route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 9, ratings: [] }]) }));
+  await page.locator("#tab-settings").click();
+  await page.locator("#secMdb summary").click();
+  await page.locator("#mdbKey").fill("good-key");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("(an answer Cinecopia can't read)");
 });
 
 test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {

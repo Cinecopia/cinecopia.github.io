@@ -9398,7 +9398,7 @@ function dvNewsCheck() {
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
-function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m === 1 && !c.r) && /* m 1 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
 function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
@@ -9437,7 +9437,10 @@ $("mdbSave").addEventListener("click", async function () {
   btn.disabled = true; msg.textContent = "Checking your key…";
   try {
     var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
-    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; msg.textContent = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices."; }
+    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; var saved = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices.";
+      /* try one film everyone has rated, so a problem shows here and not as missing ratings */
+      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "the browser couldn't reach it" : e.message === "http 429" ? "today's requests are used up" : e.message === "answer" ? "an answer Cinecopia can't read" : e.message; return 0; });
+      msg.textContent = saved + (t ? " Test: The Matrix has ★ " + t.toFixed(1) + " on Letterboxd." : " But MDBList didn't send a Letterboxd rating for the test film, The Matrix (" + why + ")."); }
     else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
   } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
   btn.disabled = false;
@@ -9451,12 +9454,15 @@ function mdbFetch(chunk) {
     if (!r.ok) throw new Error("http " + r.status); return r.json();
   }).then(function (list) {
     if (!Array.isArray(list)) throw new Error("answer");
-    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 1 }; });
+    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 2 }; }); var known = 0;
     list.forEach(function (x) {
-      var id = x && String((x.ids && x.ids.tmdb) || x.tmdbid || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
+      var id = x && String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
       /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
-      if (out[id] && l && l.score > 0) out[id] = { r: Math.round(l.score * 5) / 100, n: +l.votes || 0, m: 1 };
+      if (!out[id]) return; known++;
+      var r = l && (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0);
+      if (r) out[id] = { r: Math.round(r * 100) / 100, n: +l.votes || 0, m: 2 };
     });
+    if (list.length && !known) throw new Error("answer"); /* films it wasn't asked for: don't take that as "no rating" */
     return { ratings: out };
   });
 }
@@ -9472,7 +9478,7 @@ function dvLbEnsure(ids) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
     return (mdb ? mdbFetch(chunk) : fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
-      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = 1; delete dvLbFail[id]; } else dvLbFail[id] = now; });
+      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = g.m; delete dvLbFail[id]; } else dvLbFail[id] = now; });
     }).catch(function (e) { var now = Date.now(); chunk.forEach(function (id) { dvLbAsk.delete(id); dvLbFail[id] = now; }); if (e instanceof TypeError) dvLbDownAt = now; /* network error: the worker can't be reached */ });
   };
   var q = parts.slice(), w = async function () { while (q.length && !dvLbOff()) { await one(q.shift()); dvLbPaint(); } };

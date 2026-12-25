@@ -126,7 +126,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
-    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). Each film in the answer carries its TMDB id as `id`. The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
     - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
     - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
@@ -171,7 +171,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 284991a. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 61170d5. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -9578,7 +9578,7 @@ function dvNewsCheck() {
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
-function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m === 1 && !c.r) && /* m 1 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
 function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
@@ -9617,7 +9617,10 @@ $("mdbSave").addEventListener("click", async function () {
   btn.disabled = true; msg.textContent = "Checking your key…";
   try {
     var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
-    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; msg.textContent = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices."; }
+    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; var saved = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices.";
+      /* try one film everyone has rated, so a problem shows here and not as missing ratings */
+      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "the browser couldn't reach it" : e.message === "http 429" ? "today's requests are used up" : e.message === "answer" ? "an answer Cinecopia can't read" : e.message; return 0; });
+      msg.textContent = saved + (t ? " Test: The Matrix has ★ " + t.toFixed(1) + " on Letterboxd." : " But MDBList didn't send a Letterboxd rating for the test film, The Matrix (" + why + ")."); }
     else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
   } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
   btn.disabled = false;
@@ -9631,12 +9634,15 @@ function mdbFetch(chunk) {
     if (!r.ok) throw new Error("http " + r.status); return r.json();
   }).then(function (list) {
     if (!Array.isArray(list)) throw new Error("answer");
-    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 1 }; });
+    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 2 }; }); var known = 0;
     list.forEach(function (x) {
-      var id = x && String((x.ids && x.ids.tmdb) || x.tmdbid || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
+      var id = x && String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
       /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
-      if (out[id] && l && l.score > 0) out[id] = { r: Math.round(l.score * 5) / 100, n: +l.votes || 0, m: 1 };
+      if (!out[id]) return; known++;
+      var r = l && (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0);
+      if (r) out[id] = { r: Math.round(r * 100) / 100, n: +l.votes || 0, m: 2 };
     });
+    if (list.length && !known) throw new Error("answer"); /* films it wasn't asked for: don't take that as "no rating" */
     return { ratings: out };
   });
 }
@@ -9652,7 +9658,7 @@ function dvLbEnsure(ids) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
     return (mdb ? mdbFetch(chunk) : fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
-      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = 1; delete dvLbFail[id]; } else dvLbFail[id] = now; });
+      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = g.m; delete dvLbFail[id]; } else dvLbFail[id] = now; });
     }).catch(function (e) { var now = Date.now(); chunk.forEach(function (id) { dvLbAsk.delete(id); dvLbFail[id] = now; }); if (e instanceof TypeError) dvLbDownAt = now; /* network error: the worker can't be reached */ });
   };
   var q = parts.slice(), w = async function () { while (q.length && !dvLbOff()) { await one(q.shift()); dvLbPaint(); } };
@@ -10526,7 +10532,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v22";
+const VERSION = "cinecopia-v23";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11069,7 +11075,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
-    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). Each film in the answer carries its TMDB id as `id`. The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
     - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
     - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
@@ -11587,11 +11593,15 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
     expect(url.searchParams.get("apikey")).toBe("good-key");
     if (url.pathname === "/user") return reply(200, { username: "sample" });
     expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
-    bodies.push(new URLSearchParams(req.postData()).getAll("ids"));
-    return reply(200, [{ ids: { tmdb: 501 }, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { ids: { tmdb: 503 }, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+    const ids = new URLSearchParams(req.postData()).getAll("ids");
+    if (ids.join() === "603") return reply(200, [{ id: 603, ratings: [{ source: "letterboxd", value: 8.4, score: 84 }] }]); // the test film when a key is saved
+    bodies.push(ids);
+    return reply(200, [{ id: 501, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { id: 502, ratings: [{ source: "letterboxd", value: 7, score: null }] }, { id: 503, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
   });
+  // a "no rating" saved by the version that misread the answers is asked for again
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 1 } })));
   await openWatchlist(page);
-  await page.locator("#settingsBtn, [data-view=settings]").first().click();
+  await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
   await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
   await page.locator("#mdbKey").fill("bad-key");
@@ -11600,12 +11610,13 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
   expect(await page.evaluate(() => mdbKey())).toBe("");
   await page.locator("#mdbKey").fill(" good-key ");
   await page.locator("#mdbSave").click();
-  await expect(page.locator("#mdbMsg")).toContainText("Saved on this device");
+  await expect(page.locator("#mdbMsg")).toContainText("Test: The Matrix has ★ 4.2");
   await expect(page.locator("#sumMdb")).toHaveText("On, with your MDBList key");
   await tabs(page).locator('[data-view="discover"]').click();
   const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
   await expect(rate(501)).toContainText("4.1");
   await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(502)).toContainText("3.5");
   await expect(rate(503)).toContainText("TMDB");
   const ids = bodies.flat();
   expect(ids).toEqual(expect.arrayContaining(["501", "502", "503", "504"]));
@@ -11620,6 +11631,16 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
     return { out, got, gone };
   });
   expect(sent).toEqual({ out: [{ mdbKey: "good-key" }], got: "from-account", gone: "" });
+});
+
+test("saving a key says why when no rating comes back", async ({ page }) => {
+  await openApp(page);
+  await page.route("https://api.mdblist.com/tmdb/movie/**", route => route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 9, ratings: [] }]) }));
+  await page.locator("#tab-settings").click();
+  await page.locator("#secMdb summary").click();
+  await page.locator("#mdbKey").fill("good-key");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("(an answer Cinecopia can't read)");
 });
 
 test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {
