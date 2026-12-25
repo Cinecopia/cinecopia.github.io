@@ -1,0 +1,11 @@
+{
+  "name": "cinecopia-tests",
+  "private": true,
+  "description": "Automatic checks for Cinecopia. The app itself needs none of this.",
+  "scripts": {
+    "test": "node syntax.js && playwright test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -56,6 +56,9 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | `firestore.rules.txt` | The database rules to paste into Firebase |
 | `worker/cinecopia-news-worker.js` | The Cloudflare worker; it can install its own updates from this file |
 | `tools/` | This guide's source, its builder, the paper generator |
+| `tests/` | The automatic checks (Playwright); the app itself needs nothing from here |
+| `.github/workflows/checks.yml` | Runs the checks on GitHub for every pull request and every push to `main` |
+| `.gitignore` | Keeps the checks' downloaded packages and results out of the repo |
 
 **Data in Firestore** (under `users/{uid}/`, readable only by you unless sharing is on):
 
@@ -136,6 +139,8 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
 - After every change: update `tools/rebuild-guide.md` if behaviour changed, then run `python3 tools/build-rebuild.py` and commit `REBUILD.md` with the change.
@@ -143,7 +148,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit f509a90. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit d7c36dd. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -10530,8 +10535,9 @@ make('paper-dark.png', .045, (0, 0, 0), (240, 215, 190), .6, .25, .18)
 ````python
 """Builds REBUILD.md: the guide (tools/rebuild-guide.md) followed by the full source of every file in the repo.
 Run from the repo root before every deploy:  python3 tools/build-rebuild.py
+With --check it writes nothing and fails if REBUILD.md is out of date (the "Built …" date line is ignored).
 Text files are included whole; icons as base64; the paper textures are recreated by tools/make-paper.py."""
-import base64, os, subprocess, datetime
+import base64, os, re, subprocess, sys, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -10545,6 +10551,14 @@ TEXT = [  # (path, fence language)
     ("tools/make-paper.py", "python"),
     ("tools/build-rebuild.py", "python"),
     ("tools/rebuild-guide.md", "markdown"),
+    ("tests/app.spec.js", "js"),
+    ("tests/helpers.js", "js"),
+    ("tests/syntax.js", "js"),
+    ("tests/playwright.config.js", "js"),
+    ("tests/package.json", "json"),
+    ("tests/package-lock.json", "json"),
+    (".github/workflows/checks.yml", "yaml"),
+    (".gitignore", ""),
 ]
 B64 = ["favicon-32.png", "icon-180.png", "icon-192.png", "icon-512.png"]
 GENERATED = {"paper-light.png": "tools/make-paper.py", "paper-dark.png": "tools/make-paper.py"}
@@ -10577,7 +10591,14 @@ for p in B64:
     b = base64.b64encode(open(p, "rb").read()).decode()
     lines = [b[i:i + 100] for i in range(0, len(b), 100)]
     out += [f"## `{p}` (base64 — decode to the .png)", "", "```", *lines, "```", ""]
-open("REBUILD.md", "w", encoding="utf-8").write("\n".join(out))
+text = "\n".join(out)
+if "--check" in sys.argv[1:]:
+    undated = lambda t: re.sub(r"(?m)^Built \d{4}-\d\d-\d\d from commit \w+\.", "Built.", t, count=1)
+    if undated(open("REBUILD.md", encoding="utf-8").read()) != undated(text):
+        raise SystemExit("REBUILD.md is out of date: run  python3 tools/build-rebuild.py  and commit the result")
+    print("REBUILD.md is up to date")
+    raise SystemExit(0)
+open("REBUILD.md", "w", encoding="utf-8").write(text)
 print(f"REBUILD.md written: {os.path.getsize('REBUILD.md'):,} bytes")
 ````
 
@@ -10642,6 +10663,9 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | `firestore.rules.txt` | The database rules to paste into Firebase |
 | `worker/cinecopia-news-worker.js` | The Cloudflare worker; it can install its own updates from this file |
 | `tools/` | This guide's source, its builder, the paper generator |
+| `tests/` | The automatic checks (Playwright); the app itself needs nothing from here |
+| `.github/workflows/checks.yml` | Runs the checks on GitHub for every pull request and every push to `main` |
+| `.gitignore` | Keeps the checks' downloaded packages and results out of the repo |
 
 **Data in Firestore** (under `users/{uid}/`, readable only by you unless sharing is on):
 
@@ -10722,10 +10746,424 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
 - After every change: update `tools/rebuild-guide.md` if behaviour changed, then run `python3 tools/build-rebuild.py` and commit `REBUILD.md` with the change.
 - The user likes short, plain replies (what changed, then "Live on cinecopia.github.io"), design choices as numbered options in a visual, and a question when a request is unclear.
+```
+
+## `tests/app.spec.js`
+
+```js
+const { test, expect, openApp, savedFilm } = require("./helpers");
+
+const DIARY = [
+  savedFilm(),
+  savedFilm({ id: "t2", title: "Harbour Nine (2021)", watched: "2026-03-08", marks: Array(20).fill(0.25), total: 5, stars: 2.5, emo: 3,
+    emoL: { n: "Invested", p: 3, fx: 0, m: "mild" }, poster: { path: "/harbour.jpg", tmdbId: 102 } }),
+];
+const tabs = page => page.locator("nav.tabs");
+
+test.describe("every tab opens without errors", () => {
+  for (const [name, films] of [["an empty diary", []], ["films in the diary", DIARY]]) {
+    test(`with ${name}`, async ({ page }) => {
+      await openApp(page, films);
+      for (const v of ["diary", "taste", "discover", "friends", "scale"]) {
+        await tabs(page).locator(`[data-view="${v}"]`).click();
+        const view = page.locator(v === "scale" ? "#view-rate" : `#view-${v}`);
+        await expect(view).toBeVisible();
+        await expect(page.locator(".view:visible")).toHaveCount(1);
+        await expect(tabs(page).locator(`[data-view="${v}"]`)).toHaveAttribute("aria-selected", "true");
+        for (const s of await view.locator(".utabs button:visible").all()) await s.click();
+        await page.waitForLoadState("networkidle");
+      }
+      await page.locator("#tab-settings").click();
+      await expect(page.locator("#view-settings")).toBeVisible();
+    });
+  }
+});
+
+/* ---------- Rating ---------- */
+// mark = the button in each half's row: 0 Miss, 1 Partly, 2 Hit
+async function rate(page, markOf, pull) {
+  for (let i = 0; i < 20; i++) await page.locator(`#scale-c${i}-${markOf(i)}`).click();
+  await page.locator("#emoSeg").getByRole("radio", { name: pull }).click();
+}
+const MISS = () => 0, PARTLY = () => 1, HIT = () => 2;
+const NEARLY = i => (i < 4 ? 1 : 2); // 9 of 10 points: 4.5 stars from the elements
+
+test.describe("a film gets the right stars", () => {
+  const cases = [
+    ["all Hit, Got me", HIT, "Got me", "5"],
+    ["all Hit, Invested: capped", HIT, "Invested", "4.5"],
+    ["all Hit, Untouched", HIT, "Untouched", "4.5"],
+    ["4.5 from the elements, Got me", NEARLY, "Got me", "5"],
+    ["4.5 from the elements, Invested", NEARLY, "Invested", "4.5"],
+    ["4.5 from the elements, Untouched", NEARLY, "Untouched", "4"],
+    ["all Partly, Got me", PARTLY, "Got me", "3"],
+    ["all Partly, Invested", PARTLY, "Invested", "2.5"],
+    ["all Partly, Untouched", PARTLY, "Untouched", "2"],
+    ["all Miss, Untouched: never below 0", MISS, "Untouched", "0"],
+  ];
+  for (const [name, marks, pull, stars] of cases) {
+    test(`${name} = ${stars}★`, async ({ page }) => {
+      await openApp(page);
+      await rate(page, marks, pull);
+      await expect(page.locator("#score")).toHaveText(`${stars}/5`);
+    });
+  }
+});
+
+test("a rated film is saved and shows in the diary", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#title").fill("The Paper Lantern");
+  await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
+  await expect(page.locator("#title")).toHaveValue("The Paper Lantern (2020)");
+  await page.locator("#watched").fill("2026-03-05");
+  await rate(page, HIT, "Invested");
+  await page.locator("#save").click();
+  await page.locator(".printov").getByRole("button", { name: "Done" }).click();
+
+  const check = async () => {
+    await expect(page.locator("#view-diary")).toBeVisible();
+    const entry = page.locator("#list .entry");
+    await expect(entry).toHaveCount(1);
+    await expect(entry.locator("h3")).toContainText("The Paper Lantern");
+    await expect(entry.getByLabel("Rated 4.5 out of 5")).toBeVisible();
+  };
+  await check();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fs-films")));
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({ title: "The Paper Lantern (2020)", watched: "2026-03-05", depth: "full", total: 10, stars: 4.5, emo: 3, poster: { path: "/lantern.jpg", tmdbId: 101 } });
+
+  await page.reload(); // still there next time
+  await tabs(page).locator('[data-view="diary"]').click();
+  await check();
+});
+
+/* ---------- Film sheet ---------- */
+for (const [name, use] of [
+  ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+  ["computer", { viewport: { width: 1280, height: 900 } }],
+]) {
+  test.describe(`${name} size`, () => {
+    test.use(use);
+    test("a film sheet opens, fits the screen and closes", async ({ page }) => {
+      await openApp(page, DIARY);
+      await tabs(page).locator('[data-view="diary"]').click();
+      await page.locator('#list .entry[data-id="t1"] .eposter').click();
+
+      const sheet = page.getByRole("dialog", { name: "Film details" });
+      await expect(sheet.getByRole("heading", { name: "The Paper Lantern" })).toBeVisible();
+      await expect(sheet).toContainText("A lamp maker follows a light across the bay.");
+      await expect(sheet).toContainText("Ada Example");
+
+      const box = await sheet.boundingBox(), { width, height } = use.viewport;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await expect(sheet).toHaveCount(0);
+    });
+  });
+}
+```
+
+## `tests/helpers.js`
+
+```js
+// Shared set-up: every request that leaves localhost is answered here, so the checks never reach
+// TMDB, the news worker, Firebase or any real account. All films and people below are made up.
+const base = require("playwright/test");
+
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+const FILM = {
+  id: 101, title: "The Paper Lantern", original_title: "The Paper Lantern", original_language: "en",
+  release_date: "2020-03-06", poster_path: "/lantern.jpg", backdrop_path: "/lantern-wide.jpg",
+  overview: "A lamp maker follows a light across the bay.", tagline: "Follow the light.", runtime: 112,
+  vote_average: 7.4, vote_count: 900, popularity: 50, genre_ids: [18], genres: [{ id: 18, name: "Drama" }],
+};
+const OTHER = { ...FILM, id: 102, title: "Harbour Nine", original_title: "Harbour Nine", release_date: "2021-09-10", poster_path: "/harbour.jpg" };
+
+function details(film) {
+  return {
+    ...film, imdb_id: "", external_ids: { imdb_id: "" }, status: "Released", production_countries: [{ iso_3166_1: "US", name: "United States" }],
+    credits: {
+      cast: [{ id: 201, name: "Ada Example", character: "Mina", order: 0, profile_path: null }],
+      crew: [{ id: 202, name: "Bo Sample", job: "Director", department: "Directing", profile_path: null }],
+    },
+    keywords: { keywords: [] }, videos: { results: [] }, images: { backdrops: [], posters: [], logos: [] },
+    recommendations: { results: [OTHER] }, similar: { results: [] }, "watch/providers": { results: {} },
+    release_dates: { results: [{ iso_3166_1: "US", release_dates: [{ type: 3, release_date: film.release_date + "T00:00:00.000Z", certification: "PG", note: "" }] }] },
+  };
+}
+
+function tmdb(path) {
+  const list = { page: 1, total_pages: 1, total_results: 2, results: [FILM, OTHER] };
+  let m;
+  if (path === "/search/movie" || path === "/discover/movie" || path === "/trending/movie/week") return list;
+  if ((m = path.match(/^\/movie\/(\d+)$/))) return details(+m[1] === OTHER.id ? OTHER : FILM);
+  if (/^\/movie\/\d+\/recommendations$/.test(path)) return { ...list, results: [OTHER] };
+  if (/^\/movie\/\d+\/release_dates$/.test(path)) return details(FILM).release_dates;
+  if (/^\/movie\/\d+\/external_ids$/.test(path)) return { imdb_id: "" };
+  if (/^\/movie\/\d+\/images$/.test(path)) return { posters: [], backdrops: [], logos: [] };
+  if (/^\/movie\/\d+\/videos$/.test(path)) return { results: [] };
+  if (path === "/search/person") return { results: [{ id: 202, name: "Bo Sample", known_for_department: "Directing" }] };
+  if (/^\/person\/\d+\/movie_credits$/.test(path)) return { cast: [], crew: [] };
+  return null;
+}
+
+const WORKER = {
+  "/news": { results: [{ title: "Harbour Nine gets a sequel", url: "https://example.com/news", source: "Variety", date: "2026-01-02T10:00:00Z", image: "" }] },
+  "/lb": { ratings: {} },
+  "/rt": { err: "nomatch" },
+  "/imdb": { ratings: {} },
+};
+
+// Returns the mocked answer, or null when nothing covers this address (which fails the check).
+function answer(url) {
+  const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+  if (url.hostname === "api.themoviedb.org") { const b = tmdb(url.pathname.replace(/^\/3/, "")); return b && json(b); }
+  if (url.hostname.startsWith("cinecopia-news.")) { const b = WORKER[url.pathname]; return b ? json(b) : null; }
+  if (url.hostname === "image.tmdb.org") return { status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PIXEL };
+  // no Firebase at all: an empty script leaves the app in its signed-out, on-this-device mode
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return { status: 200, contentType: "text/javascript", body: "" };
+  if (url.hostname === "fonts.googleapis.com") return { status: 200, contentType: "text/css", body: "" };
+  if (url.hostname === "query.wikidata.org") return json({ results: { bindings: [] } });
+  return null;
+}
+
+// `page` with the network mocked. After each check it fails on any page error, console error or unmocked request.
+const test = base.test.extend({
+  page: async ({ page, context }, use) => {
+    const problems = [];
+    page.on("pageerror", e => problems.push("page error: " + (e.stack || e.message)));
+    page.on("console", m => { if (m.type() === "error") problems.push(`console error: ${m.text()} (${m.location().url})`); });
+    await context.route(u => u.hostname !== "localhost", route => {
+      const url = new URL(route.request().url());
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+      const a = answer(url);
+      if (a) return route.fulfill(a);
+      problems.push(`request with no mock: ${url.origin}${url.pathname}`); // no query string: it can hold a key
+      return route.abort();
+    });
+    await use(page);
+    base.expect(problems, "page errors, console errors or unmocked requests").toEqual([]);
+  },
+});
+
+// Opens the app with these films already in this device's diary, and the first-visit welcome already seen.
+async function openApp(page, films = []) {
+  await page.addInitScript(list => {
+    if (localStorage.getItem("fs-welcomed")) return; // a reload keeps what the check has saved since
+    localStorage.setItem("fs-welcomed", "1");
+    localStorage.setItem("fs-films", JSON.stringify(list));
+  }, films);
+  await page.goto("/index.html");
+  await base.expect(page.locator("nav.tabs")).toBeVisible();
+}
+
+// A saved film, in the shape the app stores.
+function savedFilm(over = {}) {
+  return {
+    id: "t1", system: "scale", depth: "full", title: "The Paper Lantern (2020)", watched: "2026-03-05",
+    marks: Array(20).fill(0.5), total: 10, stars: 5, emo: 4, emoL: { n: "Got me", p: 4, fx: 0.5, m: "strong" }, feel: "awe",
+    note: "", gut: null, liked: false, poster: { path: "/lantern.jpg", tmdbId: 101 }, rewatchOf: null, rewatch: false,
+    with: null, where: null, createdAt: 1772700000000, updatedAt: 1772700000000, ...over,
+  };
+}
+
+module.exports = { test, expect: base.expect, openApp, savedFilm };
+```
+
+## `tests/syntax.js`
+
+```js
+// Runs `node --check` on every <script> block in index.html, and on the service worker and the news worker.
+const fs = require("fs"), os = require("os"), path = require("path");
+const { spawnSync } = require("child_process");
+
+const ROOT = path.dirname(__dirname);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cinecopia-syntax-"));
+let failed = 0, checked = 0;
+
+function check(label, code, ext) {
+  const file = path.join(tmp, `check-${checked++}.${ext}`);
+  fs.writeFileSync(file, code);
+  const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  if (r.status === 0) return console.log(`ok    ${label}`);
+  failed++;
+  console.error(`FAIL  ${label}\n${r.stderr.split(file).join(label)}`);
+}
+
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+let blocks = 0;
+for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+  if (/\bsrc=/.test(m[1])) continue;
+  blocks++;
+  const before = html.slice(0, m.index + m[0].indexOf(">") + 1).split("\n").length - 1;
+  // blank lines in front, so an error shows the real line number in index.html
+  check(`index.html script ${blocks} (from line ${before + 1})`, "\n".repeat(before) + m[2], /type="module"/.test(m[1]) ? "mjs" : "js");
+}
+if (!blocks) { failed++; console.error("FAIL  no <script> blocks found in index.html"); }
+check("sw.js", fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), "js");
+check("worker/cinecopia-news-worker.js", fs.readFileSync(path.join(ROOT, "worker/cinecopia-news-worker.js"), "utf8"), "mjs");
+
+fs.rmSync(tmp, { recursive: true, force: true });
+process.exit(failed ? 1 : 0);
+```
+
+## `tests/playwright.config.js`
+
+```js
+const path = require("path");
+const { defineConfig } = require("playwright/test");
+
+const PORT = 8765;
+
+module.exports = defineConfig({
+  testDir: __dirname,
+  testMatch: "*.spec.js",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0, // a check that only passes sometimes should be seen, not hidden
+  reporter: "list",
+  timeout: 60000,
+  use: {
+    actionTimeout: 10000,
+    baseURL: `http://localhost:${PORT}`,
+    browserName: "chromium",
+    serviceWorkers: "block", // otherwise the offline cache would answer instead of the mocks
+    locale: "en-US",
+    timezoneId: "UTC",
+    viewport: { width: 1280, height: 900 },
+  },
+  webServer: {
+    command: `python3 -m http.server ${PORT}`,
+    cwd: path.dirname(__dirname),
+    url: `http://localhost:${PORT}/index.html`,
+    reuseExistingServer: !process.env.CI,
+    stdout: "ignore",
+    stderr: "ignore",
+  },
+});
+```
+
+## `tests/package.json`
+
+```json
+{
+  "name": "cinecopia-tests",
+  "private": true,
+  "description": "Automatic checks for Cinecopia. The app itself needs none of this.",
+  "scripts": {
+    "test": "node syntax.js && playwright test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
+```
+
+## `tests/package-lock.json`
+
+```json
+{
+  "name": "cinecopia-tests",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "cinecopia-tests",
+      "devDependencies": {
+        "playwright": "1.63.0"
+      }
+    },
+    "node_modules/playwright": {
+      "version": "1.63.0",
+      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.63.0.tgz",
+      "integrity": "sha512-+7ziBLidS4NaNCdt57SUDT+wYmmd5fmiQejUic/kb+YsYSCPyOOE9sebzMjNmQrsnNpDJqd4WHvV/8lfKfUDUg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "playwright-core": "1.63.0"
+      },
+      "bin": {
+        "playwright": "cli.js"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    },
+    "node_modules/playwright-core": {
+      "version": "1.63.0",
+      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.63.0.tgz",
+      "integrity": "sha512-rYCsBF/M5HjUch52bbtVONEFjv6Xu8sm8h72dNlR5bzIE1fvC/bxgspzkjSfU+MweEMmPM8KJebG6nnyxo5mCg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "bin": {
+        "playwright-core": "cli.js"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    }
+  }
+}
+```
+
+## `.github/workflows/checks.yml`
+
+```yaml
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: REBUILD.md is up to date
+        run: python3 tools/build-rebuild.py --check
+      - name: Install the test browser
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Script syntax
+        if: ${{ !cancelled() }}
+        run: node tests/syntax.js
+      - name: App in a browser
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: npx playwright test
+```
+
+## `.gitignore`
+
+```
+node_modules/
+test-results/
 ```
 
 ## `favicon-32.png` (base64 — decode to the .png)
