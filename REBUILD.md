@@ -18,10 +18,12 @@ Cinecopia is a film diary and rating web app at https://cinecopia.github.io. You
 | --- | --- | --- | --- |
 | GitHub (organisation `Cinecopia`) | Holds the code and hosts the site on GitHub Pages | repo `Cinecopia/cinecopia.github.io`, branch `main` | No |
 | Firebase (Google) | Google sign-in and the Firestore database for films, settings and friends | project `film-scorecard` | Web config is public; data is protected by the rules |
-| TMDB | Film search, posters, cast, release dates, trailers, trending | your own API key | Yes: typed into the app's Settings, saved to your cloud settings |
+| TMDB | Film search, posters, cast, release dates, trailers, trending | Max's API key, built into `index.html` (`BUILTIN_TMDB_KEY`) | No: public by choice |
 | Cloudflare Workers | The news relay: news feeds, Letterboxd, Rotten Tomatoes and IMDb ratings | worker `cinecopia-news` (https://cinecopia-news.maximn93.workers.dev) | Token `CF_TOKEN` is a secret |
 
-The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the TMDB key or the Cloudflare token in the code or a chat.
+The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the Cloudflare token in the code or a chat.
+
+**The TMDB key is public on purpose** (Max's decision, 25 December 2026): any key the app uses in the browser can be seen by visitors anyway, and it gives no access to films or accounts. If someone misuses it and TMDB blocks it, posters and search stop until a new key replaces `BUILTIN_TMDB_KEY` in `index.html`.
 
 ## Rebuild step by step
 
@@ -34,7 +36,7 @@ The app has the Firebase web config built in (`index.html`, search `film-scoreca
     3. Firestore Database → Create database (production mode).
     4. Firestore → Rules → paste the whole of `firestore.rules.txt` → Publish.
     5. Project settings → Your apps → add a Web app and copy its config. For a new project, paste it in the app's Settings, or replace the built-in config in `index.html`.
-5. **Add your TMDB key.** Make a free key at themoviedb.org → Settings → API. In Cinecopia, sign in, open Settings and paste it. It syncs to your other devices.
+5. **Check the TMDB key.** It is already in `index.html` (`BUILTIN_TMDB_KEY`), so there is nothing to type in; Settings has no box for it. If it has stopped working, make a free key at themoviedb.org → Settings → API and replace it there. A device that still holds a key from before (`fs-tmdb-key`) uses that one first.
 6. **Set up the news worker.**
     1. Cloudflare → Workers & Pages → Create → name it `cinecopia-news`.
     2. Paste `worker/cinecopia-news-worker.js` → Deploy.
@@ -65,7 +67,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key, Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -133,7 +135,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Backups
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
-- Never in the file: the TMDB key (the import message says a new account needs it entered again) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -153,7 +155,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit d7c36dd. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit c74cfb2. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -10618,10 +10620,12 @@ Cinecopia is a film diary and rating web app at https://cinecopia.github.io. You
 | --- | --- | --- | --- |
 | GitHub (organisation `Cinecopia`) | Holds the code and hosts the site on GitHub Pages | repo `Cinecopia/cinecopia.github.io`, branch `main` | No |
 | Firebase (Google) | Google sign-in and the Firestore database for films, settings and friends | project `film-scorecard` | Web config is public; data is protected by the rules |
-| TMDB | Film search, posters, cast, release dates, trailers, trending | your own API key | Yes: typed into the app's Settings, saved to your cloud settings |
+| TMDB | Film search, posters, cast, release dates, trailers, trending | Max's API key, built into `index.html` (`BUILTIN_TMDB_KEY`) | No: public by choice |
 | Cloudflare Workers | The news relay: news feeds, Letterboxd, Rotten Tomatoes and IMDb ratings | worker `cinecopia-news` (https://cinecopia-news.maximn93.workers.dev) | Token `CF_TOKEN` is a secret |
 
-The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the TMDB key or the Cloudflare token in the code or a chat.
+The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the Cloudflare token in the code or a chat.
+
+**The TMDB key is public on purpose** (Max's decision, 25 December 2026): any key the app uses in the browser can be seen by visitors anyway, and it gives no access to films or accounts. If someone misuses it and TMDB blocks it, posters and search stop until a new key replaces `BUILTIN_TMDB_KEY` in `index.html`.
 
 ## Rebuild step by step
 
@@ -10634,7 +10638,7 @@ The app has the Firebase web config built in (`index.html`, search `film-scoreca
     3. Firestore Database → Create database (production mode).
     4. Firestore → Rules → paste the whole of `firestore.rules.txt` → Publish.
     5. Project settings → Your apps → add a Web app and copy its config. For a new project, paste it in the app's Settings, or replace the built-in config in `index.html`.
-5. **Add your TMDB key.** Make a free key at themoviedb.org → Settings → API. In Cinecopia, sign in, open Settings and paste it. It syncs to your other devices.
+5. **Check the TMDB key.** It is already in `index.html` (`BUILTIN_TMDB_KEY`), so there is nothing to type in; Settings has no box for it. If it has stopped working, make a free key at themoviedb.org → Settings → API and replace it there. A device that still holds a key from before (`fs-tmdb-key`) uses that one first.
 6. **Set up the news worker.**
     1. Cloudflare → Workers & Pages → Create → name it `cinecopia-news`.
     2. Paste `worker/cinecopia-news-worker.js` → Deploy.
@@ -10665,7 +10669,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key, Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -10733,7 +10737,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Backups
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
-- Never in the file: the TMDB key (the import message says a new account needs it entered again) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
