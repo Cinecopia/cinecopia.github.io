@@ -346,3 +346,58 @@ test("adding the rest also updates the open film, and a film outside a series sh
   await expect(sheet.getByRole("button", { name: "+ Watchlist" })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "On your watchlist" })).toBeVisible();
 });
+
+/* ---------- Hall of fame ---------- */
+test.describe("Hall of fame", () => {
+  test.use({ viewport: { width: 390, height: 700 }, reducedMotion: "reduce" });
+  const openHof = async (page, favs, info = {}) => {
+    await openApp(page, DIARY);
+    await page.evaluate(([f, i]) => { localStorage.setItem("fs-favs", JSON.stringify(f)); localStorage.setItem("fs-favinfo", JSON.stringify(i)); }, [favs, info]);
+    await page.reload();
+    await tabs(page).locator('[data-view="taste"]').click();
+    return page.locator("#hofPanel");
+  };
+  const FAVS = ["the paper lantern|2020", "harbour nine|2021", "lantern two|2022"];
+  const INFO = { "lantern two|2022": { t: "Lantern Two (2022)", p: "/two.jpg", id: 103 } };
+
+  test("a tap opens the film page, fanned or spread, also for a film outside the diary", async ({ page }) => {
+    const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
+    await hof.locator(".htk").first().click();
+    await expect(sheet.locator("h2")).toHaveText("The Paper Lantern");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+
+    await hof.getByRole("button", { name: "Spread them" }).click();
+    await hof.getByRole("button", { name: "Number 3: Lantern Two (2022). Film page" }).click();
+    await expect(sheet.locator("h2")).toHaveText("Lantern Two");
+    await expect(hof.locator("#hofAct")).toBeHidden();
+  });
+
+  test("Edit shows a ticket's options and Done goes back to film pages", async ({ page }) => {
+    const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
+    await hof.getByRole("button", { name: "Edit", exact: true }).click();
+    await hof.locator(".htk").nth(1).click();
+    await expect(sheet).toHaveCount(0);
+    await hof.getByRole("button", { name: "← Move" }).click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("fs-favs")))).toEqual([FAVS[1], FAVS[0], FAVS[2]]);
+    await hof.getByRole("button", { name: "Done" }).click();
+    await expect(hof.locator("#hofAct")).toBeHidden();
+    await hof.locator(".htk").first().click();
+    await expect(sheet.locator("h2")).toHaveText("Harbour Nine");
+  });
+
+  for (const spread of [false, true]) test(`the sub-tabs stay above the ${spread ? "spread" : "fanned"} posters when scrolling`, async ({ page }) => {
+    const hof = await openHof(page, FAVS, INFO);
+    if (spread) await hof.getByRole("button", { name: "Spread them" }).click();
+    const top = await page.evaluate(() => {
+      const bar = document.querySelector("#view-taste .utabs"), card = document.querySelector(".htk");
+      window.scrollBy(0, card.getBoundingClientRect().top - bar.getBoundingClientRect().top + 30);
+      return new Promise(done => requestAnimationFrame(() => {
+        const b = bar.getBoundingClientRect(), c = card.getBoundingClientRect(), y = b.top + b.height / 2;
+        const el = document.elementFromPoint(c.left + c.width / 2, y);
+        done({ overlap: c.top < y && c.bottom > y, bar: !!el && bar.contains(el) });
+      }));
+    });
+    expect(top).toEqual({ overlap: true, bar: true });
+  });
+});
