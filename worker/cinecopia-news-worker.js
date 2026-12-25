@@ -6,14 +6,15 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.25.1";
+const WORKER_VERSION = "2026.12.25.2";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
-// Routes (all GET):
+// Routes (all GET, except /mdb):
 //   /news        film headlines from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider, newest first
 //   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
 //   /rt?t=The%20Matrix&y=1999   Rotten Tomatoes critics' score (Tomatometer %) for one film, found through RT's search
 //   /imdb?ids=tt0133093,tt1375666   IMDb ratings (out of 10) and vote counts for up to 25 IMDb ids
+//   /mdb         POST {"key":"<the person's own MDBList key>","ids":["603"]}: Letterboxd ratings from MDBList for up to 50 TMDB ids. The key is only passed on, never kept
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -68,6 +69,30 @@ async function lbOne(id) {
 async function lb(url) {
   const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 20), out = {};
   for (let i = 0; i < ids.length; i += 5) { const part = ids.slice(i, i + 5), got = await Promise.all(part.map(lbOne)); part.forEach((id, k) => { out[id] = got[k]; }); }
+  return { ratings: out };
+}
+
+/* MDBList: passes a person's request on with their own key, and keeps only the Letterboxd rating of each film.
+   score is out of 100 everywhere; value is out of 10 in a batch like this one */
+async function mdb(request) {
+  const fail = (status, error, from) => { throw Object.assign(new Error(error), { status, from }); };
+  if (request.method !== "POST") fail(405, "Use POST");
+  const q = await request.json().catch(() => null) || {}, key = typeof q.key === "string" ? q.key.trim() : "";
+  const ids = [...new Set((Array.isArray(q.ids) ? q.ids : []).map(String).filter(x => /^\d+$/.test(x)))].slice(0, 50);
+  if (!key || !ids.length) fail(400, "Key or films missing");
+  const r = await fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Cinecopia/1.0 (+https://cinecopia.github.io)" }, body: JSON.stringify({ ids: ids.map(Number) }) })
+    .catch(() => fail(502, "MDBList can't be reached"));
+  const j = await r.json().catch(() => null);
+  if (!r.ok) fail(r.status, "MDBList says: " + String((j && (j.error || j.detail)) || "no reason given").slice(0, 160), "mdblist");
+  if (!Array.isArray(j)) fail(502, "MDBList's answer isn't a list of films");
+  const out = {}; ids.forEach(id => { out[id] = { r: null }; }); let known = 0;
+  j.forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const id = String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""); if (!out[id]) return; known++;
+    const l = Array.isArray(x.ratings) && x.ratings.find(y => y && y.source === "letterboxd"), v = l ? (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0) : 0;
+    if (v) out[id] = { r: Math.round(v * 100) / 100, n: +l.votes || 0 };
+  });
+  if (j.length && !known) fail(502, "MDBList's answer has no film IDs Cinecopia knows (fields: " + Object.keys(j[0] || {}).slice(0, 12).join(" ") + ")");
   return { ratings: out };
 }
 
@@ -143,10 +168,11 @@ async function selfUpdate(env) {
   return { updated: true, from: WORKER_VERSION, to: m[1] };
 }
 
-async function handle(url, env) {
+async function handle(url, env, request) {
   const p = url.pathname.replace(/\/+$/, "");
   if (p === "/news") return news();
   if (p === "/lb") return lb(url);
+  if (p === "/mdb") return mdb(request);
   if (p === "/rt") return rt(url);
   if (p === "/imdb") return imdb(url);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
@@ -159,15 +185,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), origin = request.headers.get("Origin") || "";
     const allow = ORIGINS.includes(origin) ? origin : ORIGINS[0];
-    const cors = { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Methods": "GET, OPTIONS", "Vary": "Origin" };
+    const cors = { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin" };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
-      const body = await handle(url, env);
+      const body = await handle(url, env, request);
       const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" || p === "/imdb" ? 43200 : 0; /* news goes stale fast */
-      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
+      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": age ? "public, max-age=" + age : "no-store" } });
     } catch (e) {
-      return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: e.message || "Failed", from: e.from }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
     }
   }
 };

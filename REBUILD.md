@@ -126,7 +126,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
-    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). Each film in the answer carries its TMDB id as `id`. The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Requests:** through the news worker (`POST /mdb` with the key and up to 50 TMDB ids; it passes the key on and never keeps it), because MDBList wants JSON and doesn't answer the browser's preflight check for it. The worker calls `POST https://api.mdblist.com/tmdb/movie/?apikey=…` with `{"ids":[603]}`. Each film in the answer carries its TMDB id as `id`; the rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour. Saving a key tests it on The Matrix and shows the rating, or the reason there is none.
     - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
     - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
@@ -164,14 +164,14 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
 - **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; and the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
-- Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
+- The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
 - After every change: update `tools/rebuild-guide.md` if behaviour changed, then run `python3 tools/build-rebuild.py` and commit `REBUILD.md` with the change.
 - The user likes short, plain replies (what changed, then "Live on cinecopia.github.io"), design choices as numbered options in a visual, and a question when a request is unclear.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 61170d5. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 12d67b7. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -8986,7 +8986,7 @@ function paintOnline() {
 window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
-var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.1";
+var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.2";
 var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_SORTS = [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]];
@@ -9578,7 +9578,7 @@ function dvNewsCheck() {
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
-function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m === 1 && !c.r) && /* m 1 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m < 3 && !c.r) && /* m 1 or 2 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
 function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
@@ -9619,31 +9619,23 @@ $("mdbSave").addEventListener("click", async function () {
     var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
     if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; var saved = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices.";
       /* try one film everyone has rated, so a problem shows here and not as missing ratings */
-      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "the browser couldn't reach it" : e.message === "http 429" ? "today's requests are used up" : e.message === "answer" ? "an answer Cinecopia can't read" : e.message; return 0; });
+      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "Cinecopia's news worker can't be reached" : e.message; return 0; });
       msg.textContent = saved + (t ? " Test: The Matrix has ★ " + t.toFixed(1) + " on Letterboxd." : " But MDBList didn't send a Letterboxd rating for the test film, The Matrix (" + why + ")."); }
     else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
   } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
   btn.disabled = false;
 });
 $("mdbDrop").addEventListener("click", function () { mdbSet("", true); $("mdbMsg").textContent = "Key removed."; });
-/* up to 50 films in one request. A form post, because MDBList doesn't answer the browser's permission check that a JSON post needs */
+/* up to 50 films in one request, passed on by the news worker: MDBList wants JSON, and it doesn't answer the permission check
+   browsers make before sending JSON to another site. Sent as plain text, so the worker needs no such check either */
 function mdbFetch(chunk) {
-  return fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(mdbKey()), { method: "POST", body: new URLSearchParams(chunk.map(function (id) { return ["ids", id]; })) }).then(function (r) {
-    if (r.status === 401 || r.status === 403) { mdbBad = true; mdbPaint(); }
-    if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
-    if (!r.ok) throw new Error("http " + r.status); return r.json();
-  }).then(function (list) {
-    if (!Array.isArray(list)) throw new Error("answer");
-    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 2 }; }); var known = 0;
-    list.forEach(function (x) {
-      var id = x && String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
-      /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
-      if (!out[id]) return; known++;
-      var r = l && (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0);
-      if (r) out[id] = { r: Math.round(r * 100) / 100, n: +l.votes || 0, m: 2 };
+  return fetch(NEWS_URL + "/mdb", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ key: mdbKey(), ids: chunk }) }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (r.ok && j.ratings) { Object.keys(j.ratings).forEach(function (id) { j.ratings[id].m = 3; }); return j; }
+      if (j.from === "mdblist" && r.status === 401) { mdbBad = true; mdbPaint(); }
+      if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
+      throw new Error((j.error || "no reason given") + ", " + r.status);
     });
-    if (list.length && !known) throw new Error("answer"); /* films it wasn't asked for: don't take that as "no rating" */
-    return { ratings: out };
   });
 }
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
@@ -10532,7 +10524,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v23";
+const VERSION = "cinecopia-v24";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10555,7 +10547,7 @@ async function trim(name, max) {
 async function networkFirst(req) {
   const c = await caches.open(SHELL);
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: "no-cache" }); /* ask GitHub each time, or an update can hide behind the browser's own 10-minute copy */
     if (res && res.ok) c.put(req.mode === "navigate" ? "./index.html" : req, res.clone());
     return res;
   } catch (e) {
@@ -10680,14 +10672,15 @@ service cloud.firestore {
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template (the Hitbox one works too)
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and NEWS_WANT in index.html).
-const WORKER_VERSION = "2026.12.25.1";
+const WORKER_VERSION = "2026.12.25.2";
 const CODE_URL = "https://cinecopia.github.io/worker/cinecopia-news-worker.js";
 //
-// Routes (all GET):
+// Routes (all GET, except /mdb):
 //   /news        film headlines from Variety, Deadline, IndieWire, The Hollywood Reporter, /Film and Collider, newest first
 //   /lb?ids=603,27205   Letterboxd average ratings (out of 5) for up to 20 TMDB ids
 //   /rt?t=The%20Matrix&y=1999   Rotten Tomatoes critics' score (Tomatometer %) for one film, found through RT's search
 //   /imdb?ids=tt0133093,tt1375666   IMDb ratings (out of 10) and vote counts for up to 25 IMDb ids
+//   /mdb         POST {"key":"<the person's own MDBList key>","ids":["603"]}: Letterboxd ratings from MDBList for up to 50 TMDB ids. The key is only passed on, never kept
 //   /version     this worker's version
 //   /selfupdate  install a newer version of this file from cinecopia.github.io
 
@@ -10742,6 +10735,30 @@ async function lbOne(id) {
 async function lb(url) {
   const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 20), out = {};
   for (let i = 0; i < ids.length; i += 5) { const part = ids.slice(i, i + 5), got = await Promise.all(part.map(lbOne)); part.forEach((id, k) => { out[id] = got[k]; }); }
+  return { ratings: out };
+}
+
+/* MDBList: passes a person's request on with their own key, and keeps only the Letterboxd rating of each film.
+   score is out of 100 everywhere; value is out of 10 in a batch like this one */
+async function mdb(request) {
+  const fail = (status, error, from) => { throw Object.assign(new Error(error), { status, from }); };
+  if (request.method !== "POST") fail(405, "Use POST");
+  const q = await request.json().catch(() => null) || {}, key = typeof q.key === "string" ? q.key.trim() : "";
+  const ids = [...new Set((Array.isArray(q.ids) ? q.ids : []).map(String).filter(x => /^\d+$/.test(x)))].slice(0, 50);
+  if (!key || !ids.length) fail(400, "Key or films missing");
+  const r = await fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Cinecopia/1.0 (+https://cinecopia.github.io)" }, body: JSON.stringify({ ids: ids.map(Number) }) })
+    .catch(() => fail(502, "MDBList can't be reached"));
+  const j = await r.json().catch(() => null);
+  if (!r.ok) fail(r.status, "MDBList says: " + String((j && (j.error || j.detail)) || "no reason given").slice(0, 160), "mdblist");
+  if (!Array.isArray(j)) fail(502, "MDBList's answer isn't a list of films");
+  const out = {}; ids.forEach(id => { out[id] = { r: null }; }); let known = 0;
+  j.forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const id = String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""); if (!out[id]) return; known++;
+    const l = Array.isArray(x.ratings) && x.ratings.find(y => y && y.source === "letterboxd"), v = l ? (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0) : 0;
+    if (v) out[id] = { r: Math.round(v * 100) / 100, n: +l.votes || 0 };
+  });
+  if (j.length && !known) fail(502, "MDBList's answer has no film IDs Cinecopia knows (fields: " + Object.keys(j[0] || {}).slice(0, 12).join(" ") + ")");
   return { ratings: out };
 }
 
@@ -10817,10 +10834,11 @@ async function selfUpdate(env) {
   return { updated: true, from: WORKER_VERSION, to: m[1] };
 }
 
-async function handle(url, env) {
+async function handle(url, env, request) {
   const p = url.pathname.replace(/\/+$/, "");
   if (p === "/news") return news();
   if (p === "/lb") return lb(url);
+  if (p === "/mdb") return mdb(request);
   if (p === "/rt") return rt(url);
   if (p === "/imdb") return imdb(url);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
@@ -10833,15 +10851,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), origin = request.headers.get("Origin") || "";
     const allow = ORIGINS.includes(origin) ? origin : ORIGINS[0];
-    const cors = { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Methods": "GET, OPTIONS", "Vary": "Origin" };
+    const cors = { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin" };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     try {
-      const body = await handle(url, env);
+      const body = await handle(url, env, request);
       const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/lb" || p === "/rt" || p === "/imdb" ? 43200 : 0; /* news goes stale fast */
-      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
+      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": age ? "public, max-age=" + age : "no-store" } });
     } catch (e) {
-      return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: e.message || "Failed", from: e.from }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
     }
   }
 };
@@ -11075,7 +11093,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
-    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). Each film in the answer carries its TMDB id as `id`. The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Requests:** through the news worker (`POST /mdb` with the key and up to 50 TMDB ids; it passes the key on and never keeps it), because MDBList wants JSON and doesn't answer the browser's preflight check for it. The worker calls `POST https://api.mdblist.com/tmdb/movie/?apikey=…` with `{"ids":[603]}`. Each film in the answer carries its TMDB id as `id`; the rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour. Saving a key tests it on The Matrix and shows the rating, or the reason there is none.
     - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
     - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
@@ -11113,7 +11131,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
 - **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; and the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
-- Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
+- The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
 - After every change: update `tools/rebuild-guide.md` if behaviour changed, then run `python3 tools/build-rebuild.py` and commit `REBUILD.md` with the change.
 - The user likes short, plain replies (what changed, then "Live on cinecopia.github.io"), design choices as numbered options in a visual, and a question when a request is unclear.
@@ -11585,21 +11603,38 @@ test("when Letterboxd refuses, the last known rating stays, other films show TMD
   await expect(rate(501)).toContainText("4.1");
 });
 
+// the real worker's code, run here with MDBList's side made up (field names and scales as in MDBList's documentation)
+async function askWorker(body, mdblist, seen = []) {
+  const code = require("fs").readFileSync(require("path").join(__dirname, "../worker/cinecopia-news-worker.js"), "utf8");
+  const worker = (await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"))).default, real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { seen.push({ url, ...init }); const [status, answer] = mdblist(init); return new Response(JSON.stringify(answer), { status }); };
+  try { const r = await worker.fetch(new Request("https://news.example/mdb", { method: "POST", headers: { Origin: "https://cinecopia.github.io" }, body: JSON.stringify(body) }), {}); return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() }; }
+  finally { globalThis.fetch = real; }
+}
+test("the worker asks MDBList in JSON and reads the Letterboxd rating of each film", async () => {
+  const seen = [], film = (id, l) => ({ id, title: "x", ratings: [{ source: "imdb", value: 8, score: 80 }].concat(l ? { source: "letterboxd", ...l } : []) });
+  const ok = await askWorker({ key: "k&1", ids: ["501", "502", "503", "504"] }, () => [200, [film(501, { value: 8.2, score: 82, votes: 1234 }), film(502, { value: 7, score: null }), film(503, { value: null, score: -1 })]], seen);
+  expect(ok).toEqual({ status: 200, cache: "no-store", body: { ratings: { 501: { r: 4.1, n: 1234 }, 502: { r: 3.5, n: 0 }, 503: { r: null }, 504: { r: null } } } });
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toMatchObject({ url: "https://api.mdblist.com/tmdb/movie/?apikey=k%261", method: "POST", body: '{"ids":[501,502,503,504]}' });
+  expect(seen[0].headers["Content-Type"]).toBe("application/json");
+  expect(await askWorker({ key: "bad", ids: ["1"] }, () => [401, { error: "Invalid API key" }])).toMatchObject({ status: 401, body: { from: "mdblist", error: "MDBList says: Invalid API key" } });
+  expect((await askWorker({ key: "k", ids: ["1"] }, () => [200, [{ foo: 1 }]])).body.error).toContain("fields: foo");
+  expect((await askWorker({ key: "k", ids: [] }, () => [200, []])).status).toBe(400);
+});
+
 test("with an MDBList key the ratings come from MDBList, and the key stays out of the backup", async ({ page }) => {
   const bodies = [];
-  await page.route("https://api.mdblist.com/**", route => {
-    const req = route.request(), url = new URL(req.url()), cors = { "access-control-allow-origin": "*" };
-    const reply = (status, body) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
-    expect(url.searchParams.get("apikey")).toBe("good-key");
-    if (url.pathname === "/user") return reply(200, { username: "sample" });
-    expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
-    const ids = new URLSearchParams(req.postData()).getAll("ids");
-    if (ids.join() === "603") return reply(200, [{ id: 603, ratings: [{ source: "letterboxd", value: 8.4, score: 84 }] }]); // the test film when a key is saved
-    bodies.push(ids);
-    return reply(200, [{ id: 501, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { id: 502, ratings: [{ source: "letterboxd", value: 7, score: null }] }, { id: 503, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+  await page.route(/cinecopia-news\..*\/mdb$/, route => {
+    const req = route.request(), q = JSON.parse(req.postData());
+    expect(req.headers()["content-type"]).toContain("text/plain"); // no permission check needed
+    expect(q.key).toBe("good-key");
+    const all = { 501: { r: 4.1, n: 1234 }, 502: { r: 3.5, n: 0 }, 603: { r: 4.2, n: 9 } };
+    if (q.ids.join() !== "603") bodies.push(q.ids); // 603 is the test film when a key is saved
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify({ ratings: Object.fromEntries(q.ids.map(id => [id, all[id] || { r: null }])) }) });
   });
   // a "no rating" saved by the version that misread the answers is asked for again
-  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 1 } })));
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 2 } })));
   await openWatchlist(page);
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
@@ -11635,17 +11670,17 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
 
 test("saving a key says why when no rating comes back", async ({ page }) => {
   await openApp(page);
-  await page.route("https://api.mdblist.com/tmdb/movie/**", route => route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 9, ratings: [] }]) }));
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async (u, o) => String(u).endsWith("/mdb") ? new Response('{"error":"MDBList says: ids must be a list","from":"mdblist"}', { status: 400 }) : real(u, o); });
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
   await page.locator("#mdbKey").fill("good-key");
   await page.locator("#mdbSave").click();
-  await expect(page.locator("#mdbMsg")).toContainText("(an answer Cinecopia can't read)");
+  await expect(page.locator("#mdbMsg")).toContainText("(MDBList says: ids must be a list, 400)");
 });
 
 test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {
   let asked = 0;
-  await page.route("https://api.mdblist.com/**", route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
+  await page.route(/cinecopia-news\..*\/mdb$/, route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
   await page.addInitScript(() => { localStorage.setItem("fs-mdb-key", "old-key"); });
   await openWatchlist(page);
   await expect(page.locator('#view-discover [data-lbr="502"]').first()).toContainText("TMDB");
@@ -11713,6 +11748,7 @@ function tmdb(path) {
 const WORKER = {
   "/news": { results: [{ title: "Harbour Nine gets a sequel", url: "https://example.com/news", source: "Variety", date: "2026-01-02T10:00:00Z", image: "" }] },
   "/lb": { ratings: {} },
+  "/mdb": { ratings: {} },
   "/rt": { err: "nomatch" },
   "/imdb": { ratings: {} },
 };
@@ -11723,7 +11759,6 @@ function answer(url) {
   if (url.hostname === "api.themoviedb.org") { const b = tmdb(url.pathname.replace(/^\/3/, "")); return b && json(b); }
   if (url.hostname.startsWith("cinecopia-news.")) { const b = WORKER[url.pathname]; return b ? json(b) : null; }
   if (url.hostname === "api.mdblist.com" && url.pathname === "/user") return json({ username: "sample" });
-  if (url.hostname === "api.mdblist.com" && url.pathname === "/tmdb/movie/") return json([]);
   if (url.hostname === "image.tmdb.org") return { status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PIXEL };
   // no Firebase at all: an empty script leaves the app in its signed-out, on-this-device mode
   if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return { status: 200, contentType: "text/javascript", body: "" };

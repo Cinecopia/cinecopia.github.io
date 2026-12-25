@@ -461,21 +461,38 @@ test("when Letterboxd refuses, the last known rating stays, other films show TMD
   await expect(rate(501)).toContainText("4.1");
 });
 
+// the real worker's code, run here with MDBList's side made up (field names and scales as in MDBList's documentation)
+async function askWorker(body, mdblist, seen = []) {
+  const code = require("fs").readFileSync(require("path").join(__dirname, "../worker/cinecopia-news-worker.js"), "utf8");
+  const worker = (await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"))).default, real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { seen.push({ url, ...init }); const [status, answer] = mdblist(init); return new Response(JSON.stringify(answer), { status }); };
+  try { const r = await worker.fetch(new Request("https://news.example/mdb", { method: "POST", headers: { Origin: "https://cinecopia.github.io" }, body: JSON.stringify(body) }), {}); return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() }; }
+  finally { globalThis.fetch = real; }
+}
+test("the worker asks MDBList in JSON and reads the Letterboxd rating of each film", async () => {
+  const seen = [], film = (id, l) => ({ id, title: "x", ratings: [{ source: "imdb", value: 8, score: 80 }].concat(l ? { source: "letterboxd", ...l } : []) });
+  const ok = await askWorker({ key: "k&1", ids: ["501", "502", "503", "504"] }, () => [200, [film(501, { value: 8.2, score: 82, votes: 1234 }), film(502, { value: 7, score: null }), film(503, { value: null, score: -1 })]], seen);
+  expect(ok).toEqual({ status: 200, cache: "no-store", body: { ratings: { 501: { r: 4.1, n: 1234 }, 502: { r: 3.5, n: 0 }, 503: { r: null }, 504: { r: null } } } });
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toMatchObject({ url: "https://api.mdblist.com/tmdb/movie/?apikey=k%261", method: "POST", body: '{"ids":[501,502,503,504]}' });
+  expect(seen[0].headers["Content-Type"]).toBe("application/json");
+  expect(await askWorker({ key: "bad", ids: ["1"] }, () => [401, { error: "Invalid API key" }])).toMatchObject({ status: 401, body: { from: "mdblist", error: "MDBList says: Invalid API key" } });
+  expect((await askWorker({ key: "k", ids: ["1"] }, () => [200, [{ foo: 1 }]])).body.error).toContain("fields: foo");
+  expect((await askWorker({ key: "k", ids: [] }, () => [200, []])).status).toBe(400);
+});
+
 test("with an MDBList key the ratings come from MDBList, and the key stays out of the backup", async ({ page }) => {
   const bodies = [];
-  await page.route("https://api.mdblist.com/**", route => {
-    const req = route.request(), url = new URL(req.url()), cors = { "access-control-allow-origin": "*" };
-    const reply = (status, body) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
-    expect(url.searchParams.get("apikey")).toBe("good-key");
-    if (url.pathname === "/user") return reply(200, { username: "sample" });
-    expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
-    const ids = new URLSearchParams(req.postData()).getAll("ids");
-    if (ids.join() === "603") return reply(200, [{ id: 603, ratings: [{ source: "letterboxd", value: 8.4, score: 84 }] }]); // the test film when a key is saved
-    bodies.push(ids);
-    return reply(200, [{ id: 501, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { id: 502, ratings: [{ source: "letterboxd", value: 7, score: null }] }, { id: 503, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+  await page.route(/cinecopia-news\..*\/mdb$/, route => {
+    const req = route.request(), q = JSON.parse(req.postData());
+    expect(req.headers()["content-type"]).toContain("text/plain"); // no permission check needed
+    expect(q.key).toBe("good-key");
+    const all = { 501: { r: 4.1, n: 1234 }, 502: { r: 3.5, n: 0 }, 603: { r: 4.2, n: 9 } };
+    if (q.ids.join() !== "603") bodies.push(q.ids); // 603 is the test film when a key is saved
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify({ ratings: Object.fromEntries(q.ids.map(id => [id, all[id] || { r: null }])) }) });
   });
   // a "no rating" saved by the version that misread the answers is asked for again
-  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 1 } })));
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: null, n: 0, at: Date.now(), m: 2 } })));
   await openWatchlist(page);
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
@@ -511,17 +528,17 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
 
 test("saving a key says why when no rating comes back", async ({ page }) => {
   await openApp(page);
-  await page.route("https://api.mdblist.com/tmdb/movie/**", route => route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 9, ratings: [] }]) }));
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async (u, o) => String(u).endsWith("/mdb") ? new Response('{"error":"MDBList says: ids must be a list","from":"mdblist"}', { status: 400 }) : real(u, o); });
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
   await page.locator("#mdbKey").fill("good-key");
   await page.locator("#mdbSave").click();
-  await expect(page.locator("#mdbMsg")).toContainText("(an answer Cinecopia can't read)");
+  await expect(page.locator("#mdbMsg")).toContainText("(MDBList says: ids must be a list, 400)");
 });
 
 test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {
   let asked = 0;
-  await page.route("https://api.mdblist.com/**", route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
+  await page.route(/cinecopia-news\..*\/mdb$/, route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
   await page.addInitScript(() => { localStorage.setItem("fs-mdb-key", "old-key"); });
   await openWatchlist(page);
   await expect(page.locator('#view-discover [data-lbr="502"]').first()).toContainText("TMDB");

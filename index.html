@@ -8806,7 +8806,7 @@ function paintOnline() {
 window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
-var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.1";
+var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.2";
 var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_SORTS = [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]];
@@ -9398,7 +9398,7 @@ function dvNewsCheck() {
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
-function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m === 1 && !c.r) && /* m 1 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && !(c.m < 3 && !c.r) && /* m 1 or 2 without a rating: saved on 25 Dec 2026, when the app misread MDBList's answers */ Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
 function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
@@ -9439,31 +9439,23 @@ $("mdbSave").addEventListener("click", async function () {
     var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
     if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; var saved = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices.";
       /* try one film everyone has rated, so a problem shows here and not as missing ratings */
-      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "the browser couldn't reach it" : e.message === "http 429" ? "today's requests are used up" : e.message === "answer" ? "an answer Cinecopia can't read" : e.message; return 0; });
+      var why = "no rating in the answer", t = await mdbFetch(["603"]).then(function (j) { return j.ratings["603"].r; }).catch(function (e) { why = e instanceof TypeError ? "Cinecopia's news worker can't be reached" : e.message; return 0; });
       msg.textContent = saved + (t ? " Test: The Matrix has ★ " + t.toFixed(1) + " on Letterboxd." : " But MDBList didn't send a Letterboxd rating for the test film, The Matrix (" + why + ")."); }
     else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
   } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
   btn.disabled = false;
 });
 $("mdbDrop").addEventListener("click", function () { mdbSet("", true); $("mdbMsg").textContent = "Key removed."; });
-/* up to 50 films in one request. A form post, because MDBList doesn't answer the browser's permission check that a JSON post needs */
+/* up to 50 films in one request, passed on by the news worker: MDBList wants JSON, and it doesn't answer the permission check
+   browsers make before sending JSON to another site. Sent as plain text, so the worker needs no such check either */
 function mdbFetch(chunk) {
-  return fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(mdbKey()), { method: "POST", body: new URLSearchParams(chunk.map(function (id) { return ["ids", id]; })) }).then(function (r) {
-    if (r.status === 401 || r.status === 403) { mdbBad = true; mdbPaint(); }
-    if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
-    if (!r.ok) throw new Error("http " + r.status); return r.json();
-  }).then(function (list) {
-    if (!Array.isArray(list)) throw new Error("answer");
-    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 2 }; }); var known = 0;
-    list.forEach(function (x) {
-      var id = x && String(x.tmdbid || x.tmdb_id || (x.ids && x.ids.tmdb) || x.id || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
-      /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
-      if (!out[id]) return; known++;
-      var r = l && (l.score > 0 ? l.score / 20 : l.value > 0 ? l.value / 2 : 0);
-      if (r) out[id] = { r: Math.round(r * 100) / 100, n: +l.votes || 0, m: 2 };
+  return fetch(NEWS_URL + "/mdb", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ key: mdbKey(), ids: chunk }) }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (r.ok && j.ratings) { Object.keys(j.ratings).forEach(function (id) { j.ratings[id].m = 3; }); return j; }
+      if (j.from === "mdblist" && r.status === 401) { mdbBad = true; mdbPaint(); }
+      if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
+      throw new Error((j.error || "no reason given") + ", " + r.status);
     });
-    if (list.length && !known) throw new Error("answer"); /* films it wasn't asked for: don't take that as "no rating" */
-    return { ratings: out };
   });
 }
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);

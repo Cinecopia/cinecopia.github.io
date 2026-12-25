@@ -1,6 +1,6 @@
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v23";
+const VERSION = "cinecopia-v24";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -23,7 +23,7 @@ async function trim(name, max) {
 async function networkFirst(req) {
   const c = await caches.open(SHELL);
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: "no-cache" }); /* ask GitHub each time, or an update can hide behind the browser's own 10-minute copy */
     if (res && res.ok) c.put(req.mode === "navigate" ? "./index.html" : req, res.clone());
     return res;
   } catch (e) {
