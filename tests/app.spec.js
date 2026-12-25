@@ -84,6 +84,64 @@ test("a rated film is saved and shows in the diary", async ({ page }) => {
   await check();
 });
 
+/* ---------- Guess your stars ---------- */
+// six rated films by Bo Sample, all in this device's film details, and none of them The Paper Lantern (101)
+const LIKED = Array.from({ length: 6 }, (_, i) => savedFilm({ id: "g" + i, title: `Made Up ${i} (201${i})`, stars: i < 4 ? 4.5 : 1.5, emo: null, emoL: null, poster: { path: `/m${i}.jpg`, tmdbId: 300 + i } }));
+async function withDetails(page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("fs-tmdb-meta")) return;
+    const byId = {};
+    for (let i = 0; i < 6; i++) byId[300 + i] = { ver: 6, v: 6.8, vc: 900, g: [i < 4 ? "Drama" : "Horror"], y: "201" + i, d: [i < 4 ? "Bo Sample" : "Cy Other"], a: [], ca: [], k: [], c: [], mu: [], dp: [], ol: "en", o: {}, oc: false, i: "", t: "", r: 100, p: `/m${i}.jpg` };
+    localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {}, fx: 4 }));
+  });
+}
+async function pick(page) {
+  await page.locator("#title").fill("The Paper Lantern");
+  await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
+}
+
+test("a guess shows before rating, then how close it was, and Taste keeps the record", async ({ page }) => {
+  await withDetails(page);
+  await openApp(page, LIKED);
+  await expect(page.locator("#guessRow")).toBeHidden();
+  await pick(page);
+  await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
+  await expect(page.locator("#guessRow")).toContainText("Bo Sample");
+  const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
+  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
+  await rate(page, PARTLY, "Invested"); // 2.5 stars
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .guess")).toContainText(`Cinecopia guessed ${guess}★, you gave it 2.5★`);
+  await page.locator(".printov").getByRole("button", { name: "Done" }).click();
+
+  const read = () => page.evaluate(() => ({ films: JSON.parse(localStorage.getItem("fs-films")), g: JSON.parse(localStorage.getItem("fs-guesses")) }));
+  const { films, g } = await read(), film = films.find(f => f.title.startsWith("The Paper Lantern"));
+  expect(g).toEqual({ [film.id]: guess });
+  expect(Object.keys(film).filter(k => /guess/i.test(k))).toEqual([]); // the saved film keeps its shape
+
+  await page.reload();
+  await tabs(page).locator('[data-view="taste"]').click();
+  await expect(page.locator("#guessLine")).toContainText(`Over 1 film, the guess was ${(guess - 2.5).toFixed(1)}★ off`);
+  await expect(page.locator("#guessList .trow")).toHaveCount(1);
+
+  await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
+  await pick(page);
+  await expect(page.locator("#poster img")).toBeVisible();
+  await expect(page.locator("#guessRow")).toBeHidden();
+});
+
+test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
+  await withDetails(page);
+  await openApp(page, LIKED.slice(0, 3));
+  await pick(page);
+  await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
+  await rate(page, PARTLY, "Invested");
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .ticket")).toBeVisible();
+  await expect(page.locator(".printov .guess")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("fs-guesses"))).toBeNull();
+});
+
 /* ---------- Film sheet ---------- */
 for (const [name, use] of [
   ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],

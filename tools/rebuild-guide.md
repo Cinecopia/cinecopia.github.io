@@ -68,6 +68,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
 | `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -82,9 +83,9 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 
 | Tab | What it holds | Decisions to keep |
 | --- | --- | --- |
-| Rate | Score a film on your 10-element scale (20 half-marks), gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
+| Rate | Cinecopia's guess of your stars before you score, then your 10-element scale (20 half-marks), gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
 | Diary | Every viewing as a ticket stub, month by month, with a flip calendar and filter pills (year, stars, genre, director, with, where, rewatched) | Stub facts come only from your own diary; filters are dropdown pills that wrap, never scroll sideways |
-| Taste | Overview, Elements, people, your year, and the Hall of fame as a fanned hand of six tickets | Boxed sub-tabs with a sliding pill; No. 1 gets the gold ticket and foil glint |
+| Taste | Overview (with the record of Cinecopia's guesses), Elements, people, your year, and the Hall of fame as a fanned hand of six tickets | Boxed sub-tabs with a sliding pill; No. 1 gets the gold ticket and foil glint |
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
@@ -101,6 +102,13 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Your own scale:** 2 to 10 elements, each two halves or one Miss/Partly/Hit (stored as two equal halves). Points are scaled to /10 so stars stay comparable. A film keeps a snapshot of the scale it was scored on.
 - **Emotional pull:** 1 to 4 levels with effects in half stars. Default Untouched −½, Invested ±0, Got me +½, with a cap: every level below the top tops out at 4.5★. Final = element stars + effect, then the cap, within 0 to 5. A 5★ film marked Untouched lands on 4.5★, the same as the cap; keep it that way.
 - **Depth:** full (elements), gut (gut stars only) or watched (no rating). Main rating = elements or gut. Element statistics use full logs only; star statistics include gut calls.
+
+### Guess your stars
+
+- **When:** a film picked in the Rate tab that has no rating in your diary or on the "not scored yet" pile gets a guess with a one-line reason above Gut feeling. Rated films and rewatches of them get none. It needs 5 rated films with TMDB details; below 5 rated it says how many are missing.
+- **How:** your average, plus how far you usually sit from it for the film's genres, directors, first three actors, keywords, language and decade (shrunk when few films back it), plus TMDB's average (damped for few votes). The weight of each is fitted to your own ratings by ridge regression around fixed starting weights, with each film judged without its own rating. Rounded to half stars, 0 to 5. It compares with the film's main rating.
+- **After saving:** the printed ticket shows how close it was. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
+- **Storage:** `fs-guesses` on the device and `meta/guesses` in the account. Only the guess is stored; the miss is worked out from the film's current stars, so edits and deletions stay right.
 
 ### Diary and stubs
 
@@ -134,9 +142,9 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 ## Backups
 
-- Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
+- Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
-- Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
+- Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
 - Version 1 backups (`{app, version, exportedAt, films}`) and a bare list of films still import, including gut calls and unrated films (which have no `marks` or `total`; the old import skipped them).
@@ -146,7 +154,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
