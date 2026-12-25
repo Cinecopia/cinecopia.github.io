@@ -331,7 +331,6 @@ section.view { display: flex; flex-direction: column; gap: 18px; padding-top: 20
   .sub .seg button { width: auto; }
 }
 .sys-pill { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; border-radius: 99px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
-#shelfSwitch { display: flex; align-self: stretch; } #shelfSwitch button { flex: 1 1 0; }
 .switch { display: inline-flex; gap: 4px; padding: 3px; align-self: flex-start; }
 .switch button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
 
@@ -1033,7 +1032,7 @@ body .radar .rl { font-size: 11px; }
 body .rcfilm small { font-size: 11px; }
 /* text you type (titles, notes, names) runs right-to-left when it's Hebrew or Arabic, line by line */
 input[type="text"], input[type="search"], input:not([type]), textarea { unicode-bidi: plaintext; }
-.entry h3, .entry .enote, .tk-title, .tk-note, .otd-age .tk-title, .duosheet h3, .scsumt b, .emofxname, .trow b, .fdl b { unicode-bidi: plaintext; }
+.entry h3, .entry .enote, .tk-title, .tk-note, .duosheet h3, .scsumt b, .emofxname, .trow b, .fdl b { unicode-bidi: plaintext; }
 /* Rate tab: a quiet *customizable link next to things you can change in Settings */
 .custtag { display: inline; border: 0; background: none; padding: 0 0 0 4px; margin: 0; font: 500 11px var(--f-mono); font-style: normal; letter-spacing: .01em; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
 .custtag:hover { color: var(--ink); }
@@ -1440,17 +1439,6 @@ article.entry.spot.held { animation: none; }
 .tk-prevrow .tk-prev { margin-top: 0; min-width: 0; }
 .tk-stamp.again { position: static; flex: none; transform: rotate(-6deg); font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-width: 2px; margin: -3px 0; }
 .ticket.gold .tk-stamp.again { color: #3b2a05; }
-/* On this day: the stub from a year ago, a little sun-bleached, tilted, with a fold */
-.otd { margin: 2px 0 18px; }
-.otd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.otd-title { margin: 0; font: italic 800 20px/1.1 var(--f-display); color: var(--red, var(--ink)); }
-.otd-sub { font: 500 12px var(--f-mono); color: var(--muted); }
-.otd-age { position: relative; transform: rotate(-1.2deg); margin: 4px 4px 12px; }
-.otd-age .ticket { width: 100%; filter: sepia(.45) saturate(.72) brightness(.97) contrast(.96); }
-.otd-age::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 12px;
-  background: linear-gradient(97deg, transparent 54%, #ffffff1f 55.2%, #0000001a 56.2%, transparent 57.5%); }
-.otd-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.otd-hide { margin-left: auto; border: 0; background: none; padding: 4px 2px; font: 500 12px var(--f-mono); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ticket.void .tk-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .ticket.gold .tk-face { --tbg: #d8a520; color: #3b2a05;
   background-image: linear-gradient(115deg, #b98516 0%, #f6dc7a 22%, #c9921c 40%, #fbe9a6 55%, #b98516 72%, #f1cf62 90%); background-size: 260% 100%; animation: foil 5s linear infinite; }
@@ -1709,8 +1697,6 @@ article.entry.spot.held { animation: none; }
 .ymonths { grid-template-columns: repeat(12, 1fr); height: 130px; }
 .ymonths .m { font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
 /* Shelf */
-#view-shelf { display: flex; flex-direction: column; gap: 12px; }
-#view-shelf[hidden] { display: none; }
 .lbimport p b { color: var(--ink); }
 .lbpick { align-self: flex-start; cursor: pointer; }
 .lbprev { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px dashed var(--edge); border-radius: 10px; background: var(--field); }
@@ -2222,11 +2208,11 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .toscore > summary::-webkit-details-marker { display: none; } .toscore > summary::after { content: "▾"; position: absolute; right: 16px; top: 12px; transition: transform .2s; } .toscore[open] > summary::after { transform: rotate(180deg); }
 .toscore > summary small { width: 100%; font: 500 12.5px var(--f-body); color: var(--muted); }
 .toscore #shelfPart { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
-#view-diary.allmode #toScore, #view-diary.listsmode #toScore, #view-diary.listsmode .tools, #view-diary.listsmode #diaryChips, #view-diary.listsmode #otd, #view-diary.listsmode #metaNote, #view-diary.listsmode #diaryNotice { display: none !important; }
+#view-diary.allmode #toScore, #view-diary.listsmode #toScore, #view-diary.listsmode .tools, #view-diary.listsmode #diaryChips, #view-diary.listsmode #metaNote, #view-diary.listsmode #diaryNotice { display: none !important; }
 .dvfysub { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 /* All films: still posters (no tilt, shine or motion) */
 .allhead { display: grid; gap: 8px; font: 600 12.5px var(--f-mono); color: var(--muted); }
-#view-diary.allmode #sort, #view-diary.allmode #otd, #view-diary.allmode #diaryLook, #view-diary.allmode #metaNote { display: none !important; }
+#view-diary.allmode #sort, #view-diary.allmode #diaryLook, #view-diary.allmode #metaNote { display: none !important; }
 .dvlook { flex: none; display: flex; } .dvlook button { padding: 6px 10px; min-width: 40px; display: grid; place-items: center; font-size: 15px; } .dvlook svg { width: 17px; height: 17px; }
 /* All films: Filter and Group by in one card, each with its label on top, the count at its foot */
 #list > .allhead { background: var(--surface); border: 2.5px solid var(--edge); border-radius: 12px; padding: 12px; margin: 0 0 18px; box-shadow: 3px 3px 0 var(--edge); gap: 10px; }
@@ -2655,7 +2641,6 @@ html.night body::after { background:
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
     <div class="utabs" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button><span class="uind" aria-hidden="true"></span></div>
-    <div class="otd" id="otd" hidden></div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
       <select class="field" id="sort" aria-label="Sort">
@@ -2670,7 +2655,7 @@ html.night body::after { background:
     <p class="tmuted metanote" id="metaNote" role="status" hidden></p>
     <div class="notice" id="diaryNotice" hidden></div>
     <details class="panel toscore" id="toScore" hidden>
-      <summary><span>Not scored yet</span><span class="count" id="subShelfCount"></span><span id="shelfTabCount" hidden></span><small>Films from your Letterboxd import waiting for a Cinecopia score</small></summary>
+      <summary><span>Not scored yet</span><span class="count" id="subShelfCount"></span><small>Films from your Letterboxd import waiting for a Cinecopia score</small></summary>
     <div id="shelfPart">
     <div class="tools" id="shelfTools" hidden>
       <input class="field" id="shelfSearch" type="search" placeholder="Search your shelf" aria-label="Search your shelf">
@@ -2691,10 +2676,6 @@ html.night body::after { background:
     <div id="listsPart" hidden>
       <div id="listsBody" class="slist"></div>
     </div>
-  </section>
-
-  <!-- SHELF -->
-  <section class="view" id="view-shelf" hidden>
   </section>
 
   <!-- TASTE -->
@@ -4330,7 +4311,7 @@ document.addEventListener("pointermove", e => {
 }, { passive: true });
 document.addEventListener("pointerout", e => { const p = e.target.closest && e.target.closest(".eposter, #poster, .revhead img"); if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); } });
 // bottom bar: a tab with a number reads "Diary, 40 films" to screen readers, not "40Diary"
-(() => { const nouns = { diary: ["film", "films"], shelf: ["to score", "to score"], friends: ["waiting", "waiting"] };
+(() => { const nouns = { diary: ["film", "films"], friends: ["waiting", "waiting"] };
   document.querySelectorAll("nav.tabs [role=tab]").forEach(t => { const c = t.querySelector(".count"), lb = t.querySelector(".lb"); if (!c || !lb) return; c.setAttribute("aria-hidden", "true");
     const set = () => { const n = c.textContent.trim(), w = nouns[t.dataset.view] || ["", ""]; if (n) t.setAttribute("aria-label", `${lb.textContent}, ${n} ${n === "1" ? w[0] : w[1]}`.trim()); else t.removeAttribute("aria-label"); };
     set(); new MutationObserver(set).observe(c, { childList: true, characterData: true, subtree: true }); }); })();
@@ -4341,11 +4322,10 @@ function showView(v) {
   if (v === "shelf") { v = "discover"; dv.tab = "wl"; dvSave(); } /* the Shelf tab is gone: its watchlist lives in Discover */
   document.documentElement.dataset.view = v === "mine" ? "scale" : v; /* each tab has its own rainbow accent */
   const rate = v === "mine" || v === "scale";
-  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-shelf").hidden = v !== "shelf"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
+  $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
   if (v === "settings") renderTrash();
   if (v === "discover") renderDiscover();
-  if (v === "shelf") { renderShelf(); renderWatchlist(); renderLists(); }
   if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
   if (v === "taste" && tasteDirty) renderTaste();
   ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(n => $("tab-" + n).setAttribute("aria-selected", String(n === v)));
@@ -5033,37 +5013,6 @@ function showStub(f) {
   const tk = document.querySelector(`.ticket[data-id="${CSS.escape(f.id)}"]`);
   if (tk) { tk.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); tk.classList.remove("spot"); void tk.offsetWidth; tk.classList.add("spot"); tk.focus({ preventScroll: true }); }
 }
-/* ---------- On this day: a stub from this date in an earlier year, aged like an old ticket ---------- */
-var otdIdx = 0, otdDay = ""; // var: renderDiary can run during startup
-function otdMatches() {
-  const t = today(), md = t.slice(5), yr = +t.slice(0, 4);
-  return films.filter(f => typeof f.watched === "string" && f.watched.length >= 10 && f.watched.slice(5, 10) === md && +f.watched.slice(0, 4) < yr)
-    .sort((a, b) => b.watched.localeCompare(a.watched) || filmStars(b) - filmStars(a));
-}
-function renderOtd(q) {
-  const box = $("otd"), t = today();
-  if (otdDay !== t) { otdDay = t; otdIdx = 0; }
-  let hidden = ""; try { hidden = localStorage.getItem("fs-otd-hide") || ""; } catch (e) {}
-  const ms = q || diaryFiltered() || hidden === t ? [] : otdMatches();
-  box.replaceChildren(); box.hidden = !ms.length; if (!ms.length) return;
-  const f = ms[otdIdx % ms.length], ago = +t.slice(0, 4) - +f.watched.slice(0, 4);
-  const head = document.createElement("div"); head.className = "otd-head";
-  const h = document.createElement("h3"); h.className = "otd-title"; h.textContent = "On this day";
-  const sub = document.createElement("span"); sub.className = "otd-sub";
-  sub.textContent = `${ago === 1 ? "A year" : ago + " years"} ago today` + (ms.length > 1 ? ` · ${otdIdx % ms.length + 1} of ${ms.length}` : "");
-  head.append(h, sub);
-  const order = films.slice().sort(viewOrder).findIndex(x => x.id === f.id) + 1;
-  const age = document.createElement("div"); age.className = "otd-age"; age.appendChild(ticketEl(f, order, new Set(), collectorMap().get(f.id)));
-  const acts = document.createElement("div"); acts.className = "otd-acts";
-  const open = document.createElement("button"); open.type = "button"; open.className = "btn small"; open.textContent = "Open in diary"; open.addEventListener("click", () => openInDiary(f));
-  acts.appendChild(open);
-  if (ms.length > 1) { const nx = document.createElement("button"); nx.type = "button"; nx.className = "btn small"; nx.textContent = "Next"; nx.setAttribute("aria-label", "Show the next film from this day");
-    nx.addEventListener("click", () => { otdIdx = (otdIdx + 1) % ms.length; renderOtd(""); }); acts.appendChild(nx); }
-  const hide = document.createElement("button"); hide.type = "button"; hide.className = "otd-hide"; hide.textContent = "Hide today";
-  hide.addEventListener("click", () => { try { localStorage.setItem("fs-otd-hide", t); } catch (e) {} box.hidden = true; });
-  acts.appendChild(hide);
-  box.append(head, age, acts);
-}
 /* All films: every film once (your latest viewing), as a still poster wall grouped like a tier list by your rating,
    or by the year you watched them, or by the decade they came out. Search, sort and filters above still apply. */
 var allGroup = (function () { try { return localStorage.getItem("fs-dallg") || "rating"; } catch (e) { return "rating"; } })();
@@ -5111,11 +5060,11 @@ function renderDiary() {
   if (dbState === "slow") { notice.hidden = false; notice.textContent = "Can't reach your diary yet. It will appear when the connection comes back."; }
   else if (dbState === "error") { notice.hidden = false; notice.textContent = "Your diary stopped syncing. Reload the page to reconnect."; }
   else notice.hidden = true;
-  if (!films.length) { $("otd").hidden = true; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
+  if (!films.length) { const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your diary is empty</strong>Rate a film and tap Save to diary. It shows up here."; list.appendChild(e); return; }
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
   $("view-diary").classList.toggle("allmode", diaryView === "all"); $("view-diary").classList.toggle("listsmode", diaryView === "lists"); $("listsPart").hidden = diaryView !== "lists";
-  if (diaryView === "lists") { $("otd").hidden = true; renderLists(); return; }
-  renderDiaryChips(); $("otd").hidden = true;
+  if (diaryView === "lists") { renderLists(); return; }
+  renderDiaryChips();
   const DF = diaryFilter;
   let rows = films.filter(f => (!q || (f.title || "").toLowerCase().includes(q) || (f.note || "").toLowerCase().includes(q) || (Array.isArray(f.with) && f.with.some(n => n.toLowerCase().includes(q))))
     && (!DF.year || (f.watched || "").startsWith(DF.year))
@@ -6785,7 +6734,7 @@ async function scoreFromShelf(it, btn) {
 }
 function renderShelf() {
   const vis = shelfVisible(), list = $("shelfList"); list.replaceChildren();
-  $("shelfTabCount").textContent = vis.length ? String(vis.length) : ""; $("subShelfCount").textContent = vis.length ? String(vis.length) : ""; $("toScore").hidden = !vis.length;
+  $("subShelfCount").textContent = vis.length ? String(vis.length) : ""; $("toScore").hidden = !vis.length;
   $("shelfTools").hidden = !vis.length; $("shelfFoot").hidden = !vis.length;
   if (!vis.length) { $("shelfCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Your shelf is empty</strong>Import your Letterboxd history in ⚙ Settings. It stays here, separate from your diary, until you score a film."; list.appendChild(e); return; }
   const q = normT($("shelfSearch").value), sort = $("shelfSort").value;
@@ -6829,7 +6778,7 @@ $("shelfClear").addEventListener("click", () => {
 });
 /* ---------- Watchlist ---------- */
 const LS_WL = "fs-watchlist";
-let watchlist = [], wlDoc = null, unsubWl = null, wlPage = 0, wlArm = null, wlClearArm = false, shelfSub = "shelf";
+let watchlist = [], wlDoc = null, unsubWl = null, wlPage = 0, wlArm = null, wlClearArm = false;
 function readWatchlist() { try { const a = JSON.parse(localStorage.getItem(LS_WL) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.k === "string") : []; } catch (e) { return []; } }
 function saveWatchlist(next) {
   const seen = new Set(); watchlist = next.filter(x => !seen.has(x.k) && seen.add(x.k));
@@ -6855,13 +6804,6 @@ function dropFromWatchlist(title, k) {
   if (next.length !== watchlist.length) saveWatchlist(next);
 }
 function wlVisible() { const keys = diaryKeys(); return watchlist.filter(it => !inDiary(it, keys)); }
-/* where the old Shelf parts live now: Watchlist in Discover, Lists and "Not scored yet" in the Diary */
-function setShelfSub(v) {
-  shelfSub = v;
-  if (v === "watch") { dv.tab = "wl"; dvSave(); showView("discover"); }
-  else if (v === "lists") { showView("diary"); setDiaryView("lists"); }
-  else { showView("diary"); if (diaryView !== "list" && diaryView !== "stubs") setDiaryView(diaryLook); $("toScore").open = true; $("toScore").scrollIntoView({ block: "start" }); }
-}
 function renderWatchlist() {
   const vis = wlVisible(); try { dvAlertDot(); } catch (e) {} $("subWlCount").textContent = vis.length ? String(vis.length) : "";
   if (vis.length) setTimeout(ensureWlMeta, 1200);
@@ -8549,7 +8491,7 @@ function paintOnline() {
 window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
-var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.20.1";
+var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.1";
 var DV_GEN = [["", "Any genre"], ["28", "Action"], ["12", "Adventure"], ["16", "Animation"], ["35", "Comedy"], ["80", "Crime"], ["99", "Documentary"], ["18", "Drama"], ["10751", "Family"], ["14", "Fantasy"], ["36", "History"], ["27", "Horror"], ["10402", "Music"], ["9648", "Mystery"], ["10749", "Romance"], ["878", "Sci-fi"], ["53", "Thriller"], ["10752", "War"], ["37", "Western"]];
 var DV_LANG = [["", "Any language"], ["en", "English"], ["he", "Hebrew"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["es", "Spanish"], ["it", "Italian"], ["de", "German"], ["da", "Danish"], ["sv", "Swedish"], ["hi", "Hindi"], ["zh", "Chinese"]];
 var DV_SORTS = [["date", "Release date"], ["pop", "Popular"], ["rating", "Top rated"]];
@@ -8602,7 +8544,7 @@ function dvMineTxt(m) { return m.kind === "diary" ? "In your diary · " + (isRat
 function dvMineGo(m) {
   dvClose();
   if (m.kind === "diary") openInDiary(m.f);
-  else if (m.kind === "watch") setShelfSub("watch");
+  else if (m.kind === "watch") { dv.tab = "wl"; dvSave(); showView("discover"); }
   else scoreFromShelf(m.it, document.createElement("button"));
 }
 function dvAddWatch(x) {
@@ -8942,39 +8884,29 @@ function dvWeekLoad() {
     .catch(function () { dvWeek = []; dvWeekPaint(); });
 }
 /* Popular this week: a rolling window of the last 7 days, refetched each new day.
-   TMDB: its trending list (activity on TMDB). Letterboxd: its "Popular this week" (what members log), read by the news worker,
-   then each film's details from TMDB. */
-var dvPop = null, dvPopErr = "", dvPopBusy = false;
-function dvPopSrc() { return "tmdb"; } /* a Letterboxd option was tried, but Letterboxd blocks the worker */
-function dvPopKey() { return dvPopSrc() === "lb" ? "fs-dvpop-lb" : "fs-dvpop"; }
+   TMDB's trending list (activity on TMDB). A Letterboxd option was tried, but Letterboxd blocks the worker. */
+var dvPop = null, dvPopErr = false, dvPopBusy = false;
 function dvPopLoad() {
   if (!$("dvPop")) return;
-  var src = dvPopSrc(), key = dvPopKey();
-  if (!dvPop) try { var c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.day === today() && Array.isArray(c.items)) dvPop = c.items; } catch (e) {}
+  if (!dvPop) try { var c = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); if (c && c.day === today() && Array.isArray(c.items)) dvPop = c.items; } catch (e) {}
   if (dvPop) return dvPopPaint();
   if (!getKey() || dvPopBusy) return dvPopPaint();
-  dvPopBusy = true; dvPopErr = ""; dvPopPaint();
-  var got = src === "lb"
-    ? fetch(NEWS_URL + "/lbpop").then(function (r) { if (r.status === 404) throw { code: "old" }; if (!r.ok) throw { code: "lb" }; return r.json(); })
-        .then(function (j) { return Promise.all((j.films || []).slice(0, 20).map(function (f) { return tmdb("/movie/" + f.tmdb, { language: "en-US" }).catch(function () { return null; }); })); })
-    : tmdb("/trending/movie/week", { language: "en-US" }).then(function (j) { return j.results || []; });
-  got.then(function (rs) {
-    if (dvPopSrc() !== src) return;
-    dvPop = rs.filter(function (r) { return r && r.poster_path && !r.adult; }).map(dvShape).slice(0, 20);
-    try { localStorage.setItem(key, JSON.stringify({ day: today(), items: dvPop })); } catch (e) {}
-  }).catch(function (e) { if (dvPopSrc() === src) dvPopErr = e && e.code === "old" ? "old" : "fail"; })
+  dvPopBusy = true; dvPopErr = false; dvPopPaint();
+  tmdb("/trending/movie/week", { language: "en-US" }).then(function (j) {
+    dvPop = (j.results || []).filter(function (r) { return r && r.poster_path && !r.adult; }).map(dvShape).slice(0, 20);
+    try { localStorage.setItem("fs-dvpop", JSON.stringify({ day: today(), items: dvPop })); } catch (e) {}
+  }).catch(function () { dvPopErr = true; })
     .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
-  var src = dvPopSrc();
-  if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem(dvPopKey()) || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
+  if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
   var from = dvParse(dvDay(-6)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   var body = dvPop && dvPop.length ? '<div class="dvweek">' + dvPop.map(function (x) {
       var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
       return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
     }).join("") + "</div>"
-    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr === "old" ? "Letterboxd's list needs the newest news worker. It installs itself if self-updating is set up; otherwise paste worker/cinecopia-news-worker.js into Cloudflare." : dvPopErr ? "Couldn't load " + (src === "lb" ? "Letterboxd's" : "TMDB's") + " list right now." : dvPop ? "Nothing to show." : "") + "</p>";
+    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? "Couldn't load TMDB's list right now." : dvPop ? "Nothing to show." : "") + "</p>";
   el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
 }
 function dvWeekPaint() {
