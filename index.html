@@ -8294,8 +8294,7 @@ async function importBackup(parsed) {
   }
   if (setN) got.push("your settings");
   const what = got.length > 1 ? got.slice(0, -1).join(", ") + " and " + got[got.length - 1] : got[0];
-  notes.push("Your TMDB key is never in a backup: a new account needs it entered again" + (BUILTIN_TMDB_KEY.trim() ? " (until then the app uses its built-in key)." : "."));
-  $("backupMsg").textContent = `Imported ${what}. ${notes.join(" ")}`;
+  $("backupMsg").textContent = [`Imported ${what}.`, ...notes].join(" ");
   backupAsk(ask.map(x => x[0]), () => ask.forEach(x => x[1]()));
 }
 $("importBtn").addEventListener("click", () => $("importFile").click());

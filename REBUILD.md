@@ -155,7 +155,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit c74cfb2. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 4e8c932. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -8458,8 +8458,7 @@ async function importBackup(parsed) {
   }
   if (setN) got.push("your settings");
   const what = got.length > 1 ? got.slice(0, -1).join(", ") + " and " + got[got.length - 1] : got[0];
-  notes.push("Your TMDB key is never in a backup: a new account needs it entered again" + (BUILTIN_TMDB_KEY.trim() ? " (until then the app uses its built-in key)." : "."));
-  $("backupMsg").textContent = `Imported ${what}. ${notes.join(" ")}`;
+  $("backupMsg").textContent = [`Imported ${what}.`, ...notes].join(" ");
   backupAsk(ask.map(x => x[0]), () => ask.forEach(x => x[1]()));
 }
 $("importBtn").addEventListener("click", () => $("importFile").click());
@@ -10185,7 +10184,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v11";
+const VERSION = "cinecopia-v12";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
