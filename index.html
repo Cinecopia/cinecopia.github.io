@@ -2260,6 +2260,12 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpseen.wl { background: var(--gold); color: #2a1a00; }
 .tpfilms b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
 .tpfilms small { color: var(--muted); font-size: 12px; }
+.tprow.tpfilms { display: flex; }
+.tprow.tpfilms button { flex: 0 0 104px; scroll-snap-align: start; }
+.tpfilms button.ishere { cursor: default; }
+.tpfilms button.ishere .tpfp img { opacity: 1; outline: 2.5px solid var(--gold); outline-offset: -2.5px; }
+.tpserline { margin: 0 0 10px; font-size: 15px; }
+.tpserall { margin-top: 12px; }
 .tppills i.dvrate { cursor: pointer; }
 /* score rings */
 .tprings { display: flex; gap: 8px; padding: 12px 18px 0; }
@@ -2409,7 +2415,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 /* sheets: never cut off at the top. A sheet taller than the window scrolls inside the dark backdrop,
    and the film page can't be nudged up inside itself (clip instead of hidden) */
 @media (hover: hover) and (pointer: fine) { /* computers only: phones keep the sheet as it was (this broke film pages in the installed phone app) */
-.sheetov { overflow-y: auto; place-items: safe center; }
+.sheetov { overflow-y: auto; place-items: safe center; grid-template-columns: minmax(0, 1fr); } /* the column: a long row of posters can't push the sheet wider than a narrow window */
 .sheet.tpsheet { overflow: clip; max-height: min(92vh, 980px, calc(100vh - 32px)); max-height: min(92dvh, 980px, calc(100dvh - 32px)); }
 }
 
@@ -8679,6 +8685,14 @@ function dvMineGo(m) {
   else if (m.kind === "watch") { dv.tab = "wl"; dvSave(); showView("discover"); }
   else scoreFromShelf(m.it, document.createElement("button"));
 }
+/* several films at once, one save; the first one ends up on top. No release date on them yet: wlRelRefresh looks up the official one */
+function dvAddWatchAll(xs) {
+  var now = Date.now(), have = new Set(watchlist.map(function (w) { return w.k; }));
+  var add = xs.map(function (x, i) { return { k: shelfKey(x.name, x.year), name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }), tmdb: x.id, addedAt: now - i }; }).filter(function (it) { return !have.has(it.k); });
+  if (!add.length) return;
+  saveWatchlist(add.concat(watchlist)); wlRelRefresh();
+  flashToast(add.length === 1 ? "Added “" + add[0].name + "” to your watchlist" : "Added " + add.length + " films to your watchlist");
+}
 function dvAddWatch(x) {
   var k = shelfKey(x.name, x.year); if (watchlist.some(function (w) { return w.k === k; })) return;
   saveWatchlist([{ k: k, name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }), tmdb: x.id, rel: x.released || "", addedAt: Date.now() }].concat(watchlist));
@@ -9609,6 +9623,13 @@ function tpOpenPersonByName(name, dept) {
     if (r) tpOpenPerson(r.id, false); else flashToast("Couldn't find " + name + " on TMDB");
   }).catch(function () { flashToast("Couldn't reach TMDB"); });
 }
+/* one film in a person's list or a series: poster, your stars (or Watchlist) on it, title and year. `here` = the film whose page is open */
+function tpTile(r, m, here) {
+  var td = today(), yr = (r.release_date || "").slice(0, 4), soon = !r.release_date || r.release_date > td;
+  var badge = m ? (m.kind === "diary" ? '<i class="tpseen">' + (isRated(m.f) ? "★ " + filmStars(m.f).toFixed(1).replace(/\.0$/, "") : "Seen") + "</i>" : m.kind === "watch" ? '<i class="tpseen wl">Watchlist</i>' : '<i class="tpseen">Shelf</i>') : "";
+  var cls = [m && m.kind === "diary" ? "isseen" : "", here ? "ishere" : ""].filter(Boolean).join(" ");
+  return '<button type="button" ' + (here ? "disabled" : 'data-tpsim="' + r.id + '"') + (cls ? ' class="' + cls + '"' : "") + '><span class="tpfp">' + (r.poster_path ? '<img src="' + IMG + "w185" + esc(r.poster_path) + '" alt="" loading="lazy">' : '<span class="tpnoface"></span>') + badge + "</span><b>" + esc(r.title || r.original_title || "") + "</b><small>" + esc((soon ? (r.release_date ? dvWhen(r.release_date) : "Coming") : yr) + (here ? " · this film" : "")) + "</small></button>";
+}
 function tpPersonPaint(p) {
   tpCur = null; tpCurKey = "p:" + p.id; var root = tpCard; root._tp = p;
   var cr = p.movie_credits || {}, td = today(), groups = [];
@@ -9635,11 +9656,7 @@ function tpPersonPaint(p) {
     '<div class="tphtxt"><h2>' + esc(p.name || "") + '</h2><span class="dvwhen">' + esc({ Directing: "Director", Acting: "Actor", Writing: "Writer", Sound: "Composer", Camera: "Cinematographer", Editing: "Editor" }[p.known_for_department] || p.known_for_department || "") + '</span><span class="dvmeta">' + esc(life) + "</span></div></div>";
   h += '<div class="tpyou"><b>' + nSeen + "</b> of their " + released + " films in your diary" + (avg != null ? ' · your average <b>★ ' + avg.toFixed(1) + "</b>" + (stars.length < nSeen ? " (" + stars.length + " rated)" : "") : "") + "</div>";
   if (p.biography) h += '<section class="tpsec"><h3>About</h3><p class="tpabout tpbio">' + esc(p.biography) + "</p>" + (p.biography.length > 320 ? '<button type="button" class="tpmore" data-tpbio="1">Read more</button>' : "") + "</section>";
-  var tile = function (r) {
-      var m = seen[r.id], yr = (r.release_date || "").slice(0, 4), soon = !r.release_date || r.release_date > td;
-      var badge = m ? (m.kind === "diary" ? '<i class="tpseen">' + (isRated(m.f) ? "★ " + filmStars(m.f).toFixed(1).replace(/\.0$/, "") : "Seen") + "</i>" : m.kind === "watch" ? '<i class="tpseen wl">Watchlist</i>' : '<i class="tpseen">Shelf</i>') : "";
-      return '<button type="button" data-tpsim="' + r.id + '"' + (m && m.kind === "diary" ? ' class="isseen"' : "") + '><span class="tpfp"><img src="' + IMG + "w185" + esc(r.poster_path) + '" alt="" loading="lazy">' + badge + "</span><b>" + esc(r.title || r.original_title || "") + "</b><small>" + esc(soon ? (r.release_date ? dvWhen(r.release_date) : "Coming") : yr) + "</small></button>";
-    };
+  var tile = function (r) { return tpTile(r, seen[r.id]); };
   /* long careers: the 9 best-known films first (by how many ratings they have, newest first among them), the rest behind "Show all" */
   groups.forEach(function (g) {
     var l = g[1], top = l.length > 9 ? l.slice().sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); }).slice(0, 9).sort(function (a, b) { return (b.release_date || "9").localeCompare(a.release_date || "9"); }) : l;
@@ -9777,6 +9794,7 @@ function tpPaint(o) {
       return '<button type="button" class="tpview" data-tpview="' + esc(f.id) + '">' + esc(dvParse(f.watched).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) + (isRated(f) ? " · " + esc(starTxt(f)) : "") + "</button>"; }).join("") + "</div>";
   }
   if (o.overview) h += sec("About", (o.tagline ? '<p class="tptag">' + esc(o.tagline) + "</p>" : "") + '<p class="tpabout">' + esc(o.overview) + "</p>");
+  if (o.belongs_to_collection && o.belongs_to_collection.id) h += '<section class="tpsec tpseries"><h3>Film series</h3><div><p class="tpserline">Loading…</p></div></section>';
   /* trailers load only when you tap play */
   var vids = ((o.videos && o.videos.results) || []).filter(function (v) { return v.site === "YouTube" && /Trailer|Teaser/.test(v.type); })
     .sort(function (a, b) { return (b.official - a.official) || ((a.type === "Trailer" ? 0 : 1) - (b.type === "Trailer" ? 0 : 1)); }).slice(0, 6);
@@ -9813,8 +9831,33 @@ function tpPaint(o) {
   if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
   h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
   if (pp) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(pp) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
-  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpNews(o, root); dvLbFill(); if (pp) tpPalette(root, pp);
+  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpSeries(o, root); tpNews(o, root); dvLbFill(); if (pp) tpPalette(root, pp);
   if (tpWantSim) { tpWantSim = false; var s = root.querySelector(".tpsimsec"); if (s) setTimeout(function () { root.scrollTo({ top: s.offsetTop - 10, behavior: calm() ? "auto" : "smooth" }); }, 120); }
+}
+/* the series a film belongs to (TMDB's collection), in release order, films without a date last */
+var tpSerCache = {};
+function tpSeries(o, root) {
+  var c = o.belongs_to_collection; if (!c || !c.id) return;
+  if (tpSerCache[c.id]) return tpSeriesPaint(o, root);
+  tmdb("/collection/" + c.id).then(function (j) {
+    tpSerCache[c.id] = (j.parts || []).slice().sort(function (a, b) { return (a.release_date || "9").localeCompare(b.release_date || "9"); });
+    tpSeriesPaint(o, root);
+  }).catch(function () { var box = root.isConnected && root._tp === o && root.querySelector(".tpseries"); if (box) box.hidden = true; });
+}
+/* the films "add the rest" adds: not in your diary, watchlist or shelf. Ones without a date are often only rumoured, so they stay out */
+function tpSeriesRest(parts) { return parts.filter(function (r) { return r.release_date; }).map(dvShape).filter(function (x) { return !dvMine(x); }); }
+function tpSeriesPaint(o, root) {
+  var box = root.isConnected && root._tp === o && root.querySelector(".tpseries"), parts = tpSerCache[o.belongs_to_collection.id]; if (!box) return;
+  if (parts.length < 2) { box.hidden = true; return; }
+  var td = today(), mine = parts.map(function (r) { return dvMine(dvShape(r)); }), out = 0, seen = 0;
+  parts.forEach(function (r, i) { var s = mine[i] && mine[i].kind !== "watch"; if (s) seen++; if (s || (r.release_date && r.release_date <= td)) out++; });
+  var rest = tpSeriesRest(parts).length, soon = parts.length - out, old = box.querySelector(".tprow"), left = old && old.scrollLeft;
+  box.querySelector("div").innerHTML = '<p class="tpserline"><b>' + esc(String(o.belongs_to_collection.name || "").replace(/ Collection$/i, "")) + "</b> · " + (out ? "you've seen " + seen + " of " + out : "") + (soon ? (out ? " · " : "") + soon + " still to come" : "") + "</p>" +
+    '<div class="tprow tpfilms">' + parts.map(function (r, i) { return tpTile(r, mine[i], r.id === o.id); }).join("") + "</div>" +
+    (rest ? '<button type="button" class="btn small tpserall" data-tpserall="1">' + (rest === 1 ? "+ Add the last one to your watchlist" : rest === parts.length ? "+ Add all " + rest + " to your watchlist" : "+ Add the other " + rest + " to your watchlist") + "</button>" : "");
+  /* long series: start at the film you're on */
+  var row = box.querySelector(".tprow"), here = row.querySelector(".ishere");
+  row.scrollLeft = left != null ? left : here ? here.offsetLeft - row.offsetLeft - (row.clientWidth - here.offsetWidth) / 2 : 0;
 }
 function tpNews(o, root) {
   var name = o.title || "", names = dvNames(name); if (!names.length) return;
@@ -9889,6 +9932,12 @@ document.addEventListener("click", function (e) {
     else if (k === "seenwl") { var m = dvMine(x); dvClose(); if (m && m.kind === "watch") scoreFromWatchlist(m.it, document.createElement("button")); }
     else dvSeen(x);
     return;
+  }
+  if (t.closest("[data-tpserall]") && tpCur) {
+    var so = tpCur, was = !!dvMine(tpX(so)); dvAddWatchAll(tpSeriesRest(tpSerCache[so.belongs_to_collection.id] || []));
+    /* the whole page only when its own "+ Watchlist" button has to change too */
+    if (!was && dvMine(tpX(so))) { var sy = tpCard.scrollTop; tpPaint(so); tpCard.scrollTop = sy; } else tpSeriesPaint(so, tpCard);
+    if (!$("view-discover").hidden) dvRepaint(); return;
   }
   if ((b = t.closest("[data-tpmine]")) && tpCur) { var m2 = dvMine(tpX(tpCur)); if (m2) dvMineGo(m2); return; }
   if ((b = t.closest("[data-yt]"))) { b.outerHTML = '<div class="tpvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }

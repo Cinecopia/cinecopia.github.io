@@ -120,6 +120,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Film page
 
 - Poster with blurred wash; poster palette strip and page tint from the poster's colours; Letterboxd, Rotten Tomatoes and IMDb rings; trailers, cast and crew pages, news, similar films.
+- **Film series** (under About, only for films TMDB puts in a collection of two or more): the whole series in release order, undated films last, the open film outlined in gold, your stars or "Watchlist" on each poster, and "you've seen 2 of 3 · 1 still to come". One button adds every film not in your diary, watchlist or shelf to the watchlist, upcoming ones included; films without a date are shown but not added, as they're often only rumoured. The series is fetched when the page opens (`/collection/{id}`) and kept only until the app is reloaded.
 - Phones keep the original sheet CSS; the "never cut at the top" sheet rules and the bottom-bar layer apply to computers only (they broke the installed phone app).
 
 ### Friends
@@ -147,7 +148,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes; the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -156,7 +157,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 284f716. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit f28a19b. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2425,6 +2426,12 @@ html:has(.tpsheet) .picker { z-index: 70; }
 .tpseen.wl { background: var(--gold); color: #2a1a00; }
 .tpfilms b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
 .tpfilms small { color: var(--muted); font-size: 12px; }
+.tprow.tpfilms { display: flex; }
+.tprow.tpfilms button { flex: 0 0 104px; scroll-snap-align: start; }
+.tpfilms button.ishere { cursor: default; }
+.tpfilms button.ishere .tpfp img { opacity: 1; outline: 2.5px solid var(--gold); outline-offset: -2.5px; }
+.tpserline { margin: 0 0 10px; font-size: 15px; }
+.tpserall { margin-top: 12px; }
 .tppills i.dvrate { cursor: pointer; }
 /* score rings */
 .tprings { display: flex; gap: 8px; padding: 12px 18px 0; }
@@ -2574,7 +2581,7 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 /* sheets: never cut off at the top. A sheet taller than the window scrolls inside the dark backdrop,
    and the film page can't be nudged up inside itself (clip instead of hidden) */
 @media (hover: hover) and (pointer: fine) { /* computers only: phones keep the sheet as it was (this broke film pages in the installed phone app) */
-.sheetov { overflow-y: auto; place-items: safe center; }
+.sheetov { overflow-y: auto; place-items: safe center; grid-template-columns: minmax(0, 1fr); } /* the column: a long row of posters can't push the sheet wider than a narrow window */
 .sheet.tpsheet { overflow: clip; max-height: min(92vh, 980px, calc(100vh - 32px)); max-height: min(92dvh, 980px, calc(100dvh - 32px)); }
 }
 
@@ -8844,6 +8851,14 @@ function dvMineGo(m) {
   else if (m.kind === "watch") { dv.tab = "wl"; dvSave(); showView("discover"); }
   else scoreFromShelf(m.it, document.createElement("button"));
 }
+/* several films at once, one save; the first one ends up on top. No release date on them yet: wlRelRefresh looks up the official one */
+function dvAddWatchAll(xs) {
+  var now = Date.now(), have = new Set(watchlist.map(function (w) { return w.k; }));
+  var add = xs.map(function (x, i) { return { k: shelfKey(x.name, x.year), name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }), tmdb: x.id, addedAt: now - i }; }).filter(function (it) { return !have.has(it.k); });
+  if (!add.length) return;
+  saveWatchlist(add.concat(watchlist)); wlRelRefresh();
+  flashToast(add.length === 1 ? "Added “" + add[0].name + "” to your watchlist" : "Added " + add.length + " films to your watchlist");
+}
 function dvAddWatch(x) {
   var k = shelfKey(x.name, x.year); if (watchlist.some(function (w) { return w.k === k; })) return;
   saveWatchlist([{ k: k, name: x.name, year: x.year, poster: cleanPoster({ path: x.poster, tmdbId: x.id }), tmdb: x.id, rel: x.released || "", addedAt: Date.now() }].concat(watchlist));
@@ -9774,6 +9789,13 @@ function tpOpenPersonByName(name, dept) {
     if (r) tpOpenPerson(r.id, false); else flashToast("Couldn't find " + name + " on TMDB");
   }).catch(function () { flashToast("Couldn't reach TMDB"); });
 }
+/* one film in a person's list or a series: poster, your stars (or Watchlist) on it, title and year. `here` = the film whose page is open */
+function tpTile(r, m, here) {
+  var td = today(), yr = (r.release_date || "").slice(0, 4), soon = !r.release_date || r.release_date > td;
+  var badge = m ? (m.kind === "diary" ? '<i class="tpseen">' + (isRated(m.f) ? "★ " + filmStars(m.f).toFixed(1).replace(/\.0$/, "") : "Seen") + "</i>" : m.kind === "watch" ? '<i class="tpseen wl">Watchlist</i>' : '<i class="tpseen">Shelf</i>') : "";
+  var cls = [m && m.kind === "diary" ? "isseen" : "", here ? "ishere" : ""].filter(Boolean).join(" ");
+  return '<button type="button" ' + (here ? "disabled" : 'data-tpsim="' + r.id + '"') + (cls ? ' class="' + cls + '"' : "") + '><span class="tpfp">' + (r.poster_path ? '<img src="' + IMG + "w185" + esc(r.poster_path) + '" alt="" loading="lazy">' : '<span class="tpnoface"></span>') + badge + "</span><b>" + esc(r.title || r.original_title || "") + "</b><small>" + esc((soon ? (r.release_date ? dvWhen(r.release_date) : "Coming") : yr) + (here ? " · this film" : "")) + "</small></button>";
+}
 function tpPersonPaint(p) {
   tpCur = null; tpCurKey = "p:" + p.id; var root = tpCard; root._tp = p;
   var cr = p.movie_credits || {}, td = today(), groups = [];
@@ -9800,11 +9822,7 @@ function tpPersonPaint(p) {
     '<div class="tphtxt"><h2>' + esc(p.name || "") + '</h2><span class="dvwhen">' + esc({ Directing: "Director", Acting: "Actor", Writing: "Writer", Sound: "Composer", Camera: "Cinematographer", Editing: "Editor" }[p.known_for_department] || p.known_for_department || "") + '</span><span class="dvmeta">' + esc(life) + "</span></div></div>";
   h += '<div class="tpyou"><b>' + nSeen + "</b> of their " + released + " films in your diary" + (avg != null ? ' · your average <b>★ ' + avg.toFixed(1) + "</b>" + (stars.length < nSeen ? " (" + stars.length + " rated)" : "") : "") + "</div>";
   if (p.biography) h += '<section class="tpsec"><h3>About</h3><p class="tpabout tpbio">' + esc(p.biography) + "</p>" + (p.biography.length > 320 ? '<button type="button" class="tpmore" data-tpbio="1">Read more</button>' : "") + "</section>";
-  var tile = function (r) {
-      var m = seen[r.id], yr = (r.release_date || "").slice(0, 4), soon = !r.release_date || r.release_date > td;
-      var badge = m ? (m.kind === "diary" ? '<i class="tpseen">' + (isRated(m.f) ? "★ " + filmStars(m.f).toFixed(1).replace(/\.0$/, "") : "Seen") + "</i>" : m.kind === "watch" ? '<i class="tpseen wl">Watchlist</i>' : '<i class="tpseen">Shelf</i>') : "";
-      return '<button type="button" data-tpsim="' + r.id + '"' + (m && m.kind === "diary" ? ' class="isseen"' : "") + '><span class="tpfp"><img src="' + IMG + "w185" + esc(r.poster_path) + '" alt="" loading="lazy">' + badge + "</span><b>" + esc(r.title || r.original_title || "") + "</b><small>" + esc(soon ? (r.release_date ? dvWhen(r.release_date) : "Coming") : yr) + "</small></button>";
-    };
+  var tile = function (r) { return tpTile(r, seen[r.id]); };
   /* long careers: the 9 best-known films first (by how many ratings they have, newest first among them), the rest behind "Show all" */
   groups.forEach(function (g) {
     var l = g[1], top = l.length > 9 ? l.slice().sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); }).slice(0, 9).sort(function (a, b) { return (b.release_date || "9").localeCompare(a.release_date || "9"); }) : l;
@@ -9942,6 +9960,7 @@ function tpPaint(o) {
       return '<button type="button" class="tpview" data-tpview="' + esc(f.id) + '">' + esc(dvParse(f.watched).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) + (isRated(f) ? " · " + esc(starTxt(f)) : "") + "</button>"; }).join("") + "</div>";
   }
   if (o.overview) h += sec("About", (o.tagline ? '<p class="tptag">' + esc(o.tagline) + "</p>" : "") + '<p class="tpabout">' + esc(o.overview) + "</p>");
+  if (o.belongs_to_collection && o.belongs_to_collection.id) h += '<section class="tpsec tpseries"><h3>Film series</h3><div><p class="tpserline">Loading…</p></div></section>';
   /* trailers load only when you tap play */
   var vids = ((o.videos && o.videos.results) || []).filter(function (v) { return v.site === "YouTube" && /Trailer|Teaser/.test(v.type); })
     .sort(function (a, b) { return (b.official - a.official) || ((a.type === "Trailer" ? 0 : 1) - (b.type === "Trailer" ? 0 : 1)); }).slice(0, 6);
@@ -9978,8 +9997,33 @@ function tpPaint(o) {
   if (o.homepage && /^https?:/.test(o.homepage)) L.push(["Official site", o.homepage]);
   h += sec("Links", '<div class="tplinks">' + L.map(function (l) { return '<a class="btn small" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + " ↗</a>"; }).join("") + "</div>");
   if (pp) h = '<div class="tpwash" aria-hidden="true"><img src="' + IMG + "w92" + esc(pp) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' + h;
-  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpNews(o, root); dvLbFill(); if (pp) tpPalette(root, pp);
+  root.innerHTML = '<div class="tpin">' + h + "</div>"; $("tpBack").hidden = !tpStack.length; tpSeries(o, root); tpNews(o, root); dvLbFill(); if (pp) tpPalette(root, pp);
   if (tpWantSim) { tpWantSim = false; var s = root.querySelector(".tpsimsec"); if (s) setTimeout(function () { root.scrollTo({ top: s.offsetTop - 10, behavior: calm() ? "auto" : "smooth" }); }, 120); }
+}
+/* the series a film belongs to (TMDB's collection), in release order, films without a date last */
+var tpSerCache = {};
+function tpSeries(o, root) {
+  var c = o.belongs_to_collection; if (!c || !c.id) return;
+  if (tpSerCache[c.id]) return tpSeriesPaint(o, root);
+  tmdb("/collection/" + c.id).then(function (j) {
+    tpSerCache[c.id] = (j.parts || []).slice().sort(function (a, b) { return (a.release_date || "9").localeCompare(b.release_date || "9"); });
+    tpSeriesPaint(o, root);
+  }).catch(function () { var box = root.isConnected && root._tp === o && root.querySelector(".tpseries"); if (box) box.hidden = true; });
+}
+/* the films "add the rest" adds: not in your diary, watchlist or shelf. Ones without a date are often only rumoured, so they stay out */
+function tpSeriesRest(parts) { return parts.filter(function (r) { return r.release_date; }).map(dvShape).filter(function (x) { return !dvMine(x); }); }
+function tpSeriesPaint(o, root) {
+  var box = root.isConnected && root._tp === o && root.querySelector(".tpseries"), parts = tpSerCache[o.belongs_to_collection.id]; if (!box) return;
+  if (parts.length < 2) { box.hidden = true; return; }
+  var td = today(), mine = parts.map(function (r) { return dvMine(dvShape(r)); }), out = 0, seen = 0;
+  parts.forEach(function (r, i) { var s = mine[i] && mine[i].kind !== "watch"; if (s) seen++; if (s || (r.release_date && r.release_date <= td)) out++; });
+  var rest = tpSeriesRest(parts).length, soon = parts.length - out, old = box.querySelector(".tprow"), left = old && old.scrollLeft;
+  box.querySelector("div").innerHTML = '<p class="tpserline"><b>' + esc(String(o.belongs_to_collection.name || "").replace(/ Collection$/i, "")) + "</b> · " + (out ? "you've seen " + seen + " of " + out : "") + (soon ? (out ? " · " : "") + soon + " still to come" : "") + "</p>" +
+    '<div class="tprow tpfilms">' + parts.map(function (r, i) { return tpTile(r, mine[i], r.id === o.id); }).join("") + "</div>" +
+    (rest ? '<button type="button" class="btn small tpserall" data-tpserall="1">' + (rest === 1 ? "+ Add the last one to your watchlist" : rest === parts.length ? "+ Add all " + rest + " to your watchlist" : "+ Add the other " + rest + " to your watchlist") + "</button>" : "");
+  /* long series: start at the film you're on */
+  var row = box.querySelector(".tprow"), here = row.querySelector(".ishere");
+  row.scrollLeft = left != null ? left : here ? here.offsetLeft - row.offsetLeft - (row.clientWidth - here.offsetWidth) / 2 : 0;
 }
 function tpNews(o, root) {
   var name = o.title || "", names = dvNames(name); if (!names.length) return;
@@ -10054,6 +10098,12 @@ document.addEventListener("click", function (e) {
     else if (k === "seenwl") { var m = dvMine(x); dvClose(); if (m && m.kind === "watch") scoreFromWatchlist(m.it, document.createElement("button")); }
     else dvSeen(x);
     return;
+  }
+  if (t.closest("[data-tpserall]") && tpCur) {
+    var so = tpCur, was = !!dvMine(tpX(so)); dvAddWatchAll(tpSeriesRest(tpSerCache[so.belongs_to_collection.id] || []));
+    /* the whole page only when its own "+ Watchlist" button has to change too */
+    if (!was && dvMine(tpX(so))) { var sy = tpCard.scrollTop; tpPaint(so); tpCard.scrollTop = sy; } else tpSeriesPaint(so, tpCard);
+    if (!$("view-discover").hidden) dvRepaint(); return;
   }
   if ((b = t.closest("[data-tpmine]")) && tpCur) { var m2 = dvMine(tpX(tpCur)); if (m2) dvMineGo(m2); return; }
   if ((b = t.closest("[data-yt]"))) { b.outerHTML = '<div class="tpvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
@@ -10229,7 +10279,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v13";
+const VERSION = "cinecopia-v14";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10766,6 +10816,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Film page
 
 - Poster with blurred wash; poster palette strip and page tint from the poster's colours; Letterboxd, Rotten Tomatoes and IMDb rings; trailers, cast and crew pages, news, similar films.
+- **Film series** (under About, only for films TMDB puts in a collection of two or more): the whole series in release order, undated films last, the open film outlined in gold, your stars or "Watchlist" on each poster, and "you've seen 2 of 3 · 1 still to come". One button adds every film not in your diary, watchlist or shelf to the watchlist, upcoming ones included; films without a date are shown but not added, as they're often only rumoured. The series is fetched when the page opens (`/collection/{id}`) and kept only until the app is reloaded.
 - Phones keep the original sheet CSS; the "never cut at the top" sheet rules and the bottom-bar layer apply to computers only (they broke the installed phone app).
 
 ### Friends
@@ -10793,7 +10844,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes; the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -10952,6 +11003,7 @@ test("the backup reminder follows the account", async ({ page }) => {
 for (const [name, use] of [
   ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
   ["computer", { viewport: { width: 1280, height: 900 } }],
+  ["narrow computer window", { viewport: { width: 390, height: 844 } }],
 ]) {
   test.describe(`${name} size`, () => {
     test.use(use);
@@ -10964,6 +11016,7 @@ for (const [name, use] of [
       await expect(sheet.getByRole("heading", { name: "The Paper Lantern" })).toBeVisible();
       await expect(sheet).toContainText("A lamp maker follows a light across the bay.");
       await expect(sheet).toContainText("Ada Example");
+      await expect(sheet.locator(".tpseries .tprow")).toBeVisible(); // it loads after the rest, and a wide row must not widen the sheet
 
       const box = await sheet.boundingBox(), { width, height } = use.viewport;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -10976,6 +11029,49 @@ for (const [name, use] of [
     });
   });
 }
+
+/* ---------- Film series ---------- */
+test("a film page shows its series in order, with your stars, and adds the rest to the watchlist", async ({ page }) => {
+  await openApp(page, DIARY);
+  await tabs(page).locator('[data-view="diary"]').click();
+  await page.locator('#list .entry[data-id="t1"] .eposter').click();
+
+  const sheet = page.getByRole("dialog", { name: "Film details" }), series = sheet.locator(".tpseries");
+  const films = series.locator(".tpfilms button");
+  await expect(films.locator("b")).toHaveText(["The Paper Lantern", "Lantern Two", "Lantern Three", "Lantern Four"]);
+  await expect(series.locator(".tpserline")).toHaveText("The Paper Lantern · you've seen 1 of 2 · 2 still to come");
+  await expect(films.nth(0).locator(".tpseen")).toHaveText("★ 5");
+  await expect(films.nth(0)).toBeDisabled();
+  await expect(series.locator(".tpseen")).toHaveCount(1);
+
+  // the rumoured film without a date is shown but not added
+  await series.getByRole("button", { name: "+ Add the other 2 to your watchlist" }).click();
+  await expect(series.locator(".tpseen.wl")).toHaveCount(2);
+  await expect(series.locator(".tpserall")).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fs-watchlist")));
+  expect(saved.map(w => [w.name, w.year, w.tmdb])).toEqual([["Lantern Two", "2022", 103], ["Lantern Three", "2099", 105]]);
+
+  // a film in the row opens its own page
+  await films.nth(1).click();
+  await expect(sheet.locator("h2")).toHaveText("Lantern Two");
+  await expect(sheet.getByRole("button", { name: "On your watchlist" })).toBeVisible();
+  await expect(series.locator(".ishere b")).toHaveText("Lantern Two");
+});
+
+test("adding the rest also updates the open film, and a film outside a series shows none", async ({ page }) => {
+  await openApp(page, [DIARY[1]]);
+  await tabs(page).locator('[data-view="diary"]').click();
+  await page.locator('#list .entry[data-id="t2"] .eposter').click();
+  const sheet = page.getByRole("dialog", { name: "Film details" });
+  await expect(sheet.locator("h2")).toHaveText("Harbour Nine");
+  await expect(sheet.locator(".tpseries")).toHaveCount(0);
+
+  await page.evaluate(() => tpOpen(101, true));
+  await expect(sheet.getByRole("button", { name: "+ Watchlist" })).toBeVisible();
+  await sheet.getByRole("button", { name: "+ Add the other 3 to your watchlist" }).click();
+  await expect(sheet.getByRole("button", { name: "+ Watchlist" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "On your watchlist" })).toBeVisible();
+});
 ```
 
 ## `tests/helpers.js`
@@ -10994,10 +11090,18 @@ const FILM = {
   vote_average: 7.4, vote_count: 900, popularity: 50, genre_ids: [18], genres: [{ id: 18, name: "Drama" }],
 };
 const OTHER = { ...FILM, id: 102, title: "Harbour Nine", original_title: "Harbour Nine", release_date: "2021-09-10", poster_path: "/harbour.jpg" };
+// A series of four: two out, one with a date far ahead, one only rumoured (no date). TMDB doesn't send them in order.
+const SERIES = { id: 301, name: "The Paper Lantern Collection" };
+const PARTS = [
+  { ...FILM, id: 104, title: "Lantern Four", release_date: "", poster_path: null },
+  { ...FILM, id: 105, title: "Lantern Three", release_date: "2099-05-01", poster_path: "/three.jpg" },
+  { ...FILM, id: 103, title: "Lantern Two", release_date: "2022-04-01", poster_path: "/two.jpg" },
+  FILM,
+];
 
 function details(film) {
   return {
-    ...film, imdb_id: "", external_ids: { imdb_id: "" }, status: "Released", production_countries: [{ iso_3166_1: "US", name: "United States" }],
+    ...film, belongs_to_collection: film.id === OTHER.id ? null : SERIES, imdb_id: "", external_ids: { imdb_id: "" }, status: "Released", production_countries: [{ iso_3166_1: "US", name: "United States" }],
     credits: {
       cast: [{ id: 201, name: "Ada Example", character: "Mina", order: 0, profile_path: null }],
       crew: [{ id: 202, name: "Bo Sample", job: "Director", department: "Directing", profile_path: null }],
@@ -11012,7 +11116,8 @@ function tmdb(path) {
   const list = { page: 1, total_pages: 1, total_results: 2, results: [FILM, OTHER] };
   let m;
   if (path === "/search/movie" || path === "/discover/movie" || path === "/trending/movie/week") return list;
-  if ((m = path.match(/^\/movie\/(\d+)$/))) return details(+m[1] === OTHER.id ? OTHER : FILM);
+  if ((m = path.match(/^\/movie\/(\d+)$/))) return details([OTHER, ...PARTS].find(f => f.id === +m[1]) || FILM);
+  if (path === `/collection/${SERIES.id}`) return { ...SERIES, parts: PARTS };
   if (/^\/movie\/\d+\/recommendations$/.test(path)) return { ...list, results: [OTHER] };
   if (/^\/movie\/\d+\/release_dates$/.test(path)) return details(FILM).release_dates;
   if (/^\/movie\/\d+\/external_ids$/.test(path)) return { imdb_id: "" };

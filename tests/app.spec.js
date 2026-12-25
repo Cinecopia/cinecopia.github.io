@@ -146,6 +146,7 @@ test("the backup reminder follows the account", async ({ page }) => {
 for (const [name, use] of [
   ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
   ["computer", { viewport: { width: 1280, height: 900 } }],
+  ["narrow computer window", { viewport: { width: 390, height: 844 } }],
 ]) {
   test.describe(`${name} size`, () => {
     test.use(use);
@@ -158,6 +159,7 @@ for (const [name, use] of [
       await expect(sheet.getByRole("heading", { name: "The Paper Lantern" })).toBeVisible();
       await expect(sheet).toContainText("A lamp maker follows a light across the bay.");
       await expect(sheet).toContainText("Ada Example");
+      await expect(sheet.locator(".tpseries .tprow")).toBeVisible(); // it loads after the rest, and a wide row must not widen the sheet
 
       const box = await sheet.boundingBox(), { width, height } = use.viewport;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -170,3 +172,46 @@ for (const [name, use] of [
     });
   });
 }
+
+/* ---------- Film series ---------- */
+test("a film page shows its series in order, with your stars, and adds the rest to the watchlist", async ({ page }) => {
+  await openApp(page, DIARY);
+  await tabs(page).locator('[data-view="diary"]').click();
+  await page.locator('#list .entry[data-id="t1"] .eposter').click();
+
+  const sheet = page.getByRole("dialog", { name: "Film details" }), series = sheet.locator(".tpseries");
+  const films = series.locator(".tpfilms button");
+  await expect(films.locator("b")).toHaveText(["The Paper Lantern", "Lantern Two", "Lantern Three", "Lantern Four"]);
+  await expect(series.locator(".tpserline")).toHaveText("The Paper Lantern · you've seen 1 of 2 · 2 still to come");
+  await expect(films.nth(0).locator(".tpseen")).toHaveText("★ 5");
+  await expect(films.nth(0)).toBeDisabled();
+  await expect(series.locator(".tpseen")).toHaveCount(1);
+
+  // the rumoured film without a date is shown but not added
+  await series.getByRole("button", { name: "+ Add the other 2 to your watchlist" }).click();
+  await expect(series.locator(".tpseen.wl")).toHaveCount(2);
+  await expect(series.locator(".tpserall")).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fs-watchlist")));
+  expect(saved.map(w => [w.name, w.year, w.tmdb])).toEqual([["Lantern Two", "2022", 103], ["Lantern Three", "2099", 105]]);
+
+  // a film in the row opens its own page
+  await films.nth(1).click();
+  await expect(sheet.locator("h2")).toHaveText("Lantern Two");
+  await expect(sheet.getByRole("button", { name: "On your watchlist" })).toBeVisible();
+  await expect(series.locator(".ishere b")).toHaveText("Lantern Two");
+});
+
+test("adding the rest also updates the open film, and a film outside a series shows none", async ({ page }) => {
+  await openApp(page, [DIARY[1]]);
+  await tabs(page).locator('[data-view="diary"]').click();
+  await page.locator('#list .entry[data-id="t2"] .eposter').click();
+  const sheet = page.getByRole("dialog", { name: "Film details" });
+  await expect(sheet.locator("h2")).toHaveText("Harbour Nine");
+  await expect(sheet.locator(".tpseries")).toHaveCount(0);
+
+  await page.evaluate(() => tpOpen(101, true));
+  await expect(sheet.getByRole("button", { name: "+ Watchlist" })).toBeVisible();
+  await sheet.getByRole("button", { name: "+ Add the other 3 to your watchlist" }).click();
+  await expect(sheet.getByRole("button", { name: "+ Watchlist" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "On your watchlist" })).toBeVisible();
+});

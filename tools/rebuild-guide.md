@@ -120,6 +120,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Film page
 
 - Poster with blurred wash; poster palette strip and page tint from the poster's colours; Letterboxd, Rotten Tomatoes and IMDb rings; trailers, cast and crew pages, news, similar films.
+- **Film series** (under About, only for films TMDB puts in a collection of two or more): the whole series in release order, undated films last, the open film outlined in gold, your stars or "Watchlist" on each poster, and "you've seen 2 of 3 · 1 still to come". One button adds every film not in your diary, watchlist or shelf to the watchlist, upcoming ones included; films without a date are shown but not added, as they're often only rumoured. The series is fetched when the page opens (`/collection/{id}`) and kept only until the app is reloaded.
 - Phones keep the original sheet CSS; the "never cut at the top" sheet rules and the bottom-bar layer apply to computers only (they broke the installed phone app).
 
 ### Friends
@@ -147,7 +148,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes; the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.

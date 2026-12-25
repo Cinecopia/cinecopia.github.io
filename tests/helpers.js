@@ -11,10 +11,18 @@ const FILM = {
   vote_average: 7.4, vote_count: 900, popularity: 50, genre_ids: [18], genres: [{ id: 18, name: "Drama" }],
 };
 const OTHER = { ...FILM, id: 102, title: "Harbour Nine", original_title: "Harbour Nine", release_date: "2021-09-10", poster_path: "/harbour.jpg" };
+// A series of four: two out, one with a date far ahead, one only rumoured (no date). TMDB doesn't send them in order.
+const SERIES = { id: 301, name: "The Paper Lantern Collection" };
+const PARTS = [
+  { ...FILM, id: 104, title: "Lantern Four", release_date: "", poster_path: null },
+  { ...FILM, id: 105, title: "Lantern Three", release_date: "2099-05-01", poster_path: "/three.jpg" },
+  { ...FILM, id: 103, title: "Lantern Two", release_date: "2022-04-01", poster_path: "/two.jpg" },
+  FILM,
+];
 
 function details(film) {
   return {
-    ...film, imdb_id: "", external_ids: { imdb_id: "" }, status: "Released", production_countries: [{ iso_3166_1: "US", name: "United States" }],
+    ...film, belongs_to_collection: film.id === OTHER.id ? null : SERIES, imdb_id: "", external_ids: { imdb_id: "" }, status: "Released", production_countries: [{ iso_3166_1: "US", name: "United States" }],
     credits: {
       cast: [{ id: 201, name: "Ada Example", character: "Mina", order: 0, profile_path: null }],
       crew: [{ id: 202, name: "Bo Sample", job: "Director", department: "Directing", profile_path: null }],
@@ -29,7 +37,8 @@ function tmdb(path) {
   const list = { page: 1, total_pages: 1, total_results: 2, results: [FILM, OTHER] };
   let m;
   if (path === "/search/movie" || path === "/discover/movie" || path === "/trending/movie/week") return list;
-  if ((m = path.match(/^\/movie\/(\d+)$/))) return details(+m[1] === OTHER.id ? OTHER : FILM);
+  if ((m = path.match(/^\/movie\/(\d+)$/))) return details([OTHER, ...PARTS].find(f => f.id === +m[1]) || FILM);
+  if (path === `/collection/${SERIES.id}`) return { ...SERIES, parts: PARTS };
   if (/^\/movie\/\d+\/recommendations$/.test(path)) return { ...list, results: [OTHER] };
   if (/^\/movie\/\d+\/release_dates$/.test(path)) return details(FILM).release_dates;
   if (/^\/movie\/\d+\/external_ids$/.test(path)) return { imdb_id: "" };
