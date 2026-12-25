@@ -89,7 +89,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, a "Spread them" button on the Hall of fame, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -139,7 +139,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
-- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The two small fans have no "Spread them" button: "Edit" straightens them and "Done" fans them again. The tickets always scroll under the pinned top bar and sub-tabs.
+- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
 ## Backups
 
@@ -165,7 +165,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit b5fde64. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit b4232d3. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -6622,13 +6622,13 @@ function hofPoster(key, f, name) {
 let hofHover = -1;
 function hofNameOf(key, f) { const fi = favInfo(); return f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : ""); }
 /* Hall of fame as a hand of tickets: your six fanned like cards, No. 1 on top. They're dealt in when the section
-   first shows; tap a ticket for its film page. "Spread them" lays them out, "Edit" makes a tap show a ticket's options.
-   Narrow screens get two small fans of three instead, straightened only while editing, so every film is easy to tap. */
+   first shows; tap a ticket for its film page. "Edit" lays them out in a grid, where a tap shows a ticket's options.
+   Narrow screens get two small fans of three instead, so every film is easy to tap. */
 var hofSpread = false, hofEdit = false, hofDealt = false, hofFanRO = null;
 function hofStill() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function renderHof() {
   const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hfanbox";
-  const fv = favorites(), two = hofNarrow(); if (!fv.length) { hofSpread = true; hofEdit = false; } else if (two) hofSpread = hofEdit;
+  const fv = favorites(), two = hofNarrow(); if (!fv.length) { hofSpread = true; hofEdit = false; } else hofSpread = hofEdit;
   const fan = document.createElement("div"); fan.className = "hfan" + (hofSpread ? " spread" : " fanned") + (two ? " two" : "");
   const sway = document.createElement("div"); sway.className = "hsway"; fan.appendChild(sway);
   const n = hofSpread ? HOF_MAX : fv.length;
@@ -6660,7 +6660,6 @@ function renderHof() {
   }
   const bar = document.createElement("div"); bar.className = "hfanbar";
   if (fv.length) {
-    if (!two) { const t = document.createElement("button"); t.type = "button"; t.className = "btn small hfantog"; t.addEventListener("click", () => hofSpreadTo(!hofSpread)); bar.append(t); }
     const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small hfanedit"; ed.addEventListener("click", () => hofEditTo(!hofEdit)); bar.append(ed); }
   grid.append(fan, bar);
   const deal = !hofDealt && !hofSpread && !hofStill(); hofDealt = true;
@@ -6675,7 +6674,7 @@ function hofInfo(key) {
 }
 function hofEditTo(on) {
   hofEdit = on; hofSel = -1; closeHofPick();
-  if (on !== hofSpread && (on || hofNarrow())) hofSpreadTo(on); else paintHofActs();
+  if (on !== hofSpread) hofSpreadTo(on); else paintHofActs();
 }
 function hofNarrow() { const g = $("hofGrid"); return ((g && g.clientWidth) || innerWidth - 70) < 500; }
 /* Pointing at a ticket opens the hand around it: the ones on top of it slide aside, the order never changes. -1 closes it. */
@@ -6775,7 +6774,7 @@ function paintHofActs() {
   const act = $("hofAct"); act.replaceChildren(); act.hidden = hofSel < 0 || !fv[hofSel];
   $("hofGrid").querySelectorAll(".hslot, .htk").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
   $("hofGrid").querySelectorAll(".htk[data-name]").forEach(b => b.setAttribute("aria-label", b.dataset.name + (hofEdit ? ". Options" : ". Film page")));
-  const tg = $("hofGrid").querySelector(".hfantog"), ed = $("hofGrid").querySelector(".hfanedit"); if (tg) tg.textContent = hofSpread ? "Fan them" : "Spread them"; if (ed) ed.textContent = hofEdit ? "Done" : "Edit";
+  const ed = $("hofGrid").querySelector(".hfanedit"); if (ed) ed.textContent = hofEdit ? "Done" : "Edit";
   const hb = $("hofGrid").querySelector(".hbig"); if (hb) hb.classList.toggle("sel", hofSel >= 0 && hofSel === hofCur);
   if (!act.hidden) {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
@@ -6791,7 +6790,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page${n < HOF_MAX && hofNarrow() ? ", or Edit to add more" : ""}.`;
+  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page${n < HOF_MAX ? ", or Edit to add more" : ""}.`;
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
@@ -10461,7 +10460,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v19";
+const VERSION = "cinecopia-v20";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10967,7 +10966,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, a "Spread them" button on the Hall of fame, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -11017,7 +11016,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
-- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The two small fans have no "Spread them" button: "Edit" straightens them and "Done" fans them again. The tickets always scroll under the pinned top bar and sub-tabs.
+- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
 ## Backups
 
@@ -11407,7 +11406,10 @@ test.describe("Hall of fame", () => {
   const FAVS = ["the paper lantern|2020", "harbour nine|2021", "lantern two|2022"];
   const INFO = { "lantern two|2022": { t: "Lantern Two (2022)", p: "/two.jpg", id: 103 } };
 
-  test("a tap opens the film page, fanned or spread, also for a film outside the diary", async ({ page }) => {
+  // the part of a ticket that shows beside the one before it
+  const strip = card => card.evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+
+  test("a tap opens the film page, also for a film outside the diary", async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
     const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
     await hof.locator(".htk").first().click();
@@ -11415,8 +11417,8 @@ test.describe("Hall of fame", () => {
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toHaveCount(0);
 
-    await hof.getByRole("button", { name: "Spread them" }).click();
-    await hof.getByRole("button", { name: "Number 3: Lantern Two (2022). Film page" }).click();
+    const at = await strip(hof.getByRole("button", { name: "Number 3: Lantern Two (2022). Film page" }));
+    await page.mouse.click(at.x, at.y);
     await expect(sheet.locator("h2")).toHaveText("Lantern Two");
     await expect(hof.locator("#hofAct")).toBeHidden();
   });
@@ -11441,14 +11443,13 @@ test.describe("Hall of fame", () => {
   test("on a phone every film can be tapped in its middle, and only Edit straightens the fans", async ({ page }) => {
     const hof = await openHof(page, SIX, INFO), fan = hof.locator(".hfan");
     expect(await middles(page)).toEqual(Array(6).fill(true));
-    await expect(hof.getByRole("button", { name: "Spread them" })).toHaveCount(0);
     await hof.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(fan).toHaveClass(/spread/);
-    await expect(hof.getByRole("button", { name: "Fan them" })).toHaveCount(0);
     await hof.getByRole("button", { name: "Done" }).click();
     await expect(fan).toHaveClass(/fanned/);
     await page.setViewportSize({ width: 900, height: 700 }); // a wider window gets the one big fan
-    await expect(hof.getByRole("button", { name: "Spread them" })).toBeVisible();
+    await expect(fan).not.toHaveClass(/two/);
+    await expect(hof.locator(".hfanbar button")).toHaveText(["Edit"]);
   });
 
   for (const width of [580, 1100]) test(`pointing at a film opens the hand around it, ${width} wide`, async ({ page }) => {
@@ -11458,8 +11459,7 @@ test.describe("Hall of fame", () => {
     const before = await order(), box = await hof.boundingBox();
     expect((await middles(page)).filter(Boolean).length).toBeLessThan(6);
     for (const i of [2, 5, 4, 1, 3]) {
-      // the strip of the ticket that shows beside the one before it
-      const spot = await cards.nth(i).evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+      const spot = await strip(cards.nth(i));
       await page.mouse.move(spot.x, spot.y); await page.mouse.move(spot.x - 1, spot.y);
       await expect(cards.nth(i)).toHaveClass(/open/);
       expect((await middles(page))[i]).toBe(true);

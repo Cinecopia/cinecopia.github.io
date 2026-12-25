@@ -360,7 +360,10 @@ test.describe("Hall of fame", () => {
   const FAVS = ["the paper lantern|2020", "harbour nine|2021", "lantern two|2022"];
   const INFO = { "lantern two|2022": { t: "Lantern Two (2022)", p: "/two.jpg", id: 103 } };
 
-  test("a tap opens the film page, fanned or spread, also for a film outside the diary", async ({ page }) => {
+  // the part of a ticket that shows beside the one before it
+  const strip = card => card.evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+
+  test("a tap opens the film page, also for a film outside the diary", async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
     const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
     await hof.locator(".htk").first().click();
@@ -368,8 +371,8 @@ test.describe("Hall of fame", () => {
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toHaveCount(0);
 
-    await hof.getByRole("button", { name: "Spread them" }).click();
-    await hof.getByRole("button", { name: "Number 3: Lantern Two (2022). Film page" }).click();
+    const at = await strip(hof.getByRole("button", { name: "Number 3: Lantern Two (2022). Film page" }));
+    await page.mouse.click(at.x, at.y);
     await expect(sheet.locator("h2")).toHaveText("Lantern Two");
     await expect(hof.locator("#hofAct")).toBeHidden();
   });
@@ -394,14 +397,13 @@ test.describe("Hall of fame", () => {
   test("on a phone every film can be tapped in its middle, and only Edit straightens the fans", async ({ page }) => {
     const hof = await openHof(page, SIX, INFO), fan = hof.locator(".hfan");
     expect(await middles(page)).toEqual(Array(6).fill(true));
-    await expect(hof.getByRole("button", { name: "Spread them" })).toHaveCount(0);
     await hof.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(fan).toHaveClass(/spread/);
-    await expect(hof.getByRole("button", { name: "Fan them" })).toHaveCount(0);
     await hof.getByRole("button", { name: "Done" }).click();
     await expect(fan).toHaveClass(/fanned/);
     await page.setViewportSize({ width: 900, height: 700 }); // a wider window gets the one big fan
-    await expect(hof.getByRole("button", { name: "Spread them" })).toBeVisible();
+    await expect(fan).not.toHaveClass(/two/);
+    await expect(hof.locator(".hfanbar button")).toHaveText(["Edit"]);
   });
 
   for (const width of [580, 1100]) test(`pointing at a film opens the hand around it, ${width} wide`, async ({ page }) => {
@@ -411,8 +413,7 @@ test.describe("Hall of fame", () => {
     const before = await order(), box = await hof.boundingBox();
     expect((await middles(page)).filter(Boolean).length).toBeLessThan(6);
     for (const i of [2, 5, 4, 1, 3]) {
-      // the strip of the ticket that shows beside the one before it
-      const spot = await cards.nth(i).evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+      const spot = await strip(cards.nth(i));
       await page.mouse.move(spot.x, spot.y); await page.mouse.move(spot.x - 1, spot.y);
       await expect(cards.nth(i)).toHaveClass(/open/);
       expect((await middles(page))[i]).toBe(true);

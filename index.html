@@ -6448,13 +6448,13 @@ function hofPoster(key, f, name) {
 let hofHover = -1;
 function hofNameOf(key, f) { const fi = favInfo(); return f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : ""); }
 /* Hall of fame as a hand of tickets: your six fanned like cards, No. 1 on top. They're dealt in when the section
-   first shows; tap a ticket for its film page. "Spread them" lays them out, "Edit" makes a tap show a ticket's options.
-   Narrow screens get two small fans of three instead, straightened only while editing, so every film is easy to tap. */
+   first shows; tap a ticket for its film page. "Edit" lays them out in a grid, where a tap shows a ticket's options.
+   Narrow screens get two small fans of three instead, so every film is easy to tap. */
 var hofSpread = false, hofEdit = false, hofDealt = false, hofFanRO = null;
 function hofStill() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function renderHof() {
   const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hfanbox";
-  const fv = favorites(), two = hofNarrow(); if (!fv.length) { hofSpread = true; hofEdit = false; } else if (two) hofSpread = hofEdit;
+  const fv = favorites(), two = hofNarrow(); if (!fv.length) { hofSpread = true; hofEdit = false; } else hofSpread = hofEdit;
   const fan = document.createElement("div"); fan.className = "hfan" + (hofSpread ? " spread" : " fanned") + (two ? " two" : "");
   const sway = document.createElement("div"); sway.className = "hsway"; fan.appendChild(sway);
   const n = hofSpread ? HOF_MAX : fv.length;
@@ -6486,7 +6486,6 @@ function renderHof() {
   }
   const bar = document.createElement("div"); bar.className = "hfanbar";
   if (fv.length) {
-    if (!two) { const t = document.createElement("button"); t.type = "button"; t.className = "btn small hfantog"; t.addEventListener("click", () => hofSpreadTo(!hofSpread)); bar.append(t); }
     const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small hfanedit"; ed.addEventListener("click", () => hofEditTo(!hofEdit)); bar.append(ed); }
   grid.append(fan, bar);
   const deal = !hofDealt && !hofSpread && !hofStill(); hofDealt = true;
@@ -6501,7 +6500,7 @@ function hofInfo(key) {
 }
 function hofEditTo(on) {
   hofEdit = on; hofSel = -1; closeHofPick();
-  if (on !== hofSpread && (on || hofNarrow())) hofSpreadTo(on); else paintHofActs();
+  if (on !== hofSpread) hofSpreadTo(on); else paintHofActs();
 }
 function hofNarrow() { const g = $("hofGrid"); return ((g && g.clientWidth) || innerWidth - 70) < 500; }
 /* Pointing at a ticket opens the hand around it: the ones on top of it slide aside, the order never changes. -1 closes it. */
@@ -6601,7 +6600,7 @@ function paintHofActs() {
   const act = $("hofAct"); act.replaceChildren(); act.hidden = hofSel < 0 || !fv[hofSel];
   $("hofGrid").querySelectorAll(".hslot, .htk").forEach(b => b.classList.toggle("sel", +b.dataset.i === hofSel));
   $("hofGrid").querySelectorAll(".htk[data-name]").forEach(b => b.setAttribute("aria-label", b.dataset.name + (hofEdit ? ". Options" : ". Film page")));
-  const tg = $("hofGrid").querySelector(".hfantog"), ed = $("hofGrid").querySelector(".hfanedit"); if (tg) tg.textContent = hofSpread ? "Fan them" : "Spread them"; if (ed) ed.textContent = hofEdit ? "Done" : "Edit";
+  const ed = $("hofGrid").querySelector(".hfanedit"); if (ed) ed.textContent = hofEdit ? "Done" : "Edit";
   const hb = $("hofGrid").querySelector(".hbig"); if (hb) hb.classList.toggle("sel", hofSel >= 0 && hofSel === hofCur);
   if (!act.hidden) {
     const key = fv[hofSel], f = hofFilm(key), mk = (label, fn, dis) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn small"; x.textContent = label; x.disabled = !!dis; x.addEventListener("click", fn); act.appendChild(x); };
@@ -6617,7 +6616,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page${n < HOF_MAX && hofNarrow() ? ", or Edit to add more" : ""}.`;
+  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page${n < HOF_MAX ? ", or Edit to add more" : ""}.`;
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
