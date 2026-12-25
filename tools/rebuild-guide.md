@@ -40,7 +40,7 @@ The app has the Firebase web config built in (`index.html`, search `film-scoreca
     2. Paste `worker/cinecopia-news-worker.js` → Deploy.
     3. For self-updating (then nobody pastes code again): Settings → Variables and secrets → add `CF_TOKEN` as a Secret (an API token from the "Edit Cloudflare Workers" template) and `CF_ACCOUNT` as Text (your account ID).
     4. If the worker's address changes, `NEWS_URL` in `index.html` must point to it, and the worker's `ORIGINS` list must include the site's address.
-7. **Bring back your films.** Sign in. With the same Firebase project your films come back by themselves. With a new one: Settings → Backup file → Import backup, or re-import your Letterboxd export.
+7. **Bring back your films.** Sign in. With the same Firebase project your films come back by themselves. With a new one: Settings → Backup file → Import backup (films, watchlist, lists, Hall of fame and settings), or re-import your Letterboxd export.
 8. **Check.** Open each tab, rate a test film, open a film page (scores load from the worker) and reload on a phone to confirm the installed app updates.
 
 ## How the app is built
@@ -132,7 +132,12 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 ## Backups
 
-- Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json` (`{app, version, exportedAt, films}`); Import backup restores it. Films only.
+- Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
+- Never in the file: the TMDB key (the import message says a new account needs it entered again) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
+- Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
+- Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
+- Version 1 backups (`{app, version, exportedAt, films}`) and a bare list of films still import, including gut calls and unrated films (which have no `marks` or `total`; the old import skipped them).
 - Letterboxd export can be re-imported (diary, ratings, watchlist; not element scores).
 - The repo itself, or this file, is the code backup.
 
