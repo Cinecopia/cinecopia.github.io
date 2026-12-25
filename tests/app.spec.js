@@ -95,7 +95,7 @@ async function withDetails(page) {
     localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {}, fx: 4 }));
   });
 }
-async function pick(page) {
+async function pickLantern(page) {
   await page.locator("#title").fill("The Paper Lantern");
   await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
 }
@@ -104,7 +104,7 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await withDetails(page);
   await openApp(page, LIKED);
   await expect(page.locator("#guessRow")).toBeHidden();
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
   await expect(page.locator("#guessRow")).toContainText("Bo Sample");
   const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
@@ -125,7 +125,7 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await expect(page.locator("#guessList .trow")).toHaveCount(1);
 
   await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#poster img")).toBeVisible();
   await expect(page.locator("#guessRow")).toBeHidden();
 });
@@ -133,13 +133,142 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
 test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED.slice(0, 3));
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
   await rate(page, PARTLY, "Invested");
   await page.locator("#save").click();
   await expect(page.locator(".printov .ticket")).toBeVisible();
   await expect(page.locator(".printov .guess")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("fs-guesses"))).toBeNull();
+});
+
+/* ---------- Spin the wheel ---------- */
+const WATCHLIST = [
+  { k: "short drama|1975", name: "Short Drama", year: "1975", addedAt: 1, g: ["Drama"], r: 95, ol: "en", v: 8.4 },
+  { k: "long drama|1994", name: "Long Drama", year: "1994", addedAt: 2, g: ["Drama"], r: 160, ol: "fr", v: 7.2 },
+  { k: "short comedy|1996", name: "Short Comedy", year: "1996", addedAt: 3, g: ["Comedy"], r: 100, ol: "en", v: 5 },
+  { k: "mid comedy|2024", name: "Mid Comedy", year: "2024", addedAt: 4, g: ["Comedy"], r: 120, ol: "en", v: 6.4 },
+];
+async function openWatchlist(page, filters = {}) {
+  await page.addInitScript(([list, f]) => {
+    if (localStorage.getItem("fs-watchlist")) return;
+    const byId = {}; list.forEach((w, i) => { byId[501 + i] = { ver: 5, at: Date.now(), g: w.g, d: [], a: [], k: [], c: [], y: +w.year, r: w.r, ol: w.ol, v: w.v, vc: 500, p: "/lantern.jpg" }; });
+    localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {} }));
+    localStorage.setItem("fs-watchlist", JSON.stringify(list.map((w, i) => ({ k: w.k, name: w.name, year: w.year, addedAt: w.addedAt, poster: { path: "/lantern.jpg", tmdbId: 501 + i } }))));
+    localStorage.setItem("fs-wlf", JSON.stringify(f));
+  }, [WATCHLIST, filters]);
+  await openApp(page);
+  await tabs(page).locator('[data-view="discover"]').click();
+  await page.locator("#view-discover .utabs").getByRole("button", { name: /Watchlist/ }).or(page.locator("#view-discover .utabs").getByRole("tab", { name: /Watchlist/ })).click();
+  await expect(page.locator("#wlSpin")).toBeVisible();
+}
+const slices = async page => (await page.locator("#whWheel text").allTextContents()).sort();
+async function pick(page, key, choice) {
+  await page.locator(`#whFilt [data-dkey="wh-${key}"]`).click();
+  await page.locator("#dvMenu").getByRole("menuitemradio", { name: choice }).click();
+}
+
+test("each watchlist filter narrows the wheel", async ({ page }) => {
+  await openWatchlist(page);
+  await page.locator("#wlSpin").click();
+  await expect(page.locator("#whWheel text")).toHaveCount(4);
+  const cases = [
+    ["genre", /^Drama/, ["Long Drama", "Short Drama"]],
+    ["dec", /^1990s/, ["Long Drama", "Short Comedy"]],
+    ["dec", "Before 1980", ["Short Drama"]],
+    ["len", "Up to 2h 15m", ["Mid Comedy", "Short Comedy", "Short Drama"]],
+    ["len", /^Epic/, ["Long Drama"]],
+    ["lang", /^French/, ["Long Drama"]],
+    ["lb", "3.5★ and up", ["Long Drama", "Short Drama"]],
+  ];
+  for (const [key, choice, left] of cases) {
+    await pick(page, key, choice);
+    expect(await slices(page), `${key}: ${choice}`).toEqual(left);
+    await expect(page.locator("#whFilt .wlfn")).toHaveText(`${left.length} of 4`);
+    await page.locator("#whFilt .chipclear").click();
+    await expect(page.locator("#whWheel text")).toHaveCount(4);
+  }
+  await pick(page, "out", "Not out yet");
+  await expect(page.locator("#whWheel")).toContainText("No films match");
+  await expect(page.locator("#whSpin")).toBeDisabled();
+});
+
+test("the wheel starts from the watchlist's filters and leaves them alone", async ({ page }) => {
+  await openWatchlist(page, { genre: "Drama" });
+  await page.locator("#wlSpin").click();
+  expect(await slices(page)).toEqual(["Long Drama", "Short Drama"]);
+  await pick(page, "len", "Under 1h 45m");
+  expect(await slices(page)).toEqual(["Short Drama"]);
+
+  await page.locator('#whFilt [data-dkey="wh-genre"]').click(); // Esc closes the menu first, then the wheel
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dvMenu")).toHaveCount(0);
+  await expect(page.locator("#wheelOv")).toBeVisible();
+
+  await page.locator("#whSpin").click();
+  await expect(page.locator("#whRes")).toContainText("Short Drama (1975)");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wheelOv")).toBeHidden();
+  await expect(page.locator("#wlFilt .dvpill.on")).toHaveText(["Drama"]);
+  await expect(page.locator("#wlFilt .wlfn")).toHaveText("2 of 4");
+});
+
+/* ---------- Backup reminder ---------- */
+const DAY = 864e5;
+async function openWithBackup(page, { made, films = DIARY } = {}) {
+  if (made) await page.addInitScript(t => { if (!localStorage.getItem("fs-backup-at")) localStorage.setItem("fs-backup-at", t); }, String(made));
+  await openApp(page, films);
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#diaryCount")).toHaveText(films.length ? String(films.length) : "");
+  return page.locator("#backupNudge");
+}
+test("the backup reminder shows after 30 days and a new backup clears it", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 31 * DAY });
+  await expect(nudge).toContainText("Your last backup file is from");
+  const file = page.waitForEvent("download");
+  await nudge.getByRole("button", { name: "Download backup" }).click();
+  expect((await file).suggestedFilename()).toMatch(/^cinecopia-backup-\d{4}-\d\d-\d\d\.json$/);
+  await expect(nudge).toBeHidden();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#list .entry")).not.toHaveCount(0);
+  await expect(nudge).toBeHidden();
+});
+test("Later hides the backup reminder for a week", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await nudge.getByRole("button", { name: "Later" }).click();
+  await expect(nudge).toBeHidden();
+  const paintAfter = days => page.evaluate(ms => { const real = Date.now; Date.now = () => real() + ms; paintBackupNudge(); Date.now = real; }, days * DAY);
+  await paintAfter(6);
+  await expect(nudge).toBeHidden();
+  await paintAfter(8);
+  await expect(nudge).toBeVisible();
+});
+test("with no backup on record, the reminder waits until the diary is 30 days old", async ({ page }) => {
+  const nudge = await openWithBackup(page, { films: [savedFilm({ createdAt: Date.now() - 31 * DAY })] });
+  await expect(nudge).toContainText("no backup file on record");
+});
+for (const [name, opts] of [
+  ["a recent backup", { made: Date.now() - 29 * DAY }],
+  ["a new diary and no backup", { films: [savedFilm({ createdAt: Date.now() - 5 * DAY })] }],
+  ["an empty diary", { made: Date.now() - 90 * DAY, films: [] }],
+]) {
+  test(`no backup reminder with ${name}`, async ({ page }) => { await expect(await openWithBackup(page, opts)).toBeHidden(); });
+}
+test("the backup reminder follows the account", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await expect(nudge).toBeVisible();
+  const sent = await page.evaluate(() => {
+    const out = [], use = account => { cloud = { settings: { set: async t => { out.push(t); } } }; syncBackupTimes(account); };
+    use({}); // the account knows nothing: this device's date goes up
+    use({ backupAt: Date.now() - 864e5 }); // backed up yesterday on another device
+    cloud = null;
+    return out;
+  });
+  expect(sent).toEqual([{ backupAt: expect.any(Number) }]);
+  await expect(nudge).toBeHidden();
 });
 
 /* ---------- Film sheet ---------- */

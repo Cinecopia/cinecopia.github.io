@@ -67,7 +67,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
@@ -89,7 +89,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -121,7 +121,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
-- **Spin the wheel:** mood, time tonight, watching with, pick from, slices; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
+- **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
@@ -144,6 +144,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -154,7 +155,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -163,7 +164,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 284f716. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 0c61929. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -1659,6 +1660,10 @@ article.entry.spot.held { animation: none; }
 @media (max-width: 420px) { .whrow { grid-template-columns: 1fr; gap: 3px; } .whlab { text-align: left; } }
 .wheelov .chip { background-color: #2a1813; color: #eee1d0; border-color: #0c0504; box-shadow: 2px 2px 0 #0c0504; }
 .wheelov .chip.on { background-color: #df9e0e; color: #2a1512; }
+.wheelov .wlfilt { margin: 0; gap: 5px; }
+.wheelov .dvpill { font-size: 12px; padding: 4px 8px 4px 10px; background: #2a1813; color: #eee1d0; border-color: #0c0504; box-shadow: 2px 2px 0 #0c0504; }
+.wheelov .dvpill.on { background: #df9e0e; color: #2a1512; }
+.wheelov .chipclear { font-size: 12px; color: #eee1d0; } .wheelov .wlfn { color: #d9bfa8; }
 .whwrap { position: relative; flex: none; width: min(330px, 84vw, 46vh); width: min(330px, 84vw, 46svh); aspect-ratio: 1; }
 .whwheel { width: 100%; height: 100%; will-change: transform; pointer-events: none; filter: drop-shadow(5px 6px 0 #0c0504); }
 .whwheel svg { width: 100%; height: 100%; display: block; }
@@ -2822,6 +2827,16 @@ html.night body::after { background:
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
     <div class="utabs" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button><span class="uind" aria-hidden="true"></span></div>
+    <div class="signin-banner" id="backupNudge" role="group" aria-labelledby="backupNudgeT" hidden>
+      <div class="sb-text">
+        <b id="backupNudgeT">Time for a new backup</b>
+        <small id="backupNudgeMsg"></small>
+      </div>
+      <div class="sb-actions">
+        <button class="btn primary" id="backupNudgeGo" type="button">Download backup</button>
+        <button class="sb-later" id="backupNudgeLater" type="button">Later</button>
+      </div>
+    </div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
       <select class="field" id="sort" aria-label="Sort">
@@ -3200,6 +3215,7 @@ html.night body::after { background:
       <summary><b>Backup file</b><small>Download or restore your diary, lists and settings</small></summary>
       <p>Download your diary, watchlist, lists, Hall of fame and settings as one file. With sync on this is just extra safety; without sync it's the only way to move them between devices.</p>
       <p>Importing adds what's missing and never replaces something you changed later.</p>
+      <p id="backupLast" hidden></p>
       <div class="rowline">
         <button class="btn primary" id="exportBtn" type="button">Download backup</button>
         <button class="btn" id="importBtn" type="button">Import backup</button>
@@ -4519,7 +4535,7 @@ function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
-  if (v === "settings") renderTrash();
+  if (v === "settings") { renderTrash(); paintBackupNudge(); }
   if (v === "discover") renderDiscover();
   if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
   if (v === "taste" && tasteDirty) renderTaste();
@@ -4597,7 +4613,11 @@ function renderDiaryChips() {
 }
 /* ---------- Watchlist wheel ---------- */
 let whSlices = [], whAngle = 0, whBusy = false, whMetaBusy = false;
-const whF = { mood: "any", len: "any", era: "any", who: "me", sl: (function () { try { return localStorage.getItem("fs-whsl") === "equal" ? "equal" : "taste"; } catch (e) { return "taste"; } })() };
+const whF = { mood: "any", era: "any", who: "me", sl: (function () { try { return localStorage.getItem("fs-whsl") === "equal" ? "equal" : "taste"; } catch (e) { return "taste"; } })() };
+/* the watchlist's filters, for the wheel: it opens with a copy of them, and changing them here leaves the watchlist as it was */
+let whW = {};
+const WH_LEN = [["short", "Under 1h 45m"], ["upto", "Up to 2h 15m"], ["mid", "1h 45m – 2h 15m"], ["long", "Over 2h 15m"], ["epic", "Epic (2h 30m or more)"]];
+const WH_DEC = [["classic", "Before 1980"], ["recent", "Last 3 years"]];
 const WH_COLS = ["#c63226", "#c65211", "#df9e0e", "#d9a37f", "#3e97ad", "#0474a4"];
 const wlKeyT = it => "wl|" + normT(it.name) + "|" + (it.year || "");
 const wlMeta = it => { const pp = cleanPoster(it.poster), id = (pp && pp.tmdbId) || META.byTitle[wlKeyT(it)]; return id ? META.byId[id] || null : null; };
@@ -4662,16 +4682,11 @@ function whFit(it) {
   return { s, why };
 }
 function whPool() {
-  const yNow = new Date().getFullYear();
   let list = wlVisible().map(it => {
-    const m = wlMeta(it), r = m && m.r, y = +(it.year || (m && m.y) || 0);
+    if (!wlPass(it, whW)) return null;
+    const m = wlMeta(it);
     let mood = null;
     if (whF.mood !== "any") { if (!m) return null; mood = whMood(m, whF.mood); if (!mood.ok) return null; }
-    if (whF.len === "short" && !(r && r <= 105)) return null;
-    if (whF.len === "mid" && !(r && r <= 135)) return null;
-    if (whF.len === "epic" && !(r && r >= 150)) return null;
-    if (whF.era === "classic" && !(y && y < 1980)) return null;
-    if (whF.era === "recent" && !(y && y >= yNow - 3)) return null;
     const fit = whFit(it);
     let w = whF.sl === "equal" ? 1 : Math.min(2.6, Math.max(0.45, Math.exp(fit.s * 0.9)));
     if (mood && whF.sl !== "equal") w *= 1 + 0.12 * Math.min(mood.s - MOODS[whF.mood].min, 3);
@@ -4745,9 +4760,8 @@ function drawWheel() {
 function paintWhChips() {
   const box = $("whChips"); box.replaceChildren();
   const rows = [["mood", "Mood", [["any", "Any"], ...Object.entries(MOODS).map(([k, v]) => [k, v.label])]],
-    ["len", "Time tonight", [["any", "Any"], ["short", "Under 1h 45m"], ["mid", "Under 2h 15m"], ["epic", "Epic (2.5 h+)"]]],
     ["who", "Watching", [["me", "Just me"], ...whCompanions().map(e => ["w:" + e.n, "With " + e.n])]],
-    ["era", "Pick from", [["any", "Anything"], ["classic", "A classic (pre-1980)"], ["recent", "Recent"], ["old", "Waiting longest"]]],
+    ["era", "Pick from", [["any", "Anything"], ["old", "Waiting longest"]]],
     ["sl", "Slices", [["taste", "Bigger for likely loves"], ["equal", "All equal"]]]];
   rows.forEach(([key, label, opts]) => {
     const r = document.createElement("div"); r.className = "whrow"; const l = document.createElement("span"); l.className = "whlab"; l.textContent = label; r.appendChild(l);
@@ -4756,17 +4770,20 @@ function paintWhChips() {
       b.addEventListener("click", () => { if (whBusy) return; whF[key] = k; if (key === "who") whDuo = k === "me" ? null : whDuoProfile(k.slice(2)); if (key === "sl") { try { localStorage.setItem("fs-whsl", k); } catch (e) {} } paintWhChips(); drawWheel(); $("whRes").replaceChildren(); }); c.appendChild(b); });
     r.appendChild(c); box.appendChild(r);
   });
+  const fr = document.createElement("div"), fl = document.createElement("span"), fb = document.createElement("div"); fr.className = "whrow"; fl.className = "whlab"; fl.textContent = "Filters"; fb.className = "wlfilt"; fb.id = "whFilt"; fb.addEventListener("click", e => { if (whBusy) e.stopPropagation(); }, true); /* like the chips: nothing changes mid-spin */
+  fr.append(fl, fb); box.appendChild(fr);
+  wlPills(fb, wlVisible(), whW, "wh-", WH_LEN, WH_DEC, () => whPool().length, () => { if (whBusy) return; paintWhChips(); drawWheel(); $("whRes").replaceChildren(); if (whW.lb) whLbWarm(); });
 }
 function openWheel() {
   if (!wlVisible().length) { $("wlMsg").textContent = "Add a few films to your watchlist first."; return; }
-  Object.assign(whF, { mood: "any", len: "any", era: "any", who: "me" }); whDuo = null; try { whT = dvTaste(); } catch (e) { whT = null; } $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta(); whLbWarm();
+  Object.assign(whF, { mood: "any", era: "any", who: "me" }); whW = { ...WLF }; whDuo = null; try { whT = dvTaste(); } catch (e) { whT = null; } $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta(); whLbWarm();
 }
-/* Letterboxd averages for the watchlist, so slice sizes can use them; redraws once they arrive */
-function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) drawWheel(); }).catch(() => {}); }
-function closeWheel() { $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
+/* Letterboxd averages for the watchlist, so slice sizes can use them (every film when filtering by rating); redraws once they arrive */
+function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(whW.lb ? ids : ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } }).catch(() => {}); }
+function closeWheel() { dvMenuClose(); $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
 $("wlSpin").addEventListener("click", openWheel);
 $("whQuit").addEventListener("click", closeWheel); $("whDone").addEventListener("click", closeWheel);
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden) closeWheel(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wheelOv").hidden && !$("dvMenu")) closeWheel(); }); /* with a filter menu open, Esc closes only the menu */
 $("whSpin").addEventListener("click", () => {
   if (whBusy || !whSlices.length) return; whBusy = true; $("whRes").replaceChildren();
   const n = whSlices.length, tot = whAng.reduce((s, x) => s + x.a, 0); let r = Math.random() * tot, pick = 0;
@@ -5247,6 +5264,7 @@ function renderAllFilms(list, rows) {
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
   if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
+  paintBackupNudge();
   const chipsEl = $("diaryChips"); if (chipsEl.parentNode !== $("view-diary")) $("view-diary").insertBefore(chipsEl, $("metaNote"));
   const list = $("list"); list.replaceChildren();
   const notice = $("diaryNotice");
@@ -7107,6 +7125,9 @@ function dropFromWatchlist(title, k) {
   const next = watchlist.filter(it => !keys.has(it.k) && !(year == null && normT(it.name) === normT(q)));
   if (next.length !== watchlist.length) saveWatchlist(next);
 }
+/* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
+function wlLen(it) { const m = wlMeta(it); return m && m.r ? m.r : 0; }
+function wlScore(it) { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; }
 function wlVisible() { const keys = diaryKeys(); return watchlist.filter(it => !inDiary(it, keys)); }
 function renderWatchlist() {
   const vis = wlVisible(); try { dvAlertDot(); } catch (e) {} $("subWlCount").textContent = vis.length ? String(vis.length) : "";
@@ -7116,11 +7137,9 @@ function renderWatchlist() {
   $("wlTools").hidden = !vis.length; $("wlFoot").hidden = !vis.length;
   if (!vis.length) { $("wlCount").textContent = ""; const e = document.createElement("div"); e.className = "empty-state"; e.innerHTML = "<strong>Nothing on your watchlist</strong>Search above to add films you want to see."; list.appendChild(e); return; }
   const q = normT($("wlSearch").value), sort = $("wlSort").value, up = wlUp(); paintWlDir(); wlNoPoster = 0;
-  /* length from the film details Cinecopia keeps; score: Letterboxd's average (TMDB's halved when Letterboxd has none) */
-  const len = it => { const m = wlMeta(it); return m && m.r ? m.r : 0; };
-  const sc = it => { const id = wlId(it); if (!id) return -1; const c = dvLbGet(String(id)); if (c && c.r) return c.r; const m = wlMeta(it); return m && m.vc >= 20 ? m.v / 2 : -1; };
-  paintWlFilt(vis, len, sc);
-  let rows = vis.filter(it => (!q || normT(it.name).includes(q)) && wlPass(it, len, sc));
+  const len = wlLen, sc = wlScore;
+  paintWlFilt(vis);
+  let rows = vis.filter(it => (!q || normT(it.name).includes(q)) && wlPass(it, WLF));
   if (sort === "lb") wlLbFetch(rows);
   if (wlNoPoster) setTimeout(ensureWlMeta, 0);
   /* ascending or descending; films with no length, score or date always go last */
@@ -7971,7 +7990,7 @@ async function startSync() {
     try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); renderFriends(); });
-  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
+  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
 }
 /* ---------- Friends ---------- */
 const friendOfSent = new Set(); let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
@@ -8310,6 +8329,7 @@ async function filmsServerSync(sk, cacheShort) {
 }
 function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
+  backupKnown = false; paintBackupNudge();
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
   attachShelf(userDoc); attachWatchlist(userDoc); attachLists(userDoc); attachFriends(user); attachTrash(userDoc); attachGuesses(userDoc);
   publicDoc = userDoc.collection("meta").doc("public"); pubLast = ""; setTimeout(() => syncPublic(true), 4000); // once films and lists have loaded
@@ -8348,6 +8368,7 @@ function attachCloud(user) {
   }, err => { syncMsg(err && err.code === "permission-denied" ? "The database refused access. Check the security rules (step 3 of setup)." : "Sync stopped. Reload to reconnect."); });
   // TMDB key travels with your account
   cloud.settings.get().then(d => {
+    syncBackupTimes(d.exists ? d.data() : {});
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
     if (d.exists && (d.data().main === "gut" || d.data().main === "elements") && d.data().main !== mainPref()) setMainPref(d.data().main, false);
@@ -8364,7 +8385,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); detachGuesses(); filmsSyncStop(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); detachGuesses(); filmsSyncStop(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); backupKnown = true; paintBackupNudge(); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
@@ -8397,7 +8418,7 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
@@ -8507,12 +8528,41 @@ function backupData() {
     guesses: Object.fromEntries(films.filter(f => f.id in guesses).map(f => [f.id, guesses[f.id]])),
     hallOfFame: { favorites: favorites(), info: favInfo() }, settings: backupSettings() };
 }
-$("exportBtn").addEventListener("click", () => {
+function downloadBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your TMDB key is not in the file.`;
-});
+  setBackupTimes({ backupAt: Date.now() });
+}
+$("exportBtn").addEventListener("click", downloadBackup);
+/* Backup reminder: a note on the Diary tab once the last backup file is over 30 days old. With no backup on record it waits
+   until the diary itself is that old. Both times travel with your account, so a backup or "Later" on one device counts on all.
+   var, because the diary can be drawn before this line runs */
+var backupKnown = false; /* signed in: true once your account has said when the last backup was, so the note never flashes up wrongly */
+function backupTime(k) { try { return Number(localStorage.getItem(k === "backupAt" ? "fs-backup-at" : "fs-backup-later")) || 0; } catch (e) { return 0; } }
+function setBackupTimes(t, local) {
+  try { if ("backupAt" in t) localStorage.setItem("fs-backup-at", t.backupAt); if ("backupLater" in t) localStorage.setItem("fs-backup-later", t.backupLater); } catch (e) {}
+  if (cloud && !local) cloud.settings.set(t, { merge: true }).catch(() => {});
+  paintBackupNudge();
+}
+/* the later time wins on both sides; what only this device knew goes up to the account */
+function syncBackupTimes(s) {
+  const up = {}, down = {}; backupKnown = true;
+  ["backupAt", "backupLater"].forEach(k => { const theirs = Number(s[k]) || 0, mine = backupTime(k); if (mine > theirs) up[k] = mine; else if (theirs > mine) down[k] = theirs; });
+  setBackupTimes(down, true); if (Object.keys(up).length) setBackupTimes(up);
+}
+function paintBackupNudge() {
+  const month = 30 * 864e5, now = Date.now(), at = backupTime("backupAt");
+  const day = at ? new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "";
+  $("backupLast").hidden = !at; $("backupLast").textContent = at ? `Last backup: ${day}.` : "";
+  const since = at || films.reduce((m, f) => Math.min(m, Number(f.createdAt) || now), now);
+  $("backupNudge").hidden = !backupKnown || !films.length || now - since <= month || now < backupTime("backupLater");
+  $("backupNudgeT").textContent = at ? "Time for a new backup" : "Back up your diary";
+  $("backupNudgeMsg").textContent = at ? `Your last backup file is from ${day}.` : "There's no backup file on record yet. Download one to keep your own copy of your films.";
+}
+$("backupNudgeGo").addEventListener("click", () => { downloadBackup(); flashToast("Backup downloaded"); });
+$("backupNudgeLater").addEventListener("click", () => { setBackupTimes({ backupLater: Date.now() + 7 * 864e5 }); flashToast("I'll remind you again in a week"); });
 /* gut calls and films logged without a rating have no marks or total */
 function backupFilmOk(f) { return !!f && typeof f.title === "string" && ((Array.isArray(f.marks) && typeof f.total === "number") || f.depth === "gut" || f.depth === "watched"); }
 const backupKeyed = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x.name === "string" && typeof x.k === "string").map(x => x.poster ? { ...x, poster: cleanPoster(x.poster) } : x);
@@ -8598,6 +8648,7 @@ async function importBackup(parsed) {
   const what = got.length > 1 ? got.slice(0, -1).join(", ") + " and " + got[got.length - 1] : got[0];
   $("backupMsg").textContent = [`Imported ${what}.`, ...notes].join(" ");
   backupAsk(ask.map(x => x[0]), () => ask.forEach(x => x[1]()));
+  const made = Math.min(Date.parse(obj.exportedAt) || 0, Date.now()); if (made > backupTime("backupAt")) setBackupTimes({ backupAt: made }); /* the file you just used is a backup you have */
 }
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", async e => {
@@ -9762,45 +9813,51 @@ var WLF_LEN = [["short", "Under 1h 45m"], ["mid", "1h 45m – 2h 15m"], ["long",
 var WLF_OUT = [["out", "Out already"], ["soon", "Not out yet"]];
 var WLF_LB = [["4", "4★ and up"], ["3.5", "3.5★ and up"], ["3", "3★ and up"]];
 function wlYear(it) { var m = wlMeta(it); return +(it.year || (m && m.y) || 0); }
-function wlPass(it, len, sc) {
-  if (!WLF) return true; /* (before the filters have loaded during start-up) */
-  var m = wlMeta(it), y = wlYear(it), L = len(it), td = today();
-  if (WLF.genre && !(m && (m.g || []).indexOf(WLF.genre) >= 0)) return false;
-  if (WLF.dec && !(y && String(Math.floor(y / 10) * 10) === WLF.dec)) return false;
-  if (WLF.len && !(L && (WLF.len === "short" ? L < 105 : WLF.len === "mid" ? L >= 105 && L <= 135 : L > 135))) return false;
-  if (WLF.lang && !(m && m.ol === WLF.lang)) return false;
-  if (WLF.out) { var out = it.rel ? it.rel <= td : y ? y < new Date().getFullYear() || y === new Date().getFullYear() && !it.rel : true; if ((WLF.out === "out") !== out) return false; }
-  if (WLF.lb && !(sc(it) >= +WLF.lb)) return false;
+/* does a film pass these filters? F: the watchlist's (WLF) or the wheel's own (whW) */
+function wlPass(it, F) {
+  if (!F) return true; /* (before the filters have loaded during start-up) */
+  var m = wlMeta(it), y = wlYear(it), L = wlLen(it), td = today();
+  if (F.genre && !(m && (m.g || []).indexOf(F.genre) >= 0)) return false;
+  if (F.dec && !(y && (F.dec === "classic" ? y < 1980 : F.dec === "recent" ? y >= new Date().getFullYear() - 3 : String(Math.floor(y / 10) * 10) === F.dec))) return false;
+  if (F.len && !(L && (F.len === "short" ? L < 105 : F.len === "upto" ? L <= 135 : F.len === "mid" ? L >= 105 && L <= 135 : F.len === "epic" ? L >= 150 : L > 135))) return false;
+  if (F.lang && !(m && m.ol === F.lang)) return false;
+  if (F.out) { var out = it.rel ? it.rel <= td : y ? y < new Date().getFullYear() || y === new Date().getFullYear() && !it.rel : true; if ((F.out === "out") !== out) return false; }
+  if (F.lb && !(wlScore(it) >= +F.lb)) return false;
   return true;
 }
-function paintWlFilt(vis, len, sc) {
+function paintWlFilt(vis) {
   var box = $("wlFilt"); box.hidden = !vis.length || !WLF; box.replaceChildren(); if (!vis.length || !WLF) return;
+  wlPills(box, vis, WLF, "wl-", WLF_LEN, [], function () { return vis.filter(function (it) { return wlPass(it, WLF); }).length; }, function () { wlfSave(); wlPage = 0; renderWatchlist(); });
+  if (WLF.lb) wlLbFetch(vis);
+}
+/* the filter pills, for the watchlist and for Spin the wheel. F: the filters they set, pre: names the pills, lens and moreDecs: the
+   length choices and any extra decade choices, shown(): how many films are left, changed(): after a pick */
+function wlPills(box, vis, F, pre, lens, moreDecs, shown, changed) {
   var count = function (arr) { var m = new Map(); arr.forEach(function (k) { if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort(function (a, b) { return b[1] - a[1] || String(a[0]).localeCompare(String(b[0])); }); };
   var metas = vis.map(wlMeta);
   var genres = count(metas.flatMap(function (m) { return (m && m.g) || []; })).map(function (e) { return [e[0], e[0] + " (" + e[1] + ")"]; });
-  var decs = count(vis.map(function (it) { var y = wlYear(it); return y ? String(Math.floor(y / 10) * 10) : ""; })).sort(function (a, b) { return b[0] - a[0]; }).map(function (e) { return [e[0], e[0] + "s (" + e[1] + ")"]; });
+  var decs = count(vis.map(function (it) { var y = wlYear(it); return y ? String(Math.floor(y / 10) * 10) : ""; })).sort(function (a, b) { return b[0] - a[0]; }).map(function (e) { return [e[0], e[0] + "s (" + e[1] + ")"]; }).concat(moreDecs);
   var langs = count(metas.map(function (m) { return m && m.ol; })).map(function (e) { return [e[0], dvLangName(e[0]) + " (" + e[1] + ")"]; });
   var pill = function (key, label, opts, short) {
-    var cur = WLF[key] || "", hit = opts.filter(function (o) { return o[0] === cur; })[0], b = document.createElement("button"); b.type = "button";
+    var cur = F[key] || "", hit = opts.filter(function (o) { return o[0] === cur; })[0], b = document.createElement("button"); b.type = "button";
     var txt = cur ? (short ? short(cur, hit) : String(hit ? hit[1] : cur).replace(/\s*\(\d+\)\s*$/, "")) : label;
-    b.className = "dpill dvpill" + (cur ? " on" : ""); b.dataset.dkey = "wl-" + key; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = label + (cur ? ": " + txt : "");
+    b.className = "dpill dvpill" + (cur ? " on" : ""); b.dataset.dkey = pre + key; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.title = label + (cur ? ": " + txt : "");
     b.innerHTML = '<span></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>'; b.firstChild.textContent = txt;
-    b.addEventListener("click", function () { pillMenu(b, [["", "Any " + label.toLowerCase()]].concat(opts), cur, function (v) { WLF[key] = v; wlfSave(); wlPage = 0; renderWatchlist(); }); });
+    b.addEventListener("click", function () { pillMenu(b, [["", "Any " + label.toLowerCase()]].concat(opts), cur, function (v) { F[key] = v; changed(); }); });
     box.appendChild(b);
   };
-  if (genres.length || WLF.genre) pill("genre", "Genre", genres);
-  if (decs.length || WLF.dec) pill("dec", "Decade", decs, function (v) { return v + "s"; });
-  pill("len", "Length", WLF_LEN, function (v) { return { short: "< 1h 45m", mid: "1h 45m–2h 15m", long: "> 2h 15m" }[v]; });
-  if (langs.length > 1 || WLF.lang) pill("lang", "Language", langs);
+  if (genres.length || F.genre) pill("genre", "Genre", genres);
+  if (decs.length || F.dec) pill("dec", "Decade", decs, function (v, hit) { return hit ? hit[1].replace(/\s*\(\d+\)$/, "") : v + "s"; });
+  pill("len", "Length", lens, function (v) { return { short: "< 1h 45m", upto: "≤ 2h 15m", mid: "1h 45m–2h 15m", long: "> 2h 15m", epic: "2h 30m+" }[v]; });
+  if (langs.length > 1 || F.lang) pill("lang", "Language", langs);
   pill("out", "Released", WLF_OUT);
   pill("lb", "LB rating", WLF_LB, function (v) { return v + "★+"; });
-  if (Object.keys(WLF).some(function (k) { return WLF[k]; })) {
+  if (Object.keys(F).some(function (k) { return F[k]; })) {
     var c = document.createElement("button"); c.type = "button"; c.className = "chipclear"; c.textContent = "Clear filters";
-    c.addEventListener("click", function () { Object.keys(WLF).forEach(function (k) { WLF[k] = ""; }); wlfSave(); wlPage = 0; renderWatchlist(); }); box.appendChild(c);
-    var shown = vis.filter(function (it) { return wlPass(it, len, sc); }).length, n = document.createElement("span"); n.className = "wlfn"; n.textContent = shown + " of " + vis.length; box.appendChild(n);
+    c.addEventListener("click", function () { Object.keys(F).forEach(function (k) { F[k] = ""; }); changed(); }); box.appendChild(c);
+    var n = document.createElement("span"); n.className = "wlfn"; n.textContent = shown() + " of " + vis.length; box.appendChild(n);
   }
-  if (WLF.lb) wlLbFetch(vis);
-  var om = $("dvMenu"); if (om && om.dataset.dkey && om.dataset.dkey.indexOf("wl-") === 0) { var nb = box.querySelector('.dpill[data-dkey="' + om.dataset.dkey + '"]'); if (nb) { nb.setAttribute("aria-expanded", "true"); requestAnimationFrame(function () { dvMenuPlace(nb, om); }); } else dvMenuClose(); }
+  var om = $("dvMenu"); if (om && om.dataset.dkey && om.dataset.dkey.indexOf(pre) === 0) { var nb = box.querySelector('.dpill[data-dkey="' + om.dataset.dkey + '"]'); if (nb) { nb.setAttribute("aria-expanded", "true"); requestAnimationFrame(function () { dvMenuPlace(nb, om); }); } else dvMenuClose(); }
 }
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
 var dvTr = null, dvTrAt = 0, dvTrBusy = false;
@@ -10224,12 +10281,12 @@ var HELP = {
   discover: {
     find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Popular this week</b>: the most-watched films of the last 7 days, refreshed every day.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
     fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
-    wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, the time you have, and who you're watching with.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
+    wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, who you're watching with, and the same filters as your watchlist.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
     tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
-  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
 };
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
@@ -10322,7 +10379,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v13";
+const VERSION = "cinecopia-v15";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10806,7 +10863,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
@@ -10828,7 +10885,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -10860,7 +10917,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
-- **Spin the wheel:** mood, time tonight, watching with, pick from, slices; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
+- **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
@@ -10883,6 +10940,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -10893,7 +10951,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -11001,7 +11059,7 @@ async function withDetails(page) {
     localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {}, fx: 4 }));
   });
 }
-async function pick(page) {
+async function pickLantern(page) {
   await page.locator("#title").fill("The Paper Lantern");
   await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
 }
@@ -11010,7 +11068,7 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await withDetails(page);
   await openApp(page, LIKED);
   await expect(page.locator("#guessRow")).toBeHidden();
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
   await expect(page.locator("#guessRow")).toContainText("Bo Sample");
   const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
@@ -11031,7 +11089,7 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await expect(page.locator("#guessList .trow")).toHaveCount(1);
 
   await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#poster img")).toBeVisible();
   await expect(page.locator("#guessRow")).toBeHidden();
 });
@@ -11039,13 +11097,142 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
 test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED.slice(0, 3));
-  await pick(page);
+  await pickLantern(page);
   await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
   await rate(page, PARTLY, "Invested");
   await page.locator("#save").click();
   await expect(page.locator(".printov .ticket")).toBeVisible();
   await expect(page.locator(".printov .guess")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("fs-guesses"))).toBeNull();
+});
+
+/* ---------- Spin the wheel ---------- */
+const WATCHLIST = [
+  { k: "short drama|1975", name: "Short Drama", year: "1975", addedAt: 1, g: ["Drama"], r: 95, ol: "en", v: 8.4 },
+  { k: "long drama|1994", name: "Long Drama", year: "1994", addedAt: 2, g: ["Drama"], r: 160, ol: "fr", v: 7.2 },
+  { k: "short comedy|1996", name: "Short Comedy", year: "1996", addedAt: 3, g: ["Comedy"], r: 100, ol: "en", v: 5 },
+  { k: "mid comedy|2024", name: "Mid Comedy", year: "2024", addedAt: 4, g: ["Comedy"], r: 120, ol: "en", v: 6.4 },
+];
+async function openWatchlist(page, filters = {}) {
+  await page.addInitScript(([list, f]) => {
+    if (localStorage.getItem("fs-watchlist")) return;
+    const byId = {}; list.forEach((w, i) => { byId[501 + i] = { ver: 5, at: Date.now(), g: w.g, d: [], a: [], k: [], c: [], y: +w.year, r: w.r, ol: w.ol, v: w.v, vc: 500, p: "/lantern.jpg" }; });
+    localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {} }));
+    localStorage.setItem("fs-watchlist", JSON.stringify(list.map((w, i) => ({ k: w.k, name: w.name, year: w.year, addedAt: w.addedAt, poster: { path: "/lantern.jpg", tmdbId: 501 + i } }))));
+    localStorage.setItem("fs-wlf", JSON.stringify(f));
+  }, [WATCHLIST, filters]);
+  await openApp(page);
+  await tabs(page).locator('[data-view="discover"]').click();
+  await page.locator("#view-discover .utabs").getByRole("button", { name: /Watchlist/ }).or(page.locator("#view-discover .utabs").getByRole("tab", { name: /Watchlist/ })).click();
+  await expect(page.locator("#wlSpin")).toBeVisible();
+}
+const slices = async page => (await page.locator("#whWheel text").allTextContents()).sort();
+async function pick(page, key, choice) {
+  await page.locator(`#whFilt [data-dkey="wh-${key}"]`).click();
+  await page.locator("#dvMenu").getByRole("menuitemradio", { name: choice }).click();
+}
+
+test("each watchlist filter narrows the wheel", async ({ page }) => {
+  await openWatchlist(page);
+  await page.locator("#wlSpin").click();
+  await expect(page.locator("#whWheel text")).toHaveCount(4);
+  const cases = [
+    ["genre", /^Drama/, ["Long Drama", "Short Drama"]],
+    ["dec", /^1990s/, ["Long Drama", "Short Comedy"]],
+    ["dec", "Before 1980", ["Short Drama"]],
+    ["len", "Up to 2h 15m", ["Mid Comedy", "Short Comedy", "Short Drama"]],
+    ["len", /^Epic/, ["Long Drama"]],
+    ["lang", /^French/, ["Long Drama"]],
+    ["lb", "3.5★ and up", ["Long Drama", "Short Drama"]],
+  ];
+  for (const [key, choice, left] of cases) {
+    await pick(page, key, choice);
+    expect(await slices(page), `${key}: ${choice}`).toEqual(left);
+    await expect(page.locator("#whFilt .wlfn")).toHaveText(`${left.length} of 4`);
+    await page.locator("#whFilt .chipclear").click();
+    await expect(page.locator("#whWheel text")).toHaveCount(4);
+  }
+  await pick(page, "out", "Not out yet");
+  await expect(page.locator("#whWheel")).toContainText("No films match");
+  await expect(page.locator("#whSpin")).toBeDisabled();
+});
+
+test("the wheel starts from the watchlist's filters and leaves them alone", async ({ page }) => {
+  await openWatchlist(page, { genre: "Drama" });
+  await page.locator("#wlSpin").click();
+  expect(await slices(page)).toEqual(["Long Drama", "Short Drama"]);
+  await pick(page, "len", "Under 1h 45m");
+  expect(await slices(page)).toEqual(["Short Drama"]);
+
+  await page.locator('#whFilt [data-dkey="wh-genre"]').click(); // Esc closes the menu first, then the wheel
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dvMenu")).toHaveCount(0);
+  await expect(page.locator("#wheelOv")).toBeVisible();
+
+  await page.locator("#whSpin").click();
+  await expect(page.locator("#whRes")).toContainText("Short Drama (1975)");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wheelOv")).toBeHidden();
+  await expect(page.locator("#wlFilt .dvpill.on")).toHaveText(["Drama"]);
+  await expect(page.locator("#wlFilt .wlfn")).toHaveText("2 of 4");
+});
+
+/* ---------- Backup reminder ---------- */
+const DAY = 864e5;
+async function openWithBackup(page, { made, films = DIARY } = {}) {
+  if (made) await page.addInitScript(t => { if (!localStorage.getItem("fs-backup-at")) localStorage.setItem("fs-backup-at", t); }, String(made));
+  await openApp(page, films);
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#diaryCount")).toHaveText(films.length ? String(films.length) : "");
+  return page.locator("#backupNudge");
+}
+test("the backup reminder shows after 30 days and a new backup clears it", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 31 * DAY });
+  await expect(nudge).toContainText("Your last backup file is from");
+  const file = page.waitForEvent("download");
+  await nudge.getByRole("button", { name: "Download backup" }).click();
+  expect((await file).suggestedFilename()).toMatch(/^cinecopia-backup-\d{4}-\d\d-\d\d\.json$/);
+  await expect(nudge).toBeHidden();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#list .entry")).not.toHaveCount(0);
+  await expect(nudge).toBeHidden();
+});
+test("Later hides the backup reminder for a week", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await nudge.getByRole("button", { name: "Later" }).click();
+  await expect(nudge).toBeHidden();
+  const paintAfter = days => page.evaluate(ms => { const real = Date.now; Date.now = () => real() + ms; paintBackupNudge(); Date.now = real; }, days * DAY);
+  await paintAfter(6);
+  await expect(nudge).toBeHidden();
+  await paintAfter(8);
+  await expect(nudge).toBeVisible();
+});
+test("with no backup on record, the reminder waits until the diary is 30 days old", async ({ page }) => {
+  const nudge = await openWithBackup(page, { films: [savedFilm({ createdAt: Date.now() - 31 * DAY })] });
+  await expect(nudge).toContainText("no backup file on record");
+});
+for (const [name, opts] of [
+  ["a recent backup", { made: Date.now() - 29 * DAY }],
+  ["a new diary and no backup", { films: [savedFilm({ createdAt: Date.now() - 5 * DAY })] }],
+  ["an empty diary", { made: Date.now() - 90 * DAY, films: [] }],
+]) {
+  test(`no backup reminder with ${name}`, async ({ page }) => { await expect(await openWithBackup(page, opts)).toBeHidden(); });
+}
+test("the backup reminder follows the account", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await expect(nudge).toBeVisible();
+  const sent = await page.evaluate(() => {
+    const out = [], use = account => { cloud = { settings: { set: async t => { out.push(t); } } }; syncBackupTimes(account); };
+    use({}); // the account knows nothing: this device's date goes up
+    use({ backupAt: Date.now() - 864e5 }); // backed up yesterday on another device
+    cloud = null;
+    return out;
+  });
+  expect(sent).toEqual([{ backupAt: expect.any(Number) }]);
+  await expect(nudge).toBeHidden();
 });
 
 /* ---------- Film sheet ---------- */
