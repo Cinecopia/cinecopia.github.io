@@ -88,7 +88,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -113,7 +113,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
-- **Spin the wheel:** mood, time tonight, watching with, pick from, slices; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
+- **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
