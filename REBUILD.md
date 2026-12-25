@@ -83,7 +83,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 
 | Tab | What it holds | Decisions to keep |
 | --- | --- | --- |
-| Rate | Cinecopia's guess of your stars before you score, then your 10-element scale (20 half-marks), gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
+| Rate | Score a film on your 10-element scale (20 half-marks), with Cinecopia's guess of your stars revealed on the ticket, gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
 | Diary | Every viewing as a ticket stub, month by month, with a flip calendar and filter pills (year, stars, genre, director, with, where, rewatched) | Stub facts come only from your own diary; filters are dropdown pills that wrap, never scroll sideways |
 | Taste | Overview (with the record of Cinecopia's guesses), Elements, people, your year, and the Hall of fame as a fanned hand of six tickets | Boxed sub-tabs with a sliding pill; No. 1 gets the gold ticket and foil glint |
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
@@ -105,9 +105,9 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 ### Guess your stars
 
-- **When:** a film picked in the Rate tab that has no rating in your diary or on the "not scored yet" pile gets a guess with a one-line reason above Gut feeling. Rated films and rewatches of them get none. It needs 5 rated films with TMDB details; below 5 rated it says how many are missing.
+- **When:** saving a film that had no rating in your diary or on the "not scored yet" pile. The guess is never shown before that, so it can't sway the score (Max's decision, 25 December 2026). Rated films and rewatches of them get none. It needs 5 rated films with TMDB details.
 - **How:** your average, plus how far you usually sit from it for the film's genres, directors, first three actors, keywords, language and decade (shrunk when few films back it), plus TMDB's average (damped for few votes). The weight of each is fitted to your own ratings by ridge regression around fixed starting weights, with each film judged without its own rating. Rounded to half stars, 0 to 5. It compares with the film's main rating.
-- **After saving:** the printed ticket shows how close it was. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
+- **After saving:** the printed ticket shows the guess, how close it was and a one-line reason. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
 - **Storage:** `fs-guesses` on the device and `meta/guesses` in the account. Only the guess is stored; the miss is worked out from the film's current stars, so edits and deletions stay right.
 
 ### Diary and stubs
@@ -165,7 +165,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 2e90f65. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 4dcec81. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2042,10 +2042,8 @@ article.entry.spot.held { animation: none; }
 .stat .vsub { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
 .statinfo { margin: -4px 0 0; padding: 12px 14px; font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--field); border: 2px dashed var(--edge); border-radius: 10px; }
 .statinfo b { color: var(--head); }
-/* Cinecopia's guess: before you score (Rate tab) and how close it was (under the printed ticket) */
+/* Cinecopia's guess and how close it was, under the printed ticket */
 .guess { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--field); border: 2px dashed var(--gold); border-radius: 10px; color: var(--ink); }
-.guess[hidden] { display: none; }
-.guess .gsv { flex: none; font-family: var(--f-display); font-weight: 900; font-size: 26px; line-height: 1; color: var(--head); white-space: nowrap; }
 .guess .gst { min-width: 0; line-height: 1.35; }
 .guess .gst b { display: block; font-size: 15px; }
 .guess .gst small { display: block; font-size: 13px; color: var(--muted); }
@@ -2774,7 +2772,6 @@ html.night body::after { background:
       </div>
     </div>
 
-    <div class="guess" id="guessRow" hidden></div>
     <div class="gut">
       <div class="gutlabel"><b>Gut feeling <button type="button" class="custtag" data-sec="secMain" title="Change which rating is your main one in Settings">*customizable</button></b><small id="gutHint">Before you score: how many stars does it feel like?</small></div>
       <div class="gutpick"><div class="gutstars" id="gutStars" role="group" aria-label="Gut star rating"></div><span class="gutval" id="gutVal"></span></div>
@@ -3986,7 +3983,7 @@ function render() {
   $("exampleNote").hidden = !F.example;
   renderPoster();
   renderGut(); renderVerdict(total, left);
-  try { paintGuess(F); } catch (e) {} // (start-up: the film details load later)
+  try { guessFor(F); } catch (e) {} // fetches the film details the guess needs; the guess itself stays hidden until you save
   if (!undoMarks) clearBtn.disabled = F.marks.every(m => m == null);
 }
 
@@ -4385,7 +4382,7 @@ async function saveEntry(light) {
       body.rewatchOf = rootId; body.rewatch = true;
     }
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
-    if (guess && typeof guess.stars === "number") guessAdd({ [ref.id]: guess.stars });
+    if (guess) guessAdd({ [ref.id]: guess.stars });
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
     setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
     if (body.duo) { if (body.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== body.duo.inv)); frCache = {}; setTimeout(refreshDuo, 800); }
@@ -4394,7 +4391,7 @@ async function saveEntry(light) {
     const rank = x => !x ? -1 : depthOf(x) === "full" ? 2 : isRated(x) ? 1 : 0;
     const firstScore = wasEdit && !!existing && ((existing.imported && isRated(body) && (!body.imported || Number(body.gut) !== Number(existing.gut))) || rank(body) > rank(existing));
     const prints = !(wasEdit && !firstScore), delay = prints ? printTicket(ref.id, body) : 0;
-    if (prints && guess) guessResult(ref.id, body);
+    if (prints && guess) guessResult(ref.id, body, guess.why);
     if (!document.querySelector(".printov")) jumpToEntry(ref.id); // no printout: go straight to the diary
     // the five-star / zero-star moment belongs to a freshly printed ticket, not to quiet edits
     if (prints) setTimeout(() => { const ms = filmStars(body); if (ms === 5) fiveStarMoment(title); else if (ms === 0 && isRated(body)) zeroStarMoment(title); }, delay);
@@ -6072,7 +6069,7 @@ function formGenre() {
 }
 
 /* ---------- Guess your stars ----------
-   Before you score a film you haven't rated, Cinecopia predicts your stars from your diary: your average, plus how far you
+   When you save a film you hadn't rated, the ticket shows what Cinecopia predicted from your diary (never before, so it can't sway you): your average, plus how far you
    usually sit from it for this film's genres, directors, lead actors, themes, language and decade, plus how well liked it is
    on TMDB. How much each of those counts is fitted to your own ratings, starting from sensible defaults, so it gets better
    as the diary grows. Every film is judged without its own rating, otherwise the fit would be cheating.
@@ -6130,23 +6127,17 @@ function guessFor(F) {
   if (films.some(f => isRated(f) && (filmTmdbId(f) === id || (key && filmKeyOf(f.title) === key)))) return null;
   const rows = rated.map(f => ({ s: filmStars(f), m: metaOf(f) })).filter(r => r.m && r.m.g);
   const sig = [id, rows.length, rows.reduce((a, r) => a + r.s, 0), mainPref()].join("|");
-  if (!guessMemo || guessMemo.sig !== sig) guessMemo = { sig, g: guessFrom(rows, m), need: GUESS_MIN - rated.length };
-  return guessMemo.g || (guessMemo.need > 0 ? { need: guessMemo.need } : null);
+  if (!guessMemo || guessMemo.sig !== sig) guessMemo = { sig, g: guessFrom(rows, m) };
+  return guessMemo.g;
 }
 const guessStars = v => v === 0 ? "0★" : num(v) + "★";
-function paintGuess(F) {
-  const el = $("guessRow"), g = guessFor(F); el.hidden = !g; if (!g) return;
-  const why = g.why && g.why.length ? g.why.join(", and ") : "it looks close to your average film";
-  el.innerHTML = g.need ? `<div class="gst"><small>Rate ${plural(g.need, "more film")} and Cinecopia starts guessing your stars.</small></div>`
-    : `<span class="gsv">${guessStars(g.stars)}</span><div class="gst"><b>Cinecopia's guess for you</b><small>${esc(why[0].toUpperCase() + why.slice(1))}.</small></div>`;
-}
 const guessOff = d => d === 0 ? "Spot on!" : d === 0.5 ? "Half a star off." : d === 1 ? "1 star off." : `${num(d)} stars off.`;
 // under the printed ticket: how close it was
-function guessResult(id, body) {
+function guessResult(id, body, why) {
   const g = guesses[id]; if (typeof g !== "number" || !isRated(body)) return;
   const act = document.querySelector(".printov:not(.out) .pacts"); if (!act) return;
   const s = filmStars(body), el = document.createElement("div"); el.className = "guess"; el.setAttribute("role", "status");
-  el.innerHTML = `<div class="gst"><b>${guessOff(Math.abs(s - g))}</b><small>Cinecopia guessed ${guessStars(g)}, you gave it ${guessStars(s)}.</small></div>`;
+  el.innerHTML = `<div class="gst"><b>${guessOff(Math.abs(s - g))}</b><small>Cinecopia guessed ${guessStars(g)}, you gave it ${guessStars(s)}.${why && why.length ? " Why: " + esc(why.join(", and ")) + "." : ""}</small></div>`;
   act.before(el);
 }
 /* the record: { film id: guessed stars }. Different devices only ever add to it. */
@@ -6170,7 +6161,7 @@ let guessPage = 0;
 function renderGuesses() {
   const list = $("guessList"), all = films.filter(f => typeof guesses[f.id] === "number" && isRated(f)).map(f => ({ f, g: guesses[f.id], d: filmStars(f) - guesses[f.id] }))
     .sort((a, b) => (b.f.createdAt || 0) - (a.f.createdAt || 0)), n = all.length; list.replaceChildren();
-  if (!n) { $("guessLine").textContent = "Pick a film you haven't rated in the Rate tab and Cinecopia guesses your stars first. How close it gets is kept here."; return; }
+  if (!n) { $("guessLine").textContent = "Each time you rate a new film, Cinecopia guesses your stars in secret and shows its guess on your ticket. How close it gets is kept here. It needs 5 rated films to start."; return; }
   const off = all.reduce((a, x) => a + Math.abs(x.d), 0) / n, hit = all.filter(x => x.d === 0).length, near = all.filter(x => Math.abs(x.d) <= 0.5).length;
   $("guessLine").innerHTML = `Over ${plural(n, "film")}, the guess was <b>${off.toFixed(1)}★</b> off on average: ${hit} spot on, ${near} within half a star.`;
   const PER = 5; guessPage = clampPage(guessPage, n, PER);
@@ -10316,7 +10307,7 @@ $("dvQClr").addEventListener("click", function (e) { var q = $("dvQ"); if (!q.va
 
 /* ---------- Welcome (5 swipe cards on first sign-in) and the ? help for the current screen ---------- */
 var HELP = {
-  scale: ["Rate", "<p>Log a film you've watched. Type its title and pick it from the list.</p><ul><li><b>Cinecopia's guess</b>: for a film you haven't rated, the stars it expects from you, based on your diary. Your ticket then shows how close it was.</li><li><b>Gut stars</b>: a quick 0–5★ call, in halves.</li><li><b>Scoring</b>: rate its 10 elements (story, acting, look, sound…). <i>Full</i> asks two things per element, <i>Quick</i> one. Each element weighs the same, whatever the genre. Tap <b>i</b> for what an element means.</li><li><b>Emotional pull</b>: how much it got to you. It moves the final score by up to ½★.</li><li><b>Watched with</b> and notes go into your diary. <b>Rate together</b> lets a friend score it too; you both see the other's score once you've both finished.</li><li>Leave halfway and it waits under <b>Unfinished</b>.</li></ul>"],
+  scale: ["Rate", "<p>Log a film you've watched. Type its title and pick it from the list.</p><ul><li><b>Cinecopia's guess</b>: for a film you haven't rated, it guesses your stars from your diary. The guess stays hidden until you save; your ticket then shows it and how close it was.</li><li><b>Gut stars</b>: a quick 0–5★ call, in halves.</li><li><b>Scoring</b>: rate its 10 elements (story, acting, look, sound…). <i>Full</i> asks two things per element, <i>Quick</i> one. Each element weighs the same, whatever the genre. Tap <b>i</b> for what an element means.</li><li><b>Emotional pull</b>: how much it got to you. It moves the final score by up to ½★.</li><li><b>Watched with</b> and notes go into your diary. <b>Rate together</b> lets a friend score it too; you both see the other's score once you've both finished.</li><li>Leave halfway and it waits under <b>Unfinished</b>.</li></ul>"],
   diary: {
     log: ["Diary", "<p>Every film you've logged, newest first, one month per page.</p><ul><li>Switch between a list and <b>ticket stubs</b> with the button by the sort. Tap a stub to flip it.</li><li>Tap a poster for the film's page; tap the film for your score, notes, rewatch and <b>More</b> (add to a list, change poster, delete).</li><li><b>Not scored yet</b> (under the list) holds films you logged without stars.</li></ul>"],
     all: ["All films", "<p>Every film you've seen on one wall, each film once.</p><ul><li><b>Group by</b> rating, diary year, decade or genre.</li><li>The filter chips narrow it down (rated, rewatched, with notes…).</li><li>Tap a poster for the film's page.</li></ul>"],
@@ -10429,7 +10420,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v16";
+const VERSION = "cinecopia-v17";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10929,7 +10920,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 
 | Tab | What it holds | Decisions to keep |
 | --- | --- | --- |
-| Rate | Cinecopia's guess of your stars before you score, then your 10-element scale (20 half-marks), gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
+| Rate | Score a film on your 10-element scale (20 half-marks), with Cinecopia's guess of your stars revealed on the ticket, gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
 | Diary | Every viewing as a ticket stub, month by month, with a flip calendar and filter pills (year, stars, genre, director, with, where, rewatched) | Stub facts come only from your own diary; filters are dropdown pills that wrap, never scroll sideways |
 | Taste | Overview (with the record of Cinecopia's guesses), Elements, people, your year, and the Hall of fame as a fanned hand of six tickets | Boxed sub-tabs with a sliding pill; No. 1 gets the gold ticket and foil glint |
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
@@ -10951,9 +10942,9 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 ### Guess your stars
 
-- **When:** a film picked in the Rate tab that has no rating in your diary or on the "not scored yet" pile gets a guess with a one-line reason above Gut feeling. Rated films and rewatches of them get none. It needs 5 rated films with TMDB details; below 5 rated it says how many are missing.
+- **When:** saving a film that had no rating in your diary or on the "not scored yet" pile. The guess is never shown before that, so it can't sway the score (Max's decision, 25 December 2026). Rated films and rewatches of them get none. It needs 5 rated films with TMDB details.
 - **How:** your average, plus how far you usually sit from it for the film's genres, directors, first three actors, keywords, language and decade (shrunk when few films back it), plus TMDB's average (damped for few votes). The weight of each is fitted to your own ratings by ridge regression around fixed starting weights, with each film judged without its own rating. Rounded to half stars, 0 to 5. It compares with the film's main rating.
-- **After saving:** the printed ticket shows how close it was. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
+- **After saving:** the printed ticket shows the guess, how close it was and a one-line reason. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
 - **Storage:** `fs-guesses` on the device and `meta/guesses` in the account. Only the guess is stored; the miss is worked out from the film's current stars, so edits and deletions stay right.
 
 ### Diary and stubs
@@ -11115,18 +11106,18 @@ async function pickLantern(page) {
   await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
 }
 
-test("a guess shows before rating, then how close it was, and Taste keeps the record", async ({ page }) => {
+test("the guess stays hidden until saving, then shows how close it was, and Taste keeps the record", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED);
-  await expect(page.locator("#guessRow")).toBeHidden();
   await pickLantern(page);
-  await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
-  await expect(page.locator("#guessRow")).toContainText("Bo Sample");
-  const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
-  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
   await rate(page, PARTLY, "Invested"); // 2.5 stars
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#view-rate")).not.toContainText(/guess/i);
   await page.locator("#save").click();
-  await expect(page.locator(".printov .guess")).toContainText(`Cinecopia guessed ${guess}★, you gave it 2.5★`);
+  await expect(page.locator(".printov .guess")).toContainText("you gave it 2.5★");
+  await expect(page.locator(".printov .guess")).toContainText("Bo Sample");
+  const guess = parseFloat((await page.locator(".printov .guess").innerText()).match(/guessed ([\d.]+)★/)[1]);
+  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
   await page.locator(".printov").getByRole("button", { name: "Done" }).click();
 
   const read = () => page.evaluate(() => ({ films: JSON.parse(localStorage.getItem("fs-films")), g: JSON.parse(localStorage.getItem("fs-guesses")) }));
@@ -11142,14 +11133,16 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
   await pickLantern(page);
   await expect(page.locator("#poster img")).toBeVisible();
-  await expect(page.locator("#guessRow")).toBeHidden();
+  await rate(page, HIT, "Got me");
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .ticket")).toBeVisible();
+  await expect(page.locator(".printov .guess")).toHaveCount(0);
 });
 
-test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
+test("with too few rated films there is no guess", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED.slice(0, 3));
   await pickLantern(page);
-  await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
   await rate(page, PARTLY, "Invested");
   await page.locator("#save").click();
   await expect(page.locator(".printov .ticket")).toBeVisible();

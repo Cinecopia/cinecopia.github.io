@@ -100,18 +100,18 @@ async function pickLantern(page) {
   await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
 }
 
-test("a guess shows before rating, then how close it was, and Taste keeps the record", async ({ page }) => {
+test("the guess stays hidden until saving, then shows how close it was, and Taste keeps the record", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED);
-  await expect(page.locator("#guessRow")).toBeHidden();
   await pickLantern(page);
-  await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
-  await expect(page.locator("#guessRow")).toContainText("Bo Sample");
-  const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
-  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
   await rate(page, PARTLY, "Invested"); // 2.5 stars
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#view-rate")).not.toContainText(/guess/i);
   await page.locator("#save").click();
-  await expect(page.locator(".printov .guess")).toContainText(`Cinecopia guessed ${guess}★, you gave it 2.5★`);
+  await expect(page.locator(".printov .guess")).toContainText("you gave it 2.5★");
+  await expect(page.locator(".printov .guess")).toContainText("Bo Sample");
+  const guess = parseFloat((await page.locator(".printov .guess").innerText()).match(/guessed ([\d.]+)★/)[1]);
+  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
   await page.locator(".printov").getByRole("button", { name: "Done" }).click();
 
   const read = () => page.evaluate(() => ({ films: JSON.parse(localStorage.getItem("fs-films")), g: JSON.parse(localStorage.getItem("fs-guesses")) }));
@@ -127,14 +127,16 @@ test("a guess shows before rating, then how close it was, and Taste keeps the re
   await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
   await pickLantern(page);
   await expect(page.locator("#poster img")).toBeVisible();
-  await expect(page.locator("#guessRow")).toBeHidden();
+  await rate(page, HIT, "Got me");
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .ticket")).toBeVisible();
+  await expect(page.locator(".printov .guess")).toHaveCount(0);
 });
 
-test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
+test("with too few rated films there is no guess", async ({ page }) => {
   await withDetails(page);
   await openApp(page, LIKED.slice(0, 3));
   await pickLantern(page);
-  await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
   await rate(page, PARTLY, "Invested");
   await page.locator("#save").click();
   await expect(page.locator(".printov .ticket")).toBeVisible();

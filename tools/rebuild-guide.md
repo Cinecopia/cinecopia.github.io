@@ -83,7 +83,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 
 | Tab | What it holds | Decisions to keep |
 | --- | --- | --- |
-| Rate | Cinecopia's guess of your stars before you score, then your 10-element scale (20 half-marks), gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
+| Rate | Score a film on your 10-element scale (20 half-marks), with Cinecopia's guess of your stars revealed on the ticket, gut stars, emotional pull, watched-with, notes; drafts and unfinished films | Equal weight for every element in every genre; 0 to 5 stars in halves, 0★ is valid; emotional pull by default Untouched −½, Invested ±0 (capped at 4.5), Got me +½ |
 | Diary | Every viewing as a ticket stub, month by month, with a flip calendar and filter pills (year, stars, genre, director, with, where, rewatched) | Stub facts come only from your own diary; filters are dropdown pills that wrap, never scroll sideways |
 | Taste | Overview (with the record of Cinecopia's guesses), Elements, people, your year, and the Hall of fame as a fanned hand of six tickets | Boxed sub-tabs with a sliding pill; No. 1 gets the gold ticket and foil glint |
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
@@ -105,9 +105,9 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 ### Guess your stars
 
-- **When:** a film picked in the Rate tab that has no rating in your diary or on the "not scored yet" pile gets a guess with a one-line reason above Gut feeling. Rated films and rewatches of them get none. It needs 5 rated films with TMDB details; below 5 rated it says how many are missing.
+- **When:** saving a film that had no rating in your diary or on the "not scored yet" pile. The guess is never shown before that, so it can't sway the score (Max's decision, 25 December 2026). Rated films and rewatches of them get none. It needs 5 rated films with TMDB details.
 - **How:** your average, plus how far you usually sit from it for the film's genres, directors, first three actors, keywords, language and decade (shrunk when few films back it), plus TMDB's average (damped for few votes). The weight of each is fitted to your own ratings by ridge regression around fixed starting weights, with each film judged without its own rating. Rounded to half stars, 0 to 5. It compares with the film's main rating.
-- **After saving:** the printed ticket shows how close it was. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
+- **After saving:** the printed ticket shows the guess, how close it was and a one-line reason. Taste → Overview → Cinecopia's guesses keeps the average miss, spot-on and within-half-a-star counts, and every guess, newest first.
 - **Storage:** `fs-guesses` on the device and `meta/guesses` in the account. Only the guess is stored; the miss is worked out from the film's current stars, so edits and deletions stay right.
 
 ### Diary and stubs
