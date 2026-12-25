@@ -349,7 +349,7 @@ test("adding the rest also updates the open film, and a film outside a series sh
 
 /* ---------- Hall of fame ---------- */
 test.describe("Hall of fame", () => {
-  test.use({ viewport: { width: 390, height: 700 }, reducedMotion: "reduce" });
+  test.use({ viewport: { width: 390, height: 700 }, contextOptions: { reducedMotion: "reduce" } });
   const openHof = async (page, favs, info = {}) => {
     await openApp(page, DIARY);
     await page.evaluate(([f, i]) => { localStorage.setItem("fs-favs", JSON.stringify(f)); localStorage.setItem("fs-favinfo", JSON.stringify(i)); }, [favs, info]);
@@ -361,6 +361,7 @@ test.describe("Hall of fame", () => {
   const INFO = { "lantern two|2022": { t: "Lantern Two (2022)", p: "/two.jpg", id: 103 } };
 
   test("a tap opens the film page, fanned or spread, also for a film outside the diary", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
     const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
     await hof.locator(".htk").first().click();
     await expect(sheet.locator("h2")).toHaveText("The Paper Lantern");
@@ -386,9 +387,45 @@ test.describe("Hall of fame", () => {
     await expect(sheet.locator("h2")).toHaveText("Harbour Nine");
   });
 
+  const SIX = [...FAVS, "d|2004", "e|2005", "f|2006"];
+  // is each ticket on top at its own middle?
+  const middles = page => page.evaluate(() => [...document.querySelectorAll(".htk")].map(b => { b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
+
+  test("on a phone every film can be tapped in its middle, and only Edit straightens the fans", async ({ page }) => {
+    const hof = await openHof(page, SIX, INFO), fan = hof.locator(".hfan");
+    expect(await middles(page)).toEqual(Array(6).fill(true));
+    await expect(hof.getByRole("button", { name: "Spread them" })).toHaveCount(0);
+    await hof.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(fan).toHaveClass(/spread/);
+    await expect(hof.getByRole("button", { name: "Fan them" })).toHaveCount(0);
+    await hof.getByRole("button", { name: "Done" }).click();
+    await expect(fan).toHaveClass(/fanned/);
+    await page.setViewportSize({ width: 900, height: 700 }); // a wider window gets the one big fan
+    await expect(hof.getByRole("button", { name: "Spread them" })).toBeVisible();
+  });
+
+  for (const width of [580, 1100]) test(`pointing at a film opens the hand around it, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const hof = await openHof(page, SIX, INFO), cards = hof.locator(".htk");
+    const order = () => cards.evaluateAll(bs => bs.map(b => getComputedStyle(b).zIndex));
+    const before = await order(), box = await hof.boundingBox();
+    expect((await middles(page)).filter(Boolean).length).toBeLessThan(6);
+    for (const i of [2, 5, 4, 1, 3]) {
+      // the strip of the ticket that shows beside the one before it
+      const spot = await cards.nth(i).evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+      await page.mouse.move(spot.x, spot.y); await page.mouse.move(spot.x - 1, spot.y);
+      await expect(cards.nth(i)).toHaveClass(/open/);
+      expect((await middles(page))[i]).toBe(true);
+      expect(await order()).toEqual(before);
+      for (const b of [await cards.first().boundingBox(), await cards.last().boundingBox()]) { expect(b.x).toBeGreaterThanOrEqual(box.x); expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width); }
+    }
+    await page.mouse.move(2, 2);
+    await expect(hof.locator(".htk.open")).toHaveCount(0);
+  });
+
   for (const spread of [false, true]) test(`the sub-tabs stay above the ${spread ? "spread" : "fanned"} posters when scrolling`, async ({ page }) => {
     const hof = await openHof(page, FAVS, INFO);
-    if (spread) await hof.getByRole("button", { name: "Spread them" }).click();
+    if (spread) await hof.getByRole("button", { name: "Edit", exact: true }).click();
     const top = await page.evaluate(() => {
       const bar = document.querySelector("#view-taste .utabs"), card = document.querySelector(".htk");
       window.scrollBy(0, card.getBoundingClientRect().top - bar.getBoundingClientRect().top + 30);

@@ -139,7 +139,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
-- Hall of fame: six tickets fanned like a hand, dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). The tickets always scroll under the pinned top bar and sub-tabs.
+- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The two small fans have no "Spread them" button: "Edit" straightens them and "Done" fans them again. The tickets always scroll under the pinned top bar and sub-tabs.
 
 ## Backups
 

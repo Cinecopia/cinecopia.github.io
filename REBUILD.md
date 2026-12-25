@@ -139,7 +139,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
-- Hall of fame: six tickets fanned like a hand, dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). The tickets always scroll under the pinned top bar and sub-tabs.
+- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The two small fans have no "Spread them" button: "Edit" straightens them and "Done" fans them again. The tickets always scroll under the pinned top bar and sub-tabs.
 
 ## Backups
 
@@ -165,7 +165,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 2111f35. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit b5fde64. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2639,17 +2639,21 @@ html.night body::after { background:
 /* Hall of fame: a hand of tickets */
 .hfanbox { margin-top: 6px; }
 .hfan { position: relative; isolation: isolate; /* the tickets' z-indexes stay in here, so the pinned bars pass over them */ --w: 120px; touch-action: manipulation; }
-.hfan.fanned { cursor: pointer; }
 .hsway { position: absolute; inset: 0; transform-origin: 50% 120%; }
 .hfan.fanned.dealt .hsway { animation: hsway 7s ease-in-out infinite; }
 @keyframes hsway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.hfan.fanned.two.dealt .hsway { animation-name: hsway2; }
+@keyframes hsway2 { 0%, 100% { transform: rotate(-.45deg); } 50% { transform: rotate(.45deg); } }
+/* the hand has opened around the ticket under the mouse (hofPart) */
+.hfan.parted .hsway { animation-play-state: paused; }
+.hfan.parting .htk { transition: transform .34s cubic-bezier(.2, .8, .25, 1), box-shadow .3s; }
 .htk { position: absolute; left: 0; top: 0; width: var(--w); padding: 0; border: 2.5px solid var(--edge); border-radius: 9px; background: #fbf3dc; color: #2a1512; cursor: pointer; overflow: hidden;
   transform-origin: 50% 100%; transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0)) translateY(var(--lift, 0px)) scale(var(--sc, 1));
   transition: transform .62s cubic-bezier(.22, 1.25, .36, 1), box-shadow .3s; box-shadow: 3px 4px 0 var(--edge), 0 10px 24px #0000002e; text-align: left; font: inherit; }
 .hfan.dealing .htk { transform: translate(calc(50% * 0 + var(--tx, 0)), calc(var(--ty, 0) + 260px)) rotate(0deg) scale(.7); transition: none; opacity: 0; }
 .hfan.noanim .htk { transition: none !important; }
 .hfan .htk { opacity: 1; transition-property: transform, box-shadow, opacity; }
-@media (hover: hover) { .hfan.fanned .htk:hover { --lift: -16px; --sc: 1.04; z-index: 30 !important; } .hfan.spread .htk:hover { --lift: -4px; } }
+@media (hover: hover) { .hfan.two .htk:hover, .hfan.spread .htk:hover { --lift: -4px; } }
 .htk.sel { --lift: -8px; --sc: 1.03; box-shadow: 0 0 0 3px #e3b341, 3px 6px 0 var(--edge), 0 14px 30px #0000003a; z-index: 30 !important; }
 .htkp { position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; background: #2a1b16; }
 .htkp img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2676,7 +2680,7 @@ html.night body::after { background:
 .hfan.dealt .hspark { animation: hspark 2.8s ease-in-out infinite; } .hspark.s1 { animation-delay: .9s !important; } .hspark.s2 { animation-delay: 1.8s !important; }
 @keyframes hspark { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(.5) rotate(90deg); } }
 .hfanbar { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
-@media (prefers-reduced-motion: reduce) { .htk { transition: none; } .hfan .hsway, .hfan .hshine, .hfan .hspark { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hfan .htk { transition: none !important; } .hfan .hsway, .hfan .hshine, .hfan .hspark { animation: none !important; } }
 
 </style>
 
@@ -6618,13 +6622,14 @@ function hofPoster(key, f, name) {
 let hofHover = -1;
 function hofNameOf(key, f) { const fi = favInfo(); return f ? f.title : fi[key] && fi[key].t ? fi[key].t : key.split("|")[0].replace(/\b\w/g, c => c.toUpperCase()) + (key.split("|")[1] ? ` (${key.split("|")[1]})` : ""); }
 /* Hall of fame as a hand of tickets: your six fanned like cards, No. 1 on top. They're dealt in when the section
-   first shows; tap a ticket for its film page. "Spread them" lays them out, "Edit" makes a tap show a ticket's options. */
+   first shows; tap a ticket for its film page. "Spread them" lays them out, "Edit" makes a tap show a ticket's options.
+   Narrow screens get two small fans of three instead, straightened only while editing, so every film is easy to tap. */
 var hofSpread = false, hofEdit = false, hofDealt = false, hofFanRO = null;
 function hofStill() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function renderHof() {
   const grid = $("hofGrid"); if (!grid) return; grid.replaceChildren(); grid.className = "hfanbox";
-  const fv = favorites(); if (!fv.length) { hofSpread = true; hofEdit = false; }
-  const fan = document.createElement("div"); fan.className = "hfan" + (hofSpread ? " spread" : " fanned");
+  const fv = favorites(), two = hofNarrow(); if (!fv.length) { hofSpread = true; hofEdit = false; } else if (two) hofSpread = hofEdit;
+  const fan = document.createElement("div"); fan.className = "hfan" + (hofSpread ? " spread" : " fanned") + (two ? " two" : "");
   const sway = document.createElement("div"); sway.className = "hsway"; fan.appendChild(sway);
   const n = hofSpread ? HOF_MAX : fv.length;
   for (let i = 0; i < n; i++) {
@@ -6646,15 +6651,21 @@ function renderHof() {
     sway.appendChild(b);
   }
   if (fv.length) for (let k = 0; k < 6 && n === fv.length && fv.length >= 1 && k < 3; k++) { const sp = document.createElement("i"); sp.className = "hspark s" + k; sp.setAttribute("aria-hidden", "true"); sway.appendChild(sp); }
-  fan.addEventListener("click", () => { if (!hofSpread && fv.length) hofSpreadTo(true); });
+  if (!two) {
+    /* mouse only: between tickets, the open one stays open while the pointer is still in its column, so it can't flicker */
+    fan.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || hofSpread) return; const b = e.target.closest(".htk");
+      if (b) { hofPart(+b.dataset.i); return; }
+      const o = fan.querySelector(".htk.open"), r = o && o.getBoundingClientRect(); if (r && (e.clientX < r.left || e.clientX > r.right)) hofPart(-1); });
+    fan.addEventListener("pointerleave", () => hofPart(-1));
+  }
   const bar = document.createElement("div"); bar.className = "hfanbar";
-  if (fv.length) { const t = document.createElement("button"); t.type = "button"; t.className = "btn small hfantog";
-    t.addEventListener("click", () => hofSpreadTo(!hofSpread));
-    const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small hfanedit"; ed.addEventListener("click", () => hofEditTo(!hofEdit)); bar.append(t, ed); }
+  if (fv.length) {
+    if (!two) { const t = document.createElement("button"); t.type = "button"; t.className = "btn small hfantog"; t.addEventListener("click", () => hofSpreadTo(!hofSpread)); bar.append(t); }
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "btn small hfanedit"; ed.addEventListener("click", () => hofEditTo(!hofEdit)); bar.append(ed); }
   grid.append(fan, bar);
   const deal = !hofDealt && !hofSpread && !hofStill(); hofDealt = true;
   hofLayout(deal);
-  if (window.ResizeObserver) { if (hofFanRO) hofFanRO.disconnect(); let w0 = grid.clientWidth; hofFanRO = new ResizeObserver(() => { if (Math.abs(grid.clientWidth - w0) > 2) { w0 = grid.clientWidth; hofLayout(false); } }); hofFanRO.observe(grid); }
+  if (window.ResizeObserver) { if (hofFanRO) hofFanRO.disconnect(); let w0 = grid.clientWidth; hofFanRO = new ResizeObserver(() => { if (Math.abs(grid.clientWidth - w0) > 2) { w0 = grid.clientWidth; if (w0 && hofNarrow() !== two) renderHof(); else hofLayout(false); } }); hofFanRO.observe(grid); }
   paintHofActs();
 }
 // The film page of a Hall of fame film, in the diary or not
@@ -6664,7 +6675,18 @@ function hofInfo(key) {
 }
 function hofEditTo(on) {
   hofEdit = on; hofSel = -1; closeHofPick();
-  if (on && !hofSpread) hofSpreadTo(true); else paintHofActs();
+  if (on !== hofSpread && (on || hofNarrow())) hofSpreadTo(on); else paintHofActs();
+}
+function hofNarrow() { const g = $("hofGrid"); return ((g && g.clientWidth) || innerWidth - 70) < 500; }
+/* Pointing at a ticket opens the hand around it: the ones on top of it slide aside, the order never changes. -1 closes it. */
+function hofPart(i) {
+  const fan = $("hofGrid").querySelector(".hfan"), g = fan && fan.hofG; if (!g || hofSpread) return;
+  const cards = [...fan.querySelectorAll(".htk")], n = cards.length; if (cards.findIndex(b => b.classList.contains("open")) === i) return;
+  const gap = g.w * 0.92, step = i > 0 && n > 2 ? Math.min(g.step, (g.room - gap) / (n - 2)) : g.step, span = i > 0 ? gap + step * (n - 2) : step * (n - 1);
+  fan.classList.add("parting"); fan.classList.toggle("parted", i >= 0);
+  cards.forEach((b, k) => { b.classList.toggle("open", k === i); b.style.transitionDelay = "0s";
+    if (k === i) b.style.setProperty("--lift", "-10px"); else b.style.removeProperty("--lift");
+    b.style.setProperty("--tx", g.W / 2 - g.w / 2 - span / 2 + (i > 0 && k >= i ? gap + (k - 1) * step : k * step) + "px"); });
 }
 function hofSpreadTo(on) {
   hofSpread = on; if (!on) { hofEdit = false; hofSel = -1; closeHofPick(); }
@@ -6683,10 +6705,11 @@ function hofSpreadTo(on) {
 /* place every ticket: fanned like a hand of cards (No. 1 on the left and on top), or spread in a 3 × 2 grid */
 function hofLayout(deal, instant) {
   const grid = $("hofGrid"), fan = grid && grid.querySelector(".hfan"); if (!fan) return;
-  const W = grid.clientWidth || 340, cards = [...fan.querySelectorAll(".htk")], spread = fan.classList.contains("spread"), n = cards.length;
+  fan.hofG = null; fan.classList.remove("parting", "parted");
+  const W = grid.clientWidth || 340, two = fan.classList.contains("two"), cards = [...fan.querySelectorAll(".htk")], spread = fan.classList.contains("spread"), n = cards.length;
   const cols = W >= 620 ? 6 : 3, gap = 12;
-  const w = spread ? Math.min(150, Math.floor((W - gap * (cols - 1)) / cols)) : Math.min(126, Math.floor(W * 0.32));
-  fan.style.setProperty("--w", w + "px");
+  const w = spread ? Math.min(150, Math.floor((W - gap * (cols - 1)) / cols)) : two ? Math.min(126, Math.floor(W * 0.3)) : Math.min(126, Math.floor(W * 0.32));
+  fan.style.setProperty("--w", w + "px"); cards.forEach(b => { b.classList.remove("open"); b.style.removeProperty("--lift"); });
   const h = Math.max(Math.round(w * 1.5) + 50, ...cards.map(c => c.offsetHeight)); /* measured: the stub's height depends on the font */
   if (spread) {
     const rows = Math.ceil(n / cols), totalW = cols * w + (cols - 1) * gap, x0 = (W - totalW) / 2;
@@ -6694,11 +6717,18 @@ function hofLayout(deal, instant) {
     cards.forEach((b, i) => { const c = i % cols, r = Math.floor(i / cols);
       b.style.setProperty("--tx", x0 + c * (w + gap) + "px"); b.style.setProperty("--ty", r * (h + gap) + 4 + "px"); b.style.setProperty("--rot", "0deg");
       b.style.transitionDelay = instant ? "0s" : (i * 0.035) + "s"; });
+  } else if (two) {
+    /* two hands of three (four films: two and two), overlapping only a little */
+    const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows);
+    fan.style.height = rows * h + (rows - 1) * 14 + 26 + "px";
+    cards.forEach((b, i) => { const r = Math.floor(i / per), d = i % per - (Math.min(per, n - r * per) - 1) / 2;
+      b.style.setProperty("--tx", W / 2 - w / 2 + d * w * 0.9 + "px"); b.style.setProperty("--ty", 12 + r * (h + 14) + Math.abs(d) * 6 + "px"); b.style.setProperty("--rot", d * 6 + "deg");
+      b.style.transitionDelay = instant ? "0s" : (i * 0.025) + "s"; });
   } else {
     /* keep the whole hand inside the panel: tilted cards swing out by about their height × sin(tilt) */
     const spanDeg = Math.min(W < 500 ? 24 : 30, 6 * (n - 1)), swing = h * Math.sin(spanDeg / 2 * Math.PI / 180);
     const mid = (n - 1) / 2, step = Math.max(14, Math.min(w * 0.36, (W - w - 2 * swing - 8) / Math.max(1, n - 1)));
-    fan.style.height = h + 46 + "px";
+    fan.style.height = h + 46 + "px"; fan.hofG = { W, w, step, room: W - w - 2 * swing - 8 };
     cards.forEach((b, i) => { const d = i - mid, rot = n > 1 ? (d / mid || 0) * spanDeg / 2 : 0;
       b.style.setProperty("--tx", W / 2 - w / 2 + d * step + "px"); b.style.setProperty("--ty", 18 + Math.pow(Math.abs(d), 2) * 3.2 + "px"); b.style.setProperty("--rot", rot.toFixed(2) + "deg");
       b.style.transitionDelay = instant ? "0s" : (i * 0.025) + "s"; });
@@ -6761,7 +6791,7 @@ function paintHofActs() {
     if (f) mk("Open in diary", () => { hofSel = -1; renderHof(); openInDiary(f); });
     mk("Remove", () => { const a = favorites().filter(k => k !== key); hofSel = -1; setFavorites(a, true); });
   }
-  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page.`;
+  const n = fv.length; $("hofLine").textContent = !n ? "Your six films of all time. Tap a ticket to add one from your diary or any film." : hofSpread ? `${n} of ${HOF_MAX}. Tap a ticket ${hofEdit ? "to move, change or remove it" : "for its film page"}${n < HOF_MAX ? ", or an empty one to add a film" : ""}.` : `Your ${n === HOF_MAX ? "six" : n}. Tap a ticket for its film page${n < HOF_MAX && hofNarrow() ? ", or Edit to add more" : ""}.`;
 }
 function openHofPick(i) { hofSlot = i; hofSel = -1; $("hofPick").hidden = false; $("hofSearch").value = ""; renderHofRes(); renderHof(); $("hofSearch").focus(); }
 function closeHofPick() { hofSlot = -1; $("hofPick").hidden = true; }
@@ -10431,7 +10461,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v18";
+const VERSION = "cinecopia-v19";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10987,7 +11017,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
-- Hall of fame: six tickets fanned like a hand, dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). The tickets always scroll under the pinned top bar and sub-tabs.
+- Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page, fanned or spread. "Spread them" lays them out in a grid (with empty slots to add films); "Edit" also spreads them and makes a tap show a ticket's options (move, change poster, open in diary, remove). Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The two small fans have no "Spread them" button: "Edit" straightens them and "Done" fans them again. The tickets always scroll under the pinned top bar and sub-tabs.
 
 ## Backups
 
@@ -11366,7 +11396,7 @@ test("adding the rest also updates the open film, and a film outside a series sh
 
 /* ---------- Hall of fame ---------- */
 test.describe("Hall of fame", () => {
-  test.use({ viewport: { width: 390, height: 700 }, reducedMotion: "reduce" });
+  test.use({ viewport: { width: 390, height: 700 }, contextOptions: { reducedMotion: "reduce" } });
   const openHof = async (page, favs, info = {}) => {
     await openApp(page, DIARY);
     await page.evaluate(([f, i]) => { localStorage.setItem("fs-favs", JSON.stringify(f)); localStorage.setItem("fs-favinfo", JSON.stringify(i)); }, [favs, info]);
@@ -11378,6 +11408,7 @@ test.describe("Hall of fame", () => {
   const INFO = { "lantern two|2022": { t: "Lantern Two (2022)", p: "/two.jpg", id: 103 } };
 
   test("a tap opens the film page, fanned or spread, also for a film outside the diary", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
     const hof = await openHof(page, FAVS, INFO), sheet = page.getByRole("dialog", { name: "Film details" });
     await hof.locator(".htk").first().click();
     await expect(sheet.locator("h2")).toHaveText("The Paper Lantern");
@@ -11403,9 +11434,45 @@ test.describe("Hall of fame", () => {
     await expect(sheet.locator("h2")).toHaveText("Harbour Nine");
   });
 
+  const SIX = [...FAVS, "d|2004", "e|2005", "f|2006"];
+  // is each ticket on top at its own middle?
+  const middles = page => page.evaluate(() => [...document.querySelectorAll(".htk")].map(b => { b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
+
+  test("on a phone every film can be tapped in its middle, and only Edit straightens the fans", async ({ page }) => {
+    const hof = await openHof(page, SIX, INFO), fan = hof.locator(".hfan");
+    expect(await middles(page)).toEqual(Array(6).fill(true));
+    await expect(hof.getByRole("button", { name: "Spread them" })).toHaveCount(0);
+    await hof.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(fan).toHaveClass(/spread/);
+    await expect(hof.getByRole("button", { name: "Fan them" })).toHaveCount(0);
+    await hof.getByRole("button", { name: "Done" }).click();
+    await expect(fan).toHaveClass(/fanned/);
+    await page.setViewportSize({ width: 900, height: 700 }); // a wider window gets the one big fan
+    await expect(hof.getByRole("button", { name: "Spread them" })).toBeVisible();
+  });
+
+  for (const width of [580, 1100]) test(`pointing at a film opens the hand around it, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const hof = await openHof(page, SIX, INFO), cards = hof.locator(".htk");
+    const order = () => cards.evaluateAll(bs => bs.map(b => getComputedStyle(b).zIndex));
+    const before = await order(), box = await hof.boundingBox();
+    expect((await middles(page)).filter(Boolean).length).toBeLessThan(6);
+    for (const i of [2, 5, 4, 1, 3]) {
+      // the strip of the ticket that shows beside the one before it
+      const spot = await cards.nth(i).evaluate(b => { const r = b.getBoundingClientRect(), y = r.top + r.height / 2; for (let x = r.right; x > r.left; x -= 2) if (b.contains(document.elementFromPoint(x, y))) return { x: x - 4, y }; });
+      await page.mouse.move(spot.x, spot.y); await page.mouse.move(spot.x - 1, spot.y);
+      await expect(cards.nth(i)).toHaveClass(/open/);
+      expect((await middles(page))[i]).toBe(true);
+      expect(await order()).toEqual(before);
+      for (const b of [await cards.first().boundingBox(), await cards.last().boundingBox()]) { expect(b.x).toBeGreaterThanOrEqual(box.x); expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width); }
+    }
+    await page.mouse.move(2, 2);
+    await expect(hof.locator(".htk.open")).toHaveCount(0);
+  });
+
   for (const spread of [false, true]) test(`the sub-tabs stay above the ${spread ? "spread" : "fanned"} posters when scrolling`, async ({ page }) => {
     const hof = await openHof(page, FAVS, INFO);
-    if (spread) await hof.getByRole("button", { name: "Spread them" }).click();
+    if (spread) await hof.getByRole("button", { name: "Edit", exact: true }).click();
     const top = await page.evaluate(() => {
       const bar = document.querySelector("#view-taste .utabs"), card = document.querySelector(".htk");
       window.scrollBy(0, card.getBoundingClientRect().top - bar.getBoundingClientRect().top + 30);
