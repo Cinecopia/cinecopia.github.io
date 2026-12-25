@@ -84,6 +84,135 @@ test("a rated film is saved and shows in the diary", async ({ page }) => {
   await check();
 });
 
+/* ---------- Guess your stars ---------- */
+// six rated films by Bo Sample, all in this device's film details, and none of them The Paper Lantern (101)
+const LIKED = Array.from({ length: 6 }, (_, i) => savedFilm({ id: "g" + i, title: `Made Up ${i} (201${i})`, stars: i < 4 ? 4.5 : 1.5, emo: null, emoL: null, poster: { path: `/m${i}.jpg`, tmdbId: 300 + i } }));
+async function withDetails(page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("fs-tmdb-meta")) return;
+    const byId = {};
+    for (let i = 0; i < 6; i++) byId[300 + i] = { ver: 6, v: 6.8, vc: 900, g: [i < 4 ? "Drama" : "Horror"], y: "201" + i, d: [i < 4 ? "Bo Sample" : "Cy Other"], a: [], ca: [], k: [], c: [], mu: [], dp: [], ol: "en", o: {}, oc: false, i: "", t: "", r: 100, p: `/m${i}.jpg` };
+    localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {}, fx: 4 }));
+  });
+}
+async function pickLantern(page) {
+  await page.locator("#title").fill("The Paper Lantern");
+  await page.locator("#suggest").getByRole("option", { name: "The Paper Lantern" }).click();
+}
+
+test("a guess shows before rating, then how close it was, and Taste keeps the record", async ({ page }) => {
+  await withDetails(page);
+  await openApp(page, LIKED);
+  await expect(page.locator("#guessRow")).toBeHidden();
+  await pickLantern(page);
+  await expect(page.locator("#guessRow")).toContainText("Cinecopia's guess for you");
+  await expect(page.locator("#guessRow")).toContainText("Bo Sample");
+  const guess = parseFloat(await page.locator("#guessRow .gsv").innerText());
+  expect(guess).toBeGreaterThanOrEqual(4); // a drama by the director this diary likes best
+  await rate(page, PARTLY, "Invested"); // 2.5 stars
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .guess")).toContainText(`Cinecopia guessed ${guess}★, you gave it 2.5★`);
+  await page.locator(".printov").getByRole("button", { name: "Done" }).click();
+
+  const read = () => page.evaluate(() => ({ films: JSON.parse(localStorage.getItem("fs-films")), g: JSON.parse(localStorage.getItem("fs-guesses")) }));
+  const { films, g } = await read(), film = films.find(f => f.title.startsWith("The Paper Lantern"));
+  expect(g).toEqual({ [film.id]: guess });
+  expect(Object.keys(film).filter(k => /guess/i.test(k))).toEqual([]); // the saved film keeps its shape
+
+  await page.reload();
+  await tabs(page).locator('[data-view="taste"]').click();
+  await expect(page.locator("#guessLine")).toContainText(`Over 1 film, the guess was ${(guess - 2.5).toFixed(1)}★ off`);
+  await expect(page.locator("#guessList .trow")).toHaveCount(1);
+
+  await tabs(page).locator('[data-view="scale"]').click(); // rated now, so nothing left to guess
+  await pickLantern(page);
+  await expect(page.locator("#poster img")).toBeVisible();
+  await expect(page.locator("#guessRow")).toBeHidden();
+});
+
+test("with too few rated films it says how many are missing instead of guessing", async ({ page }) => {
+  await withDetails(page);
+  await openApp(page, LIKED.slice(0, 3));
+  await pickLantern(page);
+  await expect(page.locator("#guessRow")).toContainText("Rate 2 more films");
+  await rate(page, PARTLY, "Invested");
+  await page.locator("#save").click();
+  await expect(page.locator(".printov .ticket")).toBeVisible();
+  await expect(page.locator(".printov .guess")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("fs-guesses"))).toBeNull();
+});
+
+/* ---------- Spin the wheel ---------- */
+const WATCHLIST = [
+  { k: "short drama|1975", name: "Short Drama", year: "1975", addedAt: 1, g: ["Drama"], r: 95, ol: "en", v: 8.4 },
+  { k: "long drama|1994", name: "Long Drama", year: "1994", addedAt: 2, g: ["Drama"], r: 160, ol: "fr", v: 7.2 },
+  { k: "short comedy|1996", name: "Short Comedy", year: "1996", addedAt: 3, g: ["Comedy"], r: 100, ol: "en", v: 5 },
+  { k: "mid comedy|2024", name: "Mid Comedy", year: "2024", addedAt: 4, g: ["Comedy"], r: 120, ol: "en", v: 6.4 },
+];
+async function openWatchlist(page, filters = {}) {
+  await page.addInitScript(([list, f]) => {
+    if (localStorage.getItem("fs-watchlist")) return;
+    const byId = {}; list.forEach((w, i) => { byId[501 + i] = { ver: 5, at: Date.now(), g: w.g, d: [], a: [], k: [], c: [], y: +w.year, r: w.r, ol: w.ol, v: w.v, vc: 500, p: "/lantern.jpg" }; });
+    localStorage.setItem("fs-tmdb-meta", JSON.stringify({ byId, byTitle: {} }));
+    localStorage.setItem("fs-watchlist", JSON.stringify(list.map((w, i) => ({ k: w.k, name: w.name, year: w.year, addedAt: w.addedAt, poster: { path: "/lantern.jpg", tmdbId: 501 + i } }))));
+    localStorage.setItem("fs-wlf", JSON.stringify(f));
+  }, [WATCHLIST, filters]);
+  await openApp(page);
+  await tabs(page).locator('[data-view="discover"]').click();
+  await page.locator("#view-discover .utabs").getByRole("button", { name: /Watchlist/ }).or(page.locator("#view-discover .utabs").getByRole("tab", { name: /Watchlist/ })).click();
+  await expect(page.locator("#wlSpin")).toBeVisible();
+}
+const slices = async page => (await page.locator("#whWheel text").allTextContents()).sort();
+async function pick(page, key, choice) {
+  await page.locator(`#whFilt [data-dkey="wh-${key}"]`).click();
+  await page.locator("#dvMenu").getByRole("menuitemradio", { name: choice }).click();
+}
+
+test("each watchlist filter narrows the wheel", async ({ page }) => {
+  await openWatchlist(page);
+  await page.locator("#wlSpin").click();
+  await expect(page.locator("#whWheel text")).toHaveCount(4);
+  const cases = [
+    ["genre", /^Drama/, ["Long Drama", "Short Drama"]],
+    ["dec", /^1990s/, ["Long Drama", "Short Comedy"]],
+    ["dec", "Before 1980", ["Short Drama"]],
+    ["len", "Up to 2h 15m", ["Mid Comedy", "Short Comedy", "Short Drama"]],
+    ["len", /^Epic/, ["Long Drama"]],
+    ["lang", /^French/, ["Long Drama"]],
+    ["lb", "3.5★ and up", ["Long Drama", "Short Drama"]],
+  ];
+  for (const [key, choice, left] of cases) {
+    await pick(page, key, choice);
+    expect(await slices(page), `${key}: ${choice}`).toEqual(left);
+    await expect(page.locator("#whFilt .wlfn")).toHaveText(`${left.length} of 4`);
+    await page.locator("#whFilt .chipclear").click();
+    await expect(page.locator("#whWheel text")).toHaveCount(4);
+  }
+  await pick(page, "out", "Not out yet");
+  await expect(page.locator("#whWheel")).toContainText("No films match");
+  await expect(page.locator("#whSpin")).toBeDisabled();
+});
+
+test("the wheel starts from the watchlist's filters and leaves them alone", async ({ page }) => {
+  await openWatchlist(page, { genre: "Drama" });
+  await page.locator("#wlSpin").click();
+  expect(await slices(page)).toEqual(["Long Drama", "Short Drama"]);
+  await pick(page, "len", "Under 1h 45m");
+  expect(await slices(page)).toEqual(["Short Drama"]);
+
+  await page.locator('#whFilt [data-dkey="wh-genre"]').click(); // Esc closes the menu first, then the wheel
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dvMenu")).toHaveCount(0);
+  await expect(page.locator("#wheelOv")).toBeVisible();
+
+  await page.locator("#whSpin").click();
+  await expect(page.locator("#whRes")).toContainText("Short Drama (1975)");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wheelOv")).toBeHidden();
+  await expect(page.locator("#wlFilt .dvpill.on")).toHaveText(["Drama"]);
+  await expect(page.locator("#wlFilt .wlfn")).toHaveText("2 of 4");
+});
+
 /* ---------- Backup reminder ---------- */
 const DAY = 864e5;
 async function openWithBackup(page, { made, films = DIARY } = {}) {
