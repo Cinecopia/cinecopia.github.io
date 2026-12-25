@@ -67,7 +67,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -136,6 +136,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -146,7 +147,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.

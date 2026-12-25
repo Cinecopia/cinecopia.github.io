@@ -155,6 +155,64 @@ test("the wheel starts from the watchlist's filters and leaves them alone", asyn
   await expect(page.locator("#wlFilt .wlfn")).toHaveText("2 of 4");
 });
 
+/* ---------- Backup reminder ---------- */
+const DAY = 864e5;
+async function openWithBackup(page, { made, films = DIARY } = {}) {
+  if (made) await page.addInitScript(t => { if (!localStorage.getItem("fs-backup-at")) localStorage.setItem("fs-backup-at", t); }, String(made));
+  await openApp(page, films);
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#diaryCount")).toHaveText(films.length ? String(films.length) : "");
+  return page.locator("#backupNudge");
+}
+test("the backup reminder shows after 30 days and a new backup clears it", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 31 * DAY });
+  await expect(nudge).toContainText("Your last backup file is from");
+  const file = page.waitForEvent("download");
+  await nudge.getByRole("button", { name: "Download backup" }).click();
+  expect((await file).suggestedFilename()).toMatch(/^cinecopia-backup-\d{4}-\d\d-\d\d\.json$/);
+  await expect(nudge).toBeHidden();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#list .entry")).not.toHaveCount(0);
+  await expect(nudge).toBeHidden();
+});
+test("Later hides the backup reminder for a week", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await nudge.getByRole("button", { name: "Later" }).click();
+  await expect(nudge).toBeHidden();
+  const paintAfter = days => page.evaluate(ms => { const real = Date.now; Date.now = () => real() + ms; paintBackupNudge(); Date.now = real; }, days * DAY);
+  await paintAfter(6);
+  await expect(nudge).toBeHidden();
+  await paintAfter(8);
+  await expect(nudge).toBeVisible();
+});
+test("with no backup on record, the reminder waits until the diary is 30 days old", async ({ page }) => {
+  const nudge = await openWithBackup(page, { films: [savedFilm({ createdAt: Date.now() - 31 * DAY })] });
+  await expect(nudge).toContainText("no backup file on record");
+});
+for (const [name, opts] of [
+  ["a recent backup", { made: Date.now() - 29 * DAY }],
+  ["a new diary and no backup", { films: [savedFilm({ createdAt: Date.now() - 5 * DAY })] }],
+  ["an empty diary", { made: Date.now() - 90 * DAY, films: [] }],
+]) {
+  test(`no backup reminder with ${name}`, async ({ page }) => { await expect(await openWithBackup(page, opts)).toBeHidden(); });
+}
+test("the backup reminder follows the account", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await expect(nudge).toBeVisible();
+  const sent = await page.evaluate(() => {
+    const out = [], use = account => { cloud = { settings: { set: async t => { out.push(t); } } }; syncBackupTimes(account); };
+    use({}); // the account knows nothing: this device's date goes up
+    use({ backupAt: Date.now() - 864e5 }); // backed up yesterday on another device
+    cloud = null;
+    return out;
+  });
+  expect(sent).toEqual([{ backupAt: expect.any(Number) }]);
+  await expect(nudge).toBeHidden();
+});
+
 /* ---------- Film sheet ---------- */
 for (const [name, use] of [
   ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
