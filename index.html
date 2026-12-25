@@ -3030,14 +3030,19 @@ html.night body::after { background:
       <div class="okmsg" id="lbxMsg" role="status"></div>
     </details>
     <details class="setsec settings">
-      <summary><b>Backup file</b><small>Download or restore a copy of your diary</small></summary>
-      <p>Download a copy of your diary as a file. With sync on this is just extra safety; without sync it's the only way to move films between devices.</p>
+      <summary><b>Backup file</b><small>Download or restore your diary, lists and settings</small></summary>
+      <p>Download your diary, watchlist, lists, Hall of fame and settings as one file. With sync on this is just extra safety; without sync it's the only way to move them between devices.</p>
+      <p>Importing adds what's missing and never replaces something you changed later.</p>
       <div class="rowline">
         <button class="btn primary" id="exportBtn" type="button">Download backup</button>
         <button class="btn" id="importBtn" type="button">Import backup</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
       <div class="okmsg" id="backupMsg" role="status"></div>
+      <div id="backupAsk" style="margin-top:12px" role="group" aria-labelledby="backupAskQ" hidden>
+        <p id="backupAskQ"></p>
+        <div class="rowline"><button class="btn primary" id="backupKeep" type="button">Keep what's here</button><button class="btn" id="backupUse" type="button">Use the backup's</button></div>
+      </div>
     </details>
     <details class="setsec settings" id="secTrash">
       <summary><b>Recently deleted <span class="setcount" id="trashCount"></span></b><small>Restore entries deleted in the last 30 days</small></summary>
@@ -8247,36 +8252,120 @@ $("lbxBtn").addEventListener("click", () => {
   $("lbxMsg").textContent = `Exported ${list.length} entr${list.length === 1 ? "y" : "ies"}. Import it on Letterboxd under Settings → Data → Import data.`;
 });
 
-/* ---------- Backup ---------- */
+/* ---------- Backup ----------
+   Version 2 holds films, watchlist, lists, the "not scored yet" shelf, Hall of fame and settings; version 1 held films only.
+   Settings are picked one by one, so the TMDB key and the Firebase config can never end up in the file.
+   Import merges: whatever is newer stays. Settings and the Hall of fame carry no dates, so when they differ you choose. */
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+function backupSettings() {
+  let theme = null, motion = null; try { theme = localStorage.getItem("fs-theme"); motion = localStorage.getItem("fs-fx"); } catch (e) {}
+  return { depth: depthPref(), main: mainPref(), emo: emoOn() ? "on" : "off", emoFx: emoCfg(), emoDef: emoUserDef(), scale: myScaleDef(), theme, motion };
+}
+function backupData() {
+  return { app: "film-scorecard", version: 2, exportedAt: new Date().toISOString(), films, watchlist, lists, shelf,
+    hallOfFame: { favorites: favorites(), info: favInfo() }, settings: backupSettings() };
+}
 $("exportBtn").addEventListener("click", () => {
-  const data = JSON.stringify({ app: "film-scorecard", version: 1, exportedAt: new Date().toISOString(), films }, null, 2);
-  const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-  $("backupMsg").textContent = `Backup of ${films.length} film${films.length === 1 ? "" : "s"} downloaded.`;
+  $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your TMDB key is not in the file.`;
 });
+/* gut calls and films logged without a rating have no marks or total */
+function backupFilmOk(f) { return !!f && typeof f.title === "string" && ((Array.isArray(f.marks) && typeof f.total === "number") || f.depth === "gut" || f.depth === "watched"); }
+const backupKeyed = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x.name === "string" && typeof x.k === "string").map(x => x.poster ? { ...x, poster: cleanPoster(x.poster) } : x);
+/* what is stored right now: signed in, that is your account and not this device's copy, which may not have caught up yet */
+async function backupCurrent() {
+  const cur = { films, watchlist, lists, shelf, favorites: favorites(), settings: backupSettings() };
+  if (!cloud) return cur;
+  const src = { source: "server" }, [fs, w, l, sh, st] = await Promise.all([cloud.col.get(src), wlDoc.get(src), listsDoc.get(src), shelfDoc.get(src), cloud.settings.get(src)]);
+  const arr = (d, k) => d.exists && Array.isArray(d.data()[k]) ? d.data()[k] : [];
+  cur.films = fs.docs.map(docFilm); cur.watchlist = arr(w, "items"); cur.lists = arr(l, "lists").map(cleanList).filter(Boolean); cur.shelf = arr(sh, "items");
+  const s = st.exists ? st.data() : {}; if (Array.isArray(s.favorites)) cur.favorites = s.favorites;
+  ["depth", "main", "emo", "emoFx", "emoDef", "scale"].forEach(k => { if (k in s) cur.settings[k] = s[k]; });
+  return cur;
+}
+/* the choices that can differ, each reduced to a text that compares equal whatever order its fields were stored in */
+const BACKUP_PREFS = [
+  ["your scale", s => s.scale && Array.isArray(s.scale.els) && s.scale.els.length >= 2 ? JSON.stringify(s.scale.els.map(e => [e.id, e.n, !!e.s, e.h || "", (e.p || []).map(x => [x.l, x.h || ""]), e.d || ""])) : "", s => {
+    const sc = s.scale && Array.isArray(s.scale.els) && s.scale.els.length >= 2 ? s.scale : null;
+    try { sc ? localStorage.setItem(LS_SCALE, JSON.stringify(sc)) : localStorage.removeItem(LS_SCALE); } catch (e) {}
+    if (cloud) cloud.settings.set({ scale: sc }, { merge: true }).catch(() => {});
+    scaleDraft = null; renderScaleEd(); scaleChanged(); }],
+  ["emotional pull", s => JSON.stringify([s.emo === "off", s.emoFx, s.emoDef].map((x, i) => i && x ? (c => [c.cap, c.lv.map(l => [l.id, l.n, l.fx, l.p])])(emoCfgClean(x)) : x || null)), s => {
+    const def = s.emoDef && Array.isArray(s.emoDef.lv) && s.emoDef.lv.length ? emoCfgClean(s.emoDef) : null;
+    try { def ? localStorage.setItem("fs-emodef", JSON.stringify(def)) : localStorage.removeItem("fs-emodef"); } catch (e) {}
+    if (cloud) cloud.settings.set({ emoDef: def }, { merge: true }).catch(() => {});
+    emoCfgRaw = null; setEmoFx(emoCfgClean(s.emoFx), true); setEmoPref(s.emo, true); }],
+  ["main rating", s => s.main === "gut" ? "gut" : "elements", s => setMainPref(s.main, true)],
+  ["how logging starts", s => s.depth === "quick" ? "quick" : "full", s => setDepthPref(s.depth, true)]
+];
+const BACKUP_DEFAULTS = { depth: "full", main: "elements", emo: "on", emoFx: EMO_DEF, emoDef: null, scale: null };
+/* light or dark and motion belong to the device: filled in only where you never chose */
+function backupDevicePrefs(s) {
+  let theme = null, motion = null; try { theme = localStorage.getItem("fs-theme"); motion = localStorage.getItem("fs-fx"); } catch (e) {}
+  if (!theme && (s.theme === "dark" || s.theme === "light")) {
+    if ((s.theme === "dark") !== document.documentElement.classList.contains("night")) $("themeBtn").click();
+    else try { localStorage.setItem("fs-theme", s.theme); } catch (e) {}
+  }
+  if (motion == null && (s.motion === "0" || s.motion === "1")) { fxOn = $("fxOn").checked = s.motion === "1"; try { localStorage.setItem("fs-fx", s.motion); } catch (e) {} paintSetSummaries(); }
+}
+let backupUseFn = null;
+function backupAsk(names, use) {
+  backupUseFn = use; $("backupAsk").hidden = !names.length; if (!names.length) return;
+  const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+  $("backupAskQ").textContent = `Different here and in the backup: ${list}. Which do you want?`;
+}
+$("backupKeep").addEventListener("click", () => { backupAsk([], null); $("backupMsg").textContent = "Kept what's here."; });
+$("backupUse").addEventListener("click", () => { const use = backupUseFn; backupAsk([], null); if (use) use(); $("backupMsg").textContent = "Now using the backup's."; });
+async function importBackup(parsed) {
+  const obj = Array.isArray(parsed) ? { films: parsed } : parsed, cur = await backupCurrent(), when = x => Number(x.updatedAt || x.createdAt) || 0;
+  const fresh = !cur.films.length && !cur.watchlist.length && !cur.lists.length && !cur.favorites.length;
+  /* films: add the missing ones, replace only those the backup has a later version of */
+  const valid = obj.films.filter(backupFilmOk).map(f => ({ ...f, id: typeof f.id === "string" && f.id ? f.id : newId(), poster: cleanPoster(f.poster) }));
+  const haveF = new Map(cur.films.map(f => [f.id, f])), put = valid.filter(f => !haveF.has(f.id) || when(f) > when(haveF.get(f.id)));
+  const kept = valid.filter(f => haveF.has(f.id) && when(haveF.get(f.id)) > when(f)).length;
+  await bulkFilms(put.map(f => ({ id: f.id, body: f })), []);
+  const got = [plural(put.length, "film")], notes = [];
+  if (kept) notes.push(`Kept your newer version of ${plural(kept, "film")}.`);
+  const bad = obj.films.length - valid.length; if (bad) notes.push(`Skipped ${plural(bad, "entry", "entries")} that couldn't be read.`);
+  /* watchlist and shelf: what's here stays, missing films are added */
+  const add = (now, old) => { const k = new Set(now.map(x => x.k)); return backupKeyed(old).filter(x => !k.has(x.k) && k.add(x.k)); };
+  const wn = add(cur.watchlist, obj.watchlist); if (wn.length) { saveWatchlist(cur.watchlist.concat(wn)); got.push(plural(wn.length, "watchlist film")); }
+  const sn = add(cur.shelf, obj.shelf); if (sn.length) { saveShelf(cur.shelf.concat(sn)); got.push(`${plural(sn.length, "film")} not scored yet`); }
+  /* lists: the version changed last wins */
+  const haveL = new Map(cur.lists.map(l => [l.id, l])), ln = (Array.isArray(obj.lists) ? obj.lists : []).map(cleanList).filter(l => l && (!haveL.has(l.id) || when(l) > when(haveL.get(l.id))))
+    .map(l => ({ ...l, items: l.items.map(it => it.poster ? { ...it, poster: cleanPoster(it.poster) } : it) }));
+  if (ln.length) { const by = new Map(ln.map(l => [l.id, l])); saveLists(cur.lists.map(l => by.get(l.id) || l).concat([...by.values()].filter(l => !haveL.has(l.id)))); got.push(plural(ln.length, "list")); }
+  /* Hall of fame and settings: straight in where you have none, otherwise your choice */
+  const ask = [], hof = obj.hallOfFame, favs = hof && Array.isArray(hof.favorites) ? [...new Set(hof.favorites.filter(k => typeof k === "string"))].slice(0, HOF_MAX) : [];
+  if (favs.length && favs.join("\n") !== cur.favorites.join("\n")) {
+    const info = {}; favs.forEach(k => { const i = hof.info && hof.info[k]; if (i && typeof i === "object") info[k] = i.p ? { ...i, p: (cleanPoster({ path: i.p }) || {}).path || null } : i; });
+    const use = () => setFavorites(favs, true, info);
+    if (cur.favorites.length) ask.push(["Hall of fame", use]); else { use(); got.push("your Hall of fame"); }
+  }
+  const s = obj.settings && typeof obj.settings === "object" ? { ...BACKUP_DEFAULTS, ...obj.settings } : null; let setN = 0;
+  if (s) {
+    BACKUP_PREFS.forEach(([name, sig, use]) => { if (sig(s) === sig(cur.settings)) return;
+      if (fresh && sig(cur.settings) === sig(BACKUP_DEFAULTS)) { use(s); setN++; } else ask.push([name, () => use(s)]); });
+    backupDevicePrefs(s);
+  }
+  if (setN) got.push("your settings");
+  const what = got.length > 1 ? got.slice(0, -1).join(", ") + " and " + got[got.length - 1] : got[0];
+  notes.push("Your TMDB key is never in a backup: a new account needs it entered again" + (BUILTIN_TMDB_KEY.trim() ? " (until then the app uses its built-in key)." : "."));
+  $("backupMsg").textContent = `Imported ${what}. ${notes.join(" ")}`;
+  backupAsk(ask.map(x => x[0]), () => ask.forEach(x => x[1]()));
+}
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", async e => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
-  try {
-    const parsed = JSON.parse(await file.text());
-    const list = Array.isArray(parsed) ? parsed : parsed.films;
-    if (!Array.isArray(list)) throw 0;
-    const valid = list.filter(f => f && typeof f.title === "string" && Array.isArray(f.marks) && typeof f.total === "number")
-      .map(f => ({ ...f, id: typeof f.id === "string" && f.id ? f.id : newId(), poster: cleanPoster(f.poster) }));
-    if (cloud) {
-      for (let i = 0; i < valid.length; i += 400) {
-        const batch = fbDb.batch();
-        valid.slice(i, i + 400).forEach(f => { const { id, ...data } = clean(f); batch.set(cloud.col.doc(id), stamp(data)); });
-        await batch.commit();
-      }
-    } else {
-      const byId = new Map(films.map(f => [f.id, f]));
-      valid.forEach(f => byId.set(f.id, f));
-      films = [...byId.values()]; persistFilms(); refreshAll();
-    }
-    $("backupMsg").textContent = `Imported ${valid.length} film${valid.length === 1 ? "" : "s"}.`;
-  } catch (err) { $("backupMsg").textContent = "That file isn't a Cinecopia backup."; }
+  let parsed = null; try { parsed = JSON.parse(await file.text()); } catch (err) {}
+  backupAsk([], null);
+  if (!parsed || !Array.isArray(Array.isArray(parsed) ? parsed : parsed.films)) { $("backupMsg").textContent = "That file isn't a Cinecopia backup."; return; }
+  const btn = $("importBtn"); btn.disabled = true; $("backupMsg").textContent = "Importing…";
+  try { await importBackup(parsed); }
+  catch (err) { $("backupMsg").textContent = cloud ? "Couldn't finish the import. Check your connection and import the file again; nothing newer was replaced." : "Couldn't finish the import: this device's storage may be full."; }
+  btn.disabled = false;
 });
 
 /* ---------- TMDB posters ---------- */
@@ -9907,7 +9996,7 @@ var HELP = {
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
-  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup, the bin for deleted films.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
 };
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
