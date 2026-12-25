@@ -123,6 +123,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
+- **Letterboxd ratings:** the worker reads them from Letterboxd's film pages; each device keeps them in `fs-dvlb` and looks them up again after 3 days. On 25 Dec 2026 Letterboxd refused every one the worker asked for (error 403). While it refuses, the last known rating stays however old, and films without one show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
 ### Film page
@@ -165,7 +166,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit b4232d3. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit d9acbcc. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -4787,7 +4788,7 @@ function openWheel() {
   Object.assign(whF, { mood: "any", era: "any", who: "me" }); whW = { ...WLF }; whDuo = null; try { whT = dvTaste(); } catch (e) { whT = null; } $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta(); whLbWarm();
 }
 /* Letterboxd averages for the watchlist, so slice sizes can use them (every film when filtering by rating); redraws once they arrive */
-function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(whW.lb ? ids : ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } }).catch(() => {}); }
+function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbFresh(String(id))); if (!ids.length) return; dvLbEnsure(whW.lb ? ids : ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } }).catch(() => {}); }
 function closeWheel() { dvMenuClose(); $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
 $("wlSpin").addEventListener("click", openWheel);
 $("whQuit").addEventListener("click", closeWheel); $("whDone").addEventListener("click", closeWheel);
@@ -7235,7 +7236,7 @@ function wlEta(vis, len) {
 function wlId(it) { return (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)] || 0; }
 var wlLbBusy = false;
 function wlLbFetch(rows) {
-  if (wlLbBusy) return; var ids = rows.map(wlId).filter(function (id) { return id && !dvLbGet(String(id)); });
+  if (wlLbBusy || dvLbOff() || navigator.onLine === false) return; var ids = rows.map(wlId).filter(function (id) { return id && dvLbDue(String(id)); }); /* only films it can ask for now, or this and renderWatchlist would call each other forever */
   if (!ids.length) return; wlLbBusy = true;
   dvLbEnsure(ids).then(function () { wlLbBusy = false; if (!$("view-discover").hidden && dv.tab === "wl" && $("wlSort").value === "lb") renderWatchlist(); });
 }
@@ -9560,7 +9561,11 @@ function dvNewsCheck() {
 
 /* Letterboxd ratings (average out of 5), read by the news worker from each film's Letterboxd page; TMDB's score only when that isn't reachable */
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
-function dvLbGet(id) { var c = dvLb[id]; return c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5 ? c : null; }
+/* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
+   so it survives Letterboxd turning the worker away */
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbGet(id) { var c = dvLb[id]; return c && (c.r || dvLbFresh(id)) ? c : null; }
+function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
   var id = el.dataset.lbr, tm = parseFloat(el.dataset.tm), long = el.dataset.long === "1", c = dvLbGet(id);
@@ -9579,8 +9584,7 @@ function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (d
 function dvLbOff() { return dvLbDownAt && Date.now() - dvLbDownAt < 18e4; }
 function dvLbEnsure(ids) {
   if (dvLbOff() || navigator.onLine === false) return Promise.resolve();
-  var now0 = Date.now();
-  ids = ids.map(String).filter(function (id, i, a) { return !dvLbGet(id) && a.indexOf(id) === i && !(dvLbFail[id] && now0 - dvLbFail[id] < 3e5); });
+  ids = ids.map(String).filter(function (id, i, a) { return dvLbDue(id) && a.indexOf(id) === i; });
   var parts = []; for (var i = 0; i < ids.length; i += 6) parts.push(ids.slice(i, i + 6));
   var one = function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
@@ -10460,7 +10464,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v20";
+const VERSION = "cinecopia-v21";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11000,6 +11004,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
+- **Letterboxd ratings:** the worker reads them from Letterboxd's film pages; each device keeps them in `fs-dvlb` and looks them up again after 3 days. On 25 Dec 2026 Letterboxd refused every one the worker asked for (error 403). While it refuses, the last known rating stays however old, and films without one show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
 ### Film page
@@ -11484,6 +11489,27 @@ test.describe("Hall of fame", () => {
     });
     expect(top).toEqual({ overlap: true, bar: true });
   });
+});
+
+/* ---------- Letterboxd ratings ---------- */
+test("when Letterboxd refuses, the last known rating stays, other films show TMDB's, and sorting by it still works", async ({ page }) => {
+  let asked = 0;
+  await page.route(/cinecopia-news\..*\/lb\?/, route => {
+    asked++;
+    const ids = new URL(route.request().url()).searchParams.get("ids").split(",");
+    return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ratings: Object.fromEntries(ids.map(id => [id, { err: 403 }])) }) });
+  });
+  // 501 was read 10 days ago, 502 never
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: 4.1, n: 90000, at: Date.now() - 10 * 864e5 } })));
+  await openWatchlist(page);
+  const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
+  await expect(rate(501)).toContainText("4.1");
+  await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(502)).toContainText("TMDB");
+  expect(asked).toBeGreaterThan(0); // the old rating is still looked up again
+  await page.locator("#wlSort").selectOption("lb", { force: true });
+  await expect.poll(() => page.evaluate(() => document.getElementById("wlSort").value)).toBe("lb");
+  await expect(rate(501)).toContainText("4.1");
 });
 ```
 

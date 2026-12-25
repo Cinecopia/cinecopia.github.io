@@ -439,3 +439,24 @@ test.describe("Hall of fame", () => {
     expect(top).toEqual({ overlap: true, bar: true });
   });
 });
+
+/* ---------- Letterboxd ratings ---------- */
+test("when Letterboxd refuses, the last known rating stays, other films show TMDB's, and sorting by it still works", async ({ page }) => {
+  let asked = 0;
+  await page.route(/cinecopia-news\..*\/lb\?/, route => {
+    asked++;
+    const ids = new URL(route.request().url()).searchParams.get("ids").split(",");
+    return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ratings: Object.fromEntries(ids.map(id => [id, { err: 403 }])) }) });
+  });
+  // 501 was read 10 days ago, 502 never
+  await page.addInitScript(() => localStorage.setItem("fs-dvlb", JSON.stringify({ 501: { r: 4.1, n: 90000, at: Date.now() - 10 * 864e5 } })));
+  await openWatchlist(page);
+  const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
+  await expect(rate(501)).toContainText("4.1");
+  await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(502)).toContainText("TMDB");
+  expect(asked).toBeGreaterThan(0); // the old rating is still looked up again
+  await page.locator("#wlSort").selectOption("lb", { force: true });
+  await expect.poll(() => page.evaluate(() => document.getElementById("wlSort").value)).toBe("lb");
+  await expect(rate(501)).toContainText("4.1");
+});

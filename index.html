@@ -4613,7 +4613,7 @@ function openWheel() {
   Object.assign(whF, { mood: "any", era: "any", who: "me" }); whW = { ...WLF }; whDuo = null; try { whT = dvTaste(); } catch (e) { whT = null; } $("wheelOv").hidden = false; document.body.style.overflow = "hidden"; $("whRes").replaceChildren(); paintWhChips(); drawWheel(); $("whSpin").focus(); ensureWlMeta(); whLbWarm();
 }
 /* Letterboxd averages for the watchlist, so slice sizes can use them (every film when filtering by rating); redraws once they arrive */
-function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbGet(String(id))); if (!ids.length) return; dvLbEnsure(whW.lb ? ids : ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } }).catch(() => {}); }
+function whLbWarm() { const ids = wlVisible().map(wlId).filter(id => id && !dvLbFresh(String(id))); if (!ids.length) return; dvLbEnsure(whW.lb ? ids : ids.slice(0, 60)).then(() => { if (!$("wheelOv").hidden && !whBusy) { paintWhChips(); drawWheel(); } }).catch(() => {}); }
 function closeWheel() { dvMenuClose(); $("wheelOv").hidden = true; document.body.style.overflow = ""; } /* closes even mid-spin */
 $("wlSpin").addEventListener("click", openWheel);
 $("whQuit").addEventListener("click", closeWheel); $("whDone").addEventListener("click", closeWheel);
@@ -7061,7 +7061,7 @@ function wlEta(vis, len) {
 function wlId(it) { return (cleanPoster(it.poster) || {}).tmdbId || it.tmdb || META.byTitle[wlKeyT(it)] || 0; }
 var wlLbBusy = false;
 function wlLbFetch(rows) {
-  if (wlLbBusy) return; var ids = rows.map(wlId).filter(function (id) { return id && !dvLbGet(String(id)); });
+  if (wlLbBusy || dvLbOff() || navigator.onLine === false) return; var ids = rows.map(wlId).filter(function (id) { return id && dvLbDue(String(id)); }); /* only films it can ask for now, or this and renderWatchlist would call each other forever */
   if (!ids.length) return; wlLbBusy = true;
   dvLbEnsure(ids).then(function () { wlLbBusy = false; if (!$("view-discover").hidden && dv.tab === "wl" && $("wlSort").value === "lb") renderWatchlist(); });
 }
@@ -9386,7 +9386,11 @@ function dvNewsCheck() {
 
 /* Letterboxd ratings (average out of 5), read by the news worker from each film's Letterboxd page; TMDB's score only when that isn't reachable */
 var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb") || "{}"); } catch (e) { return {}; } })(), dvLbDownAt = 0, dvLbFail = {}, dvLbAsk = new Set(), dvLbT = null;
-function dvLbGet(id) { var c = dvLb[id]; return c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5 ? c : null; }
+/* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
+   so it survives Letterboxd turning the worker away */
+function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
+function dvLbGet(id) { var c = dvLb[id]; return c && (c.r || dvLbFresh(id)) ? c : null; }
+function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
   var id = el.dataset.lbr, tm = parseFloat(el.dataset.tm), long = el.dataset.long === "1", c = dvLbGet(id);
@@ -9405,8 +9409,7 @@ function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (d
 function dvLbOff() { return dvLbDownAt && Date.now() - dvLbDownAt < 18e4; }
 function dvLbEnsure(ids) {
   if (dvLbOff() || navigator.onLine === false) return Promise.resolve();
-  var now0 = Date.now();
-  ids = ids.map(String).filter(function (id, i, a) { return !dvLbGet(id) && a.indexOf(id) === i && !(dvLbFail[id] && now0 - dvLbFail[id] < 3e5); });
+  ids = ids.map(String).filter(function (id, i, a) { return dvLbDue(id) && a.indexOf(id) === i; });
   var parts = []; for (var i = 0; i < ids.length; i += 6) parts.push(ids.slice(i, i + 6));
   var one = function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
