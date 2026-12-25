@@ -67,7 +67,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -136,6 +136,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -146,7 +147,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -155,7 +156,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 4e8c932. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 284f716. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2805,6 +2806,16 @@ html.night body::after { background:
   <!-- DIARY -->
   <section class="view" id="view-diary" hidden>
     <div class="utabs" id="diarySwitch" role="group" aria-label="Diary view"><button type="button" data-dv="log" aria-pressed="true">Diary</button><button type="button" data-dv="all" aria-pressed="false">All films</button><button type="button" data-dv="lists" aria-pressed="false">Lists<span class="count" id="subListsCount"></span></button><span class="uind" aria-hidden="true"></span></div>
+    <div class="signin-banner" id="backupNudge" role="group" aria-labelledby="backupNudgeT" hidden>
+      <div class="sb-text">
+        <b id="backupNudgeT">Time for a new backup</b>
+        <small id="backupNudgeMsg"></small>
+      </div>
+      <div class="sb-actions">
+        <button class="btn primary" id="backupNudgeGo" type="button">Download backup</button>
+        <button class="sb-later" id="backupNudgeLater" type="button">Later</button>
+      </div>
+    </div>
     <div class="tools">
       <input class="field" id="search" type="search" placeholder="Search your films" aria-label="Search your films">
       <select class="field" id="sort" aria-label="Sort">
@@ -3178,6 +3189,7 @@ html.night body::after { background:
       <summary><b>Backup file</b><small>Download or restore your diary, lists and settings</small></summary>
       <p>Download your diary, watchlist, lists, Hall of fame and settings as one file. With sync on this is just extra safety; without sync it's the only way to move them between devices.</p>
       <p>Importing adds what's missing and never replaces something you changed later.</p>
+      <p id="backupLast" hidden></p>
       <div class="rowline">
         <button class="btn primary" id="exportBtn" type="button">Download backup</button>
         <button class="btn" id="importBtn" type="button">Import backup</button>
@@ -4493,7 +4505,7 @@ function showView(v) {
   const rate = v === "mine" || v === "scale";
   $("view-rate").hidden = !rate; $("view-diary").hidden = v !== "diary"; $("view-taste").hidden = v !== "taste"; $("view-settings").hidden = v !== "settings"; $("view-friends").hidden = v !== "friends"; $("view-discover").hidden = v !== "discover";
   if (v === "friends") renderFriends();
-  if (v === "settings") renderTrash();
+  if (v === "settings") { renderTrash(); paintBackupNudge(); }
   if (v === "discover") renderDiscover();
   if (v === "diary") { if (diaryDirty) renderDiary(); ensureMeta(); }
   if (v === "taste" && tasteDirty) renderTaste();
@@ -5221,6 +5233,7 @@ function renderAllFilms(list, rows) {
 function renderDiary() {
   $("diaryCount").textContent = films.length ? String(films.length) : "";
   if ($("view-diary").hidden) { diaryDirty = true; return; } diaryDirty = false;
+  paintBackupNudge();
   const chipsEl = $("diaryChips"); if (chipsEl.parentNode !== $("view-diary")) $("view-diary").insertBefore(chipsEl, $("metaNote"));
   const list = $("list"); list.replaceChildren();
   const notice = $("diaryNotice");
@@ -7836,7 +7849,7 @@ async function startSync() {
     try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); renderFriends(); });
-  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); }
+  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
 }
 /* ---------- Friends ---------- */
 const friendOfSent = new Set(); let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
@@ -8175,6 +8188,7 @@ async function filmsServerSync(sk, cacheShort) {
 }
 function attachCloud(user) {
   const userDoc = fbDb.collection("users").doc(user.uid);
+  backupKnown = false; paintBackupNudge();
   cloud = { uid: user.uid, col: userDoc.collection("films"), settings: userDoc.collection("meta").doc("settings") };
   attachShelf(userDoc); attachWatchlist(userDoc); attachLists(userDoc); attachFriends(user); attachTrash(userDoc);
   publicDoc = userDoc.collection("meta").doc("public"); pubLast = ""; setTimeout(() => syncPublic(true), 4000); // once films and lists have loaded
@@ -8213,6 +8227,7 @@ function attachCloud(user) {
   }, err => { syncMsg(err && err.code === "permission-denied" ? "The database refused access. Check the security rules (step 3 of setup)." : "Sync stopped. Reload to reconnect."); });
   // TMDB key travels with your account
   cloud.settings.get().then(d => {
+    syncBackupTimes(d.exists ? d.data() : {});
     const k = d.exists && d.data().tmdbKey;
     const dp = d.exists && d.data().depth; if ((dp === "quick" || dp === "full") && dp !== depthPref()) setDepthPref(dp, false);
     if (d.exists && (d.data().main === "gut" || d.data().main === "elements") && d.data().main !== mainPref()) setMainPref(d.data().main, false);
@@ -8229,7 +8244,7 @@ function attachCloud(user) {
   }).catch(() => {});
   renderSyncUI(user);
 }
-function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); filmsSyncStop(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); }
+function detachCloud() { syncPend = 0; publicDoc = null; detachLists(); detachShelf(); detachWatchlist(); detachFriends(); detachTrash(); filmsSyncStop(); if (unsubFilms) { unsubFilms(); unsubFilms = null; } cloud = null; renderSyncUI(null); backupKnown = true; paintBackupNudge(); }
 function signInError(err) {
   const c = err && err.code;
   if (c === "auth/unauthorized-domain") return `This site's address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: ${location.hostname}`;
@@ -8262,7 +8277,7 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip"];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip"];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
@@ -8371,12 +8386,41 @@ function backupData() {
   return { app: "film-scorecard", version: 2, exportedAt: new Date().toISOString(), films, watchlist, lists, shelf,
     hallOfFame: { favorites: favorites(), info: favInfo() }, settings: backupSettings() };
 }
-$("exportBtn").addEventListener("click", () => {
+function downloadBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your TMDB key is not in the file.`;
-});
+  setBackupTimes({ backupAt: Date.now() });
+}
+$("exportBtn").addEventListener("click", downloadBackup);
+/* Backup reminder: a note on the Diary tab once the last backup file is over 30 days old. With no backup on record it waits
+   until the diary itself is that old. Both times travel with your account, so a backup or "Later" on one device counts on all.
+   var, because the diary can be drawn before this line runs */
+var backupKnown = false; /* signed in: true once your account has said when the last backup was, so the note never flashes up wrongly */
+function backupTime(k) { try { return Number(localStorage.getItem(k === "backupAt" ? "fs-backup-at" : "fs-backup-later")) || 0; } catch (e) { return 0; } }
+function setBackupTimes(t, local) {
+  try { if ("backupAt" in t) localStorage.setItem("fs-backup-at", t.backupAt); if ("backupLater" in t) localStorage.setItem("fs-backup-later", t.backupLater); } catch (e) {}
+  if (cloud && !local) cloud.settings.set(t, { merge: true }).catch(() => {});
+  paintBackupNudge();
+}
+/* the later time wins on both sides; what only this device knew goes up to the account */
+function syncBackupTimes(s) {
+  const up = {}, down = {}; backupKnown = true;
+  ["backupAt", "backupLater"].forEach(k => { const theirs = Number(s[k]) || 0, mine = backupTime(k); if (mine > theirs) up[k] = mine; else if (theirs > mine) down[k] = theirs; });
+  setBackupTimes(down, true); if (Object.keys(up).length) setBackupTimes(up);
+}
+function paintBackupNudge() {
+  const month = 30 * 864e5, now = Date.now(), at = backupTime("backupAt");
+  const day = at ? new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "";
+  $("backupLast").hidden = !at; $("backupLast").textContent = at ? `Last backup: ${day}.` : "";
+  const since = at || films.reduce((m, f) => Math.min(m, Number(f.createdAt) || now), now);
+  $("backupNudge").hidden = !backupKnown || !films.length || now - since <= month || now < backupTime("backupLater");
+  $("backupNudgeT").textContent = at ? "Time for a new backup" : "Back up your diary";
+  $("backupNudgeMsg").textContent = at ? `Your last backup file is from ${day}.` : "There's no backup file on record yet. Download one to keep your own copy of your films.";
+}
+$("backupNudgeGo").addEventListener("click", () => { downloadBackup(); flashToast("Backup downloaded"); });
+$("backupNudgeLater").addEventListener("click", () => { setBackupTimes({ backupLater: Date.now() + 7 * 864e5 }); flashToast("I'll remind you again in a week"); });
 /* gut calls and films logged without a rating have no marks or total */
 function backupFilmOk(f) { return !!f && typeof f.title === "string" && ((Array.isArray(f.marks) && typeof f.total === "number") || f.depth === "gut" || f.depth === "watched"); }
 const backupKeyed = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x.name === "string" && typeof x.k === "string").map(x => x.poster ? { ...x, poster: cleanPoster(x.poster) } : x);
@@ -8460,6 +8504,7 @@ async function importBackup(parsed) {
   const what = got.length > 1 ? got.slice(0, -1).join(", ") + " and " + got[got.length - 1] : got[0];
   $("backupMsg").textContent = [`Imported ${what}.`, ...notes].join(" ");
   backupAsk(ask.map(x => x[0]), () => ask.forEach(x => x[1]()));
+  const made = Math.min(Date.parse(obj.exportedAt) || 0, Date.now()); if (made > backupTime("backupAt")) setBackupTimes({ backupAt: made }); /* the file you just used is a backup you have */
 }
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", async e => {
@@ -10091,7 +10136,7 @@ var HELP = {
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
-  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
 };
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
@@ -10184,7 +10229,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v12";
+const VERSION = "cinecopia-v13";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10668,7 +10713,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
 | `meta/sync` | Deleted-film log so other devices drop them too |
@@ -10737,6 +10782,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
 - Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist and shelf: missing films are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
 - Signed in, import compares with the server's copy, so it needs a connection; offline it stops and changes nothing.
@@ -10747,7 +10793,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; the backup reminder; and a film sheet at phone and computer sizes. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -10842,6 +10888,64 @@ test("a rated film is saved and shows in the diary", async ({ page }) => {
   await page.reload(); // still there next time
   await tabs(page).locator('[data-view="diary"]').click();
   await check();
+});
+
+/* ---------- Backup reminder ---------- */
+const DAY = 864e5;
+async function openWithBackup(page, { made, films = DIARY } = {}) {
+  if (made) await page.addInitScript(t => { if (!localStorage.getItem("fs-backup-at")) localStorage.setItem("fs-backup-at", t); }, String(made));
+  await openApp(page, films);
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#diaryCount")).toHaveText(films.length ? String(films.length) : "");
+  return page.locator("#backupNudge");
+}
+test("the backup reminder shows after 30 days and a new backup clears it", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 31 * DAY });
+  await expect(nudge).toContainText("Your last backup file is from");
+  const file = page.waitForEvent("download");
+  await nudge.getByRole("button", { name: "Download backup" }).click();
+  expect((await file).suggestedFilename()).toMatch(/^cinecopia-backup-\d{4}-\d\d-\d\d\.json$/);
+  await expect(nudge).toBeHidden();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await tabs(page).locator('[data-view="diary"]').click();
+  await expect(page.locator("#list .entry")).not.toHaveCount(0);
+  await expect(nudge).toBeHidden();
+});
+test("Later hides the backup reminder for a week", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await nudge.getByRole("button", { name: "Later" }).click();
+  await expect(nudge).toBeHidden();
+  const paintAfter = days => page.evaluate(ms => { const real = Date.now; Date.now = () => real() + ms; paintBackupNudge(); Date.now = real; }, days * DAY);
+  await paintAfter(6);
+  await expect(nudge).toBeHidden();
+  await paintAfter(8);
+  await expect(nudge).toBeVisible();
+});
+test("with no backup on record, the reminder waits until the diary is 30 days old", async ({ page }) => {
+  const nudge = await openWithBackup(page, { films: [savedFilm({ createdAt: Date.now() - 31 * DAY })] });
+  await expect(nudge).toContainText("no backup file on record");
+});
+for (const [name, opts] of [
+  ["a recent backup", { made: Date.now() - 29 * DAY }],
+  ["a new diary and no backup", { films: [savedFilm({ createdAt: Date.now() - 5 * DAY })] }],
+  ["an empty diary", { made: Date.now() - 90 * DAY, films: [] }],
+]) {
+  test(`no backup reminder with ${name}`, async ({ page }) => { await expect(await openWithBackup(page, opts)).toBeHidden(); });
+}
+test("the backup reminder follows the account", async ({ page }) => {
+  const nudge = await openWithBackup(page, { made: Date.now() - 40 * DAY });
+  await expect(nudge).toBeVisible();
+  const sent = await page.evaluate(() => {
+    const out = [], use = account => { cloud = { settings: { set: async t => { out.push(t); } } }; syncBackupTimes(account); };
+    use({}); // the account knows nothing: this device's date goes up
+    use({ backupAt: Date.now() - 864e5 }); // backed up yesterday on another device
+    cloud = null;
+    return out;
+  });
+  expect(sent).toEqual([{ backupAt: expect.any(Number) }]);
+  await expect(nudge).toBeHidden();
 });
 
 /* ---------- Film sheet ---------- */
