@@ -61,6 +61,8 @@ function answer(url) {
   const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
   if (url.hostname === "api.themoviedb.org") { const b = tmdb(url.pathname.replace(/^\/3/, "")); return b && json(b); }
   if (url.hostname.startsWith("cinecopia-news.")) { const b = WORKER[url.pathname]; return b ? json(b) : null; }
+  if (url.hostname === "api.mdblist.com" && url.pathname === "/user") return json({ username: "sample" });
+  if (url.hostname === "api.mdblist.com" && url.pathname === "/tmdb/movie/") return json([]);
   if (url.hostname === "image.tmdb.org") return { status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PIXEL };
   // no Firebase at all: an empty script leaves the app in its signed-out, on-this-device mode
   if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return { status: 200, contentType: "text/javascript", body: "" };

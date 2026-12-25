@@ -3010,6 +3010,14 @@ html.night body::after { background:
       <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><span class="tmuted" id="scaleFull" hidden>10 elements is the most a scale can have.</span><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
       <p class="tmuted" id="scaleMsg" role="status"></p>
     </details>
+    <details class="setsec settings" id="secMdb">
+      <summary><b>Letterboxd ratings</b><small id="sumMdb"></small></summary>
+      <p class="tmuted">Letterboxd's average ratings come from MDBList, with your own free key. Make one at <a href="https://mdblist.com/preferences/#api" target="_blank" rel="noopener">mdblist.com ↗</a>: sign in, open Preferences, then API. Its free plan covers you and your household. Without a key you see TMDB's score instead.</p>
+      <label for="mdbKey">Your MDBList key</label>
+      <input class="field" id="mdbKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+      <div class="rowline"><button type="button" class="btn small primary" id="mdbSave">Save key</button><button type="button" class="btn small" id="mdbDrop" hidden>Remove key</button></div>
+      <p class="tmuted" id="mdbMsg" role="status"></p>
+    </details>
     <details class="setsec settings" id="secFx">
       <summary><b>Motion effects</b><small id="sumFx"></small></summary>
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
@@ -3714,6 +3722,7 @@ function paintSetSummaries() {
   if ($("sumEmo")) $("sumEmo").textContent = eo ? "On · " + emoLevels().map(l => `${l.n} ${fxTxt(l.fx)}`).join(" / ") + (emoCfg().cap && emoLevels().length > 1 ? ` · 5★ needs ${emoTop().n}` : "") : "Off · stars come from the elements only";
   if ($("emoSetDesc")) $("emoSetDesc").textContent = eo ? "You'll pick it under the elements when you score a film. Films you already scored keep their stars until you edit them." : "Films you already rated with an emotional pull keep those stars. Editing one with this off saves it on the elements alone.";
   if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
+  mdbPaint();
   let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
 }
 let markTouch = false; const lastLeft = {};
@@ -8244,6 +8253,7 @@ function attachCloud(user) {
     else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
     const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
     if (Array.isArray(fv) && (fv.join() !== favorites().join() || (fi && JSON.stringify(fi) !== JSON.stringify(favInfo())))) setFavorites(fv, false, fi && typeof fi === "object" ? fi : null);
+    mdbFromAccount(d.exists ? d.data() : {});
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
     else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
   }).catch(() => {});
@@ -8282,7 +8292,7 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS, "fs-mdb-key"];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
@@ -8396,7 +8406,7 @@ function downloadBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-  $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your TMDB key is not in the file.`;
+  $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your keys are not in the file.`;
   setBackupTimes({ backupAt: Date.now() });
 }
 $("exportBtn").addEventListener("click", downloadBackup);
@@ -9389,7 +9399,7 @@ var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb"
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
 function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
-function dvLbGet(id) { var c = dvLb[id]; return c && (c.r || dvLbFresh(id)) ? c : null; }
+function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
@@ -9403,22 +9413,69 @@ function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id 
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
 function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (dvLbOff() || dvLbFail[x.id]) && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
+/* With your own MDBList key (Settings > Letterboxd ratings) the ratings come from MDBList, straight from the browser. The key is yours alone:
+   on this device and in your account's private settings, never in the public doc or a backup. Without a key the news worker is asked. */
+function mdbKey() { try { return localStorage.getItem("fs-mdb-key") || ""; } catch (e) { return ""; } }
+var mdbBad = false, mdbWait = 0;
+function mdbPaint() {
+  var k = mdbKey(); if (!$("sumMdb")) return;
+  $("sumMdb").textContent = !k ? "Add a free key to see them" : mdbBad ? "MDBList didn't accept your key" : "On, with your MDBList key";
+  $("mdbDrop").hidden = !k; $("mdbKey").placeholder = k ? "Saved. Paste a new key to replace it" : "Paste your key";
+}
+function mdbSet(k, sync) {
+  try { k ? localStorage.setItem("fs-mdb-key", k) : localStorage.removeItem("fs-mdb-key"); } catch (e) {}
+  if (sync && cloud) cloud.settings.set({ mdbKey: k || null }, { merge: true }).catch(function () {});
+  mdbBad = false; mdbWait = 0; dvLbFail = {}; dvLbDownAt = 0; mdbPaint(); dvLbRun();
+}
+/* the account's key wins; a key saved before signing in goes up */
+function mdbFromAccount(s) {
+  if ("mdbKey" in s) { var k = typeof s.mdbKey === "string" ? s.mdbKey : ""; if (k !== mdbKey()) mdbSet(k, false); }
+  else if (mdbKey() && cloud) cloud.settings.set({ mdbKey: mdbKey() }, { merge: true }).catch(function () {});
+}
+$("mdbSave").addEventListener("click", async function () {
+  var k = $("mdbKey").value.trim(), msg = $("mdbMsg"), btn = this; if (!k) { msg.textContent = "Paste your key first."; return; }
+  btn.disabled = true; msg.textContent = "Checking your key…";
+  try {
+    var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
+    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; msg.textContent = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices."; }
+    else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
+  } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
+  btn.disabled = false;
+});
+$("mdbDrop").addEventListener("click", function () { mdbSet("", true); $("mdbMsg").textContent = "Key removed."; });
+/* up to 50 films in one request. A form post, because MDBList doesn't answer the browser's permission check that a JSON post needs */
+function mdbFetch(chunk) {
+  return fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(mdbKey()), { method: "POST", body: new URLSearchParams(chunk.map(function (id) { return ["ids", id]; })) }).then(function (r) {
+    if (r.status === 401 || r.status === 403) { mdbBad = true; mdbPaint(); }
+    if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
+    if (!r.ok) throw new Error("http " + r.status); return r.json();
+  }).then(function (list) {
+    if (!Array.isArray(list)) throw new Error("answer");
+    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 1 }; });
+    list.forEach(function (x) {
+      var id = x && String((x.ids && x.ids.tmdb) || x.tmdbid || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
+      /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
+      if (out[id] && l && l.score > 0) out[id] = { r: Math.round(l.score * 5) / 100, n: +l.votes || 0, m: 1 };
+    });
+    return { ratings: out };
+  });
+}
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
    a film that fails is retried after 5 minutes and shows TMDB's score meanwhile; only if the worker can't be reached at all
    does every film fall back to TMDB, for 3 minutes */
-function dvLbOff() { return dvLbDownAt && Date.now() - dvLbDownAt < 18e4; }
+function dvLbOff() { return (dvLbDownAt && Date.now() - dvLbDownAt < 18e4) || (!!mdbKey() && (mdbBad || Date.now() < mdbWait)); }
 function dvLbEnsure(ids) {
   if (dvLbOff() || navigator.onLine === false) return Promise.resolve();
   ids = ids.map(String).filter(function (id, i, a) { return dvLbDue(id) && a.indexOf(id) === i; });
-  var parts = []; for (var i = 0; i < ids.length; i += 6) parts.push(ids.slice(i, i + 6));
+  var mdb = !!mdbKey(), per = mdb ? 50 : 6, parts = []; for (var i = 0; i < ids.length; i += per) parts.push(ids.slice(i, i + per));
   var one = function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
-    return fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
+    return (mdb ? mdbFetch(chunk) : fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
-      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; delete dvLbFail[id]; } else dvLbFail[id] = now; });
+      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = 1; delete dvLbFail[id]; } else dvLbFail[id] = now; });
     }).catch(function (e) { var now = Date.now(); chunk.forEach(function (id) { dvLbAsk.delete(id); dvLbFail[id] = now; }); if (e instanceof TypeError) dvLbDownAt = now; /* network error: the worker can't be reached */ });
   };
-  var q = parts.slice(), w = async function () { while (q.length) { await one(q.shift()); dvLbPaint(); } };
+  var q = parts.slice(), w = async function () { while (q.length && !dvLbOff()) { await one(q.shift()); dvLbPaint(); } };
   return Promise.all([w(), w(), w()]).then(function () { try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} });
 }
 function dvLbRun() {
@@ -10196,7 +10253,7 @@ var HELP = {
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
-  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, Letterboxd ratings, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
 };
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });

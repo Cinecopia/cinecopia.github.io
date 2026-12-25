@@ -20,6 +20,7 @@ Cinecopia is a film diary and rating web app at https://cinecopia.github.io. You
 | Firebase (Google) | Google sign-in and the Firestore database for films, settings and friends | project `film-scorecard` | Web config is public; data is protected by the rules |
 | TMDB | Film search, posters, cast, release dates, trailers, trending | Max's API key, built into `index.html` (`BUILTIN_TMDB_KEY`) | No: public by choice |
 | Cloudflare Workers | The news relay: news feeds, Letterboxd, Rotten Tomatoes and IMDb ratings | worker `cinecopia-news` (https://cinecopia-news.maximn93.workers.dev) | Token `CF_TOKEN` is a secret |
+| MDBList | Letterboxd's average ratings | https://api.mdblist.com, with each person's own free key | Private: stays in the person's own settings |
 
 The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the Cloudflare token in the code or a chat.
 
@@ -67,7 +68,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), MDBList key (`mdbKey`), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
@@ -123,7 +124,11 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
-- **Letterboxd ratings:** the worker reads them from Letterboxd's film pages; each device keeps them in `fs-dvlb` and looks them up again after 3 days. On 25 Dec 2026 Letterboxd refused every one the worker asked for (error 403). While it refuses, the last known rating stays however old, and films without one show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
+- **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
+    - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
+    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
+    - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
 ### Film page
@@ -145,7 +150,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Backups
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
-- Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Never in the file: the TMDB key (the app's built-in key is used), the MDBList key and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
 - **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.

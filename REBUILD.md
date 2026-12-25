@@ -20,6 +20,7 @@ Cinecopia is a film diary and rating web app at https://cinecopia.github.io. You
 | Firebase (Google) | Google sign-in and the Firestore database for films, settings and friends | project `film-scorecard` | Web config is public; data is protected by the rules |
 | TMDB | Film search, posters, cast, release dates, trailers, trending | Max's API key, built into `index.html` (`BUILTIN_TMDB_KEY`) | No: public by choice |
 | Cloudflare Workers | The news relay: news feeds, Letterboxd, Rotten Tomatoes and IMDb ratings | worker `cinecopia-news` (https://cinecopia-news.maximn93.workers.dev) | Token `CF_TOKEN` is a secret |
+| MDBList | Letterboxd's average ratings | https://api.mdblist.com, with each person's own free key | Private: stays in the person's own settings |
 
 The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the Cloudflare token in the code or a chat.
 
@@ -67,7 +68,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), MDBList key (`mdbKey`), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
@@ -123,7 +124,11 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
-- **Letterboxd ratings:** the worker reads them from Letterboxd's film pages; each device keeps them in `fs-dvlb` and looks them up again after 3 days. On 25 Dec 2026 Letterboxd refused every one the worker asked for (error 403). While it refuses, the last known rating stays however old, and films without one show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
+- **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
+    - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
+    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
+    - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
 ### Film page
@@ -145,7 +150,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Backups
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
-- Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Never in the file: the TMDB key (the app's built-in key is used), the MDBList key and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
 - **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
@@ -166,7 +171,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit d9acbcc. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit 284991a. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -3185,6 +3190,14 @@ html.night body::after { background:
       <div class="scaleacts"><button type="button" class="btn small" id="scaleAdd">+ Add an element</button><span class="tmuted" id="scaleFull" hidden>10 elements is the most a scale can have.</span><button type="button" class="btn small" id="scaleReset">Back to Cinecopia's 10</button><button type="button" class="btn small primary" id="scaleSave">Save my scale</button></div>
       <p class="tmuted" id="scaleMsg" role="status"></p>
     </details>
+    <details class="setsec settings" id="secMdb">
+      <summary><b>Letterboxd ratings</b><small id="sumMdb"></small></summary>
+      <p class="tmuted">Letterboxd's average ratings come from MDBList, with your own free key. Make one at <a href="https://mdblist.com/preferences/#api" target="_blank" rel="noopener">mdblist.com ↗</a>: sign in, open Preferences, then API. Its free plan covers you and your household. Without a key you see TMDB's score instead.</p>
+      <label for="mdbKey">Your MDBList key</label>
+      <input class="field" id="mdbKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+      <div class="rowline"><button type="button" class="btn small primary" id="mdbSave">Save key</button><button type="button" class="btn small" id="mdbDrop" hidden>Remove key</button></div>
+      <p class="tmuted" id="mdbMsg" role="status"></p>
+    </details>
     <details class="setsec settings" id="secFx">
       <summary><b>Motion effects</b><small id="sumFx"></small></summary>
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
@@ -3889,6 +3902,7 @@ function paintSetSummaries() {
   if ($("sumEmo")) $("sumEmo").textContent = eo ? "On · " + emoLevels().map(l => `${l.n} ${fxTxt(l.fx)}`).join(" / ") + (emoCfg().cap && emoLevels().length > 1 ? ` · 5★ needs ${emoTop().n}` : "") : "Off · stars come from the elements only";
   if ($("emoSetDesc")) $("emoSetDesc").textContent = eo ? "You'll pick it under the elements when you score a film. Films you already scored keep their stars until you edit them." : "Films you already rated with an emotional pull keep those stars. Editing one with this off saves it on the elements alone.";
   if ($("sumDepth")) $("sumDepth").textContent = depthPref() === "quick" ? "Opens with a quick log" : "Opens with full scoring";
+  mdbPaint();
   let on = true; try { on = localStorage.getItem("fs-fx") !== "0"; } catch (e) {} if ($("sumFx")) $("sumFx").textContent = on ? "On" : "Off";
 }
 let markTouch = false; const lastLeft = {};
@@ -8419,6 +8433,7 @@ function attachCloud(user) {
     else if (myScaleDef()) cloud.settings.set({ scale: myScaleDef() }, { merge: true }).catch(() => {});
     const fv = d.exists && d.data().favorites, fi = d.exists && d.data().favInfo;
     if (Array.isArray(fv) && (fv.join() !== favorites().join() || (fi && JSON.stringify(fi) !== JSON.stringify(favInfo())))) setFavorites(fv, false, fi && typeof fi === "object" ? fi : null);
+    mdbFromAccount(d.exists ? d.data() : {});
     if (k && !getKey()) { try { localStorage.setItem(LS_KEY, k); } catch (e) {} render(); }
     else if (!k && !BUILTIN_TMDB_KEY.trim() && getKey()) cloud.settings.set({ tmdbKey: getKey() }, { merge: true }).catch(() => {});
   }).catch(() => {});
@@ -8457,7 +8472,7 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS, "fs-mdb-key"];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
@@ -8571,7 +8586,7 @@ function downloadBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `cinecopia-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-  $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your TMDB key is not in the file.`;
+  $("backupMsg").textContent = `Backup downloaded: ${plural(films.length, "film")}, ${plural(watchlist.length, "watchlist film")}, ${plural(lists.length, "list")}, your Hall of fame and settings. Your keys are not in the file.`;
   setBackupTimes({ backupAt: Date.now() });
 }
 $("exportBtn").addEventListener("click", downloadBackup);
@@ -9564,7 +9579,7 @@ var dvLb = (function () { try { return JSON.parse(localStorage.getItem("fs-dvlb"
 /* a rating is looked up again after 3 days (1 when the film had none), but the last known one stays until a new one arrives,
    so it survives Letterboxd turning the worker away */
 function dvLbFresh(id) { var c = dvLb[id]; return !!c && Date.now() - c.at < (c.r ? 3 : 1) * 864e5; }
-function dvLbGet(id) { var c = dvLb[id]; return c && (c.r || dvLbFresh(id)) ? c : null; }
+function dvLbGet(id) { var c = dvLb[id]; return c && (dvLbFresh(id) || (c.r && !(c.m && Date.now() - c.at > 7 * 864e5))) ? c : null; } /* m: read from MDBList, which allows keeping it for 7 days */
 function dvLbDue(id) { return !dvLbFresh(id) && !(dvLbFail[id] && Date.now() - dvLbFail[id] < 3e5); } /* worth asking for now */
 function dvCount(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 function dvRateTxt(el) { /* returns HTML made only of numbers and fixed words */
@@ -9578,22 +9593,69 @@ function dvRateHTML(id, tm, long) { var h = '<i class="dvrate" data-lbr="' + id 
 function dvLbPaint() { document.querySelectorAll("[data-lbr]").forEach(dvLbSet); }
 function dvLbFill() { clearTimeout(dvLbT); dvLbT = setTimeout(dvLbRun, 60); dvRtFill(); dvImFill(); }
 function dvScore(x) { var c = dvLbGet(x.id); if (c && c.r) return c.r; return (dvLbOff() || dvLbFail[x.id]) && x.rating ? Math.round(x.rating * 5) / 10 : null; } /* Letterboxd /5, else TMDB halved */
+/* With your own MDBList key (Settings > Letterboxd ratings) the ratings come from MDBList, straight from the browser. The key is yours alone:
+   on this device and in your account's private settings, never in the public doc or a backup. Without a key the news worker is asked. */
+function mdbKey() { try { return localStorage.getItem("fs-mdb-key") || ""; } catch (e) { return ""; } }
+var mdbBad = false, mdbWait = 0;
+function mdbPaint() {
+  var k = mdbKey(); if (!$("sumMdb")) return;
+  $("sumMdb").textContent = !k ? "Add a free key to see them" : mdbBad ? "MDBList didn't accept your key" : "On, with your MDBList key";
+  $("mdbDrop").hidden = !k; $("mdbKey").placeholder = k ? "Saved. Paste a new key to replace it" : "Paste your key";
+}
+function mdbSet(k, sync) {
+  try { k ? localStorage.setItem("fs-mdb-key", k) : localStorage.removeItem("fs-mdb-key"); } catch (e) {}
+  if (sync && cloud) cloud.settings.set({ mdbKey: k || null }, { merge: true }).catch(function () {});
+  mdbBad = false; mdbWait = 0; dvLbFail = {}; dvLbDownAt = 0; mdbPaint(); dvLbRun();
+}
+/* the account's key wins; a key saved before signing in goes up */
+function mdbFromAccount(s) {
+  if ("mdbKey" in s) { var k = typeof s.mdbKey === "string" ? s.mdbKey : ""; if (k !== mdbKey()) mdbSet(k, false); }
+  else if (mdbKey() && cloud) cloud.settings.set({ mdbKey: mdbKey() }, { merge: true }).catch(function () {});
+}
+$("mdbSave").addEventListener("click", async function () {
+  var k = $("mdbKey").value.trim(), msg = $("mdbMsg"), btn = this; if (!k) { msg.textContent = "Paste your key first."; return; }
+  btn.disabled = true; msg.textContent = "Checking your key…";
+  try {
+    var r = await fetch("https://api.mdblist.com/user?apikey=" + encodeURIComponent(k));
+    if (r.ok) { mdbSet(k, true); $("mdbKey").value = ""; msg.textContent = cloud ? "Saved to your account. It works on all your devices." : "Saved on this device. Sign in to have it on your other devices."; }
+    else msg.textContent = r.status === 401 || r.status === 403 ? "MDBList doesn't know this key. Copy it again and make sure it's complete." : "MDBList can't check it right now. Try again later.";
+  } catch (e) { msg.textContent = "Couldn't reach MDBList. Check your connection and try again."; }
+  btn.disabled = false;
+});
+$("mdbDrop").addEventListener("click", function () { mdbSet("", true); $("mdbMsg").textContent = "Key removed."; });
+/* up to 50 films in one request. A form post, because MDBList doesn't answer the browser's permission check that a JSON post needs */
+function mdbFetch(chunk) {
+  return fetch("https://api.mdblist.com/tmdb/movie/?apikey=" + encodeURIComponent(mdbKey()), { method: "POST", body: new URLSearchParams(chunk.map(function (id) { return ["ids", id]; })) }).then(function (r) {
+    if (r.status === 401 || r.status === 403) { mdbBad = true; mdbPaint(); }
+    if (r.status === 429) mdbWait = Date.now() + 18e5; /* the day's 1,000 requests are used up: leave it for half an hour */
+    if (!r.ok) throw new Error("http " + r.status); return r.json();
+  }).then(function (list) {
+    if (!Array.isArray(list)) throw new Error("answer");
+    var out = {}; chunk.forEach(function (id) { out[id] = { r: null, m: 1 }; });
+    list.forEach(function (x) {
+      var id = x && String((x.ids && x.ids.tmdb) || x.tmdbid || ""), l = x && Array.isArray(x.ratings) && x.ratings.find(function (y) { return y && y.source === "letterboxd"; });
+      /* score is out of 100 everywhere; value is out of 5 for one film but out of 10 in a batch */
+      if (out[id] && l && l.score > 0) out[id] = { r: Math.round(l.score * 5) / 100, n: +l.votes || 0, m: 1 };
+    });
+    return { ratings: out };
+  });
+}
 /* the worker reads a handful of Letterboxd pages per request (a big batch overruns what a free Cloudflare worker may do in one go);
    a film that fails is retried after 5 minutes and shows TMDB's score meanwhile; only if the worker can't be reached at all
    does every film fall back to TMDB, for 3 minutes */
-function dvLbOff() { return dvLbDownAt && Date.now() - dvLbDownAt < 18e4; }
+function dvLbOff() { return (dvLbDownAt && Date.now() - dvLbDownAt < 18e4) || (!!mdbKey() && (mdbBad || Date.now() < mdbWait)); }
 function dvLbEnsure(ids) {
   if (dvLbOff() || navigator.onLine === false) return Promise.resolve();
   ids = ids.map(String).filter(function (id, i, a) { return dvLbDue(id) && a.indexOf(id) === i; });
-  var parts = []; for (var i = 0; i < ids.length; i += 6) parts.push(ids.slice(i, i + 6));
+  var mdb = !!mdbKey(), per = mdb ? 50 : 6, parts = []; for (var i = 0; i < ids.length; i += per) parts.push(ids.slice(i, i + per));
   var one = function (chunk) {
     chunk.forEach(function (id) { dvLbAsk.add(id); });
-    return fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (j) {
+    return (mdb ? mdbFetch(chunk) : fetch(NEWS_URL + "/lb?ids=" + chunk.join(",")).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })).then(function (j) {
       var got = j.ratings || {}, now = Date.now();
-      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; delete dvLbFail[id]; } else dvLbFail[id] = now; });
+      chunk.forEach(function (id) { dvLbAsk.delete(id); var g = got[id]; if (g && !g.err) { dvLb[id] = { r: g.r || null, n: g.n || 0, at: now }; if (g.m) dvLb[id].m = 1; delete dvLbFail[id]; } else dvLbFail[id] = now; });
     }).catch(function (e) { var now = Date.now(); chunk.forEach(function (id) { dvLbAsk.delete(id); dvLbFail[id] = now; }); if (e instanceof TypeError) dvLbDownAt = now; /* network error: the worker can't be reached */ });
   };
-  var q = parts.slice(), w = async function () { while (q.length) { await one(q.shift()); dvLbPaint(); } };
+  var q = parts.slice(), w = async function () { while (q.length && !dvLbOff()) { await one(q.shift()); dvLbPaint(); } };
   return Promise.all([w(), w(), w()]).then(function () { try { localStorage.setItem("fs-dvlb", JSON.stringify(dvLb)); } catch (e) {} });
 }
 function dvLbRun() {
@@ -10371,7 +10433,7 @@ var HELP = {
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
-  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
+  settings: ["Settings", "<p>Your account and how Cinecopia works for you.</p><ul><li><b>Preferences</b>: how logging starts, which rating is your main one, your own scale, emotional pull, Letterboxd ratings, motion.</li><li><b>Import from Letterboxd</b>: bring in your diary, ratings, watchlist and lists.</li><li><b>Your data</b>: download a backup of your diary, watchlist, lists, Hall of fame and settings, the bin for deleted films. The Diary tab reminds you when your last backup is over a month old.</li><li>Show the welcome again from the bottom of this page.</li></ul>"]
 };
 function helpFor() {
   var v = null; ["scale", "diary", "taste", "discover", "friends", "settings"].forEach(function (n) { if ($("tab-" + n).getAttribute("aria-selected") === "true") v = n; });
@@ -10464,7 +10526,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v21";
+const VERSION = "cinecopia-v22";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -10901,6 +10963,7 @@ Cinecopia is a film diary and rating web app at https://cinecopia.github.io. You
 | Firebase (Google) | Google sign-in and the Firestore database for films, settings and friends | project `film-scorecard` | Web config is public; data is protected by the rules |
 | TMDB | Film search, posters, cast, release dates, trailers, trending | Max's API key, built into `index.html` (`BUILTIN_TMDB_KEY`) | No: public by choice |
 | Cloudflare Workers | The news relay: news feeds, Letterboxd, Rotten Tomatoes and IMDb ratings | worker `cinecopia-news` (https://cinecopia-news.maximn93.workers.dev) | Token `CF_TOKEN` is a secret |
+| MDBList | Letterboxd's average ratings | https://api.mdblist.com, with each person's own free key | Private: stays in the person's own settings |
 
 The app has the Firebase web config built in (`index.html`, search `film-scorecard`). A different Firebase project can be pasted into Settings without changing the code. Never put the Cloudflare token in the code or a chat.
 
@@ -10948,7 +11011,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Path | Holds |
 | --- | --- |
 | `films/{id}` | One viewing: title, watched date, depth (full, gut or watched), the 20 element marks, total, stars, gut stars, emotional pull level and snapshot, feeling, note, watched-with, rewatch link, poster, duo (rating together), scale snapshot, `syncAt` |
-| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
+| `meta/settings` | Scale, main rating, depth, TMDB key (only from before the key was built in), MDBList key (`mdbKey`), Hall of fame, emotional-pull settings, welcome seen, last backup (`backupAt`) and reminder put off until (`backupLater`), both in ms |
 | `meta/guesses` | Cinecopia's guesses: `g`, a map of film entry id → guessed stars (kept apart so saved films keep their shape; private, covered by the existing rules) |
 | `meta/watchlist` | Your watchlist (friends can read it for watching together) |
 | `meta/public` | Hall of fame, public lists, invites, film fingerprint for friends |
@@ -11004,7 +11067,11 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
 - **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
-- **Letterboxd ratings:** the worker reads them from Letterboxd's film pages; each device keeps them in `fs-dvlb` and looks them up again after 3 days. On 25 Dec 2026 Letterboxd refused every one the worker asked for (error 403). While it refuses, the last known rating stays however old, and films without one show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
+- **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
+    - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
+    - **Requests:** straight from the browser, `POST https://api.mdblist.com/tmdb/movie/?apikey=…`, up to 50 TMDB ids as a form (`ids=1&ids=2`; a JSON post fails, because MDBList doesn't answer the browser's preflight check). The rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour.
+    - **Kept:** `fs-dvlb` on the device, looked up again after 3 days; MDBList's are dropped after 7 days, the longest it allows.
+    - **Without a key:** the worker asks Letterboxd, which has refused it since 25 Dec 2026 (error 403). Ratings it read before stay however old, and other films show TMDB's score. Claude won't disguise the worker, and Letterboxd's official API isn't granted to personal projects.
 - **News:** Variety, Deadline, IndieWire, The Hollywood Reporter, /Film, Collider through the worker.
 
 ### Film page
@@ -11026,7 +11093,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Backups
 
 - Settings → Backup file → Download backup saves `cinecopia-backup-YYYY-MM-DD.json`, version 2: `{app, version, exportedAt, films, watchlist, lists, shelf, guesses, hallOfFame: {favorites, info}, settings}`. `shelf` is the "not scored yet" pile. `settings` holds depth, main, emo, emoFx, emoDef, scale, theme and motion, picked one by one.
-- Never in the file: the TMDB key (the app's built-in key is used) and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
+- Never in the file: the TMDB key (the app's built-in key is used), the MDBList key and the Firebase config. Also left out: friends, recently deleted films, drafts and unfinished films.
 - **Backup reminder:** a note at the top of the Diary tab once the last backup is over 30 days old, with Download backup and Later (hides it for 7 days). With no backup on record it waits until the oldest film entry (`createdAt`) is over 30 days old; an empty diary never shows it. Downloading resets it, and importing a file counts as a backup from that file's `exportedAt`. Settings → Backup file shows the last backup's date. The times are `fs-backup-at` and `fs-backup-later` on the device and travel in `meta/settings`, the later one winning; signed in, nothing shows until the account has answered.
 - Import backup merges and never silently replaces newer data. Films and lists: missing ones are added, and the version changed last wins (`updatedAt`; a tie keeps what's here). Watchlist, shelf and Cinecopia's guesses: missing ones are added, what's here stays. Films and list entries deleted since the backup come back.
 - Hall of fame and settings have no dates. They go straight in when there is nothing to lose (an empty Hall of fame; default settings on an empty account); where they differ, the app asks "Keep what's here" or "Use the backup's". Theme and motion are only filled in on a device that never chose them.
@@ -11511,6 +11578,61 @@ test("when Letterboxd refuses, the last known rating stays, other films show TMD
   await expect.poll(() => page.evaluate(() => document.getElementById("wlSort").value)).toBe("lb");
   await expect(rate(501)).toContainText("4.1");
 });
+
+test("with an MDBList key the ratings come from MDBList, and the key stays out of the backup", async ({ page }) => {
+  const bodies = [];
+  await page.route("https://api.mdblist.com/**", route => {
+    const req = route.request(), url = new URL(req.url()), cors = { "access-control-allow-origin": "*" };
+    const reply = (status, body) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+    expect(url.searchParams.get("apikey")).toBe("good-key");
+    if (url.pathname === "/user") return reply(200, { username: "sample" });
+    expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
+    bodies.push(new URLSearchParams(req.postData()).getAll("ids"));
+    return reply(200, [{ ids: { tmdb: 501 }, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { ids: { tmdb: 503 }, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+  });
+  await openWatchlist(page);
+  await page.locator("#settingsBtn, [data-view=settings]").first().click();
+  await page.locator("#secMdb summary").click();
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
+  await page.locator("#mdbKey").fill("bad-key");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("doesn't know this key");
+  expect(await page.evaluate(() => mdbKey())).toBe("");
+  await page.locator("#mdbKey").fill(" good-key ");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("Saved on this device");
+  await expect(page.locator("#sumMdb")).toHaveText("On, with your MDBList key");
+  await tabs(page).locator('[data-view="discover"]').click();
+  const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
+  await expect(rate(501)).toContainText("4.1");
+  await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(503)).toContainText("TMDB");
+  const ids = bodies.flat();
+  expect(ids).toEqual(expect.arrayContaining(["501", "502", "503", "504"]));
+  expect(new Set(ids).size).toBe(ids.length); // each film asked for once
+  expect(await page.evaluate(() => JSON.stringify(backupData()))).not.toContain("good-key");
+
+  const sent = await page.evaluate(() => {
+    const out = []; cloud = { settings: { set: async t => { out.push(t); } } };
+    mdbFromAccount({}); // the account has none: this device's key goes up, to the private settings only
+    mdbFromAccount({ mdbKey: "from-account" }); const got = mdbKey();
+    mdbFromAccount({ mdbKey: null }); const gone = mdbKey(); cloud = null;
+    return { out, got, gone };
+  });
+  expect(sent).toEqual({ out: [{ mdbKey: "good-key" }], got: "from-account", gone: "" });
+});
+
+test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {
+  let asked = 0;
+  await page.route("https://api.mdblist.com/**", route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
+  await page.addInitScript(() => { localStorage.setItem("fs-mdb-key", "old-key"); });
+  await openWatchlist(page);
+  await expect(page.locator('#view-discover [data-lbr="502"]').first()).toContainText("TMDB");
+  await page.evaluate(() => { mdbBad = true; dvLbFail = {}; });
+  const before = asked;
+  await page.evaluate(() => dvLbEnsure([501, 502, 503]));
+  expect(asked).toBe(before);
+});
 ```
 
 ## `tests/helpers.js`
@@ -11579,6 +11701,8 @@ function answer(url) {
   const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
   if (url.hostname === "api.themoviedb.org") { const b = tmdb(url.pathname.replace(/^\/3/, "")); return b && json(b); }
   if (url.hostname.startsWith("cinecopia-news.")) { const b = WORKER[url.pathname]; return b ? json(b) : null; }
+  if (url.hostname === "api.mdblist.com" && url.pathname === "/user") return json({ username: "sample" });
+  if (url.hostname === "api.mdblist.com" && url.pathname === "/tmdb/movie/") return json([]);
   if (url.hostname === "image.tmdb.org") return { status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PIXEL };
   // no Firebase at all: an empty script leaves the app in its signed-out, on-this-device mode
   if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return { status: 200, contentType: "text/javascript", body: "" };

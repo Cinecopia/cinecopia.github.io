@@ -460,3 +460,58 @@ test("when Letterboxd refuses, the last known rating stays, other films show TMD
   await expect.poll(() => page.evaluate(() => document.getElementById("wlSort").value)).toBe("lb");
   await expect(rate(501)).toContainText("4.1");
 });
+
+test("with an MDBList key the ratings come from MDBList, and the key stays out of the backup", async ({ page }) => {
+  const bodies = [];
+  await page.route("https://api.mdblist.com/**", route => {
+    const req = route.request(), url = new URL(req.url()), cors = { "access-control-allow-origin": "*" };
+    const reply = (status, body) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+    expect(url.searchParams.get("apikey")).toBe("good-key");
+    if (url.pathname === "/user") return reply(200, { username: "sample" });
+    expect(req.headers()["content-type"]).toContain("application/x-www-form-urlencoded"); // a JSON post would need a permission check MDBList doesn't answer
+    bodies.push(new URLSearchParams(req.postData()).getAll("ids"));
+    return reply(200, [{ ids: { tmdb: 501 }, ratings: [{ source: "imdb", value: 8, score: 80 }, { source: "letterboxd", value: 8.2, score: 82, votes: 1234 }] }, { ids: { tmdb: 503 }, ratings: [{ source: "letterboxd", value: null, score: null }] }]);
+  });
+  await openWatchlist(page);
+  await page.locator("#settingsBtn, [data-view=settings]").first().click();
+  await page.locator("#secMdb summary").click();
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
+  await page.locator("#mdbKey").fill("bad-key");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("doesn't know this key");
+  expect(await page.evaluate(() => mdbKey())).toBe("");
+  await page.locator("#mdbKey").fill(" good-key ");
+  await page.locator("#mdbSave").click();
+  await expect(page.locator("#mdbMsg")).toContainText("Saved on this device");
+  await expect(page.locator("#sumMdb")).toHaveText("On, with your MDBList key");
+  await tabs(page).locator('[data-view="discover"]').click();
+  const rate = id => page.locator(`#view-discover [data-lbr="${id}"]`).first();
+  await expect(rate(501)).toContainText("4.1");
+  await expect(rate(501)).toHaveClass(/lbok/);
+  await expect(rate(503)).toContainText("TMDB");
+  const ids = bodies.flat();
+  expect(ids).toEqual(expect.arrayContaining(["501", "502", "503", "504"]));
+  expect(new Set(ids).size).toBe(ids.length); // each film asked for once
+  expect(await page.evaluate(() => JSON.stringify(backupData()))).not.toContain("good-key");
+
+  const sent = await page.evaluate(() => {
+    const out = []; cloud = { settings: { set: async t => { out.push(t); } } };
+    mdbFromAccount({}); // the account has none: this device's key goes up, to the private settings only
+    mdbFromAccount({ mdbKey: "from-account" }); const got = mdbKey();
+    mdbFromAccount({ mdbKey: null }); const gone = mdbKey(); cloud = null;
+    return { out, got, gone };
+  });
+  expect(sent).toEqual({ out: [{ mdbKey: "good-key" }], got: "from-account", gone: "" });
+});
+
+test("a key MDBList stops accepting is not asked with again, and films fall back to TMDB", async ({ page }) => {
+  let asked = 0;
+  await page.route("https://api.mdblist.com/**", route => { asked++; return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" }); });
+  await page.addInitScript(() => { localStorage.setItem("fs-mdb-key", "old-key"); });
+  await openWatchlist(page);
+  await expect(page.locator('#view-discover [data-lbr="502"]').first()).toContainText("TMDB");
+  await page.evaluate(() => { mdbBad = true; dvLbFail = {}; });
+  const before = asked;
+  await page.evaluate(() => dvLbEnsure([501, 502, 503]));
+  expect(asked).toBe(before);
+});
