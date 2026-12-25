@@ -171,7 +171,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit 12d67b7. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-25 from commit c52531b. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -11638,7 +11638,7 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
   await openWatchlist(page);
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
-  await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async (u, o) => { if (!String(u).includes("mdblist.com/user")) return real(u, o); window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
   await page.locator("#mdbKey").fill("bad-key");
   await page.locator("#mdbSave").click();
   await expect(page.locator("#mdbMsg")).toContainText("doesn't know this key");

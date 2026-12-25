@@ -496,7 +496,7 @@ test("with an MDBList key the ratings come from MDBList, and the key stays out o
   await openWatchlist(page);
   await page.locator("#tab-settings").click();
   await page.locator("#secMdb summary").click();
-  await page.evaluate(() => { const real = window.fetch; window.fetch = async () => { window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async (u, o) => { if (!String(u).includes("mdblist.com/user")) return real(u, o); window.fetch = real; return new Response("{}", { status: 403 }); }; }); // refused, without the browser logging an error
   await page.locator("#mdbKey").fill("bad-key");
   await page.locator("#mdbSave").click();
   await expect(page.locator("#mdbMsg")).toContainText("doesn't know this key");
