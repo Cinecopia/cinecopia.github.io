@@ -123,7 +123,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
-- **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
+- **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours (when the tab is opened), playing inline. A clock line on top says "Checking for new trailers…" while it refreshes, then "Updated 12 min ago · 3 new" or "nothing new". New = not in the list at the check before and published no more than 7 days before that check; those cards get a New tag until the next check. A failed check keeps the old list and its time, says so and offers Try again; it never counts as an update. Kept in `fs-dvtr`.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
     - **Requests:** through the news worker (`POST /mdb` with the key and up to 50 TMDB ids; it passes the key on and never keeps it), because MDBList wants JSON and doesn't answer the browser's preflight check for it. The worker calls `POST https://api.mdblist.com/tmdb/movie/?apikey=…` with `{"ids":[603]}`. Each film in the answer carries its TMDB id as `id`; the rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour. Saving a key tests it on The Matrix and shows the rating, or the reason there is none.
@@ -171,7 +171,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-25 from commit c52531b. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-26 from commit b21d638. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2522,11 +2522,17 @@ html.night .tabs.botnav button[aria-selected="true"] .ic { box-shadow: 0 0 14px 
 
 /* Discover · Trailers */
 .trsort { margin-bottom: 12px; }
+.trstat { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0 0 8px; color: var(--muted); font: 500 13px var(--f-mono); }
+.trstat svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.trstat b { color: var(--ink); }
+.trstat .btn { flex: none; margin-left: auto; }
+@media (prefers-reduced-motion: no-preference) { .trstat.busy .trhand { transform-origin: 12px 12px; animation: trhand 1.2s linear infinite; } @keyframes trhand { to { transform: rotate(360deg); } } }
 .trlist { display: flex; flex-direction: column; gap: 16px; }
 .trcard { background: var(--surface); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: var(--pop); overflow: hidden; }
 .trcard .trvid, .trcard .tpvid.playing { display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; border: 0; border-bottom: 2.5px solid var(--edge); border-radius: 0; }
 .trcard .tpvid.playing iframe { width: 100%; height: 100%; border: 0; display: block; }
 .trtag { position: absolute; left: 10px; top: 10px; padding: 2px 8px; border-radius: 99px; background: #000a; color: #fff; font: 700 11px var(--f-mono); }
+.trtag.trnew { left: auto; right: 10px; background: var(--gold); color: var(--onchip); }
 .trinfo { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
 /* the poster rises out of the trailer picture, a bigger cover like a home-video box */
 .trinfo { position: relative; align-items: flex-end; }
@@ -9452,6 +9458,7 @@ document.addEventListener("click", function (e) {
     if (k === "range") dv.range = v; else if (k === "genre") dv.genre = v; else if (k === "lang") dv.lang = v; else if (k === "min") dv.min = v; else if (k === "sort") dv.sort = v;
     dvSave(); renderFind(); return; }
   if ((b = t.closest("[data-trs]"))) { dv.trs = b.dataset.trs; dvSave(); dvTrPaint(); return; }
+  if (t.closest("#dvTrAgain")) { renderDvTr(true); return; }
   if ((b = t.closest("#dvTrRetry"))) { dvTr = null; renderDvTr(true); return; }
   if ((b = t.closest("[data-tradd]"))) { var tx = (dvTr || [])[+b.dataset.tradd]; if (tx) { dvAddWatch(dvShape({ id: tx.id, title: tx.title, release_date: tx.date, poster_path: tx.poster, genre_ids: tx.g || [] })); dvTrPaint(); } return; }
   if ((b = t.closest("#dvTr [data-yt]"))) { var yt = b.dataset.yt; document.querySelectorAll("#dvTr .tpvid.playing").forEach(function (f) { f.outerHTML = f.dataset.back; });
@@ -9970,17 +9977,17 @@ function wlPills(box, vis, F, pre, lens, moreDecs, shown, changed) {
   var om = $("dvMenu"); if (om && om.dataset.dkey && om.dataset.dkey.indexOf(pre) === 0) { var nb = box.querySelector('.dpill[data-dkey="' + om.dataset.dkey + '"]'); if (nb) { nb.setAttribute("aria-expanded", "true"); requestAnimationFrame(function () { dvMenuPlace(nb, om); }); } else dvMenuClose(); }
 }
 /* ---------- Trailers: the newest trailers of the most popular films still to come ---------- */
-var dvTr = null, dvTrAt = 0, dvTrBusy = false;
+var dvTr = null, dvTrAt = 0, dvTrBusy = false, dvTrFail = false;
 try { var trc = JSON.parse(localStorage.getItem("fs-dvtr") || "null"); if (trc && trc.v === 1) { dvTr = trc.items; dvTrAt = trc.at; } } catch (e) {}
 function renderDvTr(force) {
   var el = $("dvTr"); if (!el) return;
   if (dvTr && !force && Date.now() - dvTrAt < 6 * 36e5) { dvTrPaint(); return; }
   if (dvTr) dvTrPaint(); else el.innerHTML = '<p class="tmuted dvtrload">Finding trailers…</p>';
   if (dvTrBusy || !getKey()) { if (!getKey()) el.innerHTML = '<p class="tmuted">Add your TMDB key in Settings to see trailers.</p>'; return; }
-  dvTrBusy = true;
+  dvTrBusy = true; dvTrFail = false; dvTrStat();
   var from = dvDay(1), to = dvDay(365), base = { sort_by: "popularity.desc", include_adult: "false" };
-  Promise.all([1, 2, 3].map(function (pg) { return dvDiscover(from, to, base, pg).catch(function () { return { results: [] }; }); })).then(function (js) {
-    var seen = {}, films = [];
+  Promise.all([1, 2, 3].map(function (pg) { return dvDiscover(from, to, base, pg); })).then(function (js) {
+    var seen = {}, films = [], old = dvTr || [], since = dvTr ? new Date(dvTrAt - 7 * 864e5).toISOString().slice(0, 10) : "", missed = 0;
     js.forEach(function (j) { (j.results || []).forEach(function (r) { if (!seen[r.id] && r.release_date && r.release_date >= from) { seen[r.id] = 1; films.push(r); } }); });
     films.sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); }); films = films.slice(0, 40);
     var out = [], q = films.slice();
@@ -9989,14 +9996,29 @@ function renderDvTr(force) {
         var v = ((j && j.results) || []).filter(function (x) { return x.site === "YouTube" && /Trailer|Teaser/.test(x.type); })
           .sort(function (a, b) { return (b.official - a.official) || ((a.type === "Trailer" ? 0 : 1) - (b.type === "Trailer" ? 0 : 1)) || String(b.published_at).localeCompare(String(a.published_at)); })[0];
         if (v) out.push({ id: r.id, title: r.title || r.original_title, date: r.release_date, poster: r.poster_path || "", pop: r.popularity || 0, g: r.genre_ids || [], key: v.key, name: v.name, type: v.type, pub: (v.published_at || "").slice(0, 10) });
-      }).catch(function () {}).then(work); };
+      }).catch(function () { missed++; var o = old.find(function (x) { return x.id === r.id; }); if (o) out.push(o); }).then(work); };
     return Promise.all([work(), work(), work(), work()]).then(function () {
+      if (missed && missed === films.length) throw new Error("no trailers reached"); /* a failed check must not count as an update */
+      /* new = not here at the last check, and published since about then (TMDB can add one a few days late) */
+      out.forEach(function (x) { x.nw = !!since && x.pub >= since && !old.some(function (o) { return o.key === x.key; }); });
       out.sort(function (a, b) { return b.pop - a.pop; });
       dvTr = out; dvTrAt = Date.now(); try { localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: dvTrAt, items: out })); } catch (e) {}
     });
-  }).catch(function () { if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">Couldn\'t load trailers. <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
+  }).catch(function () { dvTrFail = true; if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">Couldn\'t load trailers. <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
     .then(function () { dvTrBusy = false; if (dvTr && !$("dvTr").hidden) dvTrPaint(); });
 }
+/* the line on top: checking now, or when the list was last updated and how many trailers are new */
+function dvTrStat() {
+  var el = $("dvTrStat"); if (!el || !dvTr) return;
+  var n = dvTr.filter(function (x) { return x.nw; }).length, ago = Date.now() - dvTrAt < 6e4 ? "just now" : dvAgo(dvTrAt);
+  var h = dvTrBusy ? "<span>Checking for new trailers…</span>"
+    : dvTrFail ? "<span>Couldn't check. Last updated " + esc(ago) + '</span><button type="button" class="btn small" id="dvTrAgain">Try again</button>'
+    : "<span>Updated " + esc(ago) + " · " + (n ? "<b>" + n + " new</b>" : "nothing new") + "</span>";
+  h = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l3.5 2"/><path class="trhand" d="M12 12V6.5"/></svg>' + h;
+  if (el._h === h) return;
+  el._h = h; el.classList.toggle("busy", dvTrBusy); el.innerHTML = h;
+}
+setInterval(function () { if (!document.hidden) dvTrStat(); }, 3e4);
 /* "Out 25 Dec", but never "Out Out today": released films say so plainly */
 function trWhen(d) { if (!d) return "Date unknown"; if (d < today()) return "Out now"; var w = dvWhen(d); return /^Out /.test(w) ? w : "Out " + w; }
 function dvTrPaint() {
@@ -10004,14 +10026,16 @@ function dvTrPaint() {
   var list = dvTr.map(function (x, i) { return { x: x, i: i }; });
   if (sort === "new") list.sort(function (a, b) { return String(b.x.pub).localeCompare(String(a.x.pub)); });
   else if (sort === "soon") list.sort(function (a, b) { return String(a.x.date).localeCompare(String(b.x.date)); });
-  if (!list.length) { el.innerHTML = '<p class="tmuted">No trailers found right now.</p>'; return; }
+  var stat = '<div class="trstat" id="dvTrStat" role="status"></div>';
+  if (!list.length) { el.innerHTML = stat + '<p class="tmuted">No trailers found right now.</p>'; dvTrStat(); return; }
   var ago = function (d) { if (!d) return ""; var n = Math.round((dvParse(today()) - dvParse(d)) / 864e5); return n <= 0 ? "new today" : n === 1 ? "yesterday" : n < 14 ? n + " days ago" : n < 60 ? Math.round(n / 7) + " weeks ago" : dvParse(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
-  el.innerHTML = '<div class="dvsort trsort" role="group" aria-label="Order"><span>Order</span><div class="switch">' + [["pop", "Popular"], ["new", "Newest"], ["soon", "Soonest"]].map(function (s) {
+  el.innerHTML = stat + '<div class="dvsort trsort" role="group" aria-label="Order"><span>Order</span><div class="switch">' + [["pop", "Popular"], ["new", "Newest"], ["soon", "Soonest"]].map(function (s) {
       return '<button type="button" data-trs="' + s[0] + '" aria-pressed="' + (sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div>" +
     '<div class="trlist">' + list.map(function (o) { var x = o.x, m = dvMine({ id: x.id, name: x.title, year: (x.date || "").slice(0, 4) });
-      return '<article class="trcard"><button type="button" class="tpvid trvid" data-yt="' + esc(x.key) + '" aria-label="Play the trailer for ' + esc(x.title) + '"><img src="https://i.ytimg.com/vi/' + esc(x.key) + '/hqdefault.jpg" alt="" loading="lazy"><span class="tpplay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' + (x.type === "Teaser" ? '<span class="trtag">Teaser</span>' : "") + "</button>" +
+      return '<article class="trcard"><button type="button" class="tpvid trvid" data-yt="' + esc(x.key) + '" aria-label="Play the trailer for ' + esc(x.title) + '"><img src="https://i.ytimg.com/vi/' + esc(x.key) + '/hqdefault.jpg" alt="" loading="lazy"><span class="tpplay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' + (x.type === "Teaser" ? '<span class="trtag">Teaser</span>' : "") + (x.nw ? '<span class="trtag trnew">New</span>' : "") + "</button>" +
         '<div class="trinfo">' + (x.poster ? '<button type="button" class="trpostb" data-dvopen="' + x.id + '" aria-label="' + esc(x.title) + ' details"><img class="trpost" src="' + IMG + "w92" + esc(x.poster) + '" alt="" loading="lazy"></button>' : "") + '<div class="trtext"><button type="button" class="dvname" data-dvopen="' + x.id + '">' + esc(x.title) + '</button><span class="dvwhen">' + esc(trWhen(x.date)) + '</span><span class="trpub">Trailer ' + esc(ago(x.pub)) + "</span></div>" +
         (m ? '<span class="trmine">' + (m.kind === "watch" ? "On your watchlist" : "In your films") + "</span>" : '<button type="button" class="btn small primary" data-tradd="' + o.i + '">+ Watchlist</button>') + "</div></article>"; }).join("") + "</div>";
+  dvTrStat();
 }
 
 /* ---------- A person's page: their films, which you've seen, and your average for them ---------- */
@@ -10427,7 +10451,7 @@ var HELP = {
     find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Popular this week</b>: the most-watched films of the last 7 days, refreshed every day.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
     fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
     wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, who you're watching with, and the same filters as your watchlist.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
-    tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],
+    tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>The clock on top says when the list was last updated, and how many trailers are new since the check before. Those have a <b>New</b> tag. It checks again when you open this tab and 6 hours have passed.</li><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],
     news: ["Discover · News", "<p>Film news from the big trade sites (Variety, Deadline, IndieWire and more), updated every 15 minutes: the most anticipated upcoming films, and what's talked about most this week.</p>"]
   },
   friends: ["Friends", "<p>See what your friends watch and how they rate.</p><ul><li>Add a friend with their invite link or code; friendships go both ways.</li><li>The feed shows their latest films; open a friend for their diary, lists and how your tastes compare.</li><li><b>Rate together</b>: score the same film separately, then reveal both scores side by side.</li></ul>"],
@@ -10524,7 +10548,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v24";
+const VERSION = "cinecopia-v25";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11090,7 +11114,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
-- **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours, playing inline.
+- **Trailers:** popular upcoming films, sorted popular/newest/soonest, refreshed every 6 hours (when the tab is opened), playing inline. A clock line on top says "Checking for new trailers…" while it refreshes, then "Updated 12 min ago · 3 new" or "nothing new". New = not in the list at the check before and published no more than 7 days before that check; those cards get a New tag until the next check. A failed check keeps the old list and its time, says so and offers Try again; it never counts as an update. Kept in `fs-dvtr`.
 - **Letterboxd ratings:** they come from MDBList, with each person's own free key (Settings → Letterboxd ratings; made at mdblist.com → Preferences → API).
     - **Key:** on the device as `fs-mdb-key` and in the account's private `meta/settings` as `mdbKey`, so it follows the person to a new device. Never in `meta/public`, the backup or the code; signing out removes it from the device. One shared key for everyone isn't allowed: MDBList's free plan covers a person and their household, and a public app needs its VIP 20 plan.
     - **Requests:** through the news worker (`POST /mdb` with the key and up to 50 TMDB ids; it passes the key on and never keeps it), because MDBList wants JSON and doesn't answer the browser's preflight check for it. The worker calls `POST https://api.mdblist.com/tmdb/movie/?apikey=…` with `{"ids":[603]}`. Each film in the answer carries its TMDB id as `id`; the rating is the `letterboxd` entry's `score` ÷ 20 (its `value` is out of 5 for one film but out of 10 in a batch). Free limit: 1,000 requests a day; after a 429 the app waits half an hour. Saving a key tests it on The Matrix and shows the rating, or the reason there is none.
@@ -11688,6 +11712,41 @@ test("a key MDBList stops accepting is not asked with again, and films fall back
   const before = asked;
   await page.evaluate(() => dvLbEnsure([501, 502, 503]));
   expect(asked).toBe(before);
+});
+
+test("the trailers tab says when it was updated and what is new", async ({ page }) => {
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const films = [{ id: 601, title: "Old News" }, { id: 602, title: "Fresh Cut" }].map(f => ({ ...f, release_date: day(40), popularity: 9, genre_ids: [18], poster_path: null }));
+  const headers = { "access-control-allow-origin": "*" };
+  let down = false, open, gate = new Promise(r => { open = r; });
+  await page.route(/i\.ytimg\.com/, r => r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
+  await page.route(/\/3\/discover\/movie/, async r => { await gate; return r.fulfill({ status: 200, headers, json: { results: films, total_pages: 1 } }); });
+  await page.route(/\/3\/movie\/60\d\/release_dates/, r => r.fulfill({ status: 200, headers, json: { results: [{ iso_3166_1: "US", release_dates: [{ type: 3, release_date: day(40) + "T00:00:00.000Z", note: "" }] }] } }));
+  // a failed lookup is answered inside the page, so the browser logs no error of its own
+  await page.route(/\/3\/movie\/60\d\/videos/, r => { const id = r.request().url().match(/movie\/(\d+)/)[1]; return r.fulfill({ status: 200, headers, contentType: "application/json", body: down ? "not json" : JSON.stringify({ results: [{ site: "YouTube", type: "Trailer", official: true, key: "k" + id, name: "Trailer", published_at: day(-1) + "T10:00:00Z" }] }) }); });
+  await page.addInitScript(d => {
+    if (localStorage.getItem("fs-dvtr")) return;
+    localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: Date.now() - 8 * 36e5, items: [{ id: 601, title: "Old News", date: d, poster: "", pop: 9, g: [], key: "k601", name: "Trailer", type: "Trailer", pub: "2026-01-01" }] }));
+  }, day(40));
+  await openApp(page);
+  await tabs(page).locator('[data-view="discover"]').click();
+  await page.locator('[data-dvt="tr"]').click();
+  const stat = page.locator("#dvTrStat");
+  await expect(stat).toHaveText("Checking for new trailers…");
+  open();
+  await expect(stat).toHaveText("Updated just now · 1 new");
+  await expect(page.locator(".trcard", { has: page.locator(".trnew") })).toContainText("Fresh Cut");
+  await expect(page.locator(".trnew")).toHaveCount(1);
+
+  await page.evaluate(() => { dvTrAt = Date.now() - 7 * 36e5; });
+  down = true;
+  await page.evaluate(() => renderDvTr());
+  await expect(stat).toContainText("Couldn't check. Last updated 7h ago");
+  await expect(page.locator(".trcard")).toHaveCount(2);
+  down = false;
+  await page.locator("#dvTrAgain").click();
+  await expect(stat).toHaveText("Updated just now · nothing new");
+  await expect(page.locator(".trnew")).toHaveCount(0);
 });
 ```
 

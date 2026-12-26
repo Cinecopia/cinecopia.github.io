@@ -547,3 +547,38 @@ test("a key MDBList stops accepting is not asked with again, and films fall back
   await page.evaluate(() => dvLbEnsure([501, 502, 503]));
   expect(asked).toBe(before);
 });
+
+test("the trailers tab says when it was updated and what is new", async ({ page }) => {
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const films = [{ id: 601, title: "Old News" }, { id: 602, title: "Fresh Cut" }].map(f => ({ ...f, release_date: day(40), popularity: 9, genre_ids: [18], poster_path: null }));
+  const headers = { "access-control-allow-origin": "*" };
+  let down = false, open, gate = new Promise(r => { open = r; });
+  await page.route(/i\.ytimg\.com/, r => r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
+  await page.route(/\/3\/discover\/movie/, async r => { await gate; return r.fulfill({ status: 200, headers, json: { results: films, total_pages: 1 } }); });
+  await page.route(/\/3\/movie\/60\d\/release_dates/, r => r.fulfill({ status: 200, headers, json: { results: [{ iso_3166_1: "US", release_dates: [{ type: 3, release_date: day(40) + "T00:00:00.000Z", note: "" }] }] } }));
+  // a failed lookup is answered inside the page, so the browser logs no error of its own
+  await page.route(/\/3\/movie\/60\d\/videos/, r => { const id = r.request().url().match(/movie\/(\d+)/)[1]; return r.fulfill({ status: 200, headers, contentType: "application/json", body: down ? "not json" : JSON.stringify({ results: [{ site: "YouTube", type: "Trailer", official: true, key: "k" + id, name: "Trailer", published_at: day(-1) + "T10:00:00Z" }] }) }); });
+  await page.addInitScript(d => {
+    if (localStorage.getItem("fs-dvtr")) return;
+    localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: Date.now() - 8 * 36e5, items: [{ id: 601, title: "Old News", date: d, poster: "", pop: 9, g: [], key: "k601", name: "Trailer", type: "Trailer", pub: "2026-01-01" }] }));
+  }, day(40));
+  await openApp(page);
+  await tabs(page).locator('[data-view="discover"]').click();
+  await page.locator('[data-dvt="tr"]').click();
+  const stat = page.locator("#dvTrStat");
+  await expect(stat).toHaveText("Checking for new trailers…");
+  open();
+  await expect(stat).toHaveText("Updated just now · 1 new");
+  await expect(page.locator(".trcard", { has: page.locator(".trnew") })).toContainText("Fresh Cut");
+  await expect(page.locator(".trnew")).toHaveCount(1);
+
+  await page.evaluate(() => { dvTrAt = Date.now() - 7 * 36e5; });
+  down = true;
+  await page.evaluate(() => renderDvTr());
+  await expect(stat).toContainText("Couldn't check. Last updated 7h ago");
+  await expect(page.locator(".trcard")).toHaveCount(2);
+  down = false;
+  await page.locator("#dvTrAgain").click();
+  await expect(stat).toHaveText("Updated just now · nothing new");
+  await expect(page.locator(".trnew")).toHaveCount(0);
+});
