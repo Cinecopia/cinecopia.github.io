@@ -96,6 +96,7 @@ async function openApp(page, films = []) {
     if (localStorage.getItem("fs-welcomed")) return; // a reload keeps what the check has saved since
     localStorage.setItem("fs-welcomed", "1");
     localStorage.setItem("fs-films", JSON.stringify(list));
+    if (!localStorage.getItem("fs-hol")) localStorage.setItem("fs-hol", "0"); // no holiday show over the other checks, whatever day they run
   }, films);
   await page.goto("/index.html");
   await base.expect(page.locator("nav.tabs")).toBeVisible();

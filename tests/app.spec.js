@@ -582,3 +582,46 @@ test("the trailers tab says when it was updated and what is new", async ({ page 
   await expect(stat).toHaveText("Updated just now · nothing new");
   await expect(page.locator(".trnew")).toHaveCount(0);
 });
+
+/* ---------- Holiday animations ---------- */
+test.describe("New Year's fireworks", () => {
+  const show = page => page.locator(".holshow");
+  async function openOn(page, time) {
+    await page.clock.install({ time: new Date(time) });
+    await page.addInitScript(() => { if (!localStorage.getItem("fs-hol")) localStorage.setItem("fs-hol", "1"); });
+    await openApp(page, DIARY);
+  }
+  test("play once on New Year's Day, and a tap closes them", async ({ page }) => {
+    await openOn(page, "2027-01-01T10:00:00Z");
+    await expect(show(page)).toContainText("Happy New Year2027");
+    await expect(show(page)).toContainText("2 films in your 2026 diary");
+    await show(page).click();
+    await expect(show(page)).toHaveCount(0);
+    await tabs(page).locator('[data-view="diary"]').click();
+    await expect(page.locator("#view-diary")).toBeVisible();
+    await page.reload();
+    await page.clock.runFor(3000);
+    await expect(show(page)).toHaveCount(0);
+  });
+  test("count down to midnight", async ({ page }) => {
+    await openOn(page, "2026-12-31T23:59:40Z");
+    await page.clock.runFor(12000);
+    await expect(page.locator(".holcount b")).toHaveText(/^[1-8]$/);
+    await page.clock.runFor(9000);
+    await expect(show(page)).toContainText("Happy New Year2027");
+    await expect(page.locator(".holcount")).toHaveCount(0);
+  });
+  test("stay away on other days and when switched off, but play from Settings", async ({ page }) => {
+    await openOn(page, "2027-01-02T10:00:00Z");
+    await page.clock.runFor(3000);
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#tab-settings").click();
+    await page.locator("#secFx summary").click();
+    await page.locator("#holOn").uncheck();
+    await page.clock.setSystemTime(new Date("2027-12-31T10:00:00Z"));
+    await page.evaluate(() => holCheck());
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#holPlay").click();
+    await expect(show(page)).toContainText("Goodbye2027");
+  });
+});

@@ -144,6 +144,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Look and feel
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
+- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and a "Play the fireworks" button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last day it played).
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
 - Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
@@ -162,7 +163,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; and the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; and the New Year's fireworks, countdown and switch. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -171,7 +172,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-26 from commit b21d638. Recreate each file at the path in its heading, byte for byte.
+Built 2026-12-31 from commit 2dce6ac. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -1451,6 +1452,25 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .lbpos { flex: none; width: 26px; font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--head); text-align: center; }
 .lbth { flex: none; width: 34px; height: 51px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
 .lbrow .eg-pie { width: 22px; height: 22px; }
+/* holiday shows (New Year's fireworks): a full-screen title card on the app's own paper; a tap closes it */
+.holshow { position: fixed; inset: 0; z-index: 190; overflow: hidden; cursor: pointer; opacity: 0; transition: opacity .45s; color: var(--ink);
+  background: url("paper-light.png") 0 0 / 384px 384px, radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--gold) 20%, var(--bg)), transparent), linear-gradient(color-mix(in srgb, var(--peach) 45%, var(--bg)), var(--bg) 45%, color-mix(in srgb, var(--orng) 26%, var(--bg))), var(--bg); }
+:root[data-theme="dark"] .holshow { background-image: url("paper-dark.png"), radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--maroon) 34%, var(--bg)), transparent), linear-gradient(var(--bg), color-mix(in srgb, var(--orng) 26%, var(--bg))); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .holshow { background-image: url("paper-dark.png"), radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--maroon) 34%, var(--bg)), transparent), linear-gradient(var(--bg), color-mix(in srgb, var(--orng) 26%, var(--bg))); } }
+.holshow.on { opacity: 1; } .holshow.off { pointer-events: none; }
+.holshow::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(var(--red) 0 20%, var(--orng) 20% 40%, var(--peach) 40% 60%, var(--teal) 60% 80%, var(--blue) 80%); }
+.holshow canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.holsign { position: absolute; left: 50%; top: 48%; width: max-content; max-width: calc(100vw - 32px); transform: translate(-50%, -50%); text-align: center; }
+.holsign b, .holsign strong { display: block; font-family: var(--f-display); font-style: italic; font-weight: 900; font-variation-settings: "SOFT" 100, "opsz" 144; letter-spacing: -.015em; }
+.holsign b { font-size: clamp(32px, 9vw, 60px); line-height: 1.05; color: var(--head); }
+.holsign strong { font-size: clamp(96px, 30vw, 200px); line-height: 1; padding: 0 .1em .1em 0;
+  text-shadow: .02em .02em 0 var(--red), .04em .04em 0 var(--orng), .06em .06em 0 var(--peach), .08em .08em 0 var(--teal), .1em .1em 0 var(--blue); }
+.holsign span { display: inline-block; margin-top: 14px; padding: 6px 12px; font: 500 clamp(13px, 3.6vw, 16px)/1.4 var(--f-mono); background: var(--surface); border: 2px solid var(--edge); border-radius: 6px; box-shadow: 3px 3px 0 var(--edge); }
+/* the last ten seconds of the year, as a film leader */
+.holcount { position: absolute; left: 50%; top: 47%; width: min(78vw, 380px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid #2a1512; box-shadow: 0 0 0 5px var(--red), 0 0 0 10px var(--orng), 0 0 0 15px var(--peach), 0 0 0 20px var(--teal), 0 0 0 25px var(--blue); background: conic-gradient(#d9a37f var(--sweep, 0deg), #f8efe2 0); display: grid; place-items: center; }
+.holcount::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(#2a1512, #2a1512) center / 100% 2px no-repeat, linear-gradient(#2a1512, #2a1512) center / 2px 100% no-repeat, radial-gradient(circle closest-side, #0000 80%, #2a1512 80.5% 82%, #0000 82.5%); }
+.holcount b { position: relative; font: 900 clamp(120px, 36vw, 180px)/1 var(--f-display); font-variation-settings: "SOFT" 100; color: #2a1512; font-variant-numeric: lining-nums; }
+@media (prefers-reduced-motion: no-preference) { .holsign { animation: holsign .7s cubic-bezier(.25, 1.2, .4, 1) .3s both; } @keyframes holsign { from { opacity: 0; transform: translate(-50%, -42%) scale(.94); } } }
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
 .fivebanner { position: fixed; z-index: 81; left: 50%; top: 38%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 16px 24px; background: var(--block); color: var(--onblock); border: 3px solid var(--gold); border-radius: 18px; box-shadow: 6px 6px 0 var(--teal); text-align: center; max-width: 86vw;
@@ -3209,6 +3229,9 @@ html.night body::after { background:
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
       <label class="chk"><input type="checkbox" id="fxOn"> Motion effects on</label>
       <p class="tmuted" id="fxMsg" role="status"></p>
+      <p class="tmuted">Fireworks on New Year's Eve and New Year's Day, the first time you open Cinecopia that day, with a countdown if it's open at midnight. Tap to close them.</p>
+      <label class="chk"><input type="checkbox" id="holOn"> Holiday animations on</label>
+      <div class="rowline"><button type="button" class="btn small" id="holPlay">Play the fireworks</button></div>
     </details>
     </div>
     <h3 class="setzone">Your data</h3>
@@ -10537,6 +10560,134 @@ document.addEventListener("keydown", function (e) {
 $("showWelcome").addEventListener("click", openWelcome);
 /* first visit: welcome anyone with an empty diary who hasn't seen it; anyone who already has films has clearly started */
 setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcomed(); return; } openWelcome(); }, 900);
+
+/* ---------- Holiday animations: New Year's fireworks ----------
+   Once a day on 31 December and 1 January (this device's clock), a film-leader countdown for the last ten seconds
+   of the year, and again at midnight. Drawn flat in the app's own colours; a tap or key closes the show.
+   fs-hol = "0" when switched off, fs-hol-seen = the last day it played. */
+var holEl = null, holStop = null, holTimer = 0;
+function holOn() { try { return localStorage.getItem("fs-hol") !== "0"; } catch (e) { return true; } }
+function holSeen(d) { try { if (d) localStorage.setItem("fs-hol-seen", d); return localStorage.getItem("fs-hol-seen"); } catch (e) { return d || null; } }
+function holDay() { return /-(12-31|01-01)$/.test(today()); }
+function holAllowed() { return holOn() && fxOn && !document.hidden && $("welcomeOv").hidden; }
+/* puts up the title card; returns a function that fades it out */
+function holLayer() {
+  if (holStop) holStop(true);
+  var el = document.createElement("div"), over = false; el.className = "holshow"; document.body.appendChild(el); holEl = el;
+  void el.offsetWidth; el.classList.add("on");
+  function stop(now) {
+    if (over && !now) return; over = true; if (holEl === el) { holEl = null; holStop = null; }
+    document.removeEventListener("keydown", tap, true);
+    if (now === true) { el.remove(); return; }
+    el.classList.remove("on"); el.classList.add("off"); setTimeout(function () { el.remove(); }, 500);
+  }
+  function tap() { stop(); }
+  el.addEventListener("click", tap); document.addEventListener("keydown", tap, true);
+  holStop = stop; return stop;
+}
+function holFireworks() {
+  var now = new Date(), eve = now.getMonth() === 11, past = eve ? now.getFullYear() : now.getFullYear() - 1;
+  var n = films.filter(function (f) { return String(f.watched || "").slice(0, 4) === String(past); }).length;
+  var stop = holLayer(), el = holEl, sign = document.createElement("div"); sign.className = "holsign"; sign.setAttribute("role", "status");
+  sign.innerHTML = "<b>" + (eve ? "Goodbye" : "Happy New Year") + "</b><strong>" + now.getFullYear() + "</strong>" + (n ? "<span>" + n + (n === 1 ? " film" : " films") + " in your " + past + " diary</span>" : "");
+  if (calm()) { el.appendChild(sign); setTimeout(stop, 5000); return; } /* reduced motion: just the sign */
+  var c = document.createElement("canvas"), g = c.getContext("2d"), W, H, dpr = Math.min(2, devicePixelRatio || 1);
+  el.append(c, sign);
+  function size() { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; }
+  size();
+  var RB = ["#c63226", "#c65211", "#d9a37f", "#3e97ad", "#0474a4"], INK = "#2a1512", CREAM = "#f8efe2", GOLD = "#df9e0e";
+  var KINDS = ["rays", "star", "dots", "reel"], SHOW = 9, t = 0, last = performance.now(), next = .2, count = 0, rockets = [], bursts = [], bits = [];
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function out(k) { k = Math.max(0, Math.min(1, k)); return 1 - Math.pow(1 - k, 3); }
+  /* bursts keep clear of the sign: above and below it on a phone, all around it on a wide screen */
+  function spot() {
+    var at = W > 800 ? [[.15, .32], [.84, .27], [.5, .1, .55], [.13, .7], [.87, .68], [.31, .15, .7], [.69, .83, .75], [.32, .84, .75]] : [[.27, .15], [.72, .77], [.75, .2], [.25, .8], [.5, .11], [.5, .84]];
+    var p = at[count % at.length]; return [W * (p[0] + rnd(-.04, .04)), H * (p[1] + rnd(-.025, .025)), p[2] || 1];
+  }
+  function launch() { var p = spot(); rockets.push({ z: p[2], x: p[0], y: p[1], x0: p[0] + rnd(-.12, .12) * W, t: 0, d: rnd(.6, .8), kind: KINDS[count % KINDS.length], n: count, blown: false }); count++; }
+  function dot(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); }
+  function starPath(r, rot) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + rot + i * Math.PI / 5, q = i % 2 ? r * .46 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); }
+  function burst(r) {
+    var R = Math.min(Math.max(Math.min(W, H) * .25, 90), 170) * rnd(.92, 1.1) * r.z;
+    bursts.push({ x: r.x, y: r.y, R: R, kind: r.kind, n: r.n, t: 0, rot: rnd(-.25, .25) });
+    for (var i = 0; i < 9; i++) { var a = rnd(0, 6.28), v = rnd(60, 210); bits.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: rnd(0, 6), vr: rnd(-5, 5), c: i % 3 ? RB[(i + r.n) % 5] : GOLD, t: 0, life: rnd(1.5, 2.3), s: rnd(.8, 1.2) }); }
+  }
+  /* the trail is the header's five stripes, rising out of the stripe at the bottom of the card */
+  function ribbon(r) {
+    var e = out(r.t / r.d), b = out((r.t - .28) / r.d), i, j, w = 3.2, y0 = H - 4;
+    if (b >= .995) return false;
+    for (i = 0; i < 5; i++) { g.strokeStyle = RB[i]; g.lineWidth = w + .4; g.beginPath();
+      for (j = 0; j <= 14; j++) { var k = b + (e - b) * j / 14; g.lineTo(r.x0 + (r.x - r.x0) * k * k + (i - 2) * w, y0 + (r.y - y0) * k); } g.stroke(); }
+    return true;
+  }
+  var DRAW = {
+    rays: function (b, o, h) { /* a printed starburst: long and short wedges that open, then leave from the middle */
+      for (var i = 0; i < 20; i++) { var a = i * Math.PI / 10, L = b.R * (i % 2 ? .66 : 1), r1 = L * o, r0 = Math.max(b.R * .13 * o, L * h), w = (i % 2 ? .05 : .075);
+        g.fillStyle = i % 2 ? RB[(b.n * 2 + 3) % 5] : b.n % 3 ? GOLD : RB[0]; if (r1 - r0 < 1) continue;
+        g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); g.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); g.fill();
+        if (!(i % 2)) dot(Math.cos(a) * (r1 + 9), Math.sin(a) * (r1 + 9), 4.2 * (1 - h), RB[4]); }
+    },
+    star: function (b, o, h) { /* five stripes in the shape of a star */
+      var r = b.R * 1.02 * o, i; g.save(); g.rotate((1 - o) * -1.2);
+      if (h > 0) { g.beginPath(); g.rect(-b.R * 2, -b.R * 2, b.R * 4, b.R * 4); for (i = 9; i >= 0; i--) { var a = -Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? r * .46 : r) * h * 1.06; g[i === 9 ? "moveTo" : "lineTo"](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.clip("evenodd"); }
+      starPath(r + 3, 0); g.fillStyle = INK; g.fill();
+      for (i = 0; i < 5; i++) { starPath(r * (1 - i * .15), 0); g.fillStyle = RB[4 - i]; g.fill(); }
+      starPath(r * .27, 0); g.fillStyle = CREAM; g.fill(); g.restore();
+    },
+    dots: function (b, o, h) { /* rings of dots, one stripe colour each */
+      for (var k = 0; k < 5; k++) { var m = 6 + k * 5, rr = b.R * (.2 + k * .2) * o; for (var i = 0; i < m; i++) { var a = i / m * Math.PI * 2 + k * .3 + (1 - o) * .8; dot(Math.cos(a) * rr, Math.sin(a) * rr, (3 + k * .75) * (1 - out(h * 1.8 - k * .16)) * Math.min(1, o * 1.6), RB[k]); } }
+    },
+    reel: function (b, o, h) { /* a film reel that spins open; its holes grow until nothing is left */
+      var r = b.R * .74 * o, i, a; g.save(); g.rotate(b.t * 1.5);
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.moveTo(r * .1, 0); g.arc(0, 0, r * (.1 + h * .3), Math.PI * 2, 0, true);
+      for (i = 0; i < 5; i++) { a = i * Math.PI * .4; var q = r * (.21 + h * .28), cx = Math.cos(a) * r * .58, cy = Math.sin(a) * r * .58; g.moveTo(cx + q, cy); g.arc(cx, cy, q, Math.PI * 2, 0, true); }
+      g.globalAlpha = 1 - Math.max(0, h - .6) / .4; g.fillStyle = b.n % 8 < 4 ? GOLD : RB[3]; g.fill("nonzero"); g.strokeStyle = INK; g.lineWidth = 2.5; if (h <= 0) g.stroke(); g.restore();
+      for (i = 0; i < 16; i++) { a = i * Math.PI / 8; var r0 = b.R * (.82 + .26 * h) * o, r1 = b.R * 1.08 * o; if (r1 - r0 > 1) { g.strokeStyle = RB[i % 5]; g.lineWidth = 4; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); } }
+    }
+  };
+  (function frame(at) {
+    if (!el.isConnected) return;
+    var dt = Math.min(.05, Math.max(0, (at - last) / 1000)); last = at; t += dt;
+    if (innerWidth !== W || innerHeight !== H) size();
+    if (t > next && t < SHOW) { launch(); next = t + (t > SHOW - 2 ? .24 : W > 800 ? .42 : .55); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = "round";
+    rockets = rockets.filter(function (r) { r.t += dt; if (!r.blown && r.t > r.d * .8) { r.blown = true; burst(r); } return ribbon(r); });
+    bursts = bursts.filter(function (b) {
+      b.t += dt; var o = out(b.t / .55), h = Math.max(0, Math.min(1, (b.t - .95) / .6)); if (h >= 1) return false;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.rot); DRAW[b.kind](b, o, h); g.restore(); return true;
+    });
+    bits = bits.filter(function (p) { /* little admit-one tickets flutter down */
+      p.t += dt; if (p.t > p.life) return false; var s = Math.exp(-1.6 * dt); p.vx *= s; p.vy = p.vy * s + 170 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      var z = p.s * Math.min(1, (p.life - p.t) * 3); g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(z, z * (.35 + .65 * Math.abs(Math.cos(p.t * 5 + p.r))));
+      g.fillStyle = p.c; g.beginPath(); g.moveTo(-8, -5); g.lineTo(8, -5); g.arc(8, 0, 2.2, -Math.PI / 2, Math.PI / 2, true); g.lineTo(8, 5); g.lineTo(-8, 5); g.arc(-8, 0, 2.2, Math.PI / 2, -Math.PI / 2, true); g.fill(); g.restore(); return true;
+    });
+    if (t > SHOW + .5 && !rockets.length && !bursts.length) stop();
+    requestAnimationFrame(frame);
+  })(last);
+}
+/* counts down on the real clock; a tap hides it, midnight's fireworks still come */
+function holCountdown(mid) {
+  holLayer(); var el = holEl, box = document.createElement("div"), b = document.createElement("b"); box.className = "holcount"; box.setAttribute("role", "timer"); box.appendChild(b); el.appendChild(box);
+  (function tick() {
+    var left = mid - Date.now(); if (left <= 0 || !el.isConnected) return;
+    b.textContent = Math.ceil(left / 1000);
+    if (!calm()) box.style.setProperty("--sweep", (360 * (1 - (left % 1000) / 1000)).toFixed(0) + "deg");
+    requestAnimationFrame(tick);
+  })();
+}
+/* works out what's due now and when to look again */
+function holCheck() {
+  clearTimeout(holTimer); if (!holDay()) return;
+  var now = new Date(), day = today(), eve = now.getMonth() === 11, mid = new Date(now.getFullYear() + 1, 0, 1).getTime(), left = mid - Date.now();
+  if (eve && left <= 10000) { holTimer = setTimeout(holCheck, left + 20); if (holAllowed()) holCountdown(mid); return; }
+  if (holSeen() !== day && holAllowed() && !(eve && left < 25000)) { holSeen(day); holFireworks(); }
+  if (eve) holTimer = setTimeout(holCheck, left - 10000);
+}
+document.addEventListener("visibilitychange", function () { if (document.hidden) { if (holStop) holStop(true); } else holCheck(); });
+$("holOn").checked = holOn();
+$("holOn").addEventListener("change", function () { try { localStorage.setItem("fs-hol", $("holOn").checked ? "1" : "0"); } catch (e) {} });
+$("holPlay").addEventListener("click", holFireworks);
+setTimeout(holCheck, 1400);
 </script>
 
 </body>
@@ -10548,7 +10699,7 @@ setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcome
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v25";
+const VERSION = "cinecopia-v26";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11135,6 +11286,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Look and feel
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
+- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and a "Play the fireworks" button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last day it played).
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
 - Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
@@ -11153,7 +11305,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; and the film series row with its add button. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; and the New Year's fireworks, countdown and switch. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -11748,6 +11900,49 @@ test("the trailers tab says when it was updated and what is new", async ({ page 
   await expect(stat).toHaveText("Updated just now · nothing new");
   await expect(page.locator(".trnew")).toHaveCount(0);
 });
+
+/* ---------- Holiday animations ---------- */
+test.describe("New Year's fireworks", () => {
+  const show = page => page.locator(".holshow");
+  async function openOn(page, time) {
+    await page.clock.install({ time: new Date(time) });
+    await page.addInitScript(() => { if (!localStorage.getItem("fs-hol")) localStorage.setItem("fs-hol", "1"); });
+    await openApp(page, DIARY);
+  }
+  test("play once on New Year's Day, and a tap closes them", async ({ page }) => {
+    await openOn(page, "2027-01-01T10:00:00Z");
+    await expect(show(page)).toContainText("Happy New Year2027");
+    await expect(show(page)).toContainText("2 films in your 2026 diary");
+    await show(page).click();
+    await expect(show(page)).toHaveCount(0);
+    await tabs(page).locator('[data-view="diary"]').click();
+    await expect(page.locator("#view-diary")).toBeVisible();
+    await page.reload();
+    await page.clock.runFor(3000);
+    await expect(show(page)).toHaveCount(0);
+  });
+  test("count down to midnight", async ({ page }) => {
+    await openOn(page, "2026-12-31T23:59:40Z");
+    await page.clock.runFor(12000);
+    await expect(page.locator(".holcount b")).toHaveText(/^[1-8]$/);
+    await page.clock.runFor(9000);
+    await expect(show(page)).toContainText("Happy New Year2027");
+    await expect(page.locator(".holcount")).toHaveCount(0);
+  });
+  test("stay away on other days and when switched off, but play from Settings", async ({ page }) => {
+    await openOn(page, "2027-01-02T10:00:00Z");
+    await page.clock.runFor(3000);
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#tab-settings").click();
+    await page.locator("#secFx summary").click();
+    await page.locator("#holOn").uncheck();
+    await page.clock.setSystemTime(new Date("2027-12-31T10:00:00Z"));
+    await page.evaluate(() => holCheck());
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#holPlay").click();
+    await expect(show(page)).toContainText("Goodbye2027");
+  });
+});
 ```
 
 ## `tests/helpers.js`
@@ -11851,6 +12046,7 @@ async function openApp(page, films = []) {
     if (localStorage.getItem("fs-welcomed")) return; // a reload keeps what the check has saved since
     localStorage.setItem("fs-welcomed", "1");
     localStorage.setItem("fs-films", JSON.stringify(list));
+    if (!localStorage.getItem("fs-hol")) localStorage.setItem("fs-hol", "0"); // no holiday show over the other checks, whatever day they run
   }, films);
   await page.goto("/index.html");
   await base.expect(page.locator("nav.tabs")).toBeVisible();
