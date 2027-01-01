@@ -140,7 +140,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
-- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Both have a "Hints read for" picker with the film's own genres and "any film", as on the Rate tab; the choice holds for every element until the reveal closes and isn't saved. Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 

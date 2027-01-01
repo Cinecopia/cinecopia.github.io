@@ -659,7 +659,7 @@ test.describe("New Year's fireworks", () => {
 test("in the reveal, an element's i opens the summary and Read it all shows the Rate tab's full text", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await openApp(page, [savedFilm()]);
-  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
+  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Adventure", "Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
   const tip = page.locator(".duotip"), info = page.getByRole("button", { name: "What Script judges" });
   const whole = await page.locator("#edesc0 li").allTextContents();
   expect(whole.length).toBeGreaterThan(2);
@@ -673,9 +673,22 @@ test("in the reveal, an element's i opens the summary and Read it all shows the 
   await expect(tip.locator(".rrow")).toHaveCount(6);
   await expect(tip.locator(".eintent").first()).toHaveText("For a sci-fi film: The story grows from its idea");
   await expect(tip.locator(".eintent").first()).toBeVisible();
+  // the genre can be changed inside the pop-up, and the next element keeps it
+  const genre = tip.getByLabel("Hints read for");
+  await expect(genre.locator("option")).toHaveText(["any film", "a sci-fi film", "an adventure"]);
+  await expect(genre).toHaveValue("Science Fiction");
+  await genre.selectOption("Adventure");
+  await expect(tip.locator(".eintent:visible").first()).toContainText("For an adventure:");
+  await genre.selectOption("");
+  await expect(tip.locator(".eintent:visible")).toHaveCount(0);
   await expect(tip).toBeInViewport({ ratio: 1 });
   await info.click({ position: { x: 3, y: 3 } });
   await expect(tip).toHaveCount(0);
+  await info.click();
+  await expect(genre).toHaveValue("");
+  await expect(tip).toContainText("A clear shape that keeps you curious");
+  await genre.selectOption("Science Fiction");
+  await expect(tip).toContainText("The story grows from its idea");
   await page.getByRole("button", { name: /judges$/ }).last().click();
   await tip.getByRole("button", { name: "Read it all" }).click();
   await expect(tip).toBeInViewport({ ratio: 1 });

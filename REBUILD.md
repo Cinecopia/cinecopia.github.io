@@ -140,7 +140,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
-- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Both have a "Hints read for" picker with the film's own genres and "any film", as on the Rate tab; the choice holds for every element until the reveal closes and isn't saved. Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 
@@ -177,7 +177,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-01 from commit 5a2c73a. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-01 from commit 920bf8b. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -1976,7 +1976,9 @@ article.entry.spot.held { animation: none; }
 .duotip.edesc { margin: 0; padding: 12px 14px; }
 .duotip { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .duotip { position: fixed; z-index: 95; margin: 0; background: var(--surface); border: 2px solid var(--edge); border-left: 4px solid var(--teal); border-radius: 10px; box-shadow: 4px 4px 0 var(--edge); max-height: 60vh; max-height: 60svh; overflow: auto; }
-.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duomore { margin: 6px 0 4px; } .duotip:focus { outline: none; } .duonotes p.none { color: var(--muted); }
+.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duomore { margin: 6px 0 4px; }
+.duogenre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0; font-size: 13px; color: var(--muted); } .duogenre select { width: auto; }
+ .duotip:focus { outline: none; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .duoh span { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -7594,8 +7596,6 @@ function duoTip(btn, content, maxW) {
   const same = duoTipFrom === btn; duoTipClose(); if (same) return;
   const tip = content.cloneNode(true); tip.removeAttribute("id"); tip.hidden = false; tip.classList.add("duotip"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-label", btn.getAttribute("aria-label") || "Hints");
   document.body.appendChild(tip);
-  const more = tip.querySelector(".duomore");
-  if (more) more.addEventListener("click", e => { e.stopPropagation(); duoTipClose(); duoTip(btn, content.fullGuide, 380); duoTipEl.tabIndex = -1; duoTipEl.focus({ preventScroll: true }); });
   // scrolling inside the pop-up scrolls only the pop-up: never the page behind it, even at its top or bottom
   let ty = 0;
   tip.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
@@ -7603,15 +7603,17 @@ function duoTip(btn, content, maxW) {
     if (tip.scrollHeight <= tip.clientHeight || (dy < 0 && atTop) || (dy > 0 && atEnd)) e.preventDefault(); }, { passive: false });
   tip.addEventListener("wheel", e => { const atTop = tip.scrollTop <= 0, atEnd = tip.scrollTop + tip.clientHeight >= tip.scrollHeight - 1;
     if (tip.scrollHeight <= tip.clientHeight || (e.deltaY < 0 && atTop) || (e.deltaY > 0 && atEnd)) e.preventDefault(); }, { passive: false });
-  const r = btn.getBoundingClientRect(), w = Math.min(maxW || 320, window.innerWidth - 20), h = tip.offsetHeight;
-  tip.style.width = w + "px"; const h2 = tip.offsetHeight || h;
-  let left = Math.max(10, Math.min(r.left - 12, window.innerWidth - w - 10)), top = r.bottom + 8;
-  if (top + h2 > window.innerHeight - 10) top = Math.max(10, r.top - h2 - 8);
-  tip.style.left = left + "px"; tip.style.top = top + "px";
+  const place = () => { const r = btn.getBoundingClientRect(), w = Math.min(maxW || 320, window.innerWidth - 20);
+    tip.style.width = w + "px"; const h = tip.offsetHeight;
+    let left = Math.max(10, Math.min(r.left - 12, window.innerWidth - w - 10)), top = r.bottom + 8;
+    if (top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 8);
+    tip.style.left = left + "px"; tip.style.top = top + "px"; };
+  if (content.wire) content.wire(tip, place); // the copy on screen has no listeners of its own
+  place();
   duoTipScroll = new Map(); [document.scrollingElement, btn.closest(".sheet")].forEach(t => t && duoTipScroll.set(t, t.scrollTop));
   duoTipEl = tip; duoTipFrom = btn; btn.classList.add("on"); btn.setAttribute("aria-expanded", "true");
 }
-document.addEventListener("click", e => { if (duoTipEl && !duoTipEl.contains(e.target)) duoTipClose(); });
+document.addEventListener("click", e => { if (duoTipEl && e.target.isConnected && !duoTipEl.contains(e.target)) duoTipClose(); });
 // close once the page (or the sheet) has really scrolled, not on a stray pixel or the tail of a scroll
 let duoTipScroll = new Map();
 document.addEventListener("scroll", e => { if (!duoTipEl || duoTipEl.contains(e.target)) return; const t = e.target === document ? document.scrollingElement : e.target, y = t ? t.scrollTop : 0;
@@ -7641,21 +7643,34 @@ function duoReveal(m, t, fr) {
     const cells = [];
     const pie = v => `<i class="eg-pie" style="--p:${(v * 360).toFixed(1)}deg;--c:${PIECOL[ratioClass(v)]}"></i>`;
     // each element: an i next to its name opens what that element judges (its halves and hints, read for the film's genre)
-    const gl = (() => { const pp = cleanPoster(m.poster), md = pp && pp.tmdbId && META.byId[pp.tmdbId]; const gs = ((md && md.g) || []).filter(x => LENS[x]).sort((x, y) => LENS_ORDER.indexOf(x) - LENS_ORDER.indexOf(y)); return gs[0] || ""; })();
+    // the genre can be switched inside the pop-up (the film's own genres or "any film", as on the Rate tab); it holds for every element until the reveal closes
+    const gs = (() => { const pp = cleanPoster(m.poster), md = pp && pp.tmdbId && META.byId[pp.tmdbId]; return ((md && md.g) || []).filter(x => LENS[x]).sort((x, y) => LENS_ORDER.indexOf(x) - LENS_ORDER.indexOf(y)); })();
+    let gl = gs[0] || "";
+    const genreNm = x => { const n = x ? LENS_NAME[x] || x.toLowerCase() : "film"; return !x ? "any film" : (/^[aeiou]/.test(n) ? "an " : "a ") + n; };
+    const genreRow = () => { const l = document.createElement("label"); l.className = "duogenre"; l.append("Hints read for "); const sel = document.createElement("select"); sel.className = "field";
+      [""].concat(gs).forEach(x => { const o = document.createElement("option"); o.value = x; o.textContent = genreNm(x); if (x === gl) o.setAttribute("selected", ""); sel.appendChild(o); }); l.appendChild(sel); return l; };
+    const elSummary = g => { const box = document.createElement("div"); box.className = "duonotes";
+      if (g.desc && g.desc.tag) { const tg = document.createElement("p"); tg.className = "none"; tg.textContent = g.desc.tag; box.appendChild(tg); }
+      (g.single ? g.subs.slice(0, 1) : g.subs).forEach((sub, si) => { const lh = gl && g.lens != null && LENS[gl][g.lens + "." + si], hint = lh || sub.hint;
+        const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) box.appendChild(p); });
+      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; box.appendChild(dt); }
+      if (gs.length && g.lens != null) box.appendChild(genreRow());
+      if (g.desc) { const mr = document.createElement("button"); mr.type = "button"; mr.className = "btn small duomore"; mr.textContent = "Read it all"; box.appendChild(mr); }
+      return box; };
+    const elFull = g => { const box = document.createElement("div"); box.className = "edesc"; elGuide(box, g); // the same full text as the Rate tab's i
+      box.querySelectorAll(".eintent[data-k]").forEach(ip => { const t = gl && LENS[gl][ip.dataset.k]; if (!t) return; const w = document.createElement("b"); w.textContent = `For ${genreNm(gl)}: `; ip.replaceChildren(w, t); ip.hidden = false; });
+      if (gs.length && g.lens != null) box.insertBefore(genreRow(), box.querySelector(".eblk"));
+      return box; };
+    const elTip = (ib, g, whole) => { const make = () => whole ? elFull(g) : elSummary(g), box = make();
+      box.wire = (tip, place) => {
+        const sel = tip.querySelector(".duogenre select"), more = tip.querySelector(".duomore");
+        if (sel) sel.addEventListener("change", () => { gl = sel.value; const y = tip.scrollTop; tip.replaceChildren(...make().childNodes); box.wire(tip, place); place(); tip.scrollTop = y; tip.querySelector(".duogenre select").focus({ preventScroll: true }); });
+        if (more) more.addEventListener("click", e => { e.stopPropagation(); duoTipClose(); elTip(ib, g, true); duoTipEl.tabIndex = -1; duoTipEl.focus({ preventScroll: true }); }); };
+      duoTip(ib, box, whole ? 380 : 0); };
     if (els) S.groups.forEach((g, gi) => { const r = document.createElement("div"); r.className = "duor"; const l = document.createElement("span"); l.className = "duoel"; l.append(elLabel(g.name));
       const ib = document.createElement("button"); ib.type = "button"; ib.className = "peek duoi"; ib.textContent = "i"; ib.setAttribute("aria-expanded", "false"); ib.setAttribute("aria-label", `What ${elLabel(g.name)} judges`);
-      const nbox = document.createElement("div"); nbox.className = "duonotes"; nbox.hidden = true;
-      if (g.desc && g.desc.tag) { const tg = document.createElement("p"); tg.className = "none"; tg.textContent = g.desc.tag; nbox.appendChild(tg); }
-      (g.single ? g.subs.slice(0, 1) : g.subs).forEach((sub, si) => { const lh = gl && g.lens != null && LENS[gl][g.lens + "." + si], hint = lh || sub.hint;
-        const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) nbox.appendChild(p); });
-      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; nbox.appendChild(dt); }
-      if (gl && g.lens != null) { const gn = document.createElement("p"); gn.className = "none"; gn.textContent = `Hints read for ${/^[aeiou]/.test(LENS_NAME[gl] || gl) ? "an" : "a"} ${LENS_NAME[gl] || gl.toLowerCase()}.`; nbox.appendChild(gn); }
-      // the summary opens first; "Read it all" swaps it for the same full text as the Rate tab's i
-      if (g.desc) { const full = document.createElement("div"); full.className = "edesc"; elGuide(full, g);
-        full.querySelectorAll(".eintent[data-k]").forEach(ip => { const t = gl && LENS[gl][ip.dataset.k]; if (!t) return; const n = LENS_NAME[gl] || gl.toLowerCase(), w = document.createElement("b"); w.textContent = `For ${/^[aeiou]/.test(n) ? "an" : "a"} ${n}: `; ip.replaceChildren(w, t); ip.hidden = false; });
-        const mr = document.createElement("button"); mr.type = "button"; mr.className = "btn small duomore"; mr.textContent = "Read it all"; nbox.appendChild(mr); nbox.fullGuide = full; }
-      ib.addEventListener("click", e => { e.stopPropagation(); duoTip(ib, nbox); });
-      if (nbox.childElementCount) l.appendChild(ib);
+      ib.addEventListener("click", e => { e.stopPropagation(); elTip(ib, g, false); });
+      if (elSummary(g).childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
       r.append(l, a, b); grid.appendChild(r); cells.push([r, a, b, ra[gi] - rb[gi]]);
       // once flipped, tap a pie to see how that person scored the element's halves (and their note on it)
@@ -10900,7 +10915,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v28";
+const VERSION = "cinecopia-v29";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11483,7 +11498,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
-- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Both have a "Hints read for" picker with the film's own genres and "any film", as on the Rate tab; the choice holds for every element until the reveal closes and isn't saved. Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 
@@ -12183,7 +12198,7 @@ test.describe("New Year's fireworks", () => {
 test("in the reveal, an element's i opens the summary and Read it all shows the Rate tab's full text", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await openApp(page, [savedFilm()]);
-  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
+  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Adventure", "Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
   const tip = page.locator(".duotip"), info = page.getByRole("button", { name: "What Script judges" });
   const whole = await page.locator("#edesc0 li").allTextContents();
   expect(whole.length).toBeGreaterThan(2);
@@ -12197,9 +12212,22 @@ test("in the reveal, an element's i opens the summary and Read it all shows the 
   await expect(tip.locator(".rrow")).toHaveCount(6);
   await expect(tip.locator(".eintent").first()).toHaveText("For a sci-fi film: The story grows from its idea");
   await expect(tip.locator(".eintent").first()).toBeVisible();
+  // the genre can be changed inside the pop-up, and the next element keeps it
+  const genre = tip.getByLabel("Hints read for");
+  await expect(genre.locator("option")).toHaveText(["any film", "a sci-fi film", "an adventure"]);
+  await expect(genre).toHaveValue("Science Fiction");
+  await genre.selectOption("Adventure");
+  await expect(tip.locator(".eintent:visible").first()).toContainText("For an adventure:");
+  await genre.selectOption("");
+  await expect(tip.locator(".eintent:visible")).toHaveCount(0);
   await expect(tip).toBeInViewport({ ratio: 1 });
   await info.click({ position: { x: 3, y: 3 } });
   await expect(tip).toHaveCount(0);
+  await info.click();
+  await expect(genre).toHaveValue("");
+  await expect(tip).toContainText("A clear shape that keeps you curious");
+  await genre.selectOption("Science Fiction");
+  await expect(tip).toContainText("The story grows from its idea");
   await page.getByRole("button", { name: /judges$/ }).last().click();
   await tip.getByRole("button", { name: "Read it all" }).click();
   await expect(tip).toBeInViewport({ ratio: 1 });
