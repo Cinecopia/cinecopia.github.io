@@ -90,7 +90,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | Discover | Find (search, watchlist alerts, Out this week, Popular this week, filters), For you, Watchlist (filters and Spin the wheel), Trailers, News | Release dates: US cinema date for English-language films, home-country date for others, festival and early-access dates skipped; Popular this week = TMDB trending, last 7 days, refreshed daily |
 | Friends | Friends' diaries, feed, rating films together with a joint reveal | Rating together hides both scores until both are done |
 
-**Tried and dropped:** On this day, a "Spread them" button on the Hall of fame, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
+**Tried and dropped:** On this day, a "Spread them" button on the Hall of fame, the Shelf tab, film-page reviews, a popularity ring ("Massive"/"Talked about now"), filtering the watchlist and the wheel by streaming service, a short summary or a genre picker in the reveal's i, and Letterboxd's popular list (Letterboxd blocks the worker; Claude won't disguise it to get around that). Don't bring these back unasked.
 
 ## Specification
 
@@ -140,7 +140,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
-- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Both have a "Hints read for" picker with the film's own genres and "any film", as on the Rate tab; the choice holds for every element until the reveal closes and isn't saved. Elements of a custom scale with their own details already show those in full, so they have no button.
+- **Reveal:** the i next to each element opens the whole text of the Rate tab's i at once (every question, and what a Hit, Partly and Miss look like; one builder for both, `elGuide`), always for any film, never read for a genre. Elements of your own show their short hints and details.
 
 ### Look and feel
 
