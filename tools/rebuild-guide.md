@@ -140,6 +140,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 
@@ -163,7 +164,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; and the New Year's fireworks, countdown and switch. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.

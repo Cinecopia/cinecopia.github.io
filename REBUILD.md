@@ -140,6 +140,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 
@@ -163,7 +164,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; and the New Year's fireworks, countdown and switch. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -172,7 +173,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2026-12-31 from commit 2dce6ac. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-01 from commit b4572c3. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -1940,7 +1941,7 @@ article.entry.spot.held { animation: none; }
 .duotip.edesc { margin: 0; padding: 12px 14px; }
 .duotip { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .duotip { position: fixed; z-index: 95; margin: 0; background: var(--surface); border: 2px solid var(--edge); border-left: 4px solid var(--teal); border-radius: 10px; box-shadow: 4px 4px 0 var(--edge); max-height: 60vh; max-height: 60svh; overflow: auto; }
-.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duonotes p.none { color: var(--muted); }
+.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duomore { margin: 6px 0 4px; } .duotip:focus { outline: none; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .duoh span { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3620,6 +3621,31 @@ function segFor(S, i) {
   });
   return seg;
 }
+// The whole "i" text of an element (questions, then what a Hit, Partly and Miss look like): on the Rate tab and in the reveal
+function elGuide(d, g) {
+  const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; if (g.desc) d.appendChild(tg);
+  if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; d.appendChild(dt); }
+  g.subs.forEach((sub, si) => {
+    const info = g.desc && g.desc.subs[si]; if (!info) return;
+    const blk = document.createElement("div"); blk.className = "eblk";
+    const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
+    const ul = document.createElement("ul");
+    info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
+    blk.appendChild(ul);
+    // the genre's reading of this half (filled in by applyLens; hidden when there's no genre or it reads the same)
+    const ip = document.createElement("p"); ip.className = "eintent"; if (g.lens != null) ip.dataset.k = g.lens + "." + si; ip.hidden = true; blk.appendChild(ip);
+    const rub = document.createElement("div"); rub.className = "rubric";
+    [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
+      if (!info[k]) return;
+      const r = document.createElement("div"); r.className = "rrow";
+      const sw = document.createElement("i"); sw.style.background = col;
+      const t = document.createElement("span"); const strong = document.createElement("strong"); strong.textContent = lbl + " ";
+      t.append(strong, info[k]); r.append(sw, t); rub.appendChild(r);
+    });
+    blk.appendChild(rub);
+    d.appendChild(blk);
+  });
+}
 function buildRows() {
   const S = formScheme(forms[sys]); rowsEl.replaceChildren(); rowsEl.dataset.sk = schemeKey(S);
   strip.replaceChildren(); S.groups.forEach((g, gi) => { const fr = document.createElement("div"); fr.className = "frame"; fr.textContent = String(gi + 1).padStart(2, "0"); strip.appendChild(fr); });
@@ -3648,28 +3674,7 @@ function buildRows() {
       nameWrap.appendChild(nb);
       h.append(n, nameWrap, t); el.appendChild(h);
       const d = document.createElement("div"); d.className = "edesc"; d.id = "edesc" + gi; d.hidden = true;
-      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; if (g.desc) d.appendChild(tg);
-      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; d.appendChild(dt); }
-      g.subs.forEach((sub, si) => {
-        const info = g.desc && g.desc.subs[si]; if (!info) return;
-        const blk = document.createElement("div"); blk.className = "eblk";
-        const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
-        const ul = document.createElement("ul");
-        info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
-        blk.appendChild(ul);
-        // the genre's reading of this half (filled in by applyLens; hidden when there's no genre or it reads the same)
-        const ip = document.createElement("p"); ip.className = "eintent"; if (g.lens != null) ip.dataset.k = g.lens + "." + si; ip.hidden = true; blk.appendChild(ip);
-        const rub = document.createElement("div"); rub.className = "rubric";
-        [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
-          if (!info[k]) return;
-          const r = document.createElement("div"); r.className = "rrow";
-          const sw = document.createElement("i"); sw.style.background = col;
-          const t = document.createElement("span"); const strong = document.createElement("strong"); strong.textContent = lbl + " ";
-          t.append(strong, info[k]); r.append(sw, t); rub.appendChild(r);
-        });
-        blk.appendChild(rub);
-        d.appendChild(blk);
-      });
+      elGuide(d, g);
       pk.addEventListener("click", e => { e.stopPropagation(); duoTip(pk, d, 380); }); // a floating pop-up, so the rows don't move
       el.appendChild(d);
       // optional note on this element
@@ -7553,6 +7558,8 @@ function duoTip(btn, content, maxW) {
   const same = duoTipFrom === btn; duoTipClose(); if (same) return;
   const tip = content.cloneNode(true); tip.removeAttribute("id"); tip.hidden = false; tip.classList.add("duotip"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-label", btn.getAttribute("aria-label") || "Hints");
   document.body.appendChild(tip);
+  const more = tip.querySelector(".duomore");
+  if (more) more.addEventListener("click", e => { e.stopPropagation(); duoTipClose(); duoTip(btn, content.fullGuide, 380); duoTipEl.tabIndex = -1; duoTipEl.focus({ preventScroll: true }); });
   // scrolling inside the pop-up scrolls only the pop-up: never the page behind it, even at its top or bottom
   let ty = 0;
   tip.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
@@ -7607,6 +7614,10 @@ function duoReveal(m, t, fr) {
         const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) nbox.appendChild(p); });
       if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; nbox.appendChild(dt); }
       if (gl && g.lens != null) { const gn = document.createElement("p"); gn.className = "none"; gn.textContent = `Hints read for ${/^[aeiou]/.test(LENS_NAME[gl] || gl) ? "an" : "a"} ${LENS_NAME[gl] || gl.toLowerCase()}.`; nbox.appendChild(gn); }
+      // the summary opens first; "Read it all" swaps it for the same full text as the Rate tab's i
+      if (g.desc) { const full = document.createElement("div"); full.className = "edesc"; elGuide(full, g);
+        full.querySelectorAll(".eintent[data-k]").forEach(ip => { const t = gl && LENS[gl][ip.dataset.k]; if (!t) return; const n = LENS_NAME[gl] || gl.toLowerCase(), w = document.createElement("b"); w.textContent = `For ${/^[aeiou]/.test(n) ? "an" : "a"} ${n}: `; ip.replaceChildren(w, t); ip.hidden = false; });
+        const mr = document.createElement("button"); mr.type = "button"; mr.className = "btn small duomore"; mr.textContent = "Read it all"; nbox.appendChild(mr); nbox.fullGuide = full; }
       ib.addEventListener("click", e => { e.stopPropagation(); duoTip(ib, nbox); });
       if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
@@ -10699,7 +10710,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v26";
+const VERSION = "cinecopia-v27";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11282,6 +11293,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Friends
 
 - Sharing is opt-in; friends read films, watchlist and public meta only while it's on. Adding a friend writes into their `friendOf`. Rating together hides both scores until both are done.
+- **Reveal:** the i next to each element opens a short summary (its two halves, read for the film's genre). "Read it all" in that pop-up swaps it for the whole text of the Rate tab's i: every question, the genre's reading, and what a Hit, Partly and Miss look like (one builder for both, `elGuide`). Elements of a custom scale with their own details already show those in full, so they have no button.
 
 ### Look and feel
 
@@ -11305,7 +11317,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; and the New Year's fireworks, countdown and switch. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -11942,6 +11954,35 @@ test.describe("New Year's fireworks", () => {
     await page.locator("#holPlay").click();
     await expect(show(page)).toContainText("Goodbye2027");
   });
+});
+
+/* ---------- Rating together ---------- */
+test("in the reveal, an element's i opens the summary and Read it all shows the Rate tab's full text", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openApp(page, [savedFilm()]);
+  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
+  const tip = page.locator(".duotip"), info = page.getByRole("button", { name: "What Script judges" });
+  const whole = await page.locator("#edesc0 li").allTextContents();
+  expect(whole.length).toBeGreaterThan(2);
+  await expect(page.locator(".duoi")).toHaveCount(10);
+  await info.click();
+  await expect(tip).toContainText("Story arc");
+  await expect(tip.locator("li")).toHaveCount(0);
+  await tip.getByRole("button", { name: "Read it all" }).click();
+  await expect(tip).toHaveCount(1);
+  await expect(tip.locator("li")).toHaveText(whole);
+  await expect(tip.locator(".rrow")).toHaveCount(6);
+  await expect(tip.locator(".eintent").first()).toHaveText("For a sci-fi film: The story grows from its idea");
+  await expect(tip.locator(".eintent").first()).toBeVisible();
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await info.click({ position: { x: 3, y: 3 } });
+  await expect(tip).toHaveCount(0);
+  await page.getByRole("button", { name: /judges$/ }).last().click();
+  await tip.getByRole("button", { name: "Read it all" }).click();
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await expect(page.locator(".duosheet")).toBeVisible();
 });
 ```
 

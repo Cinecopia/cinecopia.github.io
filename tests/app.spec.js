@@ -625,3 +625,32 @@ test.describe("New Year's fireworks", () => {
     await expect(show(page)).toContainText("Goodbye2027");
   });
 });
+
+/* ---------- Rating together ---------- */
+test("in the reveal, an element's i opens the summary and Read it all shows the Rate tab's full text", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openApp(page, [savedFilm()]);
+  await page.evaluate(() => { META.byId[101] = { ...META.byId[101], g: ["Science Fiction"] }; const t = { ...films[0], id: "th1" }; duoReveal(films[0], t, { uid: "u2", name: "Robin" }); });
+  const tip = page.locator(".duotip"), info = page.getByRole("button", { name: "What Script judges" });
+  const whole = await page.locator("#edesc0 li").allTextContents();
+  expect(whole.length).toBeGreaterThan(2);
+  await expect(page.locator(".duoi")).toHaveCount(10);
+  await info.click();
+  await expect(tip).toContainText("Story arc");
+  await expect(tip.locator("li")).toHaveCount(0);
+  await tip.getByRole("button", { name: "Read it all" }).click();
+  await expect(tip).toHaveCount(1);
+  await expect(tip.locator("li")).toHaveText(whole);
+  await expect(tip.locator(".rrow")).toHaveCount(6);
+  await expect(tip.locator(".eintent").first()).toHaveText("For a sci-fi film: The story grows from its idea");
+  await expect(tip.locator(".eintent").first()).toBeVisible();
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await info.click({ position: { x: 3, y: 3 } });
+  await expect(tip).toHaveCount(0);
+  await page.getByRole("button", { name: /judges$/ }).last().click();
+  await tip.getByRole("button", { name: "Read it all" }).click();
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await expect(page.locator(".duosheet")).toBeVisible();
+});

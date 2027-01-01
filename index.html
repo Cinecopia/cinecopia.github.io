@@ -1759,7 +1759,7 @@ article.entry.spot.held { animation: none; }
 .duotip.edesc { margin: 0; padding: 12px 14px; }
 .duotip { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .duotip { position: fixed; z-index: 95; margin: 0; background: var(--surface); border: 2px solid var(--edge); border-left: 4px solid var(--teal); border-radius: 10px; box-shadow: 4px 4px 0 var(--edge); max-height: 60vh; max-height: 60svh; overflow: auto; }
-.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duonotes p.none { color: var(--muted); }
+.duonotes p { margin: 0 0 4px; } .duonotes p:last-child { margin: 0; } .duomore { margin: 6px 0 4px; } .duotip:focus { outline: none; } .duonotes p.none { color: var(--muted); }
 .duor { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 8px; font: 500 13px var(--f-mono); }
 .duor.same { background: color-mix(in srgb, var(--teal) 14%, transparent); }
 .duoh span { font: 700 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3439,6 +3439,31 @@ function segFor(S, i) {
   });
   return seg;
 }
+// The whole "i" text of an element (questions, then what a Hit, Partly and Miss look like): on the Rate tab and in the reveal
+function elGuide(d, g) {
+  const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; if (g.desc) d.appendChild(tg);
+  if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; d.appendChild(dt); }
+  g.subs.forEach((sub, si) => {
+    const info = g.desc && g.desc.subs[si]; if (!info) return;
+    const blk = document.createElement("div"); blk.className = "eblk";
+    const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
+    const ul = document.createElement("ul");
+    info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
+    blk.appendChild(ul);
+    // the genre's reading of this half (filled in by applyLens; hidden when there's no genre or it reads the same)
+    const ip = document.createElement("p"); ip.className = "eintent"; if (g.lens != null) ip.dataset.k = g.lens + "." + si; ip.hidden = true; blk.appendChild(ip);
+    const rub = document.createElement("div"); rub.className = "rubric";
+    [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
+      if (!info[k]) return;
+      const r = document.createElement("div"); r.className = "rrow";
+      const sw = document.createElement("i"); sw.style.background = col;
+      const t = document.createElement("span"); const strong = document.createElement("strong"); strong.textContent = lbl + " ";
+      t.append(strong, info[k]); r.append(sw, t); rub.appendChild(r);
+    });
+    blk.appendChild(rub);
+    d.appendChild(blk);
+  });
+}
 function buildRows() {
   const S = formScheme(forms[sys]); rowsEl.replaceChildren(); rowsEl.dataset.sk = schemeKey(S);
   strip.replaceChildren(); S.groups.forEach((g, gi) => { const fr = document.createElement("div"); fr.className = "frame"; fr.textContent = String(gi + 1).padStart(2, "0"); strip.appendChild(fr); });
@@ -3467,28 +3492,7 @@ function buildRows() {
       nameWrap.appendChild(nb);
       h.append(n, nameWrap, t); el.appendChild(h);
       const d = document.createElement("div"); d.className = "edesc"; d.id = "edesc" + gi; d.hidden = true;
-      const tg = document.createElement("p"); tg.className = "etag"; tg.textContent = g.desc ? g.desc.tag : ""; if (g.desc) d.appendChild(tg);
-      if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; d.appendChild(dt); }
-      g.subs.forEach((sub, si) => {
-        const info = g.desc && g.desc.subs[si]; if (!info) return;
-        const blk = document.createElement("div"); blk.className = "eblk";
-        const hd = document.createElement("b"); hd.textContent = sub.label; blk.appendChild(hd);
-        const ul = document.createElement("ul");
-        info.q.forEach(q => { const li = document.createElement("li"); li.textContent = q; ul.appendChild(li); });
-        blk.appendChild(ul);
-        // the genre's reading of this half (filled in by applyLens; hidden when there's no genre or it reads the same)
-        const ip = document.createElement("p"); ip.className = "eintent"; if (g.lens != null) ip.dataset.k = g.lens + "." + si; ip.hidden = true; blk.appendChild(ip);
-        const rub = document.createElement("div"); rub.className = "rubric";
-        [["hit", "Hit", "var(--hit)"], ["part", "Partly", "var(--part)"], ["miss", "Miss", "var(--miss)"]].forEach(([k, lbl, col]) => {
-          if (!info[k]) return;
-          const r = document.createElement("div"); r.className = "rrow";
-          const sw = document.createElement("i"); sw.style.background = col;
-          const t = document.createElement("span"); const strong = document.createElement("strong"); strong.textContent = lbl + " ";
-          t.append(strong, info[k]); r.append(sw, t); rub.appendChild(r);
-        });
-        blk.appendChild(rub);
-        d.appendChild(blk);
-      });
+      elGuide(d, g);
       pk.addEventListener("click", e => { e.stopPropagation(); duoTip(pk, d, 380); }); // a floating pop-up, so the rows don't move
       el.appendChild(d);
       // optional note on this element
@@ -7372,6 +7376,8 @@ function duoTip(btn, content, maxW) {
   const same = duoTipFrom === btn; duoTipClose(); if (same) return;
   const tip = content.cloneNode(true); tip.removeAttribute("id"); tip.hidden = false; tip.classList.add("duotip"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-label", btn.getAttribute("aria-label") || "Hints");
   document.body.appendChild(tip);
+  const more = tip.querySelector(".duomore");
+  if (more) more.addEventListener("click", e => { e.stopPropagation(); duoTipClose(); duoTip(btn, content.fullGuide, 380); duoTipEl.tabIndex = -1; duoTipEl.focus({ preventScroll: true }); });
   // scrolling inside the pop-up scrolls only the pop-up: never the page behind it, even at its top or bottom
   let ty = 0;
   tip.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
@@ -7426,6 +7432,10 @@ function duoReveal(m, t, fr) {
         const p = document.createElement("p"); const w = document.createElement("b"); w.textContent = (g.single ? "" : sub.label) + (g.single || !hint ? "" : ": "); p.append(w, hint || ""); if (w.textContent || hint) nbox.appendChild(p); });
       if (g.detail) { const dt = document.createElement("p"); dt.className = "edetail"; dt.textContent = g.detail; nbox.appendChild(dt); }
       if (gl && g.lens != null) { const gn = document.createElement("p"); gn.className = "none"; gn.textContent = `Hints read for ${/^[aeiou]/.test(LENS_NAME[gl] || gl) ? "an" : "a"} ${LENS_NAME[gl] || gl.toLowerCase()}.`; nbox.appendChild(gn); }
+      // the summary opens first; "Read it all" swaps it for the same full text as the Rate tab's i
+      if (g.desc) { const full = document.createElement("div"); full.className = "edesc"; elGuide(full, g);
+        full.querySelectorAll(".eintent[data-k]").forEach(ip => { const t = gl && LENS[gl][ip.dataset.k]; if (!t) return; const n = LENS_NAME[gl] || gl.toLowerCase(), w = document.createElement("b"); w.textContent = `For ${/^[aeiou]/.test(n) ? "an" : "a"} ${n}: `; ip.replaceChildren(w, t); ip.hidden = false; });
+        const mr = document.createElement("button"); mr.type = "button"; mr.className = "btn small duomore"; mr.textContent = "Read it all"; nbox.appendChild(mr); nbox.fullGuide = full; }
       ib.addEventListener("click", e => { e.stopPropagation(); duoTip(ib, nbox); });
       if (nbox.childElementCount) l.appendChild(ib);
       const a = document.createElement("span"), b = document.createElement("span"); a.className = b.className = "duoc"; a.innerHTML = `<b>?</b><em>${pie(ra[gi])}</em>`; b.innerHTML = `<b>?</b><em>${pie(rb[gi])}</em>`;
