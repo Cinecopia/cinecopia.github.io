@@ -624,6 +624,35 @@ test.describe("New Year's fireworks", () => {
     await page.locator("#holPlay").click();
     await expect(show(page)).toContainText("Goodbye2027");
   });
+  test("each holiday falls on the right days, from the evening before", async ({ page }) => {
+    await openOn(page, "2027-02-03T10:00:00Z");
+    const due = t => page.evaluate(x => holDue(new Date(x)).map(h => h.id + (h.night || "")).join(), t);
+    for (const [time, id] of [
+      ["2027-01-22T12:00", ""], ["2027-01-22T18:00", "tu"], ["2027-02-14T09:00", "va"], ["2027-02-21T12:00", ""], ["2027-03-23T12:00", "pu"], ["2026-03-03T12:00", "pu"],
+      ["2027-04-21T18:00", ""], ["2027-04-21T20:00", "pe"], ["2027-04-28T12:00", "pe"], ["2027-04-28T20:00", ""],
+      ["2027-05-12T12:00", "at"], ["2026-04-22T12:00", "at"], ["2025-05-01T12:00", "at"], ["2025-05-03T12:00", ""], ["2024-05-13T12:00", ""], ["2024-05-14T12:00", "at"],
+      ["2027-05-25T12:00", "lg"], ["2027-06-11T12:00", "sh"], ["2027-10-03T12:00", "rh"], ["2027-10-11T12:00", ""], ["2027-10-22T12:00", "su"], ["2027-10-31T12:00", "hw"],
+      ["2027-12-24T12:00", "xm"], ["2027-12-24T18:00", "ha1,xm"], ["2027-12-25T12:00", "ha1,xm"], ["2027-12-26T18:00", "ha3"], ["2028-01-01T12:00", "ha8"], ["2028-01-01T18:00", ""],
+    ]) expect(await due(time), time).toBe(id);
+  });
+  test("a holiday's drawing plays once a day, and all twelve play from Settings", async ({ page }) => {
+    await openOn(page, "2027-12-26T19:00:00Z");
+    await expect(show(page)).toContainText("HappyHanukkahNight 3 of 8");
+    await show(page).click();
+    await expect(show(page)).toHaveCount(0);
+    await page.evaluate(() => holCheck());
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#tab-settings").click();
+    await page.locator("#secFx summary").click();
+    await expect(page.locator("#holPick option")).toHaveCount(13);
+    for (const id of ["tu", "pu", "pe", "at", "lg", "sh", "rh", "su", "ha", "va", "hw", "xm"]) {
+      await page.locator("#holPick").selectOption(id);
+      await page.locator("#holPlay").click();
+      await expect(show(page).locator("svg > *").first()).toBeAttached();
+      expect(await show(page).innerHTML()).not.toMatch(/NaN|undefined/);
+      await page.evaluate(() => holStop(true));
+    }
+  });
 });
 
 /* ---------- Rating together ---------- */

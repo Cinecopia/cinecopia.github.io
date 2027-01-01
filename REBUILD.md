@@ -145,7 +145,11 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Look and feel
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
-- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and a "Play the fireworks" button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last day it played).
+- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and "See one now", a list of every show with a Play button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last eight shows played, so each plays once).
+- **Other holidays:** twelve drawn cards (`HOLS`, `holCard`, `holDraw`: SVG with CSS movement, same paper, stripes and ink outlines as the fireworks), picked by Max on 1 January 2027. They play once a day on their dates for about 10 seconds, under the same switch and rules as the fireworks; with reduced motion the finished drawing stands still.
+    - **Jewish, Israel's dates:** Tu BiShvat (15 Shevat, blossoming tree), Purim (14 Adar, or Adar II, mask and hamantaschen), Passover (15–21 Nisan, the sea parts), Independence Day (5 Iyar, moved to the Thursday before or the Tuesday after as the law does; star, flags and blue-white bursts), Lag BaOmer (18 Iyar, bonfire), Shavuot (6 Sivan, wheat and flowers), Rosh Hashanah (1–2 Tishri, "Shana Tova" and the year, honey over an apple), Sukkot (15–21 Tishri, a sukkah builds itself), Hanukkah (8 days from 25 Kislev, one more candle each night, newest lit first). Dates come from the browser's Hebrew calendar (`Intl`, `ca-hebrew`), so no yearly list. A Jewish day starts the evening before, at 17:00 (19:00 from April to October), by the device's clock.
+    - **Universal:** Valentine's (14 February, beating striped heart), Halloween (31 October, a pumpkin whose eyes light up like projectors), Christmas (24 and 25 December, a striped tree in the snow). When two holidays fall together the Jewish one plays first and the other on the next open.
+    - Fast and memorial days (Yom Kippur, Tisha B'Av, Memorial Day) have no show on purpose.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
 - Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
@@ -164,7 +168,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -173,7 +177,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-01 from commit b4572c3. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-01 from commit 5a2c73a. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -1453,7 +1457,7 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .lbpos { flex: none; width: 26px; font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--head); text-align: center; }
 .lbth { flex: none; width: 34px; height: 51px; object-fit: cover; border-radius: 4px; border: 2px solid var(--edge); background: var(--tile); display: block; }
 .lbrow .eg-pie { width: 22px; height: 22px; }
-/* holiday shows (New Year's fireworks): a full-screen title card on the app's own paper; a tap closes it */
+/* holiday shows (New Year's fireworks and the drawn cards): a full-screen title card on the app's own paper; a tap closes it */
 .holshow { position: fixed; inset: 0; z-index: 190; overflow: hidden; cursor: pointer; opacity: 0; transition: opacity .45s; color: var(--ink);
   background: url("paper-light.png") 0 0 / 384px 384px, radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--gold) 20%, var(--bg)), transparent), linear-gradient(color-mix(in srgb, var(--peach) 45%, var(--bg)), var(--bg) 45%, color-mix(in srgb, var(--orng) 26%, var(--bg))), var(--bg); }
 :root[data-theme="dark"] .holshow { background-image: url("paper-dark.png"), radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--maroon) 34%, var(--bg)), transparent), linear-gradient(var(--bg), color-mix(in srgb, var(--orng) 26%, var(--bg))); }
@@ -1467,6 +1471,37 @@ select.chip { padding-right: 26px; background-image: linear-gradient(45deg, tran
 .holsign strong { font-size: clamp(96px, 30vw, 200px); line-height: 1; padding: 0 .1em .1em 0;
   text-shadow: .02em .02em 0 var(--red), .04em .04em 0 var(--orng), .06em .06em 0 var(--peach), .08em .08em 0 var(--teal), .1em .1em 0 var(--blue); }
 .holsign span { display: inline-block; margin-top: 14px; padding: 6px 12px; font: 500 clamp(13px, 3.6vw, 16px)/1.4 var(--f-mono); background: var(--surface); border: 2px solid var(--edge); border-radius: 6px; box-shadow: 3px 3px 0 var(--edge); }
+/* the other holidays: the greeting on top, a drawing standing on the rainbow stripe */
+.holcard { position: absolute; inset: 0 0 30px; display: flex; flex-direction: column; align-items: center; }
+.holcard .holsign { position: relative; z-index: 1; left: auto; top: auto; transform: none; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: env(safe-area-inset-top, 0px); }
+.holcard .holsign strong { white-space: nowrap; } .holcard .holsign span { margin-top: 6px; }
+.holcard svg { display: block; flex: none; width: 100%; height: min(87.3vw, 540px, 100% - 190px); overflow: visible; }
+.holshow .inkf { fill: var(--ink); } .holshow .inks { stroke: var(--ink); fill: none; }
+@media (max-height: 480px) { .holcard { flex-direction: row; } .holcard .holsign { flex: none; width: max-content; margin: 0 auto; align-self: center; padding: 14px 20px; background: var(--surface); border: 2px solid var(--edge); border-radius: 10px; box-shadow: var(--pop); } .holcard svg { width: 50%; height: 88%; align-self: flex-end; } }
+@media (prefers-reduced-motion: no-preference) {
+  .holcard .holsign { animation-name: holtop; } @keyframes holtop { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+  .h-pop { animation: hpop .6s cubic-bezier(.3, 1.5, .5, 1) both; } @keyframes hpop { from { transform: scale(0); } }
+  .h-grow { animation: hgrow .9s cubic-bezier(.2, 1.15, .4, 1) both; } @keyframes hgrow { from { transform: scaleY(0); } }
+  .h-drop { animation: hdrop .7s cubic-bezier(.3, 1.25, .5, 1) both; } @keyframes hdrop { from { transform: translateY(-420px) rotate(-50deg); } }
+  .h-stack { animation: hstack .5s cubic-bezier(.3, 1.3, .5, 1) both; } @keyframes hstack { from { transform: translateY(-60px); opacity: 0; } }
+  .h-rise { animation: hrise 1.3s cubic-bezier(.2, .9, .3, 1) both; } @keyframes hrise { from { transform: translateY(190px); } }
+  .h-part { animation: hpart 2s cubic-bezier(.6, 0, .2, 1) both; } @keyframes hpart { from { transform: scaleX(1.3); } }
+  .h-fly { animation: hfly .9s cubic-bezier(.2, 1, .4, 1) both; } @keyframes hfly { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0); } }
+  .h-beam { animation: hbeam .7s steps(1) both; } @keyframes hbeam { 0%, 30%, 55% { opacity: 0; } 15%, 42% { opacity: .7; } 70% { opacity: 1; } }
+  .h-sway { animation: hsway 2.4s ease-in-out infinite alternate; } @keyframes hsway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+  .h-swing { animation: hswing 1.5s ease-in-out infinite alternate; } @keyframes hswing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+  .h-swell { animation: hswell 1.5s ease-in-out infinite alternate; } @keyframes hswell { to { transform: scaleX(1.06); } }
+  .h-beat { animation: hbeat 1s ease-in-out infinite; } @keyframes hbeat { 0%, 45%, 100% { transform: none; } 15% { transform: scale(1.09); } 28% { transform: scale(1.01); } 36% { transform: scale(1.05); } }
+  .h-flick { animation: hflick .42s ease-in-out infinite alternate; } @keyframes hflick { from { transform: scale(1.04, .94) skewX(-2deg); } to { transform: scale(.97, 1.06) skewX(3deg); } }
+  .h-pulse { animation: hpulse 1.8s ease-out infinite both; } @keyframes hpulse { 0% { transform: scale(.25); opacity: 0; } 20% { opacity: 1; } 65% { opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+  .h-spin { animation: hspin 40s linear infinite; } @keyframes hspin { to { transform: rotate(360deg); } }
+  .h-fall { animation: hfall 5s linear infinite; } @keyframes hfall { from { transform: translateY(-260px) rotate(0); opacity: 0; } 12%, 85% { opacity: 1; } to { transform: translateY(180px) rotate(300deg); opacity: 0; } }
+  .h-spark { animation: hspark 2.2s ease-out infinite; } @keyframes hspark { from { transform: translateY(140px) scale(1); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-90px) scale(.3); opacity: 0; } }
+  .h-drip { animation: hdrip 1.6s ease-in infinite both; } @keyframes hdrip { 0% { transform: scale(0); } 35% { transform: scale(1); } 90% { opacity: 1; } 100% { transform: translateY(var(--fy, 60px)); opacity: 0; } }
+  .h-bat { animation: hbat .9s ease-in-out infinite alternate; } @keyframes hbat { from { transform: translateY(-7px) scaleX(1); } to { transform: translateY(7px) scaleX(.8); } }
+  .h-in { animation: hbatin 1.3s cubic-bezier(.2, .8, .3, 1) both; } @keyframes hbatin { from { transform: translate(-320px, -60px); } }
+}
+@media (prefers-reduced-motion: reduce) { .holcard .h-drip, .holcard .h-pulse { display: none; } }
 /* the last ten seconds of the year, as a film leader */
 .holcount { position: absolute; left: 50%; top: 47%; width: min(78vw, 380px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid #2a1512; box-shadow: 0 0 0 5px var(--red), 0 0 0 10px var(--orng), 0 0 0 15px var(--peach), 0 0 0 20px var(--teal), 0 0 0 25px var(--blue); background: conic-gradient(#d9a37f var(--sweep, 0deg), #f8efe2 0); display: grid; place-items: center; }
 .holcount::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(#2a1512, #2a1512) center / 100% 2px no-repeat, linear-gradient(#2a1512, #2a1512) center / 2px 100% no-repeat, radial-gradient(circle closest-side, #0000 80%, #2a1512 80.5% 82%, #0000 82.5%); }
@@ -3230,9 +3265,10 @@ html.night body::after { background:
       <p class="tmuted">A projector flicker when you switch tabs, and posters that tilt as you move your phone (or your mouse). Always off if your device asks for reduced motion.</p>
       <label class="chk"><input type="checkbox" id="fxOn"> Motion effects on</label>
       <p class="tmuted" id="fxMsg" role="status"></p>
-      <p class="tmuted">Fireworks on New Year's Eve and New Year's Day, the first time you open Cinecopia that day, with a countdown if it's open at midnight. Tap to close them.</p>
+      <p class="tmuted">Fireworks for New Year, and a drawing that comes to life on each holiday, the first time you open Cinecopia that day. Tap to close it.</p>
       <label class="chk"><input type="checkbox" id="holOn"> Holiday animations on</label>
-      <div class="rowline"><button type="button" class="btn small" id="holPlay">Play the fireworks</button></div>
+      <label for="holPick">See one now</label>
+      <div class="rowline"><select class="field" id="holPick"></select><button type="button" class="btn small" id="holPlay">Play</button></div>
     </details>
     </div>
     <h3 class="setzone">Your data</h3>
@@ -10572,13 +10608,15 @@ $("showWelcome").addEventListener("click", openWelcome);
 /* first visit: welcome anyone with an empty diary who hasn't seen it; anyone who already has films has clearly started */
 setTimeout(function () { if (welcomed()) return; if (films.length) { markWelcomed(); return; } openWelcome(); }, 900);
 
-/* ---------- Holiday animations: New Year's fireworks ----------
+/* ---------- Holiday animations: New Year's fireworks and twelve drawn cards ----------
    Once a day on 31 December and 1 January (this device's clock), a film-leader countdown for the last ten seconds
    of the year, and again at midnight. Drawn flat in the app's own colours; a tap or key closes the show.
-   fs-hol = "0" when switched off, fs-hol-seen = the last day it played. */
+   The other holidays (HOLS) play once a day too; Jewish ones follow the browser's Hebrew calendar and start the evening before.
+   fs-hol = "0" when switched off, fs-hol-seen = the last shows played (New Year's by date, the others by name and date). */
 var holEl = null, holStop = null, holTimer = 0;
 function holOn() { try { return localStorage.getItem("fs-hol") !== "0"; } catch (e) { return true; } }
-function holSeen(d) { try { if (d) localStorage.setItem("fs-hol-seen", d); return localStorage.getItem("fs-hol-seen"); } catch (e) { return d || null; } }
+function holSeenList() { try { return (localStorage.getItem("fs-hol-seen") || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+function holMark(k) { try { localStorage.setItem("fs-hol-seen", holSeenList().concat(k).slice(-8).join(" ")); } catch (e) {} }
 function holDay() { return /-(12-31|01-01)$/.test(today()); }
 function holAllowed() { return holOn() && fxOn && !document.hidden && $("welcomeOv").hidden; }
 /* puts up the title card; returns a function that fades it out */
@@ -10686,18 +10724,170 @@ function holCountdown(mid) {
     requestAnimationFrame(tick);
   })();
 }
+/* hd / hm: day(s) and month in the Hebrew calendar (Israel's dates); on: month-day in the ordinary one */
+var HOLS = [
+  { id: "tu", name: "Tu BiShvat", hm: "Shevat", hd: [15, 15] },
+  { id: "pu", name: "Purim", hm: "Adar", hd: [14, 14] },
+  { id: "pe", name: "Passover", hm: "Nisan", hd: [15, 21] },
+  { id: "at", name: "Independence Day", hm: "Iyar", hd: [3, 6] },
+  { id: "lg", name: "Lag BaOmer", hm: "Iyar", hd: [18, 18] },
+  { id: "sh", name: "Shavuot", hm: "Sivan", hd: [6, 6] },
+  { id: "rh", name: "Rosh Hashanah", hm: "Tishri", hd: [1, 2] },
+  { id: "su", name: "Sukkot", hm: "Tishri", hd: [15, 21] },
+  { id: "ha", name: "Hanukkah" },
+  { id: "va", name: "Valentine's", on: ["02-14"] },
+  { id: "hw", name: "Halloween", on: ["10-31"] },
+  { id: "xm", name: "Christmas", hi: "Merry", on: ["12-24", "12-25"] }
+];
+function holHeb(d) {
+  var o = {}; new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric" }).formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
+  return { d: +o.day, m: o.month === "Adar II" ? "Adar" : o.month, y: parseInt(o.year, 10) };
+}
+/* the holidays on at this moment, Jewish ones first */
+function holDue(now) {
+  /* a Jewish day starts the evening before: from 17:00 in winter, 19:00 from April to October */
+  var mo = now.getMonth(), jd = new Date(now.getFullYear(), mo, now.getDate() + (now.getHours() >= (mo > 2 && mo < 10 ? 19 : 17) ? 1 : 0), 12), h = null, out = [];
+  try { h = holHeb(jd); } catch (e) {}
+  var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  HOLS.forEach(function (x) {
+    if (x.on) { if (x.on.indexOf(iso(now).slice(5)) >= 0) out.push({ id: x.id, key: x.id + iso(now) }); return; }
+    if (!h) return;
+    var hit = x.hm === h.m && h.d >= x.hd[0] && h.d <= x.hd[1], n = 0;
+    /* Independence Day is moved off Shabbat's eve and its neighbours: always a Tuesday, Wednesday or Thursday */
+    if (x.id === "at") hit = hit && ((jd.getDay() === 2 && h.d === 6) || (jd.getDay() === 3 && h.d === 5) || (jd.getDay() === 4 && h.d < 6));
+    if (x.id === "ha") { for (n = 1; n <= 8; n++) { var st = holHeb(new Date(jd.getFullYear(), jd.getMonth(), jd.getDate() - n + 1, 12)); if (st.m === "Kislev" && st.d === 25) break; } hit = n <= 8; }
+    if (hit) out.push({ id: x.id, key: x.id + iso(jd), night: n, year: h.y });
+  });
+  return out;
+}
+function holCard(id, due) {
+  var h = HOLS.filter(function (x) { return x.id === id; })[0]; due = due || holDue(new Date()).filter(function (x) { return x.id === id; })[0] || {};
+  var big = h.name, hi = h.hi || "Happy", sub = "", night = due.night || 8;
+  if (id === "rh") { hi = "Shana Tova"; var y = due.year; if (!y) { try { y = holHeb(new Date()).y + 1; } catch (e) {} } big = y ? String(y) : "Rosh Hashanah"; }
+  if (id === "ha") sub = "<span>Night " + night + " of 8</span>";
+  var stop = holLayer(), el = holEl, box = document.createElement("div"); box.className = "holcard";
+  var size = Math.min(130, innerWidth * (innerHeight <= 480 ? .6 : 1.5) / big.length, innerHeight * .13);
+  box.innerHTML = '<div class="holsign" role="status"' + (id === "pe" && !calm() ? ' style="animation-delay:1.5s"' : "") + "><b>" + hi + '</b><strong style="font-size:' + size.toFixed(0) + 'px">' + big + "</strong>" + sub + '</div><svg viewBox="0 0 300 262" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' + holDraw(id, night) + "</svg>";
+  el.appendChild(box); setTimeout(stop, calm() ? 5000 : 9500);
+}
+/* the drawings: 300 × 262, standing on the stripe; every h- class is a movement that ends (or rests) in the finished picture */
+function holDraw(id, night) {
+  const RB = ["#c63226", "#c65211", "#d9a37f", "#3e97ad", "#0474a4"], INK = "#2a1512", CR = "#f8efe2", GO = "#df9e0e", WOOD = "#6b3b1f", PINK = "#eeb9a4";
+  const C = Math.cos, S = Math.sin, PI = Math.PI, f = n => n.toFixed(1), rnd = (a, b) => a + Math.random() * (b - a), list = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
+  const O = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`, o = w => `stroke="${INK}" stroke-width="${w}"`;
+  const P = (d, fill, x = "") => `<path d="${d}" fill="${fill}" ${x}/>`, circ = (x, y, r, c, a = "") => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}" ${a}/>`, rect = (x, y, w, h, c, a = "") => `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" fill="${c}" ${a}/>`;
+  const G = (x, y, s, r, i) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(r)}) scale(${s})">${i}</g>`;
+  const A = (k, d, i, x = 0, y = 0, more = "") => `<g class="h-${k}" style="transform-origin:${f(x)}px ${f(y)}px;animation-delay:${d.toFixed(2)}s;${more}">${i}</g>`;
+  const poly = (n, r, rot = -PI / 2, r2) => { const m = r2 ? n * 2 : n; return list(m, i => { const q = r2 && i % 2 ? r2 : r, a = rot + i * 2 * PI / m; return (i ? "L" : "M") + f(C(a) * q) + " " + f(S(a) * q); }) + "Z"; };
+  const nest = (d, cols, step) => cols.map((c, i) => `<path d="${d}" transform="scale(${(1 - i * step).toFixed(2)})" fill="${c}" ${i ? "" : O}/>`).join("");
+  const band = (d, w) => `<path d="${d}" fill="none" ${o(w + 5)}/>` + RB.map((c, i) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${f(w * (1 - i / 5))}"/>`).join("");
+  const star = r => nest(poly(5, r, -PI / 2, r * .46), [...RB].reverse(), .17);
+  const ticket = c => P("M-9 -6H9A2.5 2.5 0 0 0 9 6H-9A2.5 2.5 0 0 0 -9 -6Z", c);
+  const rays = (x, y, r0, r1, n, cols, w) => list(n, i => { const a = i * 2 * PI / n; return P(`M${f(x + C(a) * r0)} ${f(y + S(a) * r0)}L${f(x + C(a - w) * r1)} ${f(y + S(a - w) * r1)}L${f(x + C(a + w) * r1)} ${f(y + S(a + w) * r1)}Z`, cols[i % cols.length]); });
+  const flower = c => list(5, i => circ(C(i * PI * .4) * 8, S(i * PI * .4) * 8, 7, c, o(1.6))) + circ(0, 0, 5, GO);
+  const reel = c => circ(0, 0, 30, c, O) + list(5, i => circ(C(i * PI * .4) * 17, S(i * PI * .4) * 17, 6.5, CR, o(2))) + circ(0, 0, 3.5, CR, o(2));
+  /* things that keep falling, each starting somewhere along its way */
+  const falling = (n, x, draw) => list(n, i => { const px = x(), py = rnd(20, 200), t = rnd(4, 7); return A("fall", -rnd(0, 7), G(px, py, rnd(.7, 1.1), rnd(0, 180), draw(i)), px, py, `animation-duration:${t.toFixed(1)}s`); });
+  const HEART = "M0 34C-46 4 -38 -34 -14 -34C-5 -34 0 -27 0 -21C0 -27 5 -34 14 -34C38 -34 46 4 0 34Z";
+
+  if (id === "tu") {
+    const br = [["M148 175C120 150 90 150 66 112", 148, 175], ["M150 155C180 135 205 130 232 88", 150, 155], ["M150 130C150 90 130 70 132 40", 150, 130]];
+    const at = [[150, 100], [168, 112], [66, 108], [92, 140], [46, 92], [88, 92], [232, 84], [206, 124], [250, 106], [212, 72], [132, 36], [108, 52], [156, 50], [146, 86], [184, 92], [180, 40], [112, 88], [262, 66]];
+    return A("sway", 0, br.map(([d, x, y], i) => A("pop", .8 + i * .15, band(d, 18), x, y)).join("") + A("grow", .2, circ(150, 122, 16.5, RB[0], O) + band("M150 262C150 200 140 160 150 104", 34), 150, 262) +
+      at.map(([x, y], i) => G(x, y, 1.25, i * 23, A("pop", 1.5 + i * .11, flower([CR, PINK, CR, RB[2]][i % 4])))).join(""), 150, 262, "animation-duration:3.4s") +
+      `<g class="h-beam" style="animation-delay:3s">${falling(11, () => rnd(20, 280), i => `<ellipse rx="7" ry="4" fill="${i % 2 ? PINK : CR}" ${o(1.4)}/>`)}</g>`;
+  }
+  if (id === "pu") {
+    const m = "M-100 -22C-70 -52 -25 -40 0 -24C25 -40 70 -52 100 -22C104 22 66 48 36 34C18 26 10 12 0 12C-10 12 -18 26 -36 34C-66 48 -104 22 -100 -22Z", eye = P("M-68 -4C-54 -22 -32 -16 -24 0C-38 12 -58 12 -68 -4Z", INK);
+    const tri = (x, y, s, r, d) => G(x, y, 1, 0, A("drop", d, G(0, 0, s, r, P(poly(3, 30), RB[2], O) + P(poly(3, 13, PI * 1.5), RB[0]))));
+    return falling(18, () => rnd(5, 295), i => ticket(i % 3 ? RB[i % 5] : GO)) +
+      A("sway", 0, [[-34, -52, -24, RB[0]], [34, -52, 24, RB[4]], [0, -66, 0, GO]].map(([x, y, r, c], i) => G(150 + x, 122 + y, 1, r, A("grow", .9 + i * .16, P("M-13 28C-24 0 -14 -34 0 -52C14 -34 24 0 13 28Z", c, O), 0, 28))).join("") +
+        G(150, 125, 1.12, 0, A("pop", .35, nest(m, RB, .13) + eye + `<g transform="scale(-1 1)">${eye}</g>`)), 150, 125) + tri(52, 215, 1.05, -14, 1.5) + tri(150, 226, 1.2, 8, 1.8) + tri(246, 214, 1.05, 20, 2.1);
+  }
+  if (id === "pe") {
+    const w = [["-20", "C70 0 128 60 122 262", RB[4]], ["5", "C55 25 102 75 98 262", RB[3]], ["32", "C42 48 78 92 75 262", CR], ["60", "C30 72 54 108 52 262", RB[3]], ["90", "C16 100 30 125 29 262", RB[4]]]
+      .map(([y, c, k], i) => A("swell", -i * .35, P(`M-900 ${y}H0${c}H-900Z`, k, i ? "" : O))).join("");
+    const wall = A("part", .5, w);
+    return A("rise", .9, A("spin", 0, rays(150, 92, 40, 118, 24, [RB[1], GO], .045), 150, 92) + circ(150, 92, 34, RB[0], O) + circ(150, 92, 22, RB[1]) + circ(150, 92, 11, GO)) + P("M118 262L143 128H157L182 262Z", RB[2], O) +
+      [[136, 235], [166, 218], [143, 196], [158, 176]].map(([x, y], i) => A("pop", 2.6 + i * .35, `<ellipse cx="${x}" cy="${y}" rx="4" ry="6" fill="${INK}"/>`, x, y)).join("") + wall + `<g transform="translate(300 0) scale(-1 1)">${wall}</g>`;
+  }
+  if (id === "at") {
+    const t = (r, c, w) => `<path d="${poly(3, 74, r)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`, tri = r => t(r, INK, 21) + t(r, RB[4], 16) + t(r, CR, 6);
+    const mini = r => `<path d="${poly(3, 5, r)}" transform="translate(0 14)" fill="none" stroke="${RB[4]}" stroke-width="1.3"/>`;
+    const flag = rect(-19, 0, 38, 28, CR, o(2.5)) + rect(-18, 4, 36, 4.5, RB[4]) + rect(-18, 19.5, 36, 4.5, RB[4]) + mini(-PI / 2) + mini(PI / 2);
+    const string = `<path d="M-5 206Q150 236 305 206" class="inks" stroke-width="2.5"/>` + [[30, 212], [90, 219], [150, 221], [210, 219], [270, 212]].map(([x, y], i) => G(x, y, 1, 0, A("swing", -i * .4, flag))).join("");
+    return [[28, 42, .42], [272, 30, .48], [18, 168, .34], [284, 160, .36]].map(([x, y, s], i) => G(x, y, s, 0, A("pulse", .8 + i * .5, rays(0, 0, 26, 92, 16, [RB[4], CR, RB[3]], .07)))).join("") +
+      A("pop", .9, A("spin", 0, rays(150, 112, 100, 128, 24, [RB[4], RB[3]], .03), 150, 112), 150, 112) + G(150, 112, .92, 0, A("pop", .3, tri(-PI / 2)) + A("pop", .55, tri(PI / 2))) +
+      A("drop", 1.1, list(5, k => G((k - 2) * 310, 0, 1, 0, string)), 150, 0);
+  }
+  if (id === "lg") {
+    const F = "M0 60C-62 50 -66 -6 -34 -42C-30 -22 -20 -18 -14 -26C-22 -60 -4 -92 14 -108C10 -76 30 -66 40 -40C46 -48 46 -56 44 -64C72 -26 62 50 0 60Z";
+    const log = (r, d) => G(150, 238, 1, r, A("pop", d, rect(-85, -11, 170, 22, WOOD, `rx="11" ${O}`) + circ(-75, 0, 8, RB[2], o(2)) + circ(75, 0, 8, RB[2], o(2))));
+    return A("grow", .7, `<g transform="translate(150 172) scale(1.5)">` + [RB[0], RB[1], GO, RB[2], CR].map((c, i) => A("flick", -i * .17, `<path d="${F}" transform="translate(0 ${i * 9}) scale(${1 - i * .19})" fill="${c}" ${i ? "" : O}/>`, 0, 60, `animation-duration:${.5 - i * .05}s`)).join("") + "</g>", 150, 262) + log(10, .1) + log(-10, .25) +
+      `<g class="h-beam" style="animation-delay:1.3s">${list(22, i => { const x = rnd(25, 275), y = rnd(0, 120); return A("spark", -rnd(0, 2.2), G(x, y, 1, rnd(0, 90), P(poly(4, rnd(3, 6.5)), [RB[0], RB[1], GO][i % 3])), x, y, `animation-duration:${rnd(1.5, 2.8).toFixed(1)}s`); })}</g>`;
+  }
+  if (id === "sh") {
+    const wheat = (x, h, l, i) => { const y = 262, c = [GO, RB[1], RB[2]]; return A("sway", -i * .5, A("grow", .2 + i * .12, `<path d="M${f(x)} ${y}Q${f(x)} ${f(y - h * .6)} ${f(x + l)} ${f(y - h)}" fill="none" stroke="${GO}" stroke-width="4"/>` +
+      list(6, j => { const k = 1 - j * .075; return [-1, 1].map(q => G(x + l * k * k + q * 6, y - h * k, 1, q * 28 + l * .3, `<ellipse rx="5" ry="11" fill="${c[j % 3]}" ${o(1.8)}/>`)).join(""); }), x, y), x, y); };
+    return [[96, -62], [118, -34], [182, 34], [204, 62], [134, -14], [166, 14], [150, 0]].map(([x, l], i) => wheat(150 + (x - 150) * .35, 215 - Math.abs(l) * .8, l * 1.35, i)).join("") + G(0, 205, 1, 0, A("pop", 1.5, band("M112 0Q150 14 188 0", 22), 150, 7)) +
+      [[62, 222, RB[0]], [238, 222, RB[3]], [38, 150, RB[4]], [262, 150, RB[0]], [16, 226, GO], [284, 226, PINK]].map(([x, y, c], i) => G(x, y, i > 3 ? 1.2 : 1.8, 0, A("swing", -i * .5, A("pop", 1.9 + i * .2, flower(c))))).join("");
+  }
+  if (id === "rh") {
+    const ap = "M0 -44C-18 -62 -70 -58 -70 -4C-70 44 -34 72 -12 64C-4 61 4 61 12 64C34 72 70 44 70 -4C70 -58 18 -62 0 -44Z";
+    const wave = list(7, k => { const x = n => n + (k - 3) * 310; return `C${x(10)} 26 ${x(12)} 62 ${x(28)} 62C${x(42)} 62 ${x(38)} 34 ${x(56)} 34C${x(74)} 34 ${x(70)} 84 ${x(86)} 84C${x(102)} 84 ${x(98)} 30 ${x(120)} 30C${x(140)} 30 ${x(136)} 58 ${x(150)} 58C${x(164)} 58 ${x(160)} 30 ${x(180)} 30C${x(202)} 30 ${x(198)} 98 ${x(214)} 98C${x(232)} 98 ${x(228)} 34 ${x(246)} 34C${x(264)} 34 ${x(260)} 70 ${x(276)} 70C${x(292)} 70 ${x(290)} 26 ${x(305)} 26`; });
+    const drop = (x, y, to, d) => A("drip", d, P(`M${x} ${y - 9}C${x + 3} ${y - 2} ${x + 6} ${y} ${x + 6} ${y + 4}A6 6 0 0 1 ${x - 6} ${y + 4}C${x - 6} ${y} ${x - 3} ${y - 2} ${x} ${y - 9}Z`, GO, o(2)), x, y - 6, `--fy:${to}px`);
+    const seed = A("sway", 0, `<ellipse cx="-7" cy="2" rx="4" ry="8" fill="${INK}"/><ellipse cx="7" cy="2" rx="4" ry="8" fill="${INK}"/>`);
+    return G(150, 178, 1.12, 0, A("pop", .3, A("sway", 0, nest(ap, [RB[0], RB[1], RB[2], CR], .2) + `<path d="M0 -44C2 -60 6 -68 14 -76" fill="none" ${o(6)} stroke-linecap="round"/>` + P("M8 -62C24 -86 50 -82 58 -74C46 -56 24 -52 8 -62Z", RB[3], O) + seed, 0, 64), 0, 64)) +
+      drop(86, 90, 150, 2.4) + drop(150, 64, 60, 2.9) + drop(214, 104, 130, 3.3) + A("grow", .8, P(`M-935 -5V26${wave}V-5Z`, GO, O) + circ(214, 84, 5, CR) + circ(86, 70, 5, CR), 150, -5, "animation-duration:2s");
+  }
+  if (id === "su") {
+    const post = x => A("grow", .15, rect(x, 62, 14, 200, WOOD, O), x, 262), hang = (x, l, i, d) => A("pop", 2 + d * .2, A("swing", -d * .6, `<path d="M${x} 78V${l}" fill="none" ${o(2)}/>` + i, x, 78), x, 78);
+    const chain = (c, w, x) => `<path d="M44 180Q98 226 150 186Q202 226 256 180" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+    return A("grow", .5, rect(38, 70, 224, 192, CR, O) + list(8, i => rect(39.5 + i * 27.7, 72, 13.8, 190, i % 2 ? RB[2] : RB[1], 'opacity=".55"')), 150, 262) + post(28) + post(258) +
+      list(26, i => { const k = i > 12 ? 1 : 0, j = i % 13; return G(18 + j * 22 + k * 8, 58 - k * 10, 1, (j % 2 ? 24 : -24) + rnd(-14, 14), A("pop", 1.1 + j * .05 + k * .3, P("M0 -34C12 -14 10 16 0 26C-10 16 -12 -14 0 -34Z", [RB[3], "#5f8f52", RB[4]][(j + k) % 3], o(2)), 0, 26)); }) +
+      hang(80, 128, G(80, 142, .67, 0, reel(GO)), 0) + hang(150, 118, G(150, 144, 1, 0, star(30)), 1) + hang(220, 132, G(220, 150, 1, 0, circ(0, 0, 17, RB[0], O) + P(poly(6, 6, 0, 3), GO) + P("M-6 -15L0 -23L6 -15Z", RB[0], O)), 2) +
+      A("pop", 2.7, chain(INK, 9, "") + chain(RB[0], 6, "") + chain(GO, 6, 'stroke-dasharray="12 12"'), 150, 180);
+  }
+  if (id === "ha") {
+    const X = i => 150 + (i - 4) * 28, flame = A("flick", -rnd(0, .4), P("M0 0C-9 -6 -7 -16 0 -26C7 -16 9 -6 0 0Z", GO, O) + P("M0 -2C-4 -6 -3 -10 0 -15C3 -10 4 -6 0 -2Z", CR));
+    return A("grow", .15, [RB[4], RB[3], RB[2], RB[1]].map((c, i) => { const r = 112 - i * 28, d = `M${150 - r} 92A${r} ${r} 0 0 0 ${150 + r} 92`; return `<path d="${d}" fill="none" ${o(17)}/><path d="${d}" fill="none" stroke="${c}" stroke-width="12"/>`; }).join("") +
+      rect(143, 70, 14, 170, RB[0], O) + P("M96 262C100 240 130 236 150 236C170 236 200 240 204 262Z", RB[0], O), 150, 262) +
+      list(9, i => { const mid = i === 4, y = mid ? 46 : 66, no = i > 4 ? 9 - i : 8 - i, lit = mid || no <= night; /* candles go in from the right; the newest is lit first */
+        const d = mid ? 1.5 : 2.2 + (night - no) * .38;
+        return A("pop", .8 + i * .05, rect(X(i) - 5.5, y, 11, 28, CR, o(2.5)), X(i), y + 28) + (lit ? G(X(i), y - 1, .95, 0, A("pop", d, A("beat", i * .13, rays(0, -13, 15, 24, 10, [GO, RB[1]], .09), 0, -13) + flame)) : ""); });
+  }
+  if (id === "va") return A("pulse", 1, rays(150, 130, 100, 150, 28, RB, .03), 150, 130) + A("pop", .9, rays(150, 130, 112, 140, 28, RB, .03), 150, 130) + G(150, 132, 2.35, 0, A("pop", .25, A("beat", 1, nest(HEART, RB, .17)))) +
+    [[40, 40, .42, -18, RB[0]], [262, 46, .5, 16, RB[0]], [36, 214, .5, 14, RB[4]], [266, 212, .42, -14, RB[3]], [150, 2, .34, 4, GO], [8, 128, .34, -10, GO], [292, 130, .34, 12, RB[1]]].map(([x, y, s, r, c], i) => G(x, y, 1, 0, A("fly", 1.2 + i * .12, A("swing", -i * .4, G(0, 0, s, r, P(HEART, c, O))), 0, 0, `--fx:${150 - x}px;--fy:${130 - y}px`))).join("");
+  if (id === "hw") {
+    const bat = (x, y, s, r, d) => G(x, y, s, r, A("in", d, A("bat", -d, `<path class="inkf" d="M0 -6L5 -14L8 -5C20 -18 38 -16 50 -4C40 -4 36 4 34 12C28 4 20 4 16 12C12 8 4 8 0 18C-4 8 -12 8 -16 12C-20 4 -28 4 -34 12C-36 4 -40 -4 -50 -4C-38 -16 -20 -18 -8 -5L-5 -14Z"/>`)));
+    const side = `<ellipse cx="-44" rx="38" ry="52" fill="${RB[0]}" ${O}/>`, mid = `<ellipse cx="-24" rx="34" ry="58" fill="${RB[1]}" ${O}/>`, flip = i => `<g transform="scale(-1 1)">${i}</g>`;
+    const eyes = c => P("M-46 -4L-28 -26L-12 -4Z", c, o(2)) + P("M46 -4L28 -26L12 -4Z", c, o(2)), mouth = P("M-46 14C-20 26 20 26 46 14C38 44 -38 44 -46 14Z", INK) + P("M-14 21H-2V31H-14ZM12 22H22V31H12Z", GO);
+    return A("rise", .2, circ(205, 62, 54, GO, O) + circ(205, 62, 40, "#eec25f")) + bat(92, 48, 1, -8, 1) + bat(222, 46, .75, 10, 1.3) + bat(48, 112, .6, 14, 1.6) +
+      A("beam", 1.9, P("M128 182L-900 -280V778Z", "#eec25f", 'opacity=".75"') + P("M172 182L1200 -280V778Z", "#eec25f", 'opacity=".75"')) +
+      G(150, 190, 1.1, 0, A("pop", .5, A("sway", 0, side + flip(side) + mid + flip(mid) + `<ellipse rx="26" ry="61" fill="${GO}" ${O}/>` + P("M-6 -58C-8 -72 -2 -80 10 -84L16 -76C8 -72 6 -66 8 -58Z", RB[3], O) + eyes(INK) + mouth + A("beam", 1.9, eyes("#ffe9a8")), 0, 60), 0, 60));
+  }
+  if (id === "xm") return falling(26, () => rnd(-20, 320), () => [0, 60, 120].map(r => `<path d="M-9 0H9" transform="rotate(${r})" stroke="${RB[4]}" stroke-width="3" stroke-linecap="round"/>`).join("")) + A("grow", .1, rect(137, 228, 26, 34, WOOD, O), 150, 262) +
+    [[232, 112, 92], [190, 90, 76], [150, 68, 62], [114, 46, 46], [82, 26, 34]].map(([y, w, h], i) => A("stack", .4 + i * .28, P(`M150 ${y - h}L${150 + w} ${y}H${150 - w}Z`, RB[4 - i], O))).join("") +
+    [[92, 220, RB[0]], [150, 214, GO], [206, 220, CR], [120, 178, GO], [180, 178, RB[0]], [150, 140, GO]].map(([x, y, c], i) => A("pop", 2.1 + i * .14, A("beat", i * .2, circ(x, y, 7, c, o(2)), x, y), x, y)).join("") + G(150, 34, 1, 0, A("pop", 1.9, A("swing", 0, star(24))));
+  return "";
+}
 /* works out what's due now and when to look again */
 function holCheck() {
-  clearTimeout(holTimer); if (!holDay()) return;
+  clearTimeout(holTimer);
+  if (!holDay()) {
+    var due = holAllowed() && !holEl && holDue(new Date()).filter(function (h) { return holSeenList().indexOf(h.key) < 0; })[0];
+    if (due) { holMark(due.key); holCard(due.id, due); } return;
+  }
   var now = new Date(), day = today(), eve = now.getMonth() === 11, mid = new Date(now.getFullYear() + 1, 0, 1).getTime(), left = mid - Date.now();
   if (eve && left <= 10000) { holTimer = setTimeout(holCheck, left + 20); if (holAllowed()) holCountdown(mid); return; }
-  if (holSeen() !== day && holAllowed() && !(eve && left < 25000)) { holSeen(day); holFireworks(); }
+  if (holSeenList().indexOf(day) < 0 && holAllowed() && !(eve && left < 25000)) { holMark(day); holFireworks(); }
   if (eve) holTimer = setTimeout(holCheck, left - 10000);
 }
 document.addEventListener("visibilitychange", function () { if (document.hidden) { if (holStop) holStop(true); } else holCheck(); });
 $("holOn").checked = holOn();
 $("holOn").addEventListener("change", function () { try { localStorage.setItem("fs-hol", $("holOn").checked ? "1" : "0"); } catch (e) {} });
-$("holPlay").addEventListener("click", holFireworks);
+$("holPick").innerHTML = '<option value="ny">New Year</option>' + HOLS.map(function (h) { return '<option value="' + h.id + '">' + h.name + "</option>"; }).join("");
+$("holPlay").addEventListener("click", function () { var v = $("holPick").value; if (v === "ny") holFireworks(); else holCard(v); });
 setTimeout(holCheck, 1400);
 </script>
 
@@ -10710,7 +10900,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v27";
+const VERSION = "cinecopia-v28";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
 const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
@@ -11298,7 +11488,11 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Look and feel
 
 - Retro cinema style; cream paper in light mode, dark brown in dark; red/orange/blue header stripe; boxed sub-tabs with a sliding pill; motion at 24 fps or smoother; works with reduced motion.
-- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and a "Play the fireworks" button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last day it played).
+- **New Year's fireworks:** a full-screen title card on the app's own paper (light or dark), in Cinecopia's style (Max's wish): flat printed shapes in the header's five colours, never glowing neon. Five-stripe ribbons rise from a rainbow stripe at the bottom and open into starbursts, striped stars, rings of dots and film reels, with little tickets fluttering down, around a big striped year. It plays for about 10 seconds the first time the app is opened on 31 December ("Goodbye 2026") and on 1 January ("Happy New Year 2027"), by the device's own clock, with the number of films in the old year's diary. If the app is open at midnight, a film-leader countdown covers the last ten seconds and the fireworks follow. A tap or key closes it (closing the countdown doesn't cancel midnight's fireworks). Silent. Reduced motion shows only the sign; Motion effects off means no show. Settings → Motion effects has a switch and "See one now", a list of every show with a Play button. On the device only, not in the backup: `fs-hol` (`"0"` = off) and `fs-hol-seen` (the last eight shows played, so each plays once).
+- **Other holidays:** twelve drawn cards (`HOLS`, `holCard`, `holDraw`: SVG with CSS movement, same paper, stripes and ink outlines as the fireworks), picked by Max on 1 January 2027. They play once a day on their dates for about 10 seconds, under the same switch and rules as the fireworks; with reduced motion the finished drawing stands still.
+    - **Jewish, Israel's dates:** Tu BiShvat (15 Shevat, blossoming tree), Purim (14 Adar, or Adar II, mask and hamantaschen), Passover (15–21 Nisan, the sea parts), Independence Day (5 Iyar, moved to the Thursday before or the Tuesday after as the law does; star, flags and blue-white bursts), Lag BaOmer (18 Iyar, bonfire), Shavuot (6 Sivan, wheat and flowers), Rosh Hashanah (1–2 Tishri, "Shana Tova" and the year, honey over an apple), Sukkot (15–21 Tishri, a sukkah builds itself), Hanukkah (8 days from 25 Kislev, one more candle each night, newest lit first). Dates come from the browser's Hebrew calendar (`Intl`, `ca-hebrew`), so no yearly list. A Jewish day starts the evening before, at 17:00 (19:00 from April to October), by the device's clock.
+    - **Universal:** Valentine's (14 February, beating striped heart), Halloween (31 October, a pumpkin whose eyes light up like projectors), Christmas (24 and 25 December, a striped tree in the snow). When two holidays fall together the Jewish one plays first and the other on the next open.
+    - Fast and memorial days (Yom Kippur, Tisha B'Av, Memorial Day) have no show on purpose.
 - Background: paper tiles on a fixed layer over a many-step gradient (peach → cream → salmon → orange light; red → brown → orange dark).
 - Hall of fame: six tickets fanned like a hand (two small fans of three where the panel is under 500 px, so every film is easy to tap), dealt in, slow sway, gold foil No. 1 with glint and twinkles. A tap on a ticket opens its film page. "Edit" lays them out in a grid (with empty slots to add films) where a tap shows a ticket's options (move, change poster, open in diary, remove); "Done" fans them again. Pointing at a ticket with a mouse opens the hand around it: the tickets on top of it slide aside and the order never changes (it used to jump in front of the others, which looked unnatural). The tickets always scroll under the pinned top bar and sub-tabs.
 
@@ -11317,7 +11511,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -11953,6 +12147,35 @@ test.describe("New Year's fireworks", () => {
     await expect(show(page)).toHaveCount(0);
     await page.locator("#holPlay").click();
     await expect(show(page)).toContainText("Goodbye2027");
+  });
+  test("each holiday falls on the right days, from the evening before", async ({ page }) => {
+    await openOn(page, "2027-02-03T10:00:00Z");
+    const due = t => page.evaluate(x => holDue(new Date(x)).map(h => h.id + (h.night || "")).join(), t);
+    for (const [time, id] of [
+      ["2027-01-22T12:00", ""], ["2027-01-22T18:00", "tu"], ["2027-02-14T09:00", "va"], ["2027-02-21T12:00", ""], ["2027-03-23T12:00", "pu"], ["2026-03-03T12:00", "pu"],
+      ["2027-04-21T18:00", ""], ["2027-04-21T20:00", "pe"], ["2027-04-28T12:00", "pe"], ["2027-04-28T20:00", ""],
+      ["2027-05-12T12:00", "at"], ["2026-04-22T12:00", "at"], ["2025-05-01T12:00", "at"], ["2025-05-03T12:00", ""], ["2024-05-13T12:00", ""], ["2024-05-14T12:00", "at"],
+      ["2027-05-25T12:00", "lg"], ["2027-06-11T12:00", "sh"], ["2027-10-03T12:00", "rh"], ["2027-10-11T12:00", ""], ["2027-10-22T12:00", "su"], ["2027-10-31T12:00", "hw"],
+      ["2027-12-24T12:00", "xm"], ["2027-12-24T18:00", "ha1,xm"], ["2027-12-25T12:00", "ha1,xm"], ["2027-12-26T18:00", "ha3"], ["2028-01-01T12:00", "ha8"], ["2028-01-01T18:00", ""],
+    ]) expect(await due(time), time).toBe(id);
+  });
+  test("a holiday's drawing plays once a day, and all twelve play from Settings", async ({ page }) => {
+    await openOn(page, "2027-12-26T19:00:00Z");
+    await expect(show(page)).toContainText("HappyHanukkahNight 3 of 8");
+    await show(page).click();
+    await expect(show(page)).toHaveCount(0);
+    await page.evaluate(() => holCheck());
+    await expect(show(page)).toHaveCount(0);
+    await page.locator("#tab-settings").click();
+    await page.locator("#secFx summary").click();
+    await expect(page.locator("#holPick option")).toHaveCount(13);
+    for (const id of ["tu", "pu", "pe", "at", "lg", "sh", "rh", "su", "ha", "va", "hw", "xm"]) {
+      await page.locator("#holPick").selectOption(id);
+      await page.locator("#holPlay").click();
+      await expect(show(page).locator("svg > *").first()).toBeAttached();
+      expect(await show(page).innerHTML()).not.toMatch(/NaN|undefined/);
+      await page.evaluate(() => holStop(true));
+    }
   });
 });
 
