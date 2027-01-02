@@ -7055,7 +7055,7 @@ function attachWatchlist(userDoc) {
     const items = d.exists && Array.isArray(d.data().items) ? d.data().items : [];
     if (first) { first = false; const have = new Set(items.map(x => x.k)), extra = localBefore.filter(x => !have.has(x.k)); if (extra.length) { saveWatchlist(items.concat(extra)); return; } }
     watchlist = items; try { localStorage.setItem(LS_WL, JSON.stringify(watchlist)); } catch (e) {}
-    renderWatchlist();
+    renderWatchlist(); dvMineChanged();
   }, () => {});
 }
 function detachWatchlist() { if (unsubWl) { unsubWl(); unsubWl = null; } wlDoc = null; }
@@ -7816,7 +7816,7 @@ function dropGoneEdits() {
     if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
 }
 function refreshAll() {
-  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); dvMineChanged(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 /* ---------- Cheap sync: read only what changed ----------
@@ -9338,6 +9338,21 @@ function dvRowSub(x, m, wd) {
   var s = !d ? "No date yet" : x.released === today() ? "Today" : d.toLocaleDateString("en-GB", { weekday: wd ? "short" : undefined, day: "numeric", month: "short", year: far ? "numeric" : undefined }).replace(",", "");
   return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : "") + '" role="img"' : "") + ">" + esc(s) + "</small>";
 }
+/* redraw a row only when something in it changed, and keep it where you had scrolled it */
+function dvRowPut(el, html) {
+  if (el.dvHtml === html) return; el.dvHtml = html;
+  var r = el.querySelector(".dvweek"), x = r ? r.scrollLeft : 0; el.innerHTML = html;
+  if (x && (r = el.querySelector(".dvweek"))) r.scrollLeft = x;
+}
+/* your films or watchlist arrived or changed (the app can open on Discover before they have loaded, and sync brings more):
+   what Discover shows as seen, rated or on your watchlist has to follow */
+var dvMineT = null;
+function dvMineChanged() {
+  clearTimeout(dvMineT); dvMineT = setTimeout(function () {
+    if ($("view-discover").hidden || dv.tab !== "find") return;
+    dvWeekPaint(); dvPopPaint(); if (dvRes.length) dvPaint(); if (dvQ.trim() && dvSQ === dvQ.trim()) dvPaintSearch();
+  }, 30);
+}
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
   if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
@@ -9347,16 +9362,16 @@ function dvPopPaint() {
       return '<button type="button" data-dvopen="' + x.id + '"' + (m ? ' class="' + (m.kind === "watch" ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(pp, m) + "<b>" + esc(x.name) + "</b>" + dvRowSub(x, m) + "</button>";
     }).join("") + "</div>"
     : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? offTxt("You're offline.", "Couldn't load TMDB's list right now.") : dvPop ? "Nothing to show." : "") + "</p>";
-  el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
+  dvRowPut(el, '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>");
 }
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
   var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, m: m, pp: dvPosterFor(x, m), wish: m && m.kind === "watch" ? 1 : 0 }; })
     .slice(0, 16); /* most popular first (TMDB's order), your watchlist films just outlined */
-  if (!list.length) { el.innerHTML = ""; return; }
-  el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
+  if (!list.length) { dvRowPut(el, ""); return; }
+  dvRowPut(el, '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
     return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.m ? ' class="' + (o.wish ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(o.pp, o.m) + "<b>" + esc(o.x.name) + "</b>" + dvRowSub(o.x, o.m, true) + "</button>";
-  }).join("") + "</div></section>";
+  }).join("") + "</div></section>");
 }
 document.addEventListener("input", function (e) {
   if (e.target.id !== "dvQ") return; dvQ = e.target.value; clearTimeout(dvQT);

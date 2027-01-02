@@ -610,6 +610,21 @@ test("Popular and Out this week show release dates, also for films that are your
   }
 });
 
+test("opening straight on Discover still marks your films, and films that sync in later", async ({ page }) => {
+  await openApp(page, DIARY);
+  await tabs(page).locator('[data-view="discover"]').click();
+  const marks = row => page.locator(row + " .dvstrip");
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await page.reload(); // opens on Discover, with Popular this week already on the device
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await expect(marks("#dvWeek")).toHaveCount(2);
+  await page.evaluate(() => { window.mine = films; films = []; refreshAll(); });
+  await expect(marks("#dvPop")).toHaveCount(0);
+  await page.evaluate(() => { films = window.mine; refreshAll(); });
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await expect(marks("#dvWeek")).toHaveCount(2);
+});
+
 /* ---------- Holiday animations ---------- */
 test.describe("New Year's fireworks", () => {
   const show = page => page.locator(".holshow");

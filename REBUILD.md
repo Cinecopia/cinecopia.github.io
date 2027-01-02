@@ -129,7 +129,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick), watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -187,7 +187,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-02 from commit 2460eab. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-02 from commit 0dc2b4b. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -7251,7 +7251,7 @@ function attachWatchlist(userDoc) {
     const items = d.exists && Array.isArray(d.data().items) ? d.data().items : [];
     if (first) { first = false; const have = new Set(items.map(x => x.k)), extra = localBefore.filter(x => !have.has(x.k)); if (extra.length) { saveWatchlist(items.concat(extra)); return; } }
     watchlist = items; try { localStorage.setItem(LS_WL, JSON.stringify(watchlist)); } catch (e) {}
-    renderWatchlist();
+    renderWatchlist(); dvMineChanged();
   }, () => {});
 }
 function detachWatchlist() { if (unsubWl) { unsubWl(); unsubWl = null; } wlDoc = null; }
@@ -8012,7 +8012,7 @@ function dropGoneEdits() {
     if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
 }
 function refreshAll() {
-  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); dvMineChanged(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 /* ---------- Cheap sync: read only what changed ----------
@@ -9534,6 +9534,21 @@ function dvRowSub(x, m, wd) {
   var s = !d ? "No date yet" : x.released === today() ? "Today" : d.toLocaleDateString("en-GB", { weekday: wd ? "short" : undefined, day: "numeric", month: "short", year: far ? "numeric" : undefined }).replace(",", "");
   return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : "") + '" role="img"' : "") + ">" + esc(s) + "</small>";
 }
+/* redraw a row only when something in it changed, and keep it where you had scrolled it */
+function dvRowPut(el, html) {
+  if (el.dvHtml === html) return; el.dvHtml = html;
+  var r = el.querySelector(".dvweek"), x = r ? r.scrollLeft : 0; el.innerHTML = html;
+  if (x && (r = el.querySelector(".dvweek"))) r.scrollLeft = x;
+}
+/* your films or watchlist arrived or changed (the app can open on Discover before they have loaded, and sync brings more):
+   what Discover shows as seen, rated or on your watchlist has to follow */
+var dvMineT = null;
+function dvMineChanged() {
+  clearTimeout(dvMineT); dvMineT = setTimeout(function () {
+    if ($("view-discover").hidden || dv.tab !== "find") return;
+    dvWeekPaint(); dvPopPaint(); if (dvRes.length) dvPaint(); if (dvQ.trim() && dvSQ === dvQ.trim()) dvPaintSearch();
+  }, 30);
+}
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
   if (dvPop) { var c0 = null; try { c0 = JSON.parse(localStorage.getItem("fs-dvpop") || "null"); } catch (e) {} if (c0 && c0.day !== today()) { dvPop = null; if (!dvPopBusy) { dvPopLoad(); return; } } } /* a new day: a new week */
@@ -9543,16 +9558,16 @@ function dvPopPaint() {
       return '<button type="button" data-dvopen="' + x.id + '"' + (m ? ' class="' + (m.kind === "watch" ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(pp, m) + "<b>" + esc(x.name) + "</b>" + dvRowSub(x, m) + "</button>";
     }).join("") + "</div>"
     : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? offTxt("You're offline.", "Couldn't load TMDB's list right now.") : dvPop ? "Nothing to show." : "") + "</p>";
-  el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
+  dvRowPut(el, '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>");
 }
 function dvWeekPaint() {
   var el = $("dvWeek"); if (!el || !dvWeek) return;
   var list = dvWeek.map(function (x) { var m = dvMine(x); return { x: x, m: m, pp: dvPosterFor(x, m), wish: m && m.kind === "watch" ? 1 : 0 }; })
     .slice(0, 16); /* most popular first (TMDB's order), your watchlist films just outlined */
-  if (!list.length) { el.innerHTML = ""; return; }
-  el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
+  if (!list.length) { dvRowPut(el, ""); return; }
+  dvRowPut(el, '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
     return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.m ? ' class="' + (o.wish ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(o.pp, o.m) + "<b>" + esc(o.x.name) + "</b>" + dvRowSub(o.x, o.m, true) + "</button>";
-  }).join("") + "</div></section>";
+  }).join("") + "</div></section>");
 }
 document.addEventListener("input", function (e) {
   if (e.target.id !== "dvQ") return; dvQ = e.target.value; clearTimeout(dvQT);
@@ -10956,7 +10971,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    Everything the app needs to open is kept on the device; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v34";
+const VERSION = "cinecopia-v35";
 /* Only the shell belongs to a version. The libraries, fonts and posters keep their names, so an update never throws them away. */
 const SHELL = `${VERSION}-shell`, ASSETS = "cinecopia-assets", POSTERS = "cinecopia-posters", KEPT = "cinecopia-kept";
 const CORE = ["./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
@@ -11597,7 +11612,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick), watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -12267,6 +12282,21 @@ test("Popular and Out this week show release dates, also for films that are your
     await expect(page.locator(row + ' [data-dvopen="705"] .dvstrip')).toHaveText("Seen");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");
   }
+});
+
+test("opening straight on Discover still marks your films, and films that sync in later", async ({ page }) => {
+  await openApp(page, DIARY);
+  await tabs(page).locator('[data-view="discover"]').click();
+  const marks = row => page.locator(row + " .dvstrip");
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await page.reload(); // opens on Discover, with Popular this week already on the device
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await expect(marks("#dvWeek")).toHaveCount(2);
+  await page.evaluate(() => { window.mine = films; films = []; refreshAll(); });
+  await expect(marks("#dvPop")).toHaveCount(0);
+  await page.evaluate(() => { films = window.mine; refreshAll(); });
+  await expect(marks("#dvPop")).toHaveCount(2);
+  await expect(marks("#dvWeek")).toHaveCount(2);
 });
 
 /* ---------- Holiday animations ---------- */

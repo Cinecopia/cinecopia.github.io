@@ -1,6 +1,6 @@
 /* Cinecopia offline support.
    Everything the app needs to open is kept on the device; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v34";
+const VERSION = "cinecopia-v35";
 /* Only the shell belongs to a version. The libraries, fonts and posters keep their names, so an update never throws them away. */
 const SHELL = `${VERSION}-shell`, ASSETS = "cinecopia-assets", POSTERS = "cinecopia-posters", KEPT = "cinecopia-kept";
 const CORE = ["./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
