@@ -2168,8 +2168,11 @@ i.dvrate.dvim b, i.dvrate.dvim .ims { color: #f5c518; }
 .dvweek img { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; border: 2px solid var(--edge); box-sizing: border-box; }
 .dvweek .wish img { outline: 3px solid var(--gold); outline-offset: -1px; }
 .dvweek b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dvweek .seen { position: relative; }
-.dvweek .seen::after { content: "✓" / ""; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--edge); box-sizing: border-box; background: var(--hit); color: #133417; font: 700 12px/1 var(--f-mono); }
+.dvrowp { position: relative; display: block; line-height: 0; }
+/* a film you've seen: your stars on a dark strip along the bottom of the poster */
+.dvstrip { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 23px; border-radius: 0 0 4px 4px; background: #2a1512; color: #f2b84b; display: grid; place-items: center; font: 500 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase;
+  --star-on: #f2b84b; --star-off: #6b4a3c; }
+.dvstrip .s5 { font-size: 17px; line-height: 1; letter-spacing: 1px; }
 .dvweek small { color: var(--muted); font: 500 11px var(--f-mono); }
 nav.tabs.botnav button.dot .ic::after { content: ""; position: absolute; top: 1px; left: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--surface); }
 .dvnchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 4px; padding: 2px; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
@@ -9324,12 +9327,16 @@ function dvPopLoad() {
   }).catch(function () { dvPopErr = true; })
     .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
+function dvRowPoster(pp, m) {
+  var seen = m && m.kind !== "watch";
+  return '<span class="dvrowp"><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy">' + (seen ? '<span class="dvstrip">' + (m.kind === "diary" && isRated(m.f) ? starsHTML(filmStars(m.f)) : "Seen") + "</span>" : "") + "</span>";
+}
 /* under a poster in the sideways rows: the release date. Whether the film is yours shows on the poster, and is read out by screen readers.
    The year is only added when the date is most of a year away, where "31 Mar" alone would mislead */
 function dvRowSub(x, m, wd) {
   var d = x.released ? dvParse(x.released) : null, far = d && Math.abs(d - dvParse(today())) > 300 * 864e5;
   var s = !d ? "No date yet" : x.released === today() ? "Today" : d.toLocaleDateString("en-GB", { weekday: wd ? "short" : undefined, day: "numeric", month: "short", year: far ? "numeric" : undefined }).replace(",", "");
-  return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : ", seen") + '" role="img"' : "") + ">" + esc(s) + "</small>";
+  return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : "") + '" role="img"' : "") + ">" + esc(s) + "</small>";
 }
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
@@ -9337,7 +9344,7 @@ function dvPopPaint() {
   var from = dvParse(dvDay(-6)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   var body = dvPop && dvPop.length ? '<div class="dvweek">' + dvPop.map(function (x) {
       var m = dvMine(x), pp = dvPosterFor(x, m);
-      return '<button type="button" data-dvopen="' + x.id + '"' + (m ? ' class="' + (m.kind === "watch" ? "wish" : "seen") + '"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b>" + dvRowSub(x, m) + "</button>";
+      return '<button type="button" data-dvopen="' + x.id + '"' + (m ? ' class="' + (m.kind === "watch" ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(pp, m) + "<b>" + esc(x.name) + "</b>" + dvRowSub(x, m) + "</button>";
     }).join("") + "</div>"
     : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? offTxt("You're offline.", "Couldn't load TMDB's list right now.") : dvPop ? "Nothing to show." : "") + "</p>";
   el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
@@ -9348,7 +9355,7 @@ function dvWeekPaint() {
     .slice(0, 16); /* most popular first (TMDB's order), your watchlist films just outlined */
   if (!list.length) { el.innerHTML = ""; return; }
   el.innerHTML = '<section class="dvsec"><h3>Out this week</h3><div class="dvweek">' + list.map(function (o) {
-    return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.m ? ' class="' + (o.wish ? "wish" : "seen") + '"' : "") + '><img src="' + IMG + "w185" + esc(o.pp) + '" alt="" loading="lazy"><b>' + esc(o.x.name) + "</b>" + dvRowSub(o.x, o.m, true) + "</button>";
+    return '<button type="button" data-dvopen="' + o.x.id + '"' + (o.m ? ' class="' + (o.wish ? "wish" : "seen") + '"' : "") + ">" + dvRowPoster(o.pp, o.m) + "<b>" + esc(o.x.name) + "</b>" + dvRowSub(o.x, o.m, true) + "</button>";
   }).join("") + "</div></section>";
 }
 document.addEventListener("input", function (e) {
@@ -10371,7 +10378,7 @@ var HELP = {
     year: ["Taste · Your year", "<p>Your year in films: how many, your best, your busiest months, and a recap you can share.</p>"]
   },
   discover: {
-    find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Popular this week</b>: the most-watched films of the last 7 days, refreshed every day.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>In both rows a green tick marks films you've seen and a gold outline marks your watchlist.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
+    find: ["Discover · Find", "<p>Look for films beyond your diary.</p><ul><li><b>Search</b> any film by name.</li><li><b>Your watchlist</b> alerts: films out today, this week, or with a new date.</li><li><b>Popular this week</b>: the most-watched films of the last 7 days, refreshed every day.</li><li><b>Out this week</b>: new releases, most popular first.</li><li>In both rows a film you've seen has your stars on its poster and a gold outline marks your watchlist.</li><li>Pick a date range, genre, language or minimum Letterboxd rating, and sort by release date, popularity or rating.</li><li>Scores: <b>LB</b> Letterboxd (out of 5), <b>RT</b> Rotten Tomatoes, <b>IMDb</b> (out of 10). Tap one to open that site. Films not out yet show none.</li></ul>"],
     fy: ["Discover · For you", "<p>Picks from your diary: films like your favourites, by directors and actors you rate highly, in the genres you love.</p><ul><li><b>Top picks</b> are well known (200k+ Letterboxd ratings); <b>Hidden gems</b> are lesser known.</li><li><b>Not for me</b> hides a film and teaches the picks.</li></ul>"],
     wl: ["Discover · Watchlist", "<p>Films you want to see.</p><ul><li>Add films with the search box, from any film page, or from your Letterboxd import.</li><li>Sort by date added, release date, length, Letterboxd score or title; the arrow button reverses the order.</li><li>The top line shows its total length and when you'd finish it at your pace.</li><li><b>Spin the wheel</b> picks one for tonight: set a mood, who you're watching with, and the same filters as your watchlist.</li><li><b>Watched it</b> takes the film to the Rate tab.</li></ul>"],
     tr: ["Discover · Trailers", "<p>The latest trailers for the most popular films coming out in the next year. Tap one to play it right here.</p><ul><li>The clock on top says when the list was last updated, and how many trailers are new since the check before. Those have a <b>New</b> tag. It checks again when you open this tab and 6 hours have passed.</li><li>Order them by popularity, by the newest trailer, or by what's out soonest.</li><li>Tap a title for the film's page, or <b>+ Watchlist</b> to save it.</li></ul>"],

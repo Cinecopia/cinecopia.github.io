@@ -587,12 +587,12 @@ test("Popular and Out this week show release dates, also for films that are your
   await page.clock.install({ time: new Date("2026-06-10T12:00:00Z") });
   const headers = { "access-control-allow-origin": "*" };
   const film = (id, title, release_date) => ({ id, title, release_date, original_language: "en", popularity: 999 - id, genre_ids: [18], poster_path: "/p" + id + ".jpg" });
-  const films = [film(701, "Festival First", "2026-02-01"), film(702, "Mine Already", "2026-06-12"), film(703, "Long Ago", "1999-03-31"), film(704, "Saved One", "2026-06-13")];
-  const real = { 701: "2026-06-11", 702: "2026-06-12", 703: "1999-03-31", 704: "2026-06-13" };
+  const films = [film(701, "Festival First", "2026-02-01"), film(702, "Mine Already", "2026-06-12"), film(703, "Long Ago", "1999-03-31"), film(704, "Saved One", "2026-06-13"), film(705, "Just Watched", "2026-06-14")];
+  const real = { 701: "2026-06-11", 702: "2026-06-12", 703: "1999-03-31", 704: "2026-06-13", 705: "2026-06-14" };
   await page.route(/\/3\/(discover\/movie|trending\/movie\/week)/, r => r.fulfill({ status: 200, headers, json: { results: films, total_pages: 1 } }));
   await page.route(/\/3\/movie\/70\d\/release_dates/, r => r.fulfill({ status: 200, headers, json: { results: [{ iso_3166_1: "US", release_dates: [{ type: 3, release_date: real[r.request().url().match(/movie\/(\d+)/)[1]] + "T00:00:00.000Z", note: "" }] }] } }));
   await openApp(page);
-  await page.evaluate(() => { const was = dvMine; dvMine = x => x.id === 702 ? { kind: "diary", f: { name: x.name } } : x.id === 704 ? { kind: "watch", it: { name: x.name } } : was(x); });
+  await page.evaluate(() => { const was = dvMine; dvMine = x => x.id === 702 ? { kind: "diary", f: { title: x.name, stars: 3.5, depth: "gut" } } : x.id === 705 ? { kind: "diary", f: { title: x.name, depth: "watched" } } : x.id === 704 ? { kind: "watch", it: { name: x.name } } : was(x); });
   await tabs(page).locator('[data-view="discover"]').click();
   const sub = (row, id) => page.locator(`${row} [data-dvopen="${id}"] small`);
   await expect(sub("#dvPop", 701)).toHaveText(["11 Jun"]);
@@ -602,7 +602,10 @@ test("Popular and Out this week show release dates, also for films that are your
   await expect(sub("#dvWeek", 702)).toHaveText(["Fri 12 Jun"]);
   await expect(sub("#dvWeek", 704)).toHaveText(["Sat 13 Jun"]);
   for (const row of ["#dvPop", "#dvWeek"]) {
-    await expect(page.locator(row + " .seen")).toHaveAttribute("data-dvopen", "702");
+    await expect(page.locator(row + " .seen")).toHaveCount(2);
+    await expect(page.locator(row + " .dvstrip")).toHaveCount(2);
+    await expect(page.locator(row + ' [data-dvopen="702"] .dvstrip .s5')).toHaveAttribute("aria-label", "3.5 out of 5 stars");
+    await expect(page.locator(row + ' [data-dvopen="705"] .dvstrip')).toHaveText("Seen");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");
   }
 });
