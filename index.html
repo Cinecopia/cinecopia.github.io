@@ -4168,7 +4168,7 @@ function breakdownText() {
   const en = S.groups.map((g, gi) => ((F.elNotes || [])[gi] || "").trim() ? `${g.name.includes("It") ? "“It” factor" : g.name}: ${F.elNotes[gi].trim()}` : "").filter(Boolean);
   return `${t ? t + " — " : ""}${num(emoFinal(F, toStars(total).rounded))}★ out of 5 · ${S.name}${emoOn() && emoOk(F.emo) ? " · " + emoWord(F.emo, F.feel) : ""}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
 }
-function setStatus(m) { $("status").textContent = m; }
+function setStatus(m, saved) { $("status").textContent = m + (saved && cloud && navigator.onLine === false ? " It syncs when you're back online." : ""); }
 $("copy").addEventListener("click", () => {
   const text = breakdownText(), box = $("copybox");
   const fallback = () => { box.value = text; box.hidden = false; box.select(); setStatus("Select and copy the text below."); };
@@ -4287,7 +4287,7 @@ async function saveEntry(light) {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     if (guess) guessAdd({ [ref.id]: guess.stars });
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
-    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
+    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`, true);
     if (body.duo) { if (body.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== body.duo.inv)); frCache = {}; setTimeout(refreshDuo, 800); }
     // a ticket prints for a new film, and whenever an entry is properly scored for the first time:
     // an import becomes yours, or a heart / "watched" / gut call moves up a level (watched < gut < full)
@@ -4940,7 +4940,6 @@ function palPump() {
 const toHex = (r, g, b) => "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
 function palExtract(path) {
   return new Promise(res => {
-    if (navigator.onLine === false) return res(null);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { try {
       const W = 24, H = 36, c = document.createElement("canvas"); if (!im.naturalWidth) return res(null); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
@@ -4978,7 +4977,6 @@ const HT = new Map(); // path -> data URL, or a promise while it's being made
 function halftone(path) {
   if (HT.has(path)) return Promise.resolve(HT.get(path));
   const pr = new Promise(res => {
-    if (navigator.onLine === false) return res(null);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { try {
       const CW = 30, CH = 45, cell = 7, sc = document.createElement("canvas"); sc.width = CW; sc.height = CH; const sg = sc.getContext("2d", { willReadFrequently: true }); sg.drawImage(im, 0, 0, CW, CH);
@@ -6896,8 +6894,7 @@ async function bulkFilms(sets, dels, onProgress) {
     for (let i = 0; i < n; i += 400) {
       const b = fbDb.batch();
       ops.slice(i, i + 400).forEach(o => { const ref = cloud.col.doc(o.id); if (o.t === "s") { const { id: _d, ...data } = clean(o.body); b.set(ref, stamp(data)); } else b.delete(ref); });
-      // offline, the batch is queued on this device and syncs later; don't wait for the server
-      const c = b.commit(); if (navigator.onLine !== false) await c; else c.catch(() => {});
+      await sent(b.commit(), cloud.col.doc(ops[i].id), 15000); // offline, the batch is queued on this device and syncs later
       if (onProgress) onProgress(Math.min(i + 400, n), n);
     }
     noteRestored(sets.map(x => x.id)); noteDeleted(dels);
@@ -6907,7 +6904,7 @@ async function bulkFilms(sets, dels, onProgress) {
   ops.forEach(o => { if (o.t === "s") map.set(o.id, { ...o.body, id: o.id }); else map.delete(o.id); });
   const prev = films; films = [...map.values()];
   try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
-  if (onProgress) onProgress(n, n); refreshAll();
+  noteUnsent(sets.map(x => x.id), dels); if (onProgress) onProgress(n, n); refreshAll();
 }
 
 /* ---------- Undo Letterboxd import ---------- */
@@ -7176,7 +7173,7 @@ async function wlSearchTmdb(t) {
       box.appendChild(b);
     });
     box.hidden = false;
-  } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = "Couldn't reach TMDB. Check your connection."; box.appendChild(m); box.hidden = false; }
+  } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = offTxt("You're offline. Searching for films needs the internet.", "Couldn't reach TMDB. Check your connection."); box.appendChild(m); box.hidden = false; }
 }
 $("wlSearch").addEventListener("input", () => { wlPage = 0; renderWatchlist(); });
 /* sort direction per sort: each starts the natural way (newest, shortest, highest score, A–Z) and remembers your flip */
@@ -7814,7 +7811,7 @@ function dropGoneEdits() {
     if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
 }
 function refreshAll() {
-  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 /* ---------- Cheap sync: read only what changed ----------
@@ -7841,24 +7838,48 @@ function noteRestored(ids) {
   const back = ids.filter(id => syncDels.includes(id));
   if (cloud && cloud.syncDoc && back.length) cloud.syncDoc.set({ dels: firebase.firestore.FieldValue.arrayRemove(...back) }, { merge: true }).catch(() => {});
 }
+/* A write is safe once Firebase has it on this device; its promise only settles when the server answers, which offline is never.
+   So wait for the server briefly (to hear a refusal), then for the device's copy. A later refusal is still shown. */
+async function sent(p, ref, ms) {
+  let done = false;
+  const acked = p.then(() => {}, e => { if (!done) throw e; flashToast("Your account refused a change, so it was undone. Try it again."); });
+  const kept = (async () => { if (navigator.onLine !== false) await new Promise(r => setTimeout(r, ms || 2500)); try { await ref.get({ source: "cache" }); } catch (e) {} })();
+  await Promise.race([acked, kept]); done = true;
+}
+/* If sync couldn't start (its library was missing), changes to a signed-in diary stay in this browser. Note which, so they reach the account later. */
+const LS_UNSENT = "fs-unsent";
+function noteUnsent(sets, dels) {
+  try {
+    const k = Object.keys(localStorage).find(x => x.startsWith("fs-sync-") && !x.startsWith("fs-sync-fr-")); if (!k) return; // never signed in here
+    const u = syncGet(LS_UNSENT), uid = k.slice(8), cur = u.uid === uid ? u : { uid, set: [], del: [] }, gone = new Set(dels);
+    syncSet(LS_UNSENT, { uid, set: [...new Set(cur.set.concat(sets))].filter(i => !gone.has(i)), del: [...new Set(cur.del.concat(dels))].filter(i => !sets.includes(i)) });
+  } catch (e) {}
+}
+async function sendUnsent(uid, before, now) {
+  const u = syncGet(LS_UNSENT); if (u.uid !== uid) return;
+  const old = new Map(before.map(f => [f.id, f])), cur = new Map(now.map(f => [f.id, f]));
+  const sets = (u.set || []).map(i => old.get(i)).filter(f => f && cur.has(f.id) && (f.updatedAt || 0) > (cur.get(f.id).updatedAt || 0)).map(f => ({ id: f.id, body: f }));
+  await bulkFilms(sets, (u.del || []).filter(i => cur.has(i) && !old.has(i))); // films new to the account are uploaded by attachCloud
+  try { localStorage.removeItem(LS_UNSENT); } catch (e) {}
+}
 filmsCol = {
   doc(id) {
     id = id || newId();
     return {
       id,
       async set(body) {
-        if (cloud) { const { id: _drop, ...data } = clean(body); noteRestored([id]); await cloud.col.doc(id).set(stamp(data)); return; }
+        if (cloud) { const { id: _drop, ...data } = clean(body); noteRestored([id]); const ref = cloud.col.doc(id); await sent(ref.set(stamp(data)), ref); return; }
         const rec = { ...body, id }; const i = films.findIndex(f => f.id === id);
         const next = films.slice(); if (i >= 0) next[i] = rec; else next.push(rec);
         const prev = films; films = next;
         try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
-        refreshAll();
+        noteUnsent([id], []); refreshAll();
       },
       async delete(opts) {
         const rec = films.find(f => f.id === id);
         if (rec && !(opts && opts.forever)) await trashAdd(rec);
-        if (cloud) { await cloud.col.doc(id).delete(); noteDeleted([id]); return; }
-        films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} refreshAll();
+        if (cloud) { const ref = cloud.col.doc(id); await sent(ref.delete(), ref); noteDeleted([id]); return; }
+        films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} noteUnsent([], [id]); refreshAll();
       }
     };
   }
@@ -7915,17 +7936,14 @@ async function startSync() {
   const cfg = getFbConfig(); renderSyncUI(null);
   if (!cfg) return;
   try {
-    if (!window.firebase) {
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js`);
-    }
+    for (const [n, has] of [["app", () => window.firebase], ["auth", () => firebase.auth], ["firestore", () => firebase.firestore]])
+      if (!has()) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}-compat.js`);
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); renderFriends(); });
-  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
+  } catch (e) { syncMsg(navigator.onLine === false ? "You're offline. Your diary works on this device; sync starts when you're back online." : "Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
 }
 /* ---------- Friends ---------- */
 const friendOfSent = new Set(); let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
@@ -7967,7 +7985,7 @@ function attachFriends(user) {
   if (inviteFromUrl && inviteFromUrl !== user.uid) addFriend(inviteFromUrl).then(ok => { try { sessionStorage.removeItem("fs-invite"); } catch (e) {} if (ok) { showView("friends"); openFriend(inviteFromUrl); } });
 }
 function detachFriends() { if (unsubFriendOf) { unsubFriendOf(); unsubFriendOf = null; } if (unsubFriends) { unsubFriends(); unsubFriends = null; } friendsDoc = null; friends = []; frSel = null; frCache = {}; myProfile = null; }
-const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : "Couldn't reach the database. Check your connection.";
+const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : offTxt("You're offline. This part needs the internet.", "Couldn't reach the database. Check your connection.");
 async function addFriend(code) {
   code = String(code || "").trim(); const msg = $("frAddMsg");
   if (!cloud) { msg.textContent = "Sign in first."; return false; }
@@ -7990,7 +8008,8 @@ async function saveProfile(patch, quiet) {
   if (!cloud) return;
   myProfile = { ...(myProfile || {}), ...patch };
   if (quiet) { try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); } catch (e) {} return; }
-  try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
+  const ref = fbDb.collection("profiles").doc(cloud.uid);
+  try { await sent(ref.set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }), ref); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
   catch (e) { $("frMsg").textContent = frErr(e); }
 }
 // a friend's diary: cached on this device, topped up with what changed; fully re-read once a day or when their fingerprint disagrees
@@ -8037,7 +8056,7 @@ $("frBack").addEventListener("click", closeFriend);
 function renderFriendList() {
   const list = $("frList"); list.replaceChildren();
   if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted";
-    p.textContent = friendsErr ? `Couldn't load your friends on this device (${friendsErr}). Trying again in a few seconds; reloading the page also helps.` : "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
+    p.textContent = friendsErr ? offTxt("You're offline. Your friends show up when you're back online.", `Couldn't load your friends on this device (${friendsErr}). Trying again in a few seconds; reloading the page also helps.`) : "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
   const sorted = friends.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   const PER = 10; frListPage = clampPage(frListPage, sorted.length, PER);
   sorted.slice(frListPage * PER, frListPage * PER + PER).forEach(f => {
@@ -8096,9 +8115,10 @@ async function renderFriendView() {
   const head = panel(fr.name || "Friend");
   const rm = document.createElement("button"); rm.type = "button"; rm.className = "frx"; rm.textContent = "Remove friend";
   rm.addEventListener("click", async () => { if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to remove"; return; }
-    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }); } catch (e) {}
-    try { await fbDb.collection("users").doc(cloud.uid).collection("friendOf").doc(uid).delete(); } catch (e) {}
-    try { await fbDb.collection("users").doc(uid).collection("friendOf").doc(cloud.uid).delete(); } catch (e) {}
+    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await sent(friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }), friendsDoc); } catch (e) {}
+    const mine = fbDb.collection("users").doc(cloud.uid).collection("friendOf").doc(uid), theirs = fbDb.collection("users").doc(uid).collection("friendOf").doc(cloud.uid);
+    try { await sent(mine.delete(), mine); } catch (e) {}
+    try { await sent(theirs.delete(), theirs); } catch (e) {}
     closeFriend(); });
   if (data.err) { const p = document.createElement("p"); p.textContent = data.err; head.append(p, rm); return; }
   const { theirs, mine, keyOf, keyLoose } = statsAll, both = statsAll.both;
@@ -8289,6 +8309,7 @@ function attachCloud(user) {
       // Upload films that only existed on this device before signing in.
       const cloudIds = new Set(films.map(f => f.id));
       const missing = localBefore.filter(f => !cloudIds.has(f.id));
+      sendUnsent(user.uid, localBefore, films).catch(() => {});
       if (missing.length) {
         try {
           for (let i = 0; i < missing.length; i += 400) {
@@ -8354,9 +8375,10 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS, "fs-mdb-key"];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_UNSENT, LS_GUESS, "fs-mdb-key"];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
+  tellSw({ type: "forget" }); // the posters of your films
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
   location.reload();
 });
@@ -8388,7 +8410,7 @@ const trashCut = () => Date.now() - TRASH_DAYS * 86400000;
 function saveTrashLocal() { trashLocal = trashLocal.filter(t => (t.deletedAt || 0) >= trashCut()); try { localStorage.setItem(LS_TRASH, JSON.stringify(trashLocal)); } catch (e) {} }
 async function trashAdd(rec) {
   const item = { ...clean(rec), deletedAt: Date.now() };
-  if (cloud) { const { id, ...data } = item; try { await cloud.trash.doc(id).set(data); return; } catch (e) {} }
+  if (cloud) { const { id, ...data } = item; const ref = cloud.trash.doc(id); try { await sent(ref.set(data), ref); return; } catch (e) {} }
   trashLocal = trashLocal.filter(t => t.id !== item.id).concat(item); saveTrashLocal(); renderTrash();
 }
 function attachTrash(userDoc) {
@@ -8403,7 +8425,7 @@ function attachTrash(userDoc) {
 function detachTrash() { if (unsubTrash) { unsubTrash(); unsubTrash = null; } trashCloud = []; renderTrash(); }
 const trashAll = () => { const ids = new Set(trashCloud.map(t => t.id)); return trashCloud.concat(trashLocal.filter(t => !ids.has(t.id))).sort((a, b) => b.deletedAt - a.deletedAt); };
 async function trashDrop(id) {
-  if (cloud && trashCloud.some(t => t.id === id)) { try { await cloud.trash.doc(id).delete(); } catch (e) {} }
+  if (cloud && trashCloud.some(t => t.id === id)) { const ref = cloud.trash.doc(id); try { await sent(ref.delete(), ref); } catch (e) {} }
   trashLocal = trashLocal.filter(t => t.id !== id); saveTrashLocal(); renderTrash();
 }
 async function trashRestore(t) {
@@ -8732,7 +8754,7 @@ async function openPicker(id, onPick, subtitle, current) {
       grid.appendChild(b);
     }
   } catch (err) {
-    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
+    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : offTxt("You're offline. Other posters need the internet.", "Couldn't load posters. Check your connection."); grid.appendChild(m);
   }
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
@@ -8766,7 +8788,7 @@ $("pkRefilm").addEventListener("click", () => {
   const run = async () => {
     const q = inp.value.trim(), my = ++seq; res.replaceChildren(); if (q.length < 2) return;
     const m = document.createElement("div"); m.className = "pk-msg"; m.innerHTML = REEL + "Searching…"; res.appendChild(m);
-    let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = "Couldn't search TMDB right now."; return; }
+    let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = offTxt("You're offline. Searching for films needs the internet.", "Couldn't search TMDB right now."); return; }
     if (my !== seq) return; res.replaceChildren();
     const list = (d.results || []).slice(0, 12); if (!list.length) { m.textContent = "No films found."; res.appendChild(m); return; }
     list.forEach(r => {
@@ -8796,6 +8818,7 @@ $("title").addEventListener("input", () => { $("posterClear").hidden = !(cleanPo
 
 let sTimer = null, sSeq = 0;
 function hideSuggest() { const b = $("suggest"); b.hidden = true; b.replaceChildren(); }
+const offTxt = (off, on) => navigator.onLine === false ? off : on;
 function parseTitle(t) { const m = t.match(/^(.*?)\s*\((\d{4})\)\s*$/); return m ? { q: m[1], year: m[2] } : { q: t, year: null }; }
 $("title").addEventListener("input", () => {
   clearTimeout(sTimer);
@@ -8845,7 +8868,7 @@ async function searchTitle(t) {
   } catch (err) {
     if (seq !== sSeq) return;
     box.replaceChildren(); const m = document.createElement("div"); m.className = "msg";
-    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't reach TMDB. Check your connection.";
+    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : offTxt("You're offline, so there's no film search. Type the title and year, like Heat (1995), and carry on; the poster arrives when you're back online.", "Couldn't reach TMDB. Check your connection.");
     box.appendChild(m); box.hidden = false;
   }
 }
@@ -8865,7 +8888,18 @@ function paintOnline() {
   pill.title = off ? (n ? `You're offline. ${n} change${n === 1 ? "" : "s"} saved on this device will sync when you're back online.` : "You're offline. Changes save on this device and sync when you're back online.") : n ? "Sending your changes to the cloud." : "All changes are synced.";
   pill.classList.toggle("show", !off && (!!n || ok)); pill.classList.toggle("ok", ok); pill.setAttribute("aria-label", pill.title);
 }
-window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
+/* Your own films' posters (diary, watchlist, Hall of fame) are kept on the device, also those you haven't scrolled past yet */
+function tellSw(m) { try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage(m); return !!c; } catch (e) { return false; } }
+let keepT = null, keepSig = "";
+function keepPosters(ms) {
+  clearTimeout(keepT); keepT = setTimeout(() => {
+    if (navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
+    const fi = favInfo(), ps = films.map(f => posterOf(f)).concat(watchlist.map(it => cleanPoster(it.poster) || cleanPoster({ path: (wlMeta(it) || {}).p })), favorites().map(k => cleanPoster({ path: (fi[k] || {}).p })));
+    const urls = [...new Set(ps.filter(Boolean).map(p => IMG + "w185" + p.path))], sig = urls.join();
+    if (urls.length && sig !== keepSig && tellSw({ type: "posters", urls })) keepSig = sig;
+  }, ms || 6000);
+}
+window.addEventListener("online", () => { paintOnline(); ensureMeta(); keepPosters(); if (!fbDb) startSync(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
 var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.2";
@@ -9291,7 +9325,7 @@ function dvPopPaint() {
       var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
       return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
     }).join("") + "</div>"
-    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? "Couldn't load TMDB's list right now." : dvPop ? "Nothing to show." : "") + "</p>";
+    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? offTxt("You're offline.", "Couldn't load TMDB's list right now.") : dvPop ? "Nothing to show." : "") + "</p>";
   el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
 }
 function dvWeekPaint() {
@@ -9746,7 +9780,7 @@ function dvFyPaint() {
   var gems = dv.fyt === "gems", list = (gems ? dvFy.gems || [] : dvFy.list).filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
   el.innerHTML = '<div class="switch dvfyt" role="group" aria-label="Which picks"><button type="button" data-fyt="top" aria-pressed="' + !gems + '">Top picks</button><button type="button" data-fyt="gems" aria-pressed="' + gems + '">Hidden gems</button></div>' +
     '<div class="dvfyhead"><span>' + (gems ? "Lesser-known (under 200k Letterboxd ratings)" : "Well-known (200k+ Letterboxd ratings)") + ", from " + dvFy.n + (dvFy.n === 1 ? " favourite" : " favourites") + ' and your taste</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
-    (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">Nothing new to suggest right now. Try Shuffle.</div>');
+    (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">' + offTxt("You're offline. New suggestions need the internet.", "Nothing new to suggest right now. Try Shuffle.") + '</div>');
   dvFyShown = list; setTimeout(dvLbFill, 0);
 }
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
@@ -9880,7 +9914,7 @@ function renderDvTr(force) {
       out.sort(function (a, b) { return b.pop - a.pop; });
       dvTr = out; dvTrAt = Date.now(); try { localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: dvTrAt, items: out })); } catch (e) {}
     });
-  }).catch(function () { dvTrFail = true; if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">Couldn\'t load trailers. <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
+  }).catch(function () { dvTrFail = true; if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">' + offTxt("You're offline.", "Couldn't load trailers.") + ' <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
     .then(function () { dvTrBusy = false; if (dvTr && !$("dvTr").hidden) dvTrPaint(); });
 }
 /* the line on top: checking now, or when the list was last updated and how many trailers are new */
@@ -9924,7 +9958,7 @@ function tpOpenPerson(pid, push) {
   if (tpPCache[pid]) return tpPersonPaint(tpPCache[pid]);
   tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>'; var card = tpCard;
   tmdb("/person/" + pid, { append_to_response: "movie_credits,external_ids" }).then(function (p) { tpPCache[pid] = p; if (card.isConnected && card === tpCard) tpPersonPaint(p); })
-    .catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this person right now.</div>'; });
+    .catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">' + offTxt("You're offline. Pages about people need the internet.", "Couldn't load this person right now.") + '</div>'; });
 }
 /* open a person's page from just their name (Taste lists): the best-known match in the right line of work */
 function tpOpenPersonByName(name, dept) {
@@ -9932,7 +9966,7 @@ function tpOpenPersonByName(name, dept) {
     var rs = (j.results || []).filter(function (r) { return looseName(r.name) === looseName(name); }); if (!rs.length) rs = j.results || [];
     var r = rs.filter(function (x) { return x.known_for_department === dept; }).sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); })[0] || rs[0];
     if (r) tpOpenPerson(r.id, false); else flashToast("Couldn't find " + name + " on TMDB");
-  }).catch(function () { flashToast("Couldn't reach TMDB"); });
+  }).catch(function () { flashToast(offTxt("You're offline. Film pages need the internet.", "Couldn't reach TMDB")); });
 }
 /* one film in a person's list or a series: poster, your stars (or Watchlist) on it, title and year. `here` = the film whose page is open */
 function tpTile(r, m, here) {
@@ -9995,7 +10029,7 @@ function tpOpen(id, push) {
   var card = tpCard;
   tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
     tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
-  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
+  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">' + offTxt("You're offline. Film pages need the internet.", "Couldn't load this film right now.") + '</div>'; });
 }
 /* the sheet that film and people pages share */
 function tpSheet() {
@@ -10014,7 +10048,7 @@ async function tpOpenFor(name, year, id) {
   try {
     var d = await tmdb("/search/movie", { query: name, include_adult: "false", primary_release_year: year || undefined }), r = d.results && d.results[0];
     if (r) tpOpen(r.id, false); else flashToast("Couldn't find “" + name + "” on TMDB");
-  } catch (e) { flashToast("Couldn't reach TMDB"); }
+  } catch (e) { flashToast(offTxt("You're offline. Film pages need the internet.", "Couldn't reach TMDB")); }
 }
 function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""); tpWantSim = !!sim; tpOpenFor(t.q, t.year, pp && pp.tmdbId); }
 /* the date the film page shows is worked out exactly as on the Find cards (dvOfficial), not TMDB's main date, which can be a festival premiere */

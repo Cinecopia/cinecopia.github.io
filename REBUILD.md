@@ -53,7 +53,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | File | Role |
 | --- | --- |
 | `index.html` | Every screen, style and script |
-| `sw.js` | Offline cache: the app shell (network first) and up to 250 posters; bump its version when cached files change |
+| `sw.js` | Offline copies: the page and its files, Firebase's library, the fonts and posters (see Offline); bump its version when cached files change |
 | `manifest.webmanifest` + icons | Install as an app on phones and computers |
 | `paper-light.png`, `paper-dark.png` | The paper texture behind every tab (made by `tools/make-paper.py`) |
 | `firestore.rules.txt` | The database rules to paste into Firebase |
@@ -79,6 +79,16 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 **Cheap sync:** each device reads its own Firestore cache first and asks the server only for films changed since its last sync (`where("syncAt", ">", last)`), with a full check once a day. Every film write goes through `stamp()`, which sets `syncAt` to the server time. Deletions are logged in `meta/sync` so other devices remove them.
 
 **On the device:** localStorage keys start with `fs-` (films, film details from TMDB in `fs-tmdb-meta`, watchlist, drafts, caches for Discover, trailers and scores). Clearing site data only removes copies; signing in fetches them again.
+
+## Offline
+
+Everything that is yours works with no connection: opening the app, the diary, Taste, the watchlist and the wheel, lists, rating, editing and deleting. Changes wait on the device and sync by themselves. Film search, film pages, the rest of Discover and a friend's diary not opened before need the internet, and say so.
+
+- **Opening:** `sw.js` saves the page, icons, paper, Firebase's three files and the Latin fonts when it installs (it reads the Firebase version and the font address from `index.html`). If the page can't be saved, the old version stays. The page is asked from the network first; after 4 seconds without an answer, or on a server error, the saved copy opens and the new one is kept for next time.
+- **Caches:** only `cinecopia-vNN-shell` belongs to a version. `cinecopia-assets` (library, fonts), `cinecopia-kept` (your films' posters) and `cinecopia-posters` (the last 400 met while browsing) survive updates.
+- **Posters:** the page sends the list for the diary, watchlist and Hall of fame (`keepPosters`, size w185) and the service worker fetches the missing ones in the background; not with the phone's data saver on. Another saved size stands in for a missing one. They are fetched readable (CORS), so stub halftones and palettes work offline, and browsers don't count each as several MB. Signing out deletes them.
+- **Saving while signed in:** Firestore's write promise settles only when the server answers, so nothing may simply `await` it. Use `sent(promise, ref)`: it waits 2.5 seconds for the server (not at all offline), then for the copy on the device. A refusal after that shows a message.
+- **If Firebase's library is missing:** changes stay in `fs-films`, and `fs-unsent` notes the changed and deleted ids with the account's id. They are sent at the next sign-in check, which also runs when the connection returns; an edit is sent only if it is newer than the account's copy.
 
 ## Features and the decisions behind them
 
@@ -168,7 +178,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; the full i text in the reveal; and the app offline (`tests/offline.spec.js`: the real service worker and the real Firebase library from npm, the same version as `FB_VER`, with every request cut off). `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -177,7 +187,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-01 from commit bf2aaa3. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-02 from commit 661a449. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -4354,7 +4364,7 @@ function breakdownText() {
   const en = S.groups.map((g, gi) => ((F.elNotes || [])[gi] || "").trim() ? `${g.name.includes("It") ? "“It” factor" : g.name}: ${F.elNotes[gi].trim()}` : "").filter(Boolean);
   return `${t ? t + " — " : ""}${num(emoFinal(F, toStars(total).rounded))}★ out of 5 · ${S.name}${emoOn() && emoOk(F.emo) ? " · " + emoWord(F.emo, F.feel) : ""}\n${parts.join(" · ")}${note ? "\n" + note : ""}${en.length ? "\n\n" + en.join("\n") : ""}`;
 }
-function setStatus(m) { $("status").textContent = m; }
+function setStatus(m, saved) { $("status").textContent = m + (saved && cloud && navigator.onLine === false ? " It syncs when you're back online." : ""); }
 $("copy").addEventListener("click", () => {
   const text = breakdownText(), box = $("copybox");
   const fallback = () => { box.value = text; box.hidden = false; box.select(); setStatus("Select and copy the text below."); };
@@ -4473,7 +4483,7 @@ async function saveEntry(light) {
     const ref = F.editingId ? filmsCol.doc(F.editingId) : filmsCol.doc(); await ref.set(body);
     if (guess) guessAdd({ [ref.id]: guess.stars });
     const wasEdit = !!F.editingId, sk = F.shelfKey, wk = F.wlKey, rw = !!F.rewatchOf; dropParked(F.filmKey); dropParked(filmKeyOf(title)); clearForm(); dropFromShelf(title, sk); dropFromWatchlist(title, wk);
-    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`);
+    setStatus(wasEdit ? `Updated “${title}”.` : rw ? `Saved your rewatch of “${title}”.` : light ? `Logged “${title}”.` : `Saved “${title}” to your diary.`, true);
     if (body.duo) { if (body.duo.inv) duoSetInvites(duoInvites().filter(v => v.id !== body.duo.inv)); frCache = {}; setTimeout(refreshDuo, 800); }
     // a ticket prints for a new film, and whenever an entry is properly scored for the first time:
     // an import becomes yours, or a heart / "watched" / gut call moves up a level (watched < gut < full)
@@ -5126,7 +5136,6 @@ function palPump() {
 const toHex = (r, g, b) => "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
 function palExtract(path) {
   return new Promise(res => {
-    if (navigator.onLine === false) return res(null);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { try {
       const W = 24, H = 36, c = document.createElement("canvas"); if (!im.naturalWidth) return res(null); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
@@ -5164,7 +5173,6 @@ const HT = new Map(); // path -> data URL, or a promise while it's being made
 function halftone(path) {
   if (HT.has(path)) return Promise.resolve(HT.get(path));
   const pr = new Promise(res => {
-    if (navigator.onLine === false) return res(null);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { try {
       const CW = 30, CH = 45, cell = 7, sc = document.createElement("canvas"); sc.width = CW; sc.height = CH; const sg = sc.getContext("2d", { willReadFrequently: true }); sg.drawImage(im, 0, 0, CW, CH);
@@ -7082,8 +7090,7 @@ async function bulkFilms(sets, dels, onProgress) {
     for (let i = 0; i < n; i += 400) {
       const b = fbDb.batch();
       ops.slice(i, i + 400).forEach(o => { const ref = cloud.col.doc(o.id); if (o.t === "s") { const { id: _d, ...data } = clean(o.body); b.set(ref, stamp(data)); } else b.delete(ref); });
-      // offline, the batch is queued on this device and syncs later; don't wait for the server
-      const c = b.commit(); if (navigator.onLine !== false) await c; else c.catch(() => {});
+      await sent(b.commit(), cloud.col.doc(ops[i].id), 15000); // offline, the batch is queued on this device and syncs later
       if (onProgress) onProgress(Math.min(i + 400, n), n);
     }
     noteRestored(sets.map(x => x.id)); noteDeleted(dels);
@@ -7093,7 +7100,7 @@ async function bulkFilms(sets, dels, onProgress) {
   ops.forEach(o => { if (o.t === "s") map.set(o.id, { ...o.body, id: o.id }); else map.delete(o.id); });
   const prev = films; films = [...map.values()];
   try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
-  if (onProgress) onProgress(n, n); refreshAll();
+  noteUnsent(sets.map(x => x.id), dels); if (onProgress) onProgress(n, n); refreshAll();
 }
 
 /* ---------- Undo Letterboxd import ---------- */
@@ -7362,7 +7369,7 @@ async function wlSearchTmdb(t) {
       box.appendChild(b);
     });
     box.hidden = false;
-  } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = "Couldn't reach TMDB. Check your connection."; box.appendChild(m); box.hidden = false; }
+  } catch (e) { if (seq !== wlSeq) return; box.replaceChildren(); const m = document.createElement("div"); m.className = "msg"; m.textContent = offTxt("You're offline. Searching for films needs the internet.", "Couldn't reach TMDB. Check your connection."); box.appendChild(m); box.hidden = false; }
 }
 $("wlSearch").addEventListener("input", () => { wlPage = 0; renderWatchlist(); });
 /* sort direction per sort: each starts the natural way (newest, shortest, highest score, A–Z) and remembers your flip */
@@ -8000,7 +8007,7 @@ function dropGoneEdits() {
     if (ch && k === sys) { try { saveDraft(); } catch (e) {} } });
 }
 function refreshAll() {
-  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
+  try { if ($("secEmo").open) paintEmoFx(); } catch (e) {} try { dropGoneEdits(); } catch (e) {} try { if (films.length) setTimeout(hofPosterCatchUp, 0); } catch (e) {} renderDiary(); renderTaste(); renderShelf(); renderWatchlist(); render(); try { keepPosters(); } catch (e) {} if (typeof renderLbUndo === "function") try { renderLbUndo(); } catch (e) {} }
 const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = o => JSON.parse(JSON.stringify(o)); // Firestore rejects undefined values
 /* ---------- Cheap sync: read only what changed ----------
@@ -8027,24 +8034,48 @@ function noteRestored(ids) {
   const back = ids.filter(id => syncDels.includes(id));
   if (cloud && cloud.syncDoc && back.length) cloud.syncDoc.set({ dels: firebase.firestore.FieldValue.arrayRemove(...back) }, { merge: true }).catch(() => {});
 }
+/* A write is safe once Firebase has it on this device; its promise only settles when the server answers, which offline is never.
+   So wait for the server briefly (to hear a refusal), then for the device's copy. A later refusal is still shown. */
+async function sent(p, ref, ms) {
+  let done = false;
+  const acked = p.then(() => {}, e => { if (!done) throw e; flashToast("Your account refused a change, so it was undone. Try it again."); });
+  const kept = (async () => { if (navigator.onLine !== false) await new Promise(r => setTimeout(r, ms || 2500)); try { await ref.get({ source: "cache" }); } catch (e) {} })();
+  await Promise.race([acked, kept]); done = true;
+}
+/* If sync couldn't start (its library was missing), changes to a signed-in diary stay in this browser. Note which, so they reach the account later. */
+const LS_UNSENT = "fs-unsent";
+function noteUnsent(sets, dels) {
+  try {
+    const k = Object.keys(localStorage).find(x => x.startsWith("fs-sync-") && !x.startsWith("fs-sync-fr-")); if (!k) return; // never signed in here
+    const u = syncGet(LS_UNSENT), uid = k.slice(8), cur = u.uid === uid ? u : { uid, set: [], del: [] }, gone = new Set(dels);
+    syncSet(LS_UNSENT, { uid, set: [...new Set(cur.set.concat(sets))].filter(i => !gone.has(i)), del: [...new Set(cur.del.concat(dels))].filter(i => !sets.includes(i)) });
+  } catch (e) {}
+}
+async function sendUnsent(uid, before, now) {
+  const u = syncGet(LS_UNSENT); if (u.uid !== uid) return;
+  const old = new Map(before.map(f => [f.id, f])), cur = new Map(now.map(f => [f.id, f]));
+  const sets = (u.set || []).map(i => old.get(i)).filter(f => f && cur.has(f.id) && (f.updatedAt || 0) > (cur.get(f.id).updatedAt || 0)).map(f => ({ id: f.id, body: f }));
+  await bulkFilms(sets, (u.del || []).filter(i => cur.has(i) && !old.has(i))); // films new to the account are uploaded by attachCloud
+  try { localStorage.removeItem(LS_UNSENT); } catch (e) {}
+}
 filmsCol = {
   doc(id) {
     id = id || newId();
     return {
       id,
       async set(body) {
-        if (cloud) { const { id: _drop, ...data } = clean(body); noteRestored([id]); await cloud.col.doc(id).set(stamp(data)); return; }
+        if (cloud) { const { id: _drop, ...data } = clean(body); noteRestored([id]); const ref = cloud.col.doc(id); await sent(ref.set(stamp(data)), ref); return; }
         const rec = { ...body, id }; const i = films.findIndex(f => f.id === id);
         const next = films.slice(); if (i >= 0) next[i] = rec; else next.push(rec);
         const prev = films; films = next;
         try { persistFilms(); } catch (e) { films = prev; throw { code: "quota_exceeded" }; }
-        refreshAll();
+        noteUnsent([id], []); refreshAll();
       },
       async delete(opts) {
         const rec = films.find(f => f.id === id);
         if (rec && !(opts && opts.forever)) await trashAdd(rec);
-        if (cloud) { await cloud.col.doc(id).delete(); noteDeleted([id]); return; }
-        films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} refreshAll();
+        if (cloud) { const ref = cloud.col.doc(id); await sent(ref.delete(), ref); noteDeleted([id]); return; }
+        films = films.filter(f => f.id !== id); try { persistFilms(); } catch (e) {} noteUnsent([], [id]); refreshAll();
       }
     };
   }
@@ -8101,17 +8132,14 @@ async function startSync() {
   const cfg = getFbConfig(); renderSyncUI(null);
   if (!cfg) return;
   try {
-    if (!window.firebase) {
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
-      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js`);
-    }
+    for (const [n, has] of [["app", () => window.firebase], ["auth", () => firebase.auth], ["firestore", () => firebase.firestore]])
+      if (!has()) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}-compat.js`);
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     try { await fbDb.enablePersistence({ synchronizeTabs: true }); fbPersist = true; } catch (e) { /* private mode or another tab: online-only */ }
     fbAuth.getRedirectResult().catch(err => syncMsg(signInError(err)));
     fbAuth.onAuthStateChanged(user => { authKnown = true; user ? attachCloud(user) : detachCloud(); renderFriends(); });
-  } catch (e) { syncMsg("Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
+  } catch (e) { syncMsg(navigator.onLine === false ? "You're offline. Your diary works on this device; sync starts when you're back online." : "Couldn't load sync. Check your connection, or re-check the config."); backupKnown = true; paintBackupNudge(); }
 }
 /* ---------- Friends ---------- */
 const friendOfSent = new Set(); let friendsErr = null, diaryHadFriends = false, friends = [], friendsDoc = null, unsubFriends = null, unsubFriendOf = null, frSel = null, frCache = {}, frBothPage = 0, frDiaryPage = 0, frListPage = 0, myProfile = null;
@@ -8153,7 +8181,7 @@ function attachFriends(user) {
   if (inviteFromUrl && inviteFromUrl !== user.uid) addFriend(inviteFromUrl).then(ok => { try { sessionStorage.removeItem("fs-invite"); } catch (e) {} if (ok) { showView("friends"); openFriend(inviteFromUrl); } });
 }
 function detachFriends() { if (unsubFriendOf) { unsubFriendOf(); unsubFriendOf = null; } if (unsubFriends) { unsubFriends(); unsubFriends = null; } friendsDoc = null; friends = []; frSel = null; frCache = {}; myProfile = null; }
-const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : "Couldn't reach the database. Check your connection.";
+const frErr = e => e && e.code === "permission-denied" ? "The database said no. Either they haven't turned on sharing, or the Firebase rules need the friends update." : offTxt("You're offline. This part needs the internet.", "Couldn't reach the database. Check your connection.");
 async function addFriend(code) {
   code = String(code || "").trim(); const msg = $("frAddMsg");
   if (!cloud) { msg.textContent = "Sign in first."; return false; }
@@ -8176,7 +8204,8 @@ async function saveProfile(patch, quiet) {
   if (!cloud) return;
   myProfile = { ...(myProfile || {}), ...patch };
   if (quiet) { try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); } catch (e) {} return; }
-  try { await fbDb.collection("profiles").doc(cloud.uid).set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
+  const ref = fbDb.collection("profiles").doc(cloud.uid);
+  try { await sent(ref.set({ name: (myProfile.name || "").slice(0, 40), shared: !!myProfile.shared, updatedAt: Date.now() }), ref); $("frMsg").textContent = myProfile.shared ? "Your friends can see your diary again." : "Hidden. Friends can't see your diary until you untick this."; }
   catch (e) { $("frMsg").textContent = frErr(e); }
 }
 // a friend's diary: cached on this device, topped up with what changed; fully re-read once a day or when their fingerprint disagrees
@@ -8223,7 +8252,7 @@ $("frBack").addEventListener("click", closeFriend);
 function renderFriendList() {
   const list = $("frList"); list.replaceChildren();
   if (!friends.length) { const p = document.createElement("p"); p.className = "tmuted";
-    p.textContent = friendsErr ? `Couldn't load your friends on this device (${friendsErr}). Trying again in a few seconds; reloading the page also helps.` : "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
+    p.textContent = friendsErr ? offTxt("You're offline. Your friends show up when you're back online.", `Couldn't load your friends on this device (${friendsErr}). Trying again in a few seconds; reloading the page also helps.`) : "No friends yet. Send someone your invite link."; list.appendChild(p); return; }
   const sorted = friends.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   const PER = 10; frListPage = clampPage(frListPage, sorted.length, PER);
   sorted.slice(frListPage * PER, frListPage * PER + PER).forEach(f => {
@@ -8282,9 +8311,10 @@ async function renderFriendView() {
   const head = panel(fr.name || "Friend");
   const rm = document.createElement("button"); rm.type = "button"; rm.className = "frx"; rm.textContent = "Remove friend";
   rm.addEventListener("click", async () => { if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to remove"; return; }
-    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }); } catch (e) {}
-    try { await fbDb.collection("users").doc(cloud.uid).collection("friendOf").doc(uid).delete(); } catch (e) {}
-    try { await fbDb.collection("users").doc(uid).collection("friendOf").doc(cloud.uid).delete(); } catch (e) {}
+    try { const cur = await friendsDoc.get(), list = cur.exists && Array.isArray(cur.data().list) ? cur.data().list : []; await sent(friendsDoc.set({ list: clean(list.filter(f => f.uid !== uid)), updatedAt: Date.now() }), friendsDoc); } catch (e) {}
+    const mine = fbDb.collection("users").doc(cloud.uid).collection("friendOf").doc(uid), theirs = fbDb.collection("users").doc(uid).collection("friendOf").doc(cloud.uid);
+    try { await sent(mine.delete(), mine); } catch (e) {}
+    try { await sent(theirs.delete(), theirs); } catch (e) {}
     closeFriend(); });
   if (data.err) { const p = document.createElement("p"); p.textContent = data.err; head.append(p, rm); return; }
   const { theirs, mine, keyOf, keyLoose } = statsAll, both = statsAll.both;
@@ -8475,6 +8505,7 @@ function attachCloud(user) {
       // Upload films that only existed on this device before signing in.
       const cloudIds = new Set(films.map(f => f.id));
       const missing = localBefore.filter(f => !cloudIds.has(f.id));
+      sendUnsent(user.uid, localBefore, films).catch(() => {});
       if (missing.length) {
         try {
           for (let i = 0; i < missing.length; i += 400) {
@@ -8540,9 +8571,10 @@ $("signOutBtn").addEventListener("click", async () => {
   try { if (fbDb) await Promise.race([fbDb.waitForPendingWrites(), new Promise((_, no) => setTimeout(() => no("slow"), 8000))]); }
   catch (e) { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); return; }
   try { await fbAuth.signOut(); } catch (e) {}
-  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_GUESS, "fs-mdb-key"];
+  const mine = ["fs-films", "fs-shelf", "fs-watchlist", "fs-lists", "fs-favs", "fs-favinfo", "fs-trash", "fs-parked", "fs-lbruns", "fs-dpage", "fs-ypick", "fs-lbinc", "fs-lbx-exported", "fs-backup-at", "fs-backup-later", "fs-duo-inv", "fs-duo-notified", "fs-duo-popped", "fs-duo-skip", LS_UNSENT, LS_GUESS, "fs-mdb-key"];
   try { Object.keys(localStorage).forEach(k => { if (mine.includes(k) || k.startsWith("fs-draft-") || k.startsWith("fs-share-default-") || k.startsWith("fs-sync-")) localStorage.removeItem(k); }); } catch (e) {}
   try { if (fbDb) { await fbDb.terminate(); await fbDb.clearPersistence(); } } catch (e) {}
+  tellSw({ type: "forget" }); // the posters of your films
   try { sessionStorage.setItem("fs-signedout", "1"); } catch (e) {}
   location.reload();
 });
@@ -8574,7 +8606,7 @@ const trashCut = () => Date.now() - TRASH_DAYS * 86400000;
 function saveTrashLocal() { trashLocal = trashLocal.filter(t => (t.deletedAt || 0) >= trashCut()); try { localStorage.setItem(LS_TRASH, JSON.stringify(trashLocal)); } catch (e) {} }
 async function trashAdd(rec) {
   const item = { ...clean(rec), deletedAt: Date.now() };
-  if (cloud) { const { id, ...data } = item; try { await cloud.trash.doc(id).set(data); return; } catch (e) {} }
+  if (cloud) { const { id, ...data } = item; const ref = cloud.trash.doc(id); try { await sent(ref.set(data), ref); return; } catch (e) {} }
   trashLocal = trashLocal.filter(t => t.id !== item.id).concat(item); saveTrashLocal(); renderTrash();
 }
 function attachTrash(userDoc) {
@@ -8589,7 +8621,7 @@ function attachTrash(userDoc) {
 function detachTrash() { if (unsubTrash) { unsubTrash(); unsubTrash = null; } trashCloud = []; renderTrash(); }
 const trashAll = () => { const ids = new Set(trashCloud.map(t => t.id)); return trashCloud.concat(trashLocal.filter(t => !ids.has(t.id))).sort((a, b) => b.deletedAt - a.deletedAt); };
 async function trashDrop(id) {
-  if (cloud && trashCloud.some(t => t.id === id)) { try { await cloud.trash.doc(id).delete(); } catch (e) {} }
+  if (cloud && trashCloud.some(t => t.id === id)) { const ref = cloud.trash.doc(id); try { await sent(ref.delete(), ref); } catch (e) {} }
   trashLocal = trashLocal.filter(t => t.id !== id); saveTrashLocal(); renderTrash();
 }
 async function trashRestore(t) {
@@ -8918,7 +8950,7 @@ async function openPicker(id, onPick, subtitle, current) {
       grid.appendChild(b);
     }
   } catch (err) {
-    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't load posters. Check your connection."; grid.appendChild(m);
+    grid.replaceChildren(); m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : offTxt("You're offline. Other posters need the internet.", "Couldn't load posters. Check your connection."); grid.appendChild(m);
   }
 }
 function closePicker() { $("picker").hidden = true; document.body.style.overflow = ""; if (pkReturnFocus && pkReturnFocus.focus) pkReturnFocus.focus(); }
@@ -8952,7 +8984,7 @@ $("pkRefilm").addEventListener("click", () => {
   const run = async () => {
     const q = inp.value.trim(), my = ++seq; res.replaceChildren(); if (q.length < 2) return;
     const m = document.createElement("div"); m.className = "pk-msg"; m.innerHTML = REEL + "Searching…"; res.appendChild(m);
-    let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = "Couldn't search TMDB right now."; return; }
+    let d; try { d = await tmdb("/search/movie", { query: q, include_adult: "false" }); } catch (e) { if (my === seq) m.textContent = offTxt("You're offline. Searching for films needs the internet.", "Couldn't search TMDB right now."); return; }
     if (my !== seq) return; res.replaceChildren();
     const list = (d.results || []).slice(0, 12); if (!list.length) { m.textContent = "No films found."; res.appendChild(m); return; }
     list.forEach(r => {
@@ -8982,6 +9014,7 @@ $("title").addEventListener("input", () => { $("posterClear").hidden = !(cleanPo
 
 let sTimer = null, sSeq = 0;
 function hideSuggest() { const b = $("suggest"); b.hidden = true; b.replaceChildren(); }
+const offTxt = (off, on) => navigator.onLine === false ? off : on;
 function parseTitle(t) { const m = t.match(/^(.*?)\s*\((\d{4})\)\s*$/); return m ? { q: m[1], year: m[2] } : { q: t, year: null }; }
 $("title").addEventListener("input", () => {
   clearTimeout(sTimer);
@@ -9031,7 +9064,7 @@ async function searchTitle(t) {
   } catch (err) {
     if (seq !== sSeq) return;
     box.replaceChildren(); const m = document.createElement("div"); m.className = "msg";
-    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : "Couldn't reach TMDB. Check your connection.";
+    m.textContent = err && err.code === "badkey" ? "TMDB didn't accept the poster key." : offTxt("You're offline, so there's no film search. Type the title and year, like Heat (1995), and carry on; the poster arrives when you're back online.", "Couldn't reach TMDB. Check your connection.");
     box.appendChild(m); box.hidden = false;
   }
 }
@@ -9051,7 +9084,18 @@ function paintOnline() {
   pill.title = off ? (n ? `You're offline. ${n} change${n === 1 ? "" : "s"} saved on this device will sync when you're back online.` : "You're offline. Changes save on this device and sync when you're back online.") : n ? "Sending your changes to the cloud." : "All changes are synced.";
   pill.classList.toggle("show", !off && (!!n || ok)); pill.classList.toggle("ok", ok); pill.setAttribute("aria-label", pill.title);
 }
-window.addEventListener("online", () => { paintOnline(); ensureMeta(); }); window.addEventListener("offline", paintOnline); paintOnline();
+/* Your own films' posters (diary, watchlist, Hall of fame) are kept on the device, also those you haven't scrolled past yet */
+function tellSw(m) { try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage(m); return !!c; } catch (e) { return false; } }
+let keepT = null, keepSig = "";
+function keepPosters(ms) {
+  clearTimeout(keepT); keepT = setTimeout(() => {
+    if (navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
+    const fi = favInfo(), ps = films.map(f => posterOf(f)).concat(watchlist.map(it => cleanPoster(it.poster) || cleanPoster({ path: (wlMeta(it) || {}).p })), favorites().map(k => cleanPoster({ path: (fi[k] || {}).p })));
+    const urls = [...new Set(ps.filter(Boolean).map(p => IMG + "w185" + p.path))], sig = urls.join();
+    if (urls.length && sig !== keepSig && tellSw({ type: "posters", urls })) keepSig = sig;
+  }, ms || 6000);
+}
+window.addEventListener("online", () => { paintOnline(); ensureMeta(); keepPosters(); if (!fbDb) startSync(); }); window.addEventListener("offline", paintOnline); paintOnline();
 
 /* ---------- Discover: find films by release date and filters, film news, and a page for any film (modelled on Hitbox's Discover) ---------- */
 var NEWS_URL = "https://cinecopia-news.maximn93.workers.dev", NEWS_WANT = "2026.12.25.2";
@@ -9477,7 +9521,7 @@ function dvPopPaint() {
       var m = dvMine(x), pp = dvPosterFor(x, m), tag = m ? (m.kind === "watch" ? "Watchlist" : "Seen") : (x.year || "");
       return '<button type="button" data-dvopen="' + x.id + '"' + (m && m.kind === "watch" ? ' class="wish"' : "") + '><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy"><b>' + esc(x.name) + "</b><small>" + esc(String(tag)) + "</small></button>";
     }).join("") + "</div>"
-    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? "Couldn't load TMDB's list right now." : dvPop ? "Nothing to show." : "") + "</p>";
+    : '<p class="tmuted dvpopmsg">' + (dvPopBusy ? "Loading…" : dvPopErr ? offTxt("You're offline.", "Couldn't load TMDB's list right now.") : dvPop ? "Nothing to show." : "") + "</p>";
   el.innerHTML = '<section class="dvsec"><div class="dvpophead"><h3>Popular this week <small class="dvsub">' + esc(from) + " – today</small></h3></div>" + body + "</section>";
 }
 function dvWeekPaint() {
@@ -9932,7 +9976,7 @@ function dvFyPaint() {
   var gems = dv.fyt === "gems", list = (gems ? dvFy.gems || [] : dvFy.list).filter(function (x) { if (dvFyNo[x.id]) return false; var m = dvMine(x); return !m || m.kind === "watch"; });
   el.innerHTML = '<div class="switch dvfyt" role="group" aria-label="Which picks"><button type="button" data-fyt="top" aria-pressed="' + !gems + '">Top picks</button><button type="button" data-fyt="gems" aria-pressed="' + gems + '">Hidden gems</button></div>' +
     '<div class="dvfyhead"><span>' + (gems ? "Lesser-known (under 200k Letterboxd ratings)" : "Well-known (200k+ Letterboxd ratings)") + ", from " + dvFy.n + (dvFy.n === 1 ? " favourite" : " favourites") + ' and your taste</span><button type="button" class="btn small" id="dvFyNew">Shuffle</button></div>' +
-    (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">Nothing new to suggest right now. Try Shuffle.</div>');
+    (list.length ? dvCards(list, "f") : '<div class="empty-state dvempty">' + offTxt("You're offline. New suggestions need the internet.", "Nothing new to suggest right now. Try Shuffle.") + '</div>');
   dvFyShown = list; setTimeout(dvLbFill, 0);
 }
 function dvSrcList(src) { return src === "s" ? dvSR : src === "f" ? dvFyShown : dvRes; }
@@ -10066,7 +10110,7 @@ function renderDvTr(force) {
       out.sort(function (a, b) { return b.pop - a.pop; });
       dvTr = out; dvTrAt = Date.now(); try { localStorage.setItem("fs-dvtr", JSON.stringify({ v: 1, at: dvTrAt, items: out })); } catch (e) {}
     });
-  }).catch(function () { dvTrFail = true; if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">Couldn\'t load trailers. <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
+  }).catch(function () { dvTrFail = true; if (!dvTr) $("dvTr").innerHTML = '<p class="tmuted">' + offTxt("You're offline.", "Couldn't load trailers.") + ' <button type="button" class="btn small" id="dvTrRetry">Try again</button></p>'; })
     .then(function () { dvTrBusy = false; if (dvTr && !$("dvTr").hidden) dvTrPaint(); });
 }
 /* the line on top: checking now, or when the list was last updated and how many trailers are new */
@@ -10110,7 +10154,7 @@ function tpOpenPerson(pid, push) {
   if (tpPCache[pid]) return tpPersonPaint(tpPCache[pid]);
   tpCard.innerHTML = '<div class="tpban"></div><p class="dvload">Loading…</p>'; var card = tpCard;
   tmdb("/person/" + pid, { append_to_response: "movie_credits,external_ids" }).then(function (p) { tpPCache[pid] = p; if (card.isConnected && card === tpCard) tpPersonPaint(p); })
-    .catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this person right now.</div>'; });
+    .catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">' + offTxt("You're offline. Pages about people need the internet.", "Couldn't load this person right now.") + '</div>'; });
 }
 /* open a person's page from just their name (Taste lists): the best-known match in the right line of work */
 function tpOpenPersonByName(name, dept) {
@@ -10118,7 +10162,7 @@ function tpOpenPersonByName(name, dept) {
     var rs = (j.results || []).filter(function (r) { return looseName(r.name) === looseName(name); }); if (!rs.length) rs = j.results || [];
     var r = rs.filter(function (x) { return x.known_for_department === dept; }).sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); })[0] || rs[0];
     if (r) tpOpenPerson(r.id, false); else flashToast("Couldn't find " + name + " on TMDB");
-  }).catch(function () { flashToast("Couldn't reach TMDB"); });
+  }).catch(function () { flashToast(offTxt("You're offline. Film pages need the internet.", "Couldn't reach TMDB")); });
 }
 /* one film in a person's list or a series: poster, your stars (or Watchlist) on it, title and year. `here` = the film whose page is open */
 function tpTile(r, m, here) {
@@ -10181,7 +10225,7 @@ function tpOpen(id, push) {
   var card = tpCard;
   tmdb("/movie/" + id, { append_to_response: "videos,images,recommendations,similar,credits,release_dates,watch/providers,external_ids", include_image_language: "en,null" }).then(function (o) {
     tpCache[id] = o; if (card.isConnected && card === tpCard) tpPaint(o);
-  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">Couldn\'t load this film right now.</div>'; });
+  }).catch(function () { if (card.isConnected) card.innerHTML = '<div class="tpban"></div><div class="empty-state dvempty">' + offTxt("You're offline. Film pages need the internet.", "Couldn't load this film right now.") + '</div>'; });
 }
 /* the sheet that film and people pages share */
 function tpSheet() {
@@ -10200,7 +10244,7 @@ async function tpOpenFor(name, year, id) {
   try {
     var d = await tmdb("/search/movie", { query: name, include_adult: "false", primary_release_year: year || undefined }), r = d.results && d.results[0];
     if (r) tpOpen(r.id, false); else flashToast("Couldn't find “" + name + "” on TMDB");
-  } catch (e) { flashToast("Couldn't reach TMDB"); }
+  } catch (e) { flashToast(offTxt("You're offline. Film pages need the internet.", "Couldn't reach TMDB")); }
 }
 function tpOpenFilm(f, sim) { var pp = posterOf(f), t = parseTitle(f.title || ""); tpWantSim = !!sim; tpOpenFor(t.q, t.year, pp && pp.tmdbId); }
 /* the date the film page shows is worked out exactly as on the Find cards (dvOfficial), not TMDB's main date, which can be a festival premiere */
@@ -10891,19 +10935,40 @@ setTimeout(holCheck, 1400);
 
 ```js
 /* Cinecopia offline support.
-   The app shell is cached so it opens without signal; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v30";
-const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, POSTERS = `${VERSION}-posters`;
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
-const MAX_POSTERS = 250; /* browsers count each saved poster as several MB, so a big cache fills the storage allowance */
+   Everything the app needs to open is kept on the device; your diary itself is kept offline by Firebase. */
+const VERSION = "cinecopia-v31";
+/* Only the shell belongs to a version. The libraries, fonts and posters keep their names, so an update never throws them away. */
+const SHELL = `${VERSION}-shell`, ASSETS = "cinecopia-assets", POSTERS = "cinecopia-posters", KEPT = "cinecopia-kept";
+const CORE = ["./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
+const MAX_POSTERS = 400; /* posters met while browsing; KEPT holds your own films' posters, as listed by the page */
+const SLOW = 4000;       /* with a connection this slow, a copy on the device is shown instead */
+const ANY = { ignoreVary: true };
+
+/* Firebase's three files and the fonts, read from the page itself so the addresses can't drift apart */
+async function keepAssets(html) {
+  const c = await caches.open(ASSETS), urls = [], css = (html.match(/href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/) || [])[1], ver = (html.match(/FB_VER = "([\d.]+)"/) || [])[1];
+  if (ver) for (const n of ["app", "auth", "firestore"]) urls.push(`https://www.gstatic.com/firebasejs/${ver}/firebase-${n}-compat.js`);
+  const get = async u => { let r = await c.match(u, ANY); if (!r || r.type === "opaque") { const n = await fetch(u, { mode: "cors", credentials: "omit" }); if (!n.ok) throw n.status; await c.put(u, n.clone()); r = n; } return r; };
+  const fonts = async () => { const t = await (await get(css.replace(/&amp;/g, "&"))).text();
+    await Promise.all([...t.matchAll(/\/\* latin(?:-ext)? \*\/[^}]*?url\((https:[^)]+)\)/g)].map(m => get(m[1]).catch(() => {}))); };
+  await Promise.all([...urls.map(u => get(u).catch(() => {})), css ? fonts().catch(() => {}) : null]);
+}
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(SHELL), page = await fetch("./index.html", { cache: "no-cache" });
+    if (!page.ok) throw new Error("no page"); /* without the page this version is useless offline: keep the old one and try again later */
+    const html = await page.clone().text();
+    await c.put("./index.html", page);
+    await Promise.all([...CORE.map(u => c.add(u).catch(() => {})), keepAssets(html)]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", e => {
+  const keep = [SHELL, ASSETS, POSTERS, KEPT];
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => !k.startsWith(VERSION)).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("cinecopia-") && !keep.includes(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -10911,40 +10976,87 @@ async function trim(name, max) {
   const c = await caches.open(name), keys = await c.keys();
   for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
 }
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
-async function networkFirst(req) {
-  const c = await caches.open(SHELL);
-  try {
+/* The newest copy when the network answers, the copy on the device when it doesn't, is too slow or is broken */
+function networkFirst(e) {
+  const req = e.request, nav = req.mode === "navigate", key = nav ? "./index.html" : req;
+  const net = (async () => {
     const res = await fetch(req, { cache: "no-cache" }); /* ask GitHub each time, or an update can hide behind the browser's own 10-minute copy */
-    if (res && res.ok) c.put(req.mode === "navigate" ? "./index.html" : req, res.clone());
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(SHELL).then(c => c.put(key, copy)).catch(() => {})); }
     return res;
-  } catch (e) {
-    return (await c.match(req, { ignoreSearch: true })) || (await c.match("./index.html")) || Response.error();
-  }
+  })();
+  e.waitUntil(net.catch(() => {})); /* a slow answer still updates the copy for next time */
+  return (async () => {
+    const mine = () => caches.open(SHELL).then(c => c.match(key, { ignoreSearch: true, ...ANY })).catch(() => null);
+    let res = null;
+    try { res = await Promise.race([net, wait(SLOW)]); } catch (err) {}
+    if (res && res.status < 500) return res;
+    const hit = await mine(); if (hit) return hit;
+    return res || net.catch(() => Response.error());
+  })();
 }
 
-async function cacheFirst(req, name, max) {
-  const c = await caches.open(name), hit = await c.match(req);
+async function cacheFirst(req) {
+  const c = await caches.open(ASSETS), hit = await c.match(req, ANY);
   if (hit) return hit;
   try {
     const res = await fetch(req);
-    /* saving a copy must never stop the picture from showing: when storage is full, the save fails quietly and old copies are dropped */
-    if (res && (res.ok || res.type === "opaque")) c.put(req, res.clone()).then(() => max && trim(name, max)).catch(() => trim(name, Math.floor((max || 200) / 2)).catch(() => {}));
+    if (res.ok || res.type === "opaque") c.put(req, res.clone()).catch(() => {});
     return res;
   } catch (e) { return Response.error(); }
 }
+
+/* Posters are fetched readable (CORS), not opaque: a page can then draw with them offline too, and browsers don't count each as several MB */
+async function getPoster(url) {
+  const opt = { mode: "cors", credentials: "omit" };
+  let r; try { r = await fetch(url, opt); } catch (e) { r = await fetch(url, { ...opt, cache: "reload" }); } /* the browser may hold an unreadable copy */
+  return r;
+}
+const SIZES = ["w185", "w342", "w154", "w92", "w500", "w780", "w1280"];
+async function savedPoster(url, anySize) {
+  const u = new URL(url), m = u.pathname.match(/^\/t\/p\/w\d+(\/.+)$/), base = u.origin + u.pathname;
+  const cs = await Promise.all([caches.open(KEPT), caches.open(POSTERS)]);
+  for (const a of anySize && m ? SIZES.map(s => `${u.origin}/t/p/${s}${m[1]}`) : [base]) for (const c of cs) { const hit = await c.match(a, ANY); if (hit) return hit; }
+  return null;
+}
+async function poster(req) {
+  const hit = await savedPoster(req.url).catch(() => null); if (hit) return hit;
+  const u = new URL(req.url), net = (async () => {
+    const res = await getPoster(req.url);
+    /* saving a copy must never stop the picture from showing: when storage is full, the save fails quietly and old copies are dropped */
+    if (res.ok) { const copy = res.clone(); caches.open(POSTERS).then(c => c.put(u.origin + u.pathname, copy)).then(() => trim(POSTERS, MAX_POSTERS)).catch(() => trim(POSTERS, MAX_POSTERS / 2).catch(() => {})); }
+    return res;
+  })();
+  try { const res = await Promise.race([net, wait(SLOW)]); if (res) return res; } catch (e) {}
+  const other = await savedPoster(req.url, true).catch(() => null); if (other) return other; /* the same poster in another size beats a gap */
+  try { return await net; } catch (e) { return req.mode === "cors" ? Response.error() : fetch(req).catch(() => Response.error()); }
+}
+
+/* The page lists the posters of your diary, watchlist and Hall of fame; they are kept until they leave that list */
+async function keepPosters(urls) {
+  const c = await caches.open(KEPT), want = new Set(urls), have = new Set((await c.keys()).map(r => r.url));
+  for (const u of have) if (!want.has(u)) await c.delete(u);
+  const todo = urls.filter(u => !have.has(u)); let fails = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => {
+    while (todo.length && fails < 8) { const u = todo.shift(); try { const r = await getPoster(u); if (r.ok) await c.put(u, r); } catch (e) { fails++; } }
+  }));
+}
+self.addEventListener("message", e => {
+  if (e.data && e.data.type === "posters" && Array.isArray(e.data.urls)) e.waitUntil(keepPosters(e.data.urls.filter(u => String(u).startsWith("https://image.tmdb.org/"))).catch(() => {}));
+  if (e.data && e.data.type === "forget") e.waitUntil(Promise.all([caches.delete(KEPT), caches.delete(POSTERS)]));
+});
 
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   // The page and its own files: try the network so updates arrive, fall back to the cache offline
-  if (url.origin === self.location.origin) { e.respondWith(networkFirst(req)); return; }
+  if (url.origin === self.location.origin) { e.respondWith(networkFirst(e)); return; }
   // Fonts and the Firebase library never change for a given URL
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" ||
-      (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) { e.respondWith(cacheFirst(req, ASSETS)); return; }
-  // Posters: keep the most recent ones for offline browsing
-  if (url.hostname === "image.tmdb.org") { if (req.mode === "cors") return; e.respondWith(cacheFirst(req, POSTERS, MAX_POSTERS)); return; }
+      (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) { e.respondWith(cacheFirst(req)); return; }
+  if (url.hostname === "image.tmdb.org") { e.respondWith(poster(req)); return; }
   // Everything else (Firebase sync, TMDB and OMDb lookups) goes straight to the network
 });
 
@@ -11280,6 +11392,7 @@ TEXT = [  # (path, fence language)
     ("tools/build-rebuild.py", "python"),
     ("tools/rebuild-guide.md", "markdown"),
     ("tests/app.spec.js", "js"),
+    ("tests/offline.spec.js", "js"),
     ("tests/helpers.js", "js"),
     ("tests/syntax.js", "js"),
     ("tests/playwright.config.js", "js"),
@@ -11388,7 +11501,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | File | Role |
 | --- | --- |
 | `index.html` | Every screen, style and script |
-| `sw.js` | Offline cache: the app shell (network first) and up to 250 posters; bump its version when cached files change |
+| `sw.js` | Offline copies: the page and its files, Firebase's library, the fonts and posters (see Offline); bump its version when cached files change |
 | `manifest.webmanifest` + icons | Install as an app on phones and computers |
 | `paper-light.png`, `paper-dark.png` | The paper texture behind every tab (made by `tools/make-paper.py`) |
 | `firestore.rules.txt` | The database rules to paste into Firebase |
@@ -11414,6 +11527,16 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 **Cheap sync:** each device reads its own Firestore cache first and asks the server only for films changed since its last sync (`where("syncAt", ">", last)`), with a full check once a day. Every film write goes through `stamp()`, which sets `syncAt` to the server time. Deletions are logged in `meta/sync` so other devices remove them.
 
 **On the device:** localStorage keys start with `fs-` (films, film details from TMDB in `fs-tmdb-meta`, watchlist, drafts, caches for Discover, trailers and scores). Clearing site data only removes copies; signing in fetches them again.
+
+## Offline
+
+Everything that is yours works with no connection: opening the app, the diary, Taste, the watchlist and the wheel, lists, rating, editing and deleting. Changes wait on the device and sync by themselves. Film search, film pages, the rest of Discover and a friend's diary not opened before need the internet, and say so.
+
+- **Opening:** `sw.js` saves the page, icons, paper, Firebase's three files and the Latin fonts when it installs (it reads the Firebase version and the font address from `index.html`). If the page can't be saved, the old version stays. The page is asked from the network first; after 4 seconds without an answer, or on a server error, the saved copy opens and the new one is kept for next time.
+- **Caches:** only `cinecopia-vNN-shell` belongs to a version. `cinecopia-assets` (library, fonts), `cinecopia-kept` (your films' posters) and `cinecopia-posters` (the last 400 met while browsing) survive updates.
+- **Posters:** the page sends the list for the diary, watchlist and Hall of fame (`keepPosters`, size w185) and the service worker fetches the missing ones in the background; not with the phone's data saver on. Another saved size stands in for a missing one. They are fetched readable (CORS), so stub halftones and palettes work offline, and browsers don't count each as several MB. Signing out deletes them.
+- **Saving while signed in:** Firestore's write promise settles only when the server answers, so nothing may simply `await` it. Use `sent(promise, ref)`: it waits 2.5 seconds for the server (not at all offline), then for the copy on the device. A refusal after that shows a message.
+- **If Firebase's library is missing:** changes stay in `fs-films`, and `fs-unsent` notes the changed and deleted ids with the account's id. They are sent at the next sign-in check, which also runs when the connection returns; an edit is sent only if it is newer than the account's copy.
 
 ## Features and the decisions behind them
 
@@ -11503,7 +11626,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; the full i text in the reveal; and the app offline (`tests/offline.spec.js`: the real service worker and the real Firebase library from npm, the same version as `FB_VER`, with every request cut off). `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.
@@ -12196,6 +12319,139 @@ test("in the reveal, an element's i opens the whole text at once, with no genre"
 });
 ```
 
+## `tests/offline.spec.js`
+
+```js
+// The app with no internet: the real service worker and the real Firebase library (from npm), signed in as a made-up
+// person. Firestore's server never answers, so everything here has to come from, and stay on, this device.
+const fs = require("fs"), path = require("path");
+const base = require("playwright/test");
+const { answer, savedFilm } = require("./helpers");
+const { test, expect } = base;
+
+test.use({ serviceWorkers: "allow" });
+
+const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const API_KEY = HTML.match(/BUILTIN_FIREBASE_CONFIG = \{\s*apiKey: "([^"]+)"/)[1];
+const USER = { uid: "sampleuser01", email: "sample@example.com", displayName: "Sample", emailVerified: true, isAnonymous: false, providerData: [],
+  stsTokenManager: { refreshToken: "sample", accessToken: "sample", expirationTime: 1 }, createdAt: "1", lastLoginAt: "1", apiKey: API_KEY, appName: "[DEFAULT]" };
+const FONT = "https://fonts.gstatic.com/s/sample.woff2";
+if (require("firebase/package.json").version !== HTML.match(/FB_VER = "([\d.]+)"/)[1]) throw new Error("tests/package.json must use the same firebase version as FB_VER in index.html");
+const sdk = name => fs.readFileSync(path.join(__dirname, "node_modules", "firebase", name));
+
+// net.up = false cuts every request off, the app's own files included; net.slow leaves them hanging
+async function start(page, context, { films = [], signedIn = true, watchlist = [] } = {}) {
+  const net = { up: true, slow: false, seen: [], html: null }, errors = [];
+  page.on("pageerror", e => errors.push(e.stack || e.message));
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (!net.up) return route.abort("internetdisconnected");
+    if (net.slow) return; // never answered
+    net.seen.push(url.href);
+    const ok = (contentType, body) => route.fulfill({ status: 200, contentType, headers: { "access-control-allow-origin": "*" }, body });
+    if (url.hostname === "localhost") return net.html && /^\/(index\.html)?$/.test(url.pathname) ? ok("text/html", net.html) : route.continue();
+    if (url.pathname.startsWith("/firebasejs/")) return ok("text/javascript", sdk(path.basename(url.pathname)));
+    if (url.hostname === "fonts.googleapis.com") return ok("text/css", `/* latin */\n@font-face { font-family: 'Shrikhand'; src: url(${FONT}) format('woff2'); }`);
+    if (url.href === FONT) return ok("font/woff2", "font");
+    const a = answer(url); return a ? route.fulfill(a) : route.abort("internetdisconnected"); // Firestore and sign-in: no server
+  });
+  await page.addInitScript(({ films, user, key, watchlist }) => {
+    if (localStorage.getItem("fs-welcomed")) return;
+    localStorage.setItem("fs-welcomed", "1"); localStorage.setItem("fs-hol", "0");
+    localStorage.setItem("fs-films", JSON.stringify(films)); localStorage.setItem("fs-watchlist", JSON.stringify(watchlist));
+    if (user) localStorage.setItem(`firebase:authUser:${key}:[DEFAULT]`, JSON.stringify(user));
+  }, { films, user: signedIn ? USER : null, key: API_KEY, watchlist });
+  await page.goto("/index.html");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  if (signedIn) await signedInNow(page);
+  return { net, errors, cut: async () => { net.up = false; await context.setOffline(true); }, back: async () => { net.up = true; await context.setOffline(false); } };
+}
+const signedInNow = page => page.waitForFunction(() => cloud && fbPersist && filmsCacheOnly && unsubFilms && films.length >= 0 && !$("signOutBtn").hidden);
+const filmIn = (page, title) => page.evaluate(t => films.filter(f => f.title === t).length, title);
+async function logFilm(page, title) {
+  await page.keyboard.press("Escape"); await expect(page.locator(".printov")).toHaveCount(0); // the ticket of the film before
+  await page.locator('nav.tabs [data-view="scale"]').click();
+  await page.locator("#title").fill(title); await page.locator("#logLight").or(page.locator("#logBtn")).locator("visible=true").first().click();
+}
+
+test("signed in and offline: the app opens, and a new film, an edit and a delete are kept through a restart", async ({ page, context }) => {
+  const s = await start(page, context, { films: [savedFilm(), savedFilm({ id: "t2", title: "Harbour Nine (2021)", watched: "2026-03-08" })] });
+  await expect.poll(() => page.evaluate(async () => (await cloud.col.get({ source: "cache" })).size)).toBe(2);
+  await s.cut();
+  await page.reload(); await signedInNow(page);
+  expect(await page.evaluate(() => films.length)).toBe(2);
+  await expect(page.locator("#offPill")).toBeVisible();
+
+  await logFilm(page, "Night Ferry (1999)");
+  await expect.poll(() => filmIn(page, "Night Ferry (1999)")).toBe(1);
+  await expect(page.locator("#save")).toBeEnabled({ timeout: 3000 }); // it used to wait for the server forever
+  await expect(page.locator("#status")).toContainText("syncs when you're back online");
+  await logFilm(page, "Second Ferry (2001)");
+  await expect.poll(() => filmIn(page, "Second Ferry (2001)")).toBe(1);
+  // both hang without the fix
+  await page.evaluate(async () => { const { id, ...f } = films.find(x => x.id === "t1"); await filmsCol.doc("t1").set({ ...f, note: "edited offline" }); await filmsCol.doc("t2").delete(); });
+
+  await page.reload(); await signedInNow(page);
+  await expect.poll(() => page.evaluate(() => films.map(f => f.title).sort().join())).toBe("Night Ferry (1999),Second Ferry (2001),The Paper Lantern (2020)");
+  expect(await page.evaluate(() => films.find(f => f.id === "t1").note)).toBe("edited offline");
+  await expect.poll(() => page.evaluate(() => trashAll().map(t => t.id))).toEqual(["t2"]);
+  await expect(page.locator("#offPill")).toHaveText(/Offline · \d/); // still waiting to be sent
+  expect(s.errors).toEqual([]);
+});
+
+test("the posters of your films are there offline, also ones never shown, in any size, and can be drawn with", async ({ page, context }) => {
+  const s = await start(page, context, { signedIn: false, films: [savedFilm()], watchlist: [{ k: "harbour nine|2021", name: "Harbour Nine", year: "2021", poster: { path: "/harbour.jpg", tmdbId: 102 }, addedAt: 1 }] });
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await page.evaluate(() => keepPosters(1));
+  const kept = () => page.evaluate(async () => (await (await caches.open("cinecopia-kept")).keys()).map(r => new URL(r.url).pathname).sort());
+  await expect.poll(kept).toEqual(["/t/p/w185/harbour.jpg", "/t/p/w185/lantern.jpg"]);
+  await s.cut(); await page.reload();
+  const draw = (path, cors) => page.evaluate(([path, cors]) => new Promise(res => { const im = new Image(); if (cors) im.crossOrigin = "anonymous"; im.onload = () => res(true); im.onerror = () => res(false); im.src = IMG + path; }), [path, cors]);
+  expect(await draw("w185/harbour.jpg", false)).toBe(true);
+  expect(await draw("w780/harbour.jpg", false)).toBe(true);
+  expect(await page.evaluate(() => halftone("/lantern.jpg"))).toContain("data:image/png");
+  expect(await draw("w185/unknown.jpg", false)).toBe(false);
+  // a film leaves the list: its poster goes too
+  await s.back();
+  await page.evaluate(() => { saveWatchlist([]); keepPosters(1); });
+  await expect.poll(kept).toEqual(["/t/p/w185/lantern.jpg"]);
+  expect(s.errors).toEqual([]);
+});
+
+test("offline shows the newest page this device has seen, and a connection that never answers doesn't block the app", async ({ page, context }) => {
+  const s = await start(page, context, { signedIn: false, films: [savedFilm()] });
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  expect(await page.evaluate(async () => (await (await caches.open("cinecopia-assets")).keys()).map(r => r.url.split("/").pop()).filter(n => !n.startsWith("css2")).sort()))
+    .toEqual(["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js", "sample.woff2"]);
+  s.net.html = HTML.replace("<title>", "<title>Newer ");
+  await page.reload(); await expect(page).toHaveTitle(/^Newer /);
+  s.net.slow = true; const t = Date.now();
+  await page.reload({ waitUntil: "commit" }); await expect(page).toHaveTitle(/^Newer /, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => films.length)).toBe(1);
+  expect(Date.now() - t).toBeLessThan(12000);
+  s.net.slow = false; await s.cut();
+  await page.reload(); await expect(page).toHaveTitle(/^Newer /);
+  await page.locator("#title").fill("Heat");
+  await expect(page.locator("#suggest")).toContainText("You're offline");
+  expect(s.errors).toEqual([]);
+});
+
+test("without the sync library, offline changes wait in the browser and reach the account once it loads", async ({ page, context }) => {
+  const s = await start(page, context, { films: [savedFilm(), savedFilm({ id: "t2", title: "Harbour Nine (2021)", watched: "2026-03-08" })] });
+  await expect.poll(() => page.evaluate(async () => (await cloud.col.get({ source: "cache" })).size)).toBe(2);
+  await page.waitForTimeout(500); // the sync notes of this account
+  await page.evaluate(() => caches.delete("cinecopia-assets"));
+  await s.cut(); await page.reload();
+  await expect.poll(() => page.evaluate(() => films.length)).toBe(2);
+  expect(await page.evaluate(() => !!window.firebase)).toBe(false);
+  await page.evaluate(async () => { const { id, ...f } = films.find(x => x.id === "t1"); await filmsCol.doc("t1").set({ ...f, note: "edited without sync", updatedAt: Date.now() }); await filmsCol.doc("t2").delete(); });
+  await s.back(); await signedInNow(page);
+  await expect.poll(() => page.evaluate(async () => (await cloud.col.get({ source: "cache" })).docs.map(d => d.id + ":" + d.data().note).join())).toBe("t1:edited without sync");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("fs-unsent")), { timeout: 25000 }).toBe(null); // no server here, so it waits its full 15 seconds
+  expect(s.errors).toEqual([]);
+});
+```
+
 ## `tests/helpers.js`
 
 ```js
@@ -12313,7 +12569,7 @@ function savedFilm(over = {}) {
   };
 }
 
-module.exports = { test, expect: base.expect, openApp, savedFilm };
+module.exports = { answer, test, expect: base.expect, openApp, savedFilm };
 ```
 
 ## `tests/syntax.js`
@@ -12400,6 +12656,7 @@ module.exports = defineConfig({
     "test": "node syntax.js && playwright test"
   },
   "devDependencies": {
+    "firebase": "10.12.2",
     "playwright": "1.63.0"
   }
 }
@@ -12416,8 +12673,893 @@ module.exports = defineConfig({
     "": {
       "name": "cinecopia-tests",
       "devDependencies": {
+        "firebase": "10.12.2",
         "playwright": "1.63.0"
       }
+    },
+    "node_modules/@fastify/busboy": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/@fastify/busboy/-/busboy-2.1.1.tgz",
+      "integrity": "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=14"
+      }
+    },
+    "node_modules/@firebase/analytics": {
+      "version": "0.10.4",
+      "resolved": "https://registry.npmjs.org/@firebase/analytics/-/analytics-0.10.4.tgz",
+      "integrity": "sha512-OJEl/8Oye/k+vJ1zV/1L6eGpc1XzAj+WG2TPznJ7PszL7sOFLBXkL9IjHfOCGDGpXeO3btozy/cYUqv4zgNeHg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/installations": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/analytics-compat": {
+      "version": "0.2.10",
+      "resolved": "https://registry.npmjs.org/@firebase/analytics-compat/-/analytics-compat-0.2.10.tgz",
+      "integrity": "sha512-ia68RcLQLLMFWrM10JfmFod7eJGwqr4/uyrtzHpTDnxGX/6gNCBTOuxdAbyWIqXI5XmcMQdz9hDijGKOHgDfPw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/analytics": "0.10.4",
+        "@firebase/analytics-types": "0.8.2",
+        "@firebase/component": "0.6.7",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/analytics-types": {
+      "version": "0.8.2",
+      "resolved": "https://registry.npmjs.org/@firebase/analytics-types/-/analytics-types-0.8.2.tgz",
+      "integrity": "sha512-EnzNNLh+9/sJsimsA/FGqzakmrAUKLeJvjRHlg8df1f97NLUlFidk9600y0ZgWOp3CAxn6Hjtk+08tixlUOWyw==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/app": {
+      "version": "0.10.5",
+      "resolved": "https://registry.npmjs.org/@firebase/app/-/app-0.10.5.tgz",
+      "integrity": "sha512-iY/fNot+hWPk9sTX8aHMqlcX9ynRvpGkskWAdUZ2eQQdLo8d1hSFYcYNwPv0Q/frGMasw8udKWMcFOEpC9fG8g==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "idb": "7.1.1",
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/app-check": {
+      "version": "0.8.4",
+      "resolved": "https://registry.npmjs.org/@firebase/app-check/-/app-check-0.8.4.tgz",
+      "integrity": "sha512-2tjRDaxcM5G7BEpytiDcIl+NovV99q8yEqRMKDbn4J4i/XjjuThuB4S+4PkmTnZiCbdLXQiBhkVxNlUDcfog5Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/app-check-compat": {
+      "version": "0.3.11",
+      "resolved": "https://registry.npmjs.org/@firebase/app-check-compat/-/app-check-compat-0.3.11.tgz",
+      "integrity": "sha512-t01zaH3RJpKEey0nGduz3Is+uSz7Sj4U5nwOV6lWb+86s5xtxpIvBJzu/lKxJfYyfZ29eJwpdjEgT1/lm4iQyA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app-check": "0.8.4",
+        "@firebase/app-check-types": "0.5.2",
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/app-check-interop-types": {
+      "version": "0.3.2",
+      "resolved": "https://registry.npmjs.org/@firebase/app-check-interop-types/-/app-check-interop-types-0.3.2.tgz",
+      "integrity": "sha512-LMs47Vinv2HBMZi49C09dJxp0QT5LwDzFaVGf/+ITHe3BlIhUiLNttkATSXplc89A2lAaeTqjgqVkiRfUGyQiQ==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/app-check-types": {
+      "version": "0.5.2",
+      "resolved": "https://registry.npmjs.org/@firebase/app-check-types/-/app-check-types-0.5.2.tgz",
+      "integrity": "sha512-FSOEzTzL5bLUbD2co3Zut46iyPWML6xc4x+78TeaXMSuJap5QObfb+rVvZJtla3asN4RwU7elaQaduP+HFizDA==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/app-compat": {
+      "version": "0.2.35",
+      "resolved": "https://registry.npmjs.org/@firebase/app-compat/-/app-compat-0.2.35.tgz",
+      "integrity": "sha512-vgay/WRjeH0r97/Q6L6df2CMx7oyNFDsE5yPQ9oR1G+zx2eT0s8vNNh0WlKqQxUEWaOLRnXhQ8gy7uu0cBgTRg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app": "0.10.5",
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/app-types": {
+      "version": "0.9.2",
+      "resolved": "https://registry.npmjs.org/@firebase/app-types/-/app-types-0.9.2.tgz",
+      "integrity": "sha512-oMEZ1TDlBz479lmABwWsWjzHwheQKiAgnuKxE0pz0IXCVx7/rtlkx1fQ6GfgK24WCrxDKMplZrT50Kh04iMbXQ==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/auth": {
+      "version": "1.7.4",
+      "resolved": "https://registry.npmjs.org/@firebase/auth/-/auth-1.7.4.tgz",
+      "integrity": "sha512-d2Fw17s5QesojwebrA903el20Li9/YGgkoOGJjagM4I1qAT36APa/FcZ+OX86KxbYKCtQKTMqraU8pxG7C2JWA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0",
+        "undici": "5.28.4"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x",
+        "@react-native-async-storage/async-storage": "^1.18.1"
+      },
+      "peerDependenciesMeta": {
+        "@react-native-async-storage/async-storage": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@firebase/auth-compat": {
+      "version": "0.5.9",
+      "resolved": "https://registry.npmjs.org/@firebase/auth-compat/-/auth-compat-0.5.9.tgz",
+      "integrity": "sha512-RX8Zh/3zz2CsVbmYfgHkfUm4fAEPCl+KHVIImNygV5jTGDF6oKOhBIpf4Yigclyu8ESQKZ4elyN0MBYm9/7zGw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/auth": "1.7.4",
+        "@firebase/auth-types": "0.12.2",
+        "@firebase/component": "0.6.7",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0",
+        "undici": "5.28.4"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/auth-interop-types": {
+      "version": "0.2.3",
+      "resolved": "https://registry.npmjs.org/@firebase/auth-interop-types/-/auth-interop-types-0.2.3.tgz",
+      "integrity": "sha512-Fc9wuJGgxoxQeavybiuwgyi+0rssr76b+nHpj+eGhXFYAdudMWyfBHvFL/I5fEHniUM/UQdFzi9VXJK2iZF7FQ==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/auth-types": {
+      "version": "0.12.2",
+      "resolved": "https://registry.npmjs.org/@firebase/auth-types/-/auth-types-0.12.2.tgz",
+      "integrity": "sha512-qsEBaRMoGvHO10unlDJhaKSuPn4pyoTtlQuP1ghZfzB6rNQPuhp/N/DcFZxm9i4v0SogjCbf9reWupwIvfmH6w==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "peerDependencies": {
+        "@firebase/app-types": "0.x",
+        "@firebase/util": "1.x"
+      }
+    },
+    "node_modules/@firebase/component": {
+      "version": "0.6.7",
+      "resolved": "https://registry.npmjs.org/@firebase/component/-/component-0.6.7.tgz",
+      "integrity": "sha512-baH1AA5zxfaz4O8w0vDwETByrKTQqB5CDjRls79Sa4eAGAoERw4Tnung7XbMl3jbJ4B/dmmtsMrdki0KikwDYA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/database": {
+      "version": "1.0.5",
+      "resolved": "https://registry.npmjs.org/@firebase/database/-/database-1.0.5.tgz",
+      "integrity": "sha512-cAfwBqMQuW6HbhwI3Cb/gDqZg7aR0OmaJ85WUxlnoYW2Tm4eR0hFl5FEijI3/gYPUiUcUPQvTkGV222VkT7KPw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app-check-interop-types": "0.3.2",
+        "@firebase/auth-interop-types": "0.2.3",
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "faye-websocket": "0.11.4",
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/database-compat": {
+      "version": "1.0.5",
+      "resolved": "https://registry.npmjs.org/@firebase/database-compat/-/database-compat-1.0.5.tgz",
+      "integrity": "sha512-NDSMaDjQ+TZEMDMmzJwlTL05kh1+0Y84C+kVMaOmNOzRGRM7VHi29I6YUhCetXH+/b1Wh4ZZRyp1CuWkd8s6hg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/database": "1.0.5",
+        "@firebase/database-types": "1.0.3",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/database-types": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/@firebase/database-types/-/database-types-1.0.3.tgz",
+      "integrity": "sha512-39V/Riv2R3O/aUjYKh0xypj7NTNXNAK1bcgY5Kx+hdQPRS/aPTS8/5c0CGFYKgVuFbYlnlnhrCTYsh2uNhGwzA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app-types": "0.9.2",
+        "@firebase/util": "1.9.6"
+      }
+    },
+    "node_modules/@firebase/firestore": {
+      "version": "4.6.3",
+      "resolved": "https://registry.npmjs.org/@firebase/firestore/-/firestore-4.6.3.tgz",
+      "integrity": "sha512-d/+N2iUsiJ/Dc7fApdpdmmTXzwuTCromsdA1lKwYfZtMIOd1fI881NSLwK2wV4I38wkLnvfKJUV6WpU1f3/ONg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "@firebase/webchannel-wrapper": "1.0.0",
+        "@grpc/grpc-js": "~1.9.0",
+        "@grpc/proto-loader": "^0.7.8",
+        "tslib": "^2.1.0",
+        "undici": "5.28.4"
+      },
+      "engines": {
+        "node": ">=10.10.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/firestore-compat": {
+      "version": "0.3.32",
+      "resolved": "https://registry.npmjs.org/@firebase/firestore-compat/-/firestore-compat-0.3.32.tgz",
+      "integrity": "sha512-at71mwK7a/mUXH0OgyY0+gUzedm/EUydDFYSFsBoO8DYowZ23Mgd6P4Rzq/Ll3zI/3xJN7LGe7Qp4iE/V/3Arg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/firestore": "4.6.3",
+        "@firebase/firestore-types": "3.0.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/firestore-types": {
+      "version": "3.0.2",
+      "resolved": "https://registry.npmjs.org/@firebase/firestore-types/-/firestore-types-3.0.2.tgz",
+      "integrity": "sha512-wp1A+t5rI2Qc/2q7r2ZpjUXkRVPtGMd6zCLsiWurjsQpqPgFin3AhNibKcIzoF2rnToNa/XYtyWXuifjOOwDgg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "peerDependencies": {
+        "@firebase/app-types": "0.x",
+        "@firebase/util": "1.x"
+      }
+    },
+    "node_modules/@firebase/functions": {
+      "version": "0.11.5",
+      "resolved": "https://registry.npmjs.org/@firebase/functions/-/functions-0.11.5.tgz",
+      "integrity": "sha512-qrHJ+l62mZiU5UZiVi84t/iLXZlhRuSvBQsa2qvNLgPsEWR7wdpWhRmVdB7AU8ndkSHJjGlMICqrVnz47sgU7Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app-check-interop-types": "0.3.2",
+        "@firebase/auth-interop-types": "0.2.3",
+        "@firebase/component": "0.6.7",
+        "@firebase/messaging-interop-types": "0.2.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0",
+        "undici": "5.28.4"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/functions-compat": {
+      "version": "0.3.11",
+      "resolved": "https://registry.npmjs.org/@firebase/functions-compat/-/functions-compat-0.3.11.tgz",
+      "integrity": "sha512-Qn+ts/M6Lj2/6i1cp5V5TRR+Hi9kyXyHbo+w9GguINJ87zxrCe6ulx3TI5AGQkoQa8YFHUhT3DMGmLFiJjWTSQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/functions": "0.11.5",
+        "@firebase/functions-types": "0.6.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/functions-types": {
+      "version": "0.6.2",
+      "resolved": "https://registry.npmjs.org/@firebase/functions-types/-/functions-types-0.6.2.tgz",
+      "integrity": "sha512-0KiJ9lZ28nS2iJJvimpY4nNccV21rkQyor5Iheu/nq8aKXJqtJdeSlZDspjPSBBiHRzo7/GMUttegnsEITqR+w==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/installations": {
+      "version": "0.6.7",
+      "resolved": "https://registry.npmjs.org/@firebase/installations/-/installations-0.6.7.tgz",
+      "integrity": "sha512-i6iGoXRu5mX4rTsiMSSKrgh9pSEzD4hwBEzRh5kEhOTr8xN/wvQcCPZDSMVYKwM2XyCPBLVq0JzjyerwL0Rihg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/util": "1.9.6",
+        "idb": "7.1.1",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/installations-compat": {
+      "version": "0.2.7",
+      "resolved": "https://registry.npmjs.org/@firebase/installations-compat/-/installations-compat-0.2.7.tgz",
+      "integrity": "sha512-RPcbD+3nqHbnhVjIOpWK2H5qzZ8pAAAScceiWph0VNTqpKyPQ5tDcp4V5fS0ELpfgsHYvroMLDKfeHxpfvm8cw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/installations": "0.6.7",
+        "@firebase/installations-types": "0.5.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/installations-types": {
+      "version": "0.5.2",
+      "resolved": "https://registry.npmjs.org/@firebase/installations-types/-/installations-types-0.5.2.tgz",
+      "integrity": "sha512-que84TqGRZJpJKHBlF2pkvc1YcXrtEDOVGiDjovP/a3s6W4nlbohGXEsBJo0JCeeg/UG9A+DEZVDUV9GpklUzA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "peerDependencies": {
+        "@firebase/app-types": "0.x"
+      }
+    },
+    "node_modules/@firebase/logger": {
+      "version": "0.4.2",
+      "resolved": "https://registry.npmjs.org/@firebase/logger/-/logger-0.4.2.tgz",
+      "integrity": "sha512-Q1VuA5M1Gjqrwom6I6NUU4lQXdo9IAQieXlujeHZWvRt1b7qQ0KwBaNAjgxG27jgF9/mUwsNmO8ptBCGVYhB0A==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/messaging": {
+      "version": "0.12.9",
+      "resolved": "https://registry.npmjs.org/@firebase/messaging/-/messaging-0.12.9.tgz",
+      "integrity": "sha512-IH+JJmzbFGZXV3+TDyKdqqKPVfKRqBBg2BfYYOy7cm7J+SwV+uJMe8EnDKYeQLEQhtpwciPfJ3qQXJs2lbxDTw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/installations": "0.6.7",
+        "@firebase/messaging-interop-types": "0.2.2",
+        "@firebase/util": "1.9.6",
+        "idb": "7.1.1",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/messaging-compat": {
+      "version": "0.2.9",
+      "resolved": "https://registry.npmjs.org/@firebase/messaging-compat/-/messaging-compat-0.2.9.tgz",
+      "integrity": "sha512-5jN6wyhwPgBH02zOtmmoOeyfsmoD7ty48D1m0vVPsFg55RqN2Z3Q9gkZ5GmPklFPjTPLcxB1ObcHOZvThTkm7g==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/messaging": "0.12.9",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/messaging-interop-types": {
+      "version": "0.2.2",
+      "resolved": "https://registry.npmjs.org/@firebase/messaging-interop-types/-/messaging-interop-types-0.2.2.tgz",
+      "integrity": "sha512-l68HXbuD2PPzDUOFb3aG+nZj5KA3INcPwlocwLZOzPp9rFM9yeuI9YLl6DQfguTX5eAGxO0doTR+rDLDvQb5tA==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/performance": {
+      "version": "0.6.7",
+      "resolved": "https://registry.npmjs.org/@firebase/performance/-/performance-0.6.7.tgz",
+      "integrity": "sha512-d+Q4ltjdJZqjzcdms5i0UC9KLYX7vKGcygZ+7zHA/Xk+bAbMD2CPU0nWTnlNFWifZWIcXZ/2mAMvaGMW3lypUA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/installations": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/performance-compat": {
+      "version": "0.2.7",
+      "resolved": "https://registry.npmjs.org/@firebase/performance-compat/-/performance-compat-0.2.7.tgz",
+      "integrity": "sha512-cb8ge/5iTstxfIGW+iiY+7l3FtN8gobNh9JSQNZgLC9xmcfBYWEs8IeEWMI6S8T+At0oHc3lv+b2kpRMUWr8zQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/performance": "0.6.7",
+        "@firebase/performance-types": "0.2.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/performance-types": {
+      "version": "0.2.2",
+      "resolved": "https://registry.npmjs.org/@firebase/performance-types/-/performance-types-0.2.2.tgz",
+      "integrity": "sha512-gVq0/lAClVH5STrIdKnHnCo2UcPLjJlDUoEB/tB4KM+hAeHUxWKnpT0nemUPvxZ5nbdY/pybeyMe8Cs29gEcHA==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/remote-config": {
+      "version": "0.4.7",
+      "resolved": "https://registry.npmjs.org/@firebase/remote-config/-/remote-config-0.4.7.tgz",
+      "integrity": "sha512-5oPNrPFLsbsjpq0lUEIXoDF2eJK7vAbyXe/DEuZQxnwJlfR7aQbtUlEkRgQWcicXpyDmAmDLo7q7lDbCYa6CpA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/installations": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/remote-config-compat": {
+      "version": "0.2.7",
+      "resolved": "https://registry.npmjs.org/@firebase/remote-config-compat/-/remote-config-compat-0.2.7.tgz",
+      "integrity": "sha512-Fq0oneQ4SluLnfr5/HfzRS1TZf1ANj1rWbCCW3+oC98An3nE+sCdp+FSuHsEVNwgMg4Tkwx9Oom2lkKeU+Vn+w==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/remote-config": "0.4.7",
+        "@firebase/remote-config-types": "0.3.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/remote-config-types": {
+      "version": "0.3.2",
+      "resolved": "https://registry.npmjs.org/@firebase/remote-config-types/-/remote-config-types-0.3.2.tgz",
+      "integrity": "sha512-0BC4+Ud7y2aPTyhXJTMTFfrGGLqdYXrUB9sJVAB8NiqJswDTc4/2qrE/yfUbnQJhbSi6ZaTTBKyG3n1nplssaA==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@firebase/storage": {
+      "version": "0.12.5",
+      "resolved": "https://registry.npmjs.org/@firebase/storage/-/storage-0.12.5.tgz",
+      "integrity": "sha512-nGWBOGFNr10j0LA4NJ3/Yh3us/lb0Q1xSIKZ38N6FcS+vY54nqJ7k3zE3PENregHC8+8txRow++A568G3v8hOA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0",
+        "undici": "5.28.4"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x"
+      }
+    },
+    "node_modules/@firebase/storage-compat": {
+      "version": "0.3.8",
+      "resolved": "https://registry.npmjs.org/@firebase/storage-compat/-/storage-compat-0.3.8.tgz",
+      "integrity": "sha512-qDfY9kMb6Ch2hZb40sBjDQ8YPxbjGOxuT+gU1Z0iIVSSpSX0f4YpGJCypUXiA0T11n6InCXB+T/Dknh2yxVTkg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/component": "0.6.7",
+        "@firebase/storage": "0.12.5",
+        "@firebase/storage-types": "0.8.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "peerDependencies": {
+        "@firebase/app-compat": "0.x"
+      }
+    },
+    "node_modules/@firebase/storage-types": {
+      "version": "0.8.2",
+      "resolved": "https://registry.npmjs.org/@firebase/storage-types/-/storage-types-0.8.2.tgz",
+      "integrity": "sha512-0vWu99rdey0g53lA7IShoA2Lol1jfnPovzLDUBuon65K7uKG9G+L5uO05brD9pMw+l4HRFw23ah3GwTGpEav6g==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "peerDependencies": {
+        "@firebase/app-types": "0.x",
+        "@firebase/util": "1.x"
+      }
+    },
+    "node_modules/@firebase/util": {
+      "version": "1.9.6",
+      "resolved": "https://registry.npmjs.org/@firebase/util/-/util-1.9.6.tgz",
+      "integrity": "sha512-IBr1MZbp4d5MjBCXL3TW1dK/PDXX4yOGbiwRNh1oAbE/+ci5Uuvy9KIrsFYY80as1I0iOaD5oOMA9Q8j4TJWcw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "tslib": "^2.1.0"
+      }
+    },
+    "node_modules/@firebase/vertexai-preview": {
+      "version": "0.0.2",
+      "resolved": "https://registry.npmjs.org/@firebase/vertexai-preview/-/vertexai-preview-0.0.2.tgz",
+      "integrity": "sha512-NOOL63kFQRq45ioi5P+hlqj/4LNmvn1URhGjQdvyV54c1Irvoq26aW861PRRLjrSMIeNeiLtCLD5pe+ediepAg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/app-check-interop-types": "0.3.2",
+        "@firebase/component": "0.6.7",
+        "@firebase/logger": "0.4.2",
+        "@firebase/util": "1.9.6",
+        "tslib": "^2.1.0"
+      },
+      "engines": {
+        "node": ">=18.0.0"
+      },
+      "peerDependencies": {
+        "@firebase/app": "0.x",
+        "@firebase/app-types": "0.x"
+      }
+    },
+    "node_modules/@firebase/webchannel-wrapper": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/@firebase/webchannel-wrapper/-/webchannel-wrapper-1.0.0.tgz",
+      "integrity": "sha512-zuWxyfXNbsKbm96HhXzainONPFqRcoZblQ++e9cAIGUuHfl2cFSBzW01jtesqWG/lqaUyX3H8O1y9oWboGNQBA==",
+      "dev": true,
+      "license": "Apache-2.0"
+    },
+    "node_modules/@grpc/grpc-js": {
+      "version": "1.9.16",
+      "resolved": "https://registry.npmjs.org/@grpc/grpc-js/-/grpc-js-1.9.16.tgz",
+      "integrity": "sha512-wE4Ut/olIzfKqp631XrG+wbF0v1vWFN4YL9FyXC2LJiG33DsV7PLzURjrCvY/6je2ntdRkeLpPDluzSRGaVltQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@grpc/proto-loader": "^0.7.8",
+        "@types/node": ">=12.12.47"
+      },
+      "engines": {
+        "node": "^8.13.0 || >=10.10.0"
+      }
+    },
+    "node_modules/@grpc/proto-loader": {
+      "version": "0.7.15",
+      "resolved": "https://registry.npmjs.org/@grpc/proto-loader/-/proto-loader-0.7.15.tgz",
+      "integrity": "sha512-tMXdRCfYVixjuFK+Hk0Q1s38gV9zDiDJfWL3h1rv4Qc39oILCu1TRTDt7+fGUI8K4G1Fj125Hx/ru3azECWTyQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "lodash.camelcase": "^4.3.0",
+        "long": "^5.0.0",
+        "protobufjs": "^7.2.5",
+        "yargs": "^17.7.2"
+      },
+      "bin": {
+        "proto-loader-gen-types": "build/bin/proto-loader-gen-types.js"
+      },
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/@protobufjs/aspromise": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/@protobufjs/aspromise/-/aspromise-1.1.2.tgz",
+      "integrity": "sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/base64": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/@protobufjs/base64/-/base64-1.1.2.tgz",
+      "integrity": "sha512-AZkcAA5vnN/v4PDqKyMR5lx7hZttPDgClv83E//FMNhR2TMcLUhfRUBHCmSl0oi9zMgDDqRUJkSxO3wm85+XLg==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/codegen": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/@protobufjs/codegen/-/codegen-2.0.5.tgz",
+      "integrity": "sha512-zgXFLzW3Ap33e6d0Wlj4MGIm6Ce8O89n/apUaGNB/jx+hw+ruWEp7EwGUshdLKVRCxZW12fp9r40E1mQrf/34g==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/eventemitter": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@protobufjs/eventemitter/-/eventemitter-1.1.1.tgz",
+      "integrity": "sha512-vW1GmwMZNnL+gMRaovlh9yZX74kc+TTU3FObkkurpMaRtBfLP3ldjS9KQWlwZgraRE0+dheEEoAxdzcJQ8eXZg==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/fetch": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@protobufjs/fetch/-/fetch-1.1.1.tgz",
+      "integrity": "sha512-GpptLrs57adMSuHi3VNj0mAF8dwh36LMaYF6XyJ6JMWlVsc+t42tm1HSEDmOs3A8fC9yyeisgLhsTVQokOZ0zw==",
+      "dev": true,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@protobufjs/aspromise": "^1.1.1"
+      }
+    },
+    "node_modules/@protobufjs/float": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/@protobufjs/float/-/float-1.0.2.tgz",
+      "integrity": "sha512-Ddb+kVXlXst9d+R9PfTIxh1EdNkgoRe5tOX6t01f1lYWOvJnSPDBlG241QLzcyPdoNTsblLUdujGSE4RzrTZGQ==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/path": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/@protobufjs/path/-/path-1.1.2.tgz",
+      "integrity": "sha512-6JOcJ5Tm08dOHAbdR3GrvP+yUUfkjG5ePsHYczMFLq3ZmMkAD98cDgcT2iA1lJ9NVwFd4tH/iSSoe44YWkltEA==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/pool": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@protobufjs/pool/-/pool-1.1.0.tgz",
+      "integrity": "sha512-0kELaGSIDBKvcgS4zkjz1PeddatrjYcmMWOlAuAPwAeccUrPHdUqo/J6LiymHHEiJT5NrF1UVwxY14f+fy4WQw==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@protobufjs/utf8": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/@protobufjs/utf8/-/utf8-1.1.2.tgz",
+      "integrity": "sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==",
+      "dev": true,
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/@types/node": {
+      "version": "26.6.12",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
+      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "undici-types": "~8.9.0"
+      }
+    },
+    "node_modules/ansi-regex": {
+      "version": "5.0.1",
+      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
+      "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/ansi-styles": {
+      "version": "4.3.0",
+      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
+      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "color-convert": "^2.0.1"
+      },
+      "engines": {
+        "node": ">=8"
+      },
+      "funding": {
+        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
+      }
+    },
+    "node_modules/cliui": {
+      "version": "8.0.1",
+      "resolved": "https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz",
+      "integrity": "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "string-width": "^4.2.0",
+        "strip-ansi": "^6.0.1",
+        "wrap-ansi": "^7.0.0"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/color-convert": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "color-name": "~1.1.4"
+      },
+      "engines": {
+        "node": ">=7.0.0"
+      }
+    },
+    "node_modules/color-name": {
+      "version": "1.1.4",
+      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
+      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/emoji-regex": {
+      "version": "8.0.0",
+      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
+      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/escalade": {
+      "version": "3.2.0",
+      "resolved": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+      "integrity": "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/faye-websocket": {
+      "version": "0.11.4",
+      "resolved": "https://registry.npmjs.org/faye-websocket/-/faye-websocket-0.11.4.tgz",
+      "integrity": "sha512-CzbClwlXAuiRQAlUyfqPgvPoNKTckTPGfwZV4ZdAhVcP2lh9KUxJg2b5GkE7XbjKQ3YJnQ9z6D9ntLAlB+tP8g==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "websocket-driver": ">=0.5.1"
+      },
+      "engines": {
+        "node": ">=0.8.0"
+      }
+    },
+    "node_modules/firebase": {
+      "version": "10.12.2",
+      "resolved": "https://registry.npmjs.org/firebase/-/firebase-10.12.2.tgz",
+      "integrity": "sha512-ZxEdtSvP1I9su1yf32D8TIdgxtPgxwr6z3jYAR1TXS/t+fVfpoPc/N1/N2bxOco9mNjUoc+od34v5Fn4GeKs6Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@firebase/analytics": "0.10.4",
+        "@firebase/analytics-compat": "0.2.10",
+        "@firebase/app": "0.10.5",
+        "@firebase/app-check": "0.8.4",
+        "@firebase/app-check-compat": "0.3.11",
+        "@firebase/app-compat": "0.2.35",
+        "@firebase/app-types": "0.9.2",
+        "@firebase/auth": "1.7.4",
+        "@firebase/auth-compat": "0.5.9",
+        "@firebase/database": "1.0.5",
+        "@firebase/database-compat": "1.0.5",
+        "@firebase/firestore": "4.6.3",
+        "@firebase/firestore-compat": "0.3.32",
+        "@firebase/functions": "0.11.5",
+        "@firebase/functions-compat": "0.3.11",
+        "@firebase/installations": "0.6.7",
+        "@firebase/installations-compat": "0.2.7",
+        "@firebase/messaging": "0.12.9",
+        "@firebase/messaging-compat": "0.2.9",
+        "@firebase/performance": "0.6.7",
+        "@firebase/performance-compat": "0.2.7",
+        "@firebase/remote-config": "0.4.7",
+        "@firebase/remote-config-compat": "0.2.7",
+        "@firebase/storage": "0.12.5",
+        "@firebase/storage-compat": "0.3.8",
+        "@firebase/util": "1.9.6",
+        "@firebase/vertexai-preview": "0.0.2"
+      }
+    },
+    "node_modules/get-caller-file": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
+      "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
+      "dev": true,
+      "license": "ISC",
+      "engines": {
+        "node": "6.* || 8.* || >= 10.*"
+      }
+    },
+    "node_modules/http-parser-js": {
+      "version": "0.5.10",
+      "resolved": "https://registry.npmjs.org/http-parser-js/-/http-parser-js-0.5.10.tgz",
+      "integrity": "sha512-Pysuw9XpUq5dVc/2SMHpuTY01RFl8fttgcyunjL7eEMhGM3cI4eOmiCycJDVCo/7O7ClfQD3SaI6ftDzqOXYMA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/idb": {
+      "version": "7.1.1",
+      "resolved": "https://registry.npmjs.org/idb/-/idb-7.1.1.tgz",
+      "integrity": "sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/is-fullwidth-code-point": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
+      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/lodash.camelcase": {
+      "version": "4.3.0",
+      "resolved": "https://registry.npmjs.org/lodash.camelcase/-/lodash.camelcase-4.3.0.tgz",
+      "integrity": "sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/long": {
+      "version": "5.3.2",
+      "resolved": "https://registry.npmjs.org/long/-/long-5.3.2.tgz",
+      "integrity": "sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==",
+      "dev": true,
+      "license": "Apache-2.0"
     },
     "node_modules/playwright": {
       "version": "1.63.0",
@@ -12446,6 +13588,198 @@ module.exports = defineConfig({
       },
       "engines": {
         "node": ">=20"
+      }
+    },
+    "node_modules/protobufjs": {
+      "version": "7.6.6",
+      "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
+      "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+      "dev": true,
+      "hasInstallScript": true,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@protobufjs/aspromise": "^1.1.2",
+        "@protobufjs/base64": "^1.1.2",
+        "@protobufjs/codegen": "^2.0.5",
+        "@protobufjs/eventemitter": "^1.1.1",
+        "@protobufjs/fetch": "^1.1.1",
+        "@protobufjs/float": "^1.0.2",
+        "@protobufjs/path": "^1.1.2",
+        "@protobufjs/pool": "^1.1.0",
+        "@protobufjs/utf8": "^1.1.1",
+        "@types/node": ">=13.7.0",
+        "long": "^5.3.2"
+      },
+      "engines": {
+        "node": ">=12.0.0"
+      }
+    },
+    "node_modules/require-directory": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
+      "integrity": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/safe-buffer": {
+      "version": "5.2.1",
+      "resolved": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz",
+      "integrity": "sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/feross"
+        },
+        {
+          "type": "patreon",
+          "url": "https://www.patreon.com/feross"
+        },
+        {
+          "type": "consulting",
+          "url": "https://feross.org/support"
+        }
+      ],
+      "license": "MIT"
+    },
+    "node_modules/string-width": {
+      "version": "4.2.3",
+      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
+      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "emoji-regex": "^8.0.0",
+        "is-fullwidth-code-point": "^3.0.0",
+        "strip-ansi": "^6.0.1"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/strip-ansi": {
+      "version": "6.0.1",
+      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
+      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ansi-regex": "^5.0.1"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/tslib": {
+      "version": "2.9.1",
+      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+      "dev": true,
+      "license": "0BSD"
+    },
+    "node_modules/undici": {
+      "version": "5.28.4",
+      "resolved": "https://registry.npmjs.org/undici/-/undici-5.28.4.tgz",
+      "integrity": "sha512-72RFADWFqKmUb2hmmvNODKL3p9hcB6Gt2DOQMis1SEBaV6a4MH8soBvzg+95CYhCKPFedut2JY9bMfrDl9D23g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@fastify/busboy": "^2.0.0"
+      },
+      "engines": {
+        "node": ">=14.0"
+      }
+    },
+    "node_modules/undici-types": {
+      "version": "8.9.0",
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/websocket-driver": {
+      "version": "0.8.3",
+      "resolved": "https://registry.npmjs.org/websocket-driver/-/websocket-driver-0.8.3.tgz",
+      "integrity": "sha512-p8+UX0d2H+gKfbaHOhr201sNQ/+vmkCULSGqRJp5pOxzOG8KKGnbuzqDuhoPqnKNC/vgM1c0COdMKSTjasDNpA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "http-parser-js": ">=0.5.1",
+        "safe-buffer": ">=5.1.0",
+        "websocket-extensions": ">=0.2.0"
+      },
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/websocket-extensions": {
+      "version": "0.3.0",
+      "resolved": "https://registry.npmjs.org/websocket-extensions/-/websocket-extensions-0.3.0.tgz",
+      "integrity": "sha512-BPYQfFy0QTIibncavBZWTnHn1SpJzq1f+2u6qPN6SnoaTwKNV5U/PKhgddcmGdPZuPnXXw41AYi0u8BqOkbEbA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/wrap-ansi": {
+      "version": "7.0.0",
+      "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
+      "integrity": "sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ansi-styles": "^4.0.0",
+        "string-width": "^4.1.0",
+        "strip-ansi": "^6.0.0"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/chalk/wrap-ansi?sponsor=1"
+      }
+    },
+    "node_modules/y18n": {
+      "version": "5.0.8",
+      "resolved": "https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz",
+      "integrity": "sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==",
+      "dev": true,
+      "license": "ISC",
+      "engines": {
+        "node": ">=10"
+      }
+    },
+    "node_modules/yargs": {
+      "version": "17.7.3",
+      "resolved": "https://registry.npmjs.org/yargs/-/yargs-17.7.3.tgz",
+      "integrity": "sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "cliui": "^8.0.1",
+        "escalade": "^3.1.1",
+        "get-caller-file": "^2.0.5",
+        "require-directory": "^2.1.1",
+        "string-width": "^4.2.3",
+        "y18n": "^5.0.5",
+        "yargs-parser": "^21.1.1"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/yargs-parser": {
+      "version": "21.1.1",
+      "resolved": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz",
+      "integrity": "sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==",
+      "dev": true,
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
       }
     }
   }

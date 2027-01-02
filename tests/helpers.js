@@ -112,4 +112,4 @@ function savedFilm(over = {}) {
   };
 }
 
-module.exports = { test, expect: base.expect, openApp, savedFilm };
+module.exports = { answer, test, expect: base.expect, openApp, savedFilm };

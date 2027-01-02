@@ -53,7 +53,7 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 | File | Role |
 | --- | --- |
 | `index.html` | Every screen, style and script |
-| `sw.js` | Offline cache: the app shell (network first) and up to 250 posters; bump its version when cached files change |
+| `sw.js` | Offline copies: the page and its files, Firebase's library, the fonts and posters (see Offline); bump its version when cached files change |
 | `manifest.webmanifest` + icons | Install as an app on phones and computers |
 | `paper-light.png`, `paper-dark.png` | The paper texture behind every tab (made by `tools/make-paper.py`) |
 | `firestore.rules.txt` | The database rules to paste into Firebase |
@@ -79,6 +79,16 @@ The whole app is one file, `index.html` (about 10,000 lines of HTML, CSS and pla
 **Cheap sync:** each device reads its own Firestore cache first and asks the server only for films changed since its last sync (`where("syncAt", ">", last)`), with a full check once a day. Every film write goes through `stamp()`, which sets `syncAt` to the server time. Deletions are logged in `meta/sync` so other devices remove them.
 
 **On the device:** localStorage keys start with `fs-` (films, film details from TMDB in `fs-tmdb-meta`, watchlist, drafts, caches for Discover, trailers and scores). Clearing site data only removes copies; signing in fetches them again.
+
+## Offline
+
+Everything that is yours works with no connection: opening the app, the diary, Taste, the watchlist and the wheel, lists, rating, editing and deleting. Changes wait on the device and sync by themselves. Film search, film pages, the rest of Discover and a friend's diary not opened before need the internet, and say so.
+
+- **Opening:** `sw.js` saves the page, icons, paper, Firebase's three files and the Latin fonts when it installs (it reads the Firebase version and the font address from `index.html`). If the page can't be saved, the old version stays. The page is asked from the network first; after 4 seconds without an answer, or on a server error, the saved copy opens and the new one is kept for next time.
+- **Caches:** only `cinecopia-vNN-shell` belongs to a version. `cinecopia-assets` (library, fonts), `cinecopia-kept` (your films' posters) and `cinecopia-posters` (the last 400 met while browsing) survive updates.
+- **Posters:** the page sends the list for the diary, watchlist and Hall of fame (`keepPosters`, size w185) and the service worker fetches the missing ones in the background; not with the phone's data saver on. Another saved size stands in for a missing one. They are fetched readable (CORS), so stub halftones and palettes work offline, and browsers don't count each as several MB. Signing out deletes them.
+- **Saving while signed in:** Firestore's write promise settles only when the server answers, so nothing may simply `await` it. Use `sent(promise, ref)`: it waits 2.5 seconds for the server (not at all offline), then for the copy on the device. A refusal after that shows a message.
+- **If Firebase's library is missing:** changes stay in `fs-films`, and `fs-unsent` notes the changed and deleted ids with the account's id. They are sent at the next sign-in check, which also runs when the connection returns; an edit is sent only if it is newer than the account's copy.
 
 ## Features and the decisions behind them
 
@@ -168,7 +178,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ## Working on it with an AI
 
 - Edit `index.html` with exact-match replacements; syntax-check every script block (`node --check`); test with Playwright in headless Chrome against `python3 -m http.server`, TMDB and the worker mocked; push to `main` only when tests pass.
-- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; and the full i text in the reveal. `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
+- **Automatic checks:** `cd tests && npm ci && npx playwright install chromium && npm test`. They cover the syntax of every script; every tab and sub-tab opening without console errors, with an empty and a filled diary; the stars for ten mark and emotional-pull combinations, cap included; saving a film and seeing it in the diary, also after a reload; Cinecopia's guess, its result and its record; the backup reminder; a film sheet at phone and computer sizes; the film series row with its add button; the New Year's fireworks, countdown and switch, every holiday's drawing and its dates; the full i text in the reveal; and the app offline (`tests/offline.spec.js`: the real service worker and the real Firebase library from npm, the same version as `FB_VER`, with every request cut off). `python3 tools/build-rebuild.py --check` fails if `REBUILD.md` is out of date. GitHub runs all of it on every pull request and every push to `main`; it reports problems but doesn't hold back a push to `main`.
 - The checks use made-up films and no accounts: `tests/helpers.js` answers every outside request (TMDB, worker, fonts), and Firebase is left out, so the app runs signed out. A request with no mock fails the check, so a new outside address needs an answer there.
 - The service worker asks GitHub for the page every time (`cache: "no-cache"`), or an update could stay hidden for 10 minutes. Bump `sw.js`'s cache version when cached files change, and `WORKER_VERSION` (worker) with `NEWS_WANT` (index.html) when the worker changes.
 - Ask first before changing the Firestore rules or the shape of saved films.

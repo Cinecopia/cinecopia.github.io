@@ -17,6 +17,7 @@ TEXT = [  # (path, fence language)
     ("tools/build-rebuild.py", "python"),
     ("tools/rebuild-guide.md", "markdown"),
     ("tests/app.spec.js", "js"),
+    ("tests/offline.spec.js", "js"),
     ("tests/helpers.js", "js"),
     ("tests/syntax.js", "js"),
     ("tests/playwright.config.js", "js"),
