@@ -129,7 +129,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a small dark pill low on the poster, each star in one of Cinecopia's rainbow colours, or "Seen" when unrated (Max picked your stars over a ticket stub, ink stamp, film strip, torn ticket and ribbon, then the rainbow over a gold arc, ticket strip, single star, cinema lights and a side stack; a green tick was disliked). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -187,7 +187,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-02 from commit 0dc2b4b. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-02 from commit e52a8c7. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -2365,10 +2365,10 @@ i.dvrate.dvim b, i.dvrate.dvim .ims { color: #f5c518; }
 .dvweek .wish img { outline: 3px solid var(--gold); outline-offset: -1px; }
 .dvweek b { font: 600 13.5px/1.2 var(--f-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dvrowp { position: relative; display: block; line-height: 0; }
-/* a film you've seen: your stars on a dark strip along the bottom of the poster */
-.dvstrip { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 23px; border-radius: 0 0 4px 4px; background: #2a1512; color: #f2b84b; display: grid; place-items: center; font: 500 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase;
-  --star-on: #f2b84b; --star-off: #6b4a3c; }
-.dvstrip .s5 { font-size: 17px; line-height: 1; letter-spacing: 1px; }
+/* a film you've seen: your stars, small, each in one of Cinecopia's colours, on a dark pill low on the poster */
+.dvstrip { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 4px 7px; border-radius: 9px; background: #2a1512; color: #f6c667; font: 500 8.5px/9px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.dvstars { display: flex; gap: 2.5px; }
+.dvstars svg { display: block; width: 9px; height: 9px; }
 .dvweek small { color: var(--muted); font: 500 11px var(--f-mono); }
 nav.tabs.botnav button.dot .ic::after { content: ""; position: absolute; top: 1px; left: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--surface); }
 .dvnchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 4px; padding: 2px; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
@@ -9523,9 +9523,17 @@ function dvPopLoad() {
   }).catch(function () { dvPopErr = true; })
     .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
+var DV_STARC = ["#e2483a", "#ee8a2e", "#f6c667", "#4fb3c8", "#3a8fd0"]; /* red, orange, yellow, teal, blue: bright enough for the dark pill in both themes */
+var DV_STARP = "M10 1.2C10.7 1.2 12.1 6.3 12.8 6.8C13.5 7.3 18.8 7.1 19 7.8C19.2 8.5 14.9 11.4 14.6 12.3C14.3 13.1 16.2 18 15.6 18.5C15 18.9 10.9 15.6 10 15.6C9.1 15.6 5 18.9 4.4 18.5C3.8 18 5.7 13.1 5.4 12.3C5.1 11.4 .8 8.5 1 7.8C1.2 7.1 6.5 7.3 7.2 6.8C7.9 6.3 9.3 1.2 10 1.2Z";
+function dvStars(r) {
+  return '<span class="dvstars" role="img" aria-label="' + (+r) + ' out of 5 stars">' + DV_STARC.map(function (c, i) {
+    var f = r >= i + 1 ? 1 : r >= i + .5 ? .5 : 0;
+    return '<svg viewBox="0 0 20 20" data-f="' + f + '"><path d="' + DV_STARP + '" fill="' + (f === 1 ? c : "#57392e") + '"/>' + (f === .5 ? '<path d="' + DV_STARP + '" fill="' + c + '" style="clip-path: inset(0 50% 0 0)"/>' : "") + "</svg>";
+  }).join("") + "</span>";
+}
 function dvRowPoster(pp, m) {
   var seen = m && m.kind !== "watch";
-  return '<span class="dvrowp"><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy">' + (seen ? '<span class="dvstrip">' + (m.kind === "diary" && isRated(m.f) ? starsHTML(filmStars(m.f)) : "Seen") + "</span>" : "") + "</span>";
+  return '<span class="dvrowp"><img src="' + IMG + "w185" + esc(pp) + '" alt="" loading="lazy">' + (seen ? '<span class="dvstrip">' + (m.kind === "diary" && isRated(m.f) ? dvStars(filmStars(m.f)) : "Seen") + "</span>" : "") + "</span>";
 }
 /* under a poster in the sideways rows: the release date. Whether the film is yours shows on the poster, and is read out by screen readers.
    The year is only added when the date is most of a year away, where "31 Mar" alone would mislead */
@@ -10971,7 +10979,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    Everything the app needs to open is kept on the device; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v35";
+const VERSION = "cinecopia-v36";
 /* Only the shell belongs to a version. The libraries, fonts and posters keep their names, so an update never throws them away. */
 const SHELL = `${VERSION}-shell`, ASSETS = "cinecopia-assets", POSTERS = "cinecopia-posters", KEPT = "cinecopia-kept";
 const CORE = ["./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
@@ -11612,7 +11620,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a dark strip along the bottom of the poster, or "Seen" when unrated (Max picked this over a ticket stub, ink stamp, film strip, torn ticket and ribbon, and disliked a green tick). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get your own stars on a small dark pill low on the poster, each star in one of Cinecopia's rainbow colours, or "Seen" when unrated (Max picked your stars over a ticket stub, ink stamp, film strip, torn ticket and ribbon, then the rainbow over a gold arc, ticket strip, single star, cinema lights and a side stack; a green tick was disliked). The app can open straight on Discover before the diary has loaded, so `dvMineChanged()` redraws the marks whenever films or the watchlist arrive or change, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -12278,7 +12286,8 @@ test("Popular and Out this week show release dates, also for films that are your
   for (const row of ["#dvPop", "#dvWeek"]) {
     await expect(page.locator(row + " .seen")).toHaveCount(2);
     await expect(page.locator(row + " .dvstrip")).toHaveCount(2);
-    await expect(page.locator(row + ' [data-dvopen="702"] .dvstrip .s5')).toHaveAttribute("aria-label", "3.5 out of 5 stars");
+    await expect(page.locator(row + ' [data-dvopen="702"] .dvstars')).toHaveAttribute("aria-label", "3.5 out of 5 stars");
+    expect(await page.locator(row + ' [data-dvopen="702"] .dvstars svg').evaluateAll(l => l.map(s => s.dataset.f))).toEqual(["1", "1", "1", "0.5", "0"]);
     await expect(page.locator(row + ' [data-dvopen="705"] .dvstrip')).toHaveText("Seen");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");
   }

@@ -604,7 +604,8 @@ test("Popular and Out this week show release dates, also for films that are your
   for (const row of ["#dvPop", "#dvWeek"]) {
     await expect(page.locator(row + " .seen")).toHaveCount(2);
     await expect(page.locator(row + " .dvstrip")).toHaveCount(2);
-    await expect(page.locator(row + ' [data-dvopen="702"] .dvstrip .s5')).toHaveAttribute("aria-label", "3.5 out of 5 stars");
+    await expect(page.locator(row + ' [data-dvopen="702"] .dvstars')).toHaveAttribute("aria-label", "3.5 out of 5 stars");
+    expect(await page.locator(row + ' [data-dvopen="702"] .dvstars svg').evaluateAll(l => l.map(s => s.dataset.f))).toEqual(["1", "1", "1", "0.5", "0"]);
     await expect(page.locator(row + ' [data-dvopen="705"] .dvstrip')).toHaveText("Seen");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");
   }
