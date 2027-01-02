@@ -129,7 +129,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with Seen or Watchlist on its own line below; seen films also get a green tick on the poster, watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get a green tick on the poster, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -187,7 +187,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 
 # Part 2 — Every file, in full
 
-Built 2027-01-02 from commit 5e58df5. Recreate each file at the path in its heading, byte for byte.
+Built 2027-01-02 from commit 70eb0cd. Recreate each file at the path in its heading, byte for byte.
 
 Files made by a script, not stored here: `paper-light.png` (run `tools/make-paper.py`), `paper-dark.png` (run `tools/make-paper.py`).
 
@@ -9520,12 +9520,12 @@ function dvPopLoad() {
   }).catch(function () { dvPopErr = true; })
     .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
-/* under a poster in the sideways rows: the release date, and below it whether the film is yours.
+/* under a poster in the sideways rows: the release date. Whether the film is yours shows on the poster, and is read out by screen readers.
    The year is only added when the date is most of a year away, where "31 Mar" alone would mislead */
 function dvRowSub(x, m, wd) {
   var d = x.released ? dvParse(x.released) : null, far = d && Math.abs(d - dvParse(today())) > 300 * 864e5;
   var s = !d ? "No date yet" : x.released === today() ? "Today" : d.toLocaleDateString("en-GB", { weekday: wd ? "short" : undefined, day: "numeric", month: "short", year: far ? "numeric" : undefined }).replace(",", "");
-  return "<small>" + esc(s) + "</small>" + (m ? "<small>" + (m.kind === "watch" ? "Watchlist" : "Seen") + "</small>" : "");
+  return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : ", seen") + '" role="img"' : "") + ">" + esc(s) + "</small>";
 }
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
@@ -10949,7 +10949,7 @@ setTimeout(holCheck, 1400);
 ```js
 /* Cinecopia offline support.
    Everything the app needs to open is kept on the device; your diary itself is kept offline by Firebase. */
-const VERSION = "cinecopia-v32";
+const VERSION = "cinecopia-v33";
 /* Only the shell belongs to a version. The libraries, fonts and posters keep their names, so an update never throws them away. */
 const SHELL = `${VERSION}-shell`, ASSETS = "cinecopia-assets", POSTERS = "cinecopia-posters", KEPT = "cinecopia-kept";
 const CORE = ["./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png", "./paper-light.png", "./paper-dark.png"];
@@ -11590,7 +11590,7 @@ These rules are the app's behaviour; the code in Part 2 is the exact version.
 ### Discover
 
 - **Release dates:** from TMDB's per-country release dates; notes naming a premiere, festival, early access, preview, sneak or Q&A are skipped. English-language films use the first US cinema date (limited runs included); others their home country's; failing that, the first date two countries share within 45 days. Film page and Find use the same rule.
-- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with Seen or Watchlist on its own line below; seen films also get a green tick on the poster, watchlist films a gold outline.
+- **Find:** name search (exact titles first, then titles starting with the words, a second page when the first has no exact match), watchlist alerts, Out this week, Popular this week (TMDB weekly trending, refetched each day), filter pills. Both rows show the release date under each film (never just the year; the year is added only when the date is over 300 days away), with no "Seen" or "Watchlist" words below it (Max turned those down); seen films get a green tick on the poster, watchlist films a gold outline.
 - **For you:** films scored against the genres, directors, actors, themes, languages and decades you rate above your average, plus Letterboxd's average.
 - **Watchlist:** sort with a direction button; filter pills for genre, decade, length, language, released, Letterboxd rating; posters missing from imports looked up again every 3 days.
 - **Spin the wheel:** mood, watching with, pick from (anything or waiting longest), slices, and the watchlist's filter pills. It opens with a copy of the watchlist's filters; changing them in the wheel leaves the watchlist's own alone. Its Length pill also has "Up to 2h 15m" and "Epic (2h 30m or more)", and its Decade pill "Before 1980" and "Last 3 years", in place of the old Time tonight, Classic and Recent buttons; the result shows why and "done by HH:MM". The ✕ is a sticky button in the overlay's flow, plus a Close button at the bottom and Esc.
@@ -12248,11 +12248,11 @@ test("Popular and Out this week show release dates, also for films that are your
   await tabs(page).locator('[data-view="discover"]').click();
   const sub = (row, id) => page.locator(`${row} [data-dvopen="${id}"] small`);
   await expect(sub("#dvPop", 701)).toHaveText(["11 Jun"]);
-  await expect(sub("#dvPop", 702)).toHaveText(["12 Jun", "Seen"]);
+  await expect(sub("#dvPop", 702)).toHaveText(["12 Jun"]);
   await expect(sub("#dvPop", 703)).toHaveText(["31 Mar 1999"]);
-  await expect(sub("#dvPop", 704)).toHaveText(["13 Jun", "Watchlist"]);
-  await expect(sub("#dvWeek", 702)).toHaveText(["Fri 12 Jun", "Seen"]);
-  await expect(sub("#dvWeek", 704)).toHaveText(["Sat 13 Jun", "Watchlist"]);
+  await expect(sub("#dvPop", 704)).toHaveText(["13 Jun"]);
+  await expect(sub("#dvWeek", 702)).toHaveText(["Fri 12 Jun"]);
+  await expect(sub("#dvWeek", 704)).toHaveText(["Sat 13 Jun"]);
   for (const row of ["#dvPop", "#dvWeek"]) {
     await expect(page.locator(row + " .seen")).toHaveAttribute("data-dvopen", "702");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");

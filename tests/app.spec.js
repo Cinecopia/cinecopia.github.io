@@ -596,11 +596,11 @@ test("Popular and Out this week show release dates, also for films that are your
   await tabs(page).locator('[data-view="discover"]').click();
   const sub = (row, id) => page.locator(`${row} [data-dvopen="${id}"] small`);
   await expect(sub("#dvPop", 701)).toHaveText(["11 Jun"]);
-  await expect(sub("#dvPop", 702)).toHaveText(["12 Jun", "Seen"]);
+  await expect(sub("#dvPop", 702)).toHaveText(["12 Jun"]);
   await expect(sub("#dvPop", 703)).toHaveText(["31 Mar 1999"]);
-  await expect(sub("#dvPop", 704)).toHaveText(["13 Jun", "Watchlist"]);
-  await expect(sub("#dvWeek", 702)).toHaveText(["Fri 12 Jun", "Seen"]);
-  await expect(sub("#dvWeek", 704)).toHaveText(["Sat 13 Jun", "Watchlist"]);
+  await expect(sub("#dvPop", 704)).toHaveText(["13 Jun"]);
+  await expect(sub("#dvWeek", 702)).toHaveText(["Fri 12 Jun"]);
+  await expect(sub("#dvWeek", 704)).toHaveText(["Sat 13 Jun"]);
   for (const row of ["#dvPop", "#dvWeek"]) {
     await expect(page.locator(row + " .seen")).toHaveAttribute("data-dvopen", "702");
     await expect(page.locator(row + " .wish")).toHaveAttribute("data-dvopen", "704");

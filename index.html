@@ -9324,12 +9324,12 @@ function dvPopLoad() {
   }).catch(function () { dvPopErr = true; })
     .then(function () { dvPopBusy = false; dvPopPaint(); });
 }
-/* under a poster in the sideways rows: the release date, and below it whether the film is yours.
+/* under a poster in the sideways rows: the release date. Whether the film is yours shows on the poster, and is read out by screen readers.
    The year is only added when the date is most of a year away, where "31 Mar" alone would mislead */
 function dvRowSub(x, m, wd) {
   var d = x.released ? dvParse(x.released) : null, far = d && Math.abs(d - dvParse(today())) > 300 * 864e5;
   var s = !d ? "No date yet" : x.released === today() ? "Today" : d.toLocaleDateString("en-GB", { weekday: wd ? "short" : undefined, day: "numeric", month: "short", year: far ? "numeric" : undefined }).replace(",", "");
-  return "<small>" + esc(s) + "</small>" + (m ? "<small>" + (m.kind === "watch" ? "Watchlist" : "Seen") + "</small>" : "");
+  return '<small' + (m ? ' aria-label="' + esc(s) + (m.kind === "watch" ? ", on your watchlist" : ", seen") + '" role="img"' : "") + ">" + esc(s) + "</small>";
 }
 function dvPopPaint() {
   var el = $("dvPop"); if (!el) return;
